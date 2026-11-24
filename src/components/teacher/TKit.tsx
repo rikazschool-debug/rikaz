@@ -1,0 +1,92 @@
+import React from "react";
+import { Pressable, StyleSheet, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Bell, UserRound, type LucideIcon } from "lucide-react-native";
+import { AppText } from "../ui";
+import { SWell } from "../student/SKit";
+import { useReducedMotion } from "../../hooks/useReducedMotion";
+import { pressScale } from "../../lib/motion";
+import { T, TR, TSHADOW } from "../../theme/teacher";
+import { SPACING, TOUCH } from "../../theme/tokens";
+
+/** الشريط العلوي للمعلم: الصورة والاسم والمدرسة يمينًا، والإشعارات يسارًا. */
+export const TTopBar: React.FC<{ name: string; school?: string; onBell: () => void; onAccount: () => void }> = ({ name, school, onBell, onAccount }) => {
+  const insets = useSafeAreaInsets();
+  return (
+    <View style={s.top}>
+      <View style={[s.topRow, { paddingTop: insets.top + SPACING.sm }]}>
+        <Pressable onPress={onAccount} accessibilityRole="button" accessibilityLabel="حسابي" hitSlop={TOUCH.hitSlop} style={({ pressed }) => [s.me, pressed && { opacity: 0.85 }]}>
+          <UserRound size={20} color={T.onPrimary} />
+        </Pressable>
+        <View style={s.flex}>
+          <View style={s.nameRow}>
+            <AppText variant="bodyStrong" weight="bold" color={T.ink} numberOfLines={1} style={s.shrink}>{name}</AppText>
+            <View style={s.role}><AppText variant="micro" weight="semibold" color={T.primary}>معلم</AppText></View>
+          </View>
+          {school ? <AppText variant="caption" color={T.text2} numberOfLines={1}>{school}</AppText> : null}
+        </View>
+        <Pressable onPress={onBell} accessibilityRole="button" accessibilityLabel="الإشعارات" hitSlop={TOUCH.hitSlop} style={({ pressed }) => [s.bell, pressed && { backgroundColor: T.well }]}>
+          <Bell size={22} color={T.ink} />
+        </Pressable>
+      </View>
+    </View>
+  );
+};
+
+/** بطاقة خدمة: أيقونة في بئر هادئ، عنوان، ووصف قصير، وشارة اختيارية. */
+export const TTile: React.FC<{ icon: LucideIcon; title: string; hint?: string; onPress: () => void; compact?: boolean }> = ({ icon, title, hint, onPress, compact }) => {
+  const reduced = useReducedMotion();
+  return (
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={title}
+      style={({ pressed }) => [s.tile, compact ? s.tileCompact : s.tileWide, pressed && s.pressed, { transform: [{ scale: pressScale(pressed, reduced) }] }]}>
+      <SWell icon={icon} round size={compact ? 46 : 50} />
+      <AppText variant={compact ? "label" : "bodyStrong"} weight="bold" color={T.ink} align={compact ? "center" : undefined} numberOfLines={2}>{title}</AppText>
+      {hint ? <AppText variant="micro" color={T.text2} align={compact ? "center" : undefined} numberOfLines={2}>{hint}</AppText> : null}
+    </Pressable>
+  );
+};
+
+/** مؤشر تقدم أفقي داخل البطاقات الزمردية أو البيضاء. */
+export const TProgress: React.FC<{ ratio: number; onDark?: boolean; label: string }> = ({ ratio, onDark, label }) => (
+  <View style={[s.track, onDark && s.trackDark]} accessibilityRole="progressbar" accessibilityLabel={label} accessibilityValue={{ min: 0, max: 100, now: Math.round(ratio * 100) }}>
+    <View style={[s.fill, onDark && s.fillDark, { width: `${Math.max(0, Math.min(1, ratio)) * 100}%` }]} />
+  </View>
+);
+
+/** خانة رقمية صغيرة (إحصائية). */
+export const TStat: React.FC<{ label: string; value: string; tone?: "mint" | "amber" | "muted" }> = ({ label, value, tone = "muted" }) => (
+  <View style={[s.stat, { backgroundColor: tone === "mint" ? T.mint : tone === "amber" ? T.amberWash : T.well }]}>
+    <AppText variant="micro" color={T.text2}>{label}</AppText>
+    <AppText variant="headline" weight="bold" color={tone === "amber" ? T.amberText : T.ink}>{value}</AppText>
+  </View>
+);
+
+export const tStyles = StyleSheet.create({
+  hero: { backgroundColor: T.primary, borderRadius: TR.card, padding: SPACING.xl, gap: SPACING.md, ...TSHADOW.l2 },
+  row: { flexDirection: "row", alignItems: "center", gap: SPACING.md },
+  between: { justifyContent: "space-between" },
+  flex: { flex: 1 },
+  grid: { flexDirection: "row", flexWrap: "wrap", gap: SPACING.md },
+  list: { backgroundColor: T.surface, paddingHorizontal: SPACING.lg, borderRadius: TR.tile + 4, borderWidth: 1, borderColor: T.hairline, ...TSHADOW.l1 },
+  ltr: { writingDirection: "ltr" },
+});
+
+const s = StyleSheet.create({
+  flex: { flex: 1 },
+  shrink: { flexShrink: 1 },
+  top: { backgroundColor: T.surface, borderBottomWidth: 1, borderBottomColor: T.hairline, ...TSHADOW.l1 },
+  topRow: { flexDirection: "row", alignItems: "center", gap: SPACING.md, paddingHorizontal: SPACING.lg, paddingBottom: SPACING.sm, width: "100%", maxWidth: 600, alignSelf: "center" },
+  nameRow: { flexDirection: "row", alignItems: "center", gap: SPACING.sm },
+  role: { backgroundColor: T.mintStrong, borderRadius: TR.chip, paddingHorizontal: SPACING.sm, paddingVertical: 1 },
+  me: { width: 44, height: 44, borderRadius: 22, backgroundColor: T.primary, alignItems: "center", justifyContent: "center" },
+  bell: { width: 46, height: 46, borderRadius: 23, borderWidth: 1, borderColor: T.border, backgroundColor: T.surface, alignItems: "center", justifyContent: "center" },
+  tile: { backgroundColor: T.surface, borderRadius: TR.tile + 4, borderWidth: 1, borderColor: T.hairline, padding: SPACING.lg, gap: SPACING.xs, ...TSHADOW.l1 },
+  tileWide: { flexBasis: "46%", flexGrow: 1, minHeight: 148 },
+  tileCompact: { flexBasis: "30%", flexGrow: 1, minHeight: 132, alignItems: "center", paddingHorizontal: SPACING.sm },
+  pressed: { backgroundColor: T.mint, borderColor: T.mintStrong },
+  track: { height: 8, borderRadius: 4, backgroundColor: T.well, overflow: "hidden" },
+  trackDark: { backgroundColor: T.onPrimarySubtle },
+  fill: { height: 8, borderRadius: 4, backgroundColor: T.primary },
+  fillDark: { backgroundColor: T.mintStrong },
+  stat: { flex: 1, borderRadius: TR.tile, padding: SPACING.md, gap: 2, minWidth: 0 },
+});
