@@ -3,6 +3,7 @@ import { Alert, Pressable, StyleSheet, TextInput, View } from "react-native";
 import { Plus, Send } from "lucide-react-native";
 import { AppText, Button, Notice, TextField } from "../../components/ui";
 import { Chips, DataState, Panel, Pill, SubScreen } from "../../components/StudentKit";
+import { SSearch } from "../../components/student/SKit";
 import {
   fetchConversations, fetchGuardianContacts, fetchGuardianLinks, fetchMessages, fetchStudentContacts, inbox, KIND_LABEL,
   markConversationRead, newKey, sendMessage, fetchChatLimits, uploadChatFile, uploadVoice, type ChatLimits, startFamilyConversation, startStudentConversation, fetchTeacherStudents, fetchFamilyContacts, fetchStaffDirectory, startDirectConversation, myUserId, type Contact, type Conversation, type Message,
@@ -16,23 +17,30 @@ import { COLORS, FONTS, SPACING } from "../../theme/tokens";
 
 type Role = "student" | "guardian";
 
+/** ألوان هادئة متناوبة لأيقونات الأسماء في القائمة. */
+const AVATAR_TINTS = [{ bg: "#E8F5F1", fg: "#0F5145" }, { bg: "#E0ECFF", fg: "#1E3A8A" }, { bg: "#FEF3C7", fg: "#B45309" }, { bg: "#EDE9FE", fg: "#5B21B6" }];
+
 /** قائمة المحادثات (الوارد/الأرشيف) مع زر محادثة جديدة. */
 export const ConversationList: React.FC<{ role: Role | "teacher"; onOpen: (c: Conversation) => void; onNew?: () => void }> = ({ role, onOpen, onNew }) => {
   const { active } = useAuth();
   const [box, setBox] = useState<"inbox" | "archive">("inbox");
   const q = useLoad(() => fetchConversations(active?.schoolId ?? ""), [active?.schoolId]);
-  const rows = inbox(q.data ?? [], role, box === "archive");
+  const [term, setTerm] = useState("");
+  const all = inbox(q.data ?? [], role, box === "archive");
+  const t = term.trim();
+  const rows = t ? all.filter((c) => `${c.title ?? ""} ${c.student_name ?? ""} ${c.last_body ?? ""}`.includes(t)) : all;
   return (
     <View style={styles.gap}>
+      <SSearch value={term} onChange={setTerm} placeholder="ابحث في المحادثات…" label="البحث في المحادثات" />
       <View style={styles.row}>
         <View style={styles.flex}><Chips label="الصندوق" value={box} onChange={setBox} items={[{ key: "inbox", label: role === "student" ? "رسائلي" : "الوارد" }, { key: "archive", label: "الأرشيف" }]} /></View>
         {onNew ? <Pressable onPress={onNew} accessibilityRole="button" accessibilityLabel="محادثة جديدة" style={styles.plus}><Plus size={20} color={COLORS.primaryForeground} /></Pressable> : null}
       </View>
-      <DataState loading={q.loading} error={q.error} empty={!rows.length} emptyTitle={box === "archive" ? "الأرشيف فارغ" : "لا توجد محادثات"} emptyHint={box === "inbox" && onNew ? (role === "teacher" ? "ابدأ محادثة جديدة من زر +" : "ابدأ محادثة جديدة مع إدارة المدرسة من زر +") : undefined} onRetry={q.reload}>
+      <DataState loading={q.loading} error={q.error} empty={!rows.length} emptyTitle={t ? "لا نتائج مطابقة" : box === "archive" ? "الأرشيف فارغ" : "لا توجد محادثات"} emptyHint={box === "inbox" && onNew ? (role === "teacher" ? "ابدأ محادثة جديدة من زر +" : "ابدأ محادثة جديدة مع إدارة المدرسة من زر +") : undefined} onRetry={q.reload}>
         <Panel>
           {rows.map((c, i) => (
             <Pressable key={c.id} onPress={() => onOpen(c)} accessibilityRole="button" accessibilityLabel={`${c.title ?? ""}${c.unread ? `، ${c.unread} غير مقروءة` : ""}`} style={({ pressed }) => [styles.conv, i > 0 && styles.border, pressed && { backgroundColor: COLORS.muted }]}>
-              <View style={styles.avatar}><AppText weight="bold" color={COLORS.primary}>{String(c.title ?? "؟").trim().charAt(0)}</AppText></View>
+              <View style={[styles.avatar, { backgroundColor: AVATAR_TINTS[i % AVATAR_TINTS.length]!.bg }]}><AppText weight="bold" color={AVATAR_TINTS[i % AVATAR_TINTS.length]!.fg}>{String(c.title ?? "؟").trim().charAt(0)}</AppText></View>
               <View style={styles.flex}>
                 <View style={styles.row}>
                   <AppText variant="bodyStrong" weight={c.unread ? "extrabold" : "semibold"} style={styles.flex} numberOfLines={1}>{c.title ?? "محادثة"}</AppText>
@@ -127,6 +135,7 @@ export const Thread: React.FC<{ conv: Conversation; onBack: () => void }> = ({ c
       {readOnly ? <Notice tone="info">هذه المحادثة للقراءة فقط.</Notice> : (
         <View style={styles.gap}>
         {pending.length ? <PendingList items={pending} onRemove={(k) => setPending((x) => x.filter((p) => p.key !== k))} /> : null}
+        <View style={styles.composerCard}>
         <View style={styles.tools}>
           {allowFiles ? <AttachBar disabled={busy} onPick={(f) => setPending((x) => [...x, ...f])} onError={setSendErr} /> : null}
           {limits?.voice ? <VoiceRecorder limits={limits} disabled={busy} onSend={sendVoice} onError={setSendErr} /> : null}
@@ -134,6 +143,7 @@ export const Thread: React.FC<{ conv: Conversation; onBack: () => void }> = ({ c
         <View style={styles.composer}>
           <TextInput value={body} onChangeText={setBody} placeholder="اكتب رسالتك…" placeholderTextColor={COLORS.mutedForeground} multiline maxLength={4000} accessibilityLabel="نص الرسالة" style={styles.input} />
           <Pressable onPress={() => void send()} disabled={busy || (!body.trim() && !pending.length)} accessibilityRole="button" accessibilityLabel="إرسال" style={[styles.plus, (busy || (!body.trim() && !pending.length)) && { opacity: 0.5 }]}><Send size={18} color={COLORS.primaryForeground} /></Pressable>
+        </View>
         </View>
         </View>
       )}
@@ -292,16 +302,17 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   gap: { gap: SPACING.md },
   row: { flexDirection: "row", alignItems: "center", gap: SPACING.sm },
-  plus: { width: 44, height: 44, borderRadius: 14, backgroundColor: COLORS.primary, alignItems: "center", justifyContent: "center" },
+  plus: { width: 44, height: 44, borderRadius: 22, backgroundColor: COLORS.primary, alignItems: "center", justifyContent: "center" },
   conv: { flexDirection: "row", alignItems: "center", gap: SPACING.md, paddingVertical: SPACING.md, minHeight: 56 },
   border: { borderTopWidth: 1, borderTopColor: COLORS.border },
   avatar: { width: 42, height: 42, borderRadius: 21, backgroundColor: COLORS.primaryTint, alignItems: "center", justifyContent: "center" },
   badge: { minWidth: 20, height: 20, borderRadius: 10, backgroundColor: COLORS.primary, alignItems: "center", justifyContent: "center", paddingHorizontal: 5 },
-  bubble: { maxWidth: "86%", borderRadius: 16, padding: SPACING.md, gap: 2 },
-  mine: { alignSelf: "flex-start", backgroundColor: COLORS.primary },
-  theirs: { alignSelf: "flex-end", backgroundColor: COLORS.card, borderWidth: 1, borderColor: COLORS.border },
+  bubble: { maxWidth: "86%", borderRadius: 20, padding: SPACING.md, gap: 2 },
+  mine: { alignSelf: "flex-start", backgroundColor: COLORS.primary, borderBottomStartRadius: 6 },
+  theirs: { alignSelf: "flex-end", backgroundColor: COLORS.card, borderWidth: 1, borderColor: COLORS.border, borderBottomEndRadius: 6, shadowColor: "#0F172A", shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.05, shadowRadius: 8, elevation: 1 },
+  composerCard: { backgroundColor: COLORS.card, borderRadius: 28, padding: SPACING.sm, gap: SPACING.xs, shadowColor: "#0F172A", shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.1, shadowRadius: 18, elevation: 8 },
   composer: { flexDirection: "row", alignItems: "flex-end", gap: SPACING.sm },
-  input: { flex: 1, minHeight: 44, maxHeight: 140, borderWidth: 1, borderColor: COLORS.border, borderRadius: 14, backgroundColor: COLORS.card, paddingHorizontal: SPACING.md, paddingVertical: SPACING.sm, fontFamily: FONTS.regular, fontSize: 15, textAlign: "right", color: COLORS.foreground },
+  input: { flex: 1, minHeight: 44, maxHeight: 140, borderWidth: 0, borderRadius: 22, backgroundColor: COLORS.muted, paddingHorizontal: SPACING.lg, paddingVertical: SPACING.sm, fontFamily: FONTS.regular, fontSize: 15, textAlign: "right", color: COLORS.foreground },
   radio: { width: 20, height: 20, borderRadius: 10, borderWidth: 2, borderColor: COLORS.border },
   radioOn: { borderColor: COLORS.primary, backgroundColor: COLORS.primary },
 });
