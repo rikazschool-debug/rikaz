@@ -9,6 +9,7 @@ import { tStyles, useCompact } from "../../components/teacher/TKit";
 import { fetchMyProfile } from "../../api/profile";
 import { fetchMyTimetable } from "../../api/teacher";
 import { CONFIG } from "../../config";
+import { confirmAccountDeletion } from "../../lib/deletionPrompt";
 import { useAuth } from "../../hooks/useAuth";
 import { useLoad } from "../../hooks/useLoad";
 import { contextLabel } from "../../lib/contexts";
@@ -71,6 +72,7 @@ export function TeacherAccount({ onSwitch, onNotifications }: { onSwitch: () => 
         {contexts.length > 1 ? <GRow first icon={Repeat} title="تبديل الصفة" subtitle={`${contexts.length} صفات مرتبطة بحسابك`} onPress={onSwitch} /> : null}
         <GRow first={contexts.length <= 1} icon={ExternalLink} title="منصة ركاز على الويب" subtitle="الأقسام المتقدمة والتقارير" onPress={() => void Linking.openURL(CONFIG.platformUrl)} />
         <GRow icon={ShieldCheck} title="سياسة الخصوصية" onPress={() => void Linking.openURL(`${CONFIG.platformUrl}/privacy`)} />
+        <GRow icon={IdCard} title="طلب حذف الحساب" subtitle="يُرسل الطلب إلى إدارة المدرسة" onPress={() => confirmAccountDeletion(active?.schoolId)} />
         <GRow icon={BellRing} title="الإشعارات والتنبيهات" onPress={onNotifications} />
         <GRow icon={LifeBuoy} title="الدعم الفني والمساعدة" onPress={() => openSection("support")} />
       </View>
