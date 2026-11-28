@@ -1,8 +1,7 @@
 import React, { useState } from "react";
-import { ActivityIndicator, Alert, Linking, Platform, Pressable, StyleSheet, View } from "react-native";
-import { CONFIG } from "../../config";
-import { confirmAccountDeletion } from "../../lib/deletionPrompt";
-import { BadgeCheck, ChevronLeft, CircleCheck, ExternalLink, GraduationCap, IdCard, Lock, LogOut, Mail, MessageSquareMore, Repeat, Smartphone, UserRound, type LucideIcon } from "lucide-react-native";
+import { Alert, Platform, Pressable, StyleSheet, View } from "react-native";
+import { LogoutButton, PrivacyRows, ProfileHero, VersionLine } from "../../components/guardian/GKit";
+import { BadgeCheck, ChevronLeft, CircleCheck, ExternalLink, GraduationCap, IdCard, Lock, Mail, School, MessageSquareMore, Repeat, Smartphone, UserRound, type LucideIcon } from "lucide-react-native";
 import { AppText, Button, Notice } from "../../components/ui";
 import { openSection, WEB_HINT } from "../../components/StudentKit";
 import { SBadge, SScreen, SSection } from "../../components/student/SKit";
@@ -64,18 +63,8 @@ export const StudentAccount: React.FC<{ onSwitch: () => void }> = ({ onSwitch })
 
   return (
     <SScreen>
-      <View style={styles.hero}>
-        <View style={styles.heroGlow} />
-        <View style={styles.photo}>
-          <AppText weight="bold" color={S.onPrimary} style={styles.initial}>{name?.trim().charAt(0) || "ر"}</AppText>
-        </View>
-        <AppText variant="title" weight="bold" color={S.ink} align="center" numberOfLines={2}>{name || "طالب ركاز"}</AppText>
-        <AppText variant="caption" color={S.text2} align="center" numberOfLines={2}>{profile?.section ? `طالب • ${profile.section}` : "طالب"}</AppText>
-        <View style={styles.chips}>
-          <SBadge label="حساب موثّق" tone="mint" icon={BadgeCheck} />
-          {active?.schoolName ? <SBadge label={active.schoolName} tone="muted" icon={GraduationCap} /> : null}
-        </View>
-      </View>
+      <ProfileHero name={name || "طالب ركاز"} subtitle={profile?.section ? `طالب • ${profile.section}` : "طالب"} badge={<SBadge label="حساب موثّق" tone="mint" icon={BadgeCheck} />}
+        stats={[{ icon: GraduationCap, label: "الصف / الشعبة", value: profile?.section || "غير مسجل" }, { icon: School, label: "المدرسة", value: active?.schoolName || "غير مسجلة" }]} />
 
       <SSection title="الملف الشخصي" end={<AppText variant="micro" color={S.text2}>بياناتك كما سجّلتها المدرسة</AppText>} />
       {failed ? <Notice tone="warning">تعذر تحميل بعض بياناتك الآن. حاول لاحقًا.</Notice> : null}
@@ -93,9 +82,9 @@ export const StudentAccount: React.FC<{ onSwitch: () => void }> = ({ onSwitch })
       <View style={styles.actions}>
         {contexts.length > 1 ? <ActionRow icon={Repeat} title="تبديل الصفة" subtitle={active?.schoolName ? `طالب • ${active.schoolName}` : undefined} onPress={onSwitch} /> : null}
         <ActionRow icon={MessageSquareMore} tone="blue" title="إعدادات المحادثات" subtitle="الخصوصية والتنبيهات" web onPress={() => openSection("communication")} />
-        <ActionRow icon={Lock} title="سياسة الخصوصية" web onPress={() => void Linking.openURL(`${CONFIG.platformUrl}/privacy`)} />
-        <ActionRow icon={UserRound} title="طلب حذف الحساب" subtitle="يُرسل الطلب إلى إدارة المدرسة" onPress={() => confirmAccountDeletion(active?.schoolId)} />
       </View>
+
+      <PrivacyRows schoolId={active?.schoolId} />
 
       {signOutFailed ? <Notice tone="error">تعذر تسجيل الخروج. حاول مرة أخرى.</Notice> : null}
       {confirm ? (
@@ -107,11 +96,9 @@ export const StudentAccount: React.FC<{ onSwitch: () => void }> = ({ onSwitch })
           </View>
         </View>
       ) : (
-        <Pressable onPress={askSignOut} disabled={busy} accessibilityRole="button" accessibilityLabel="تسجيل الخروج" style={({ pressed }) => [styles.logout, pressed && { opacity: 0.85 }]}>
-          {busy ? <ActivityIndicator color={S.danger} /> : <LogOut size={20} color={S.danger} />}
-          <AppText variant="bodyStrong" weight="bold" color={S.danger}>تسجيل الخروج</AppText>
-        </Pressable>
+        <LogoutButton busy={busy} onPress={askSignOut} />
       )}
+      <VersionLine />
     </SScreen>
   );
 };

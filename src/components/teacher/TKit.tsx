@@ -17,7 +17,7 @@ export function useCompact(): boolean {
 }
 
 /** الشريط العلوي للمعلم: الصورة والاسم والمدرسة يمينًا، والإشعارات يسارًا. */
-export const TTopBar: React.FC<{ name: string; school?: string; onBell: () => void; onAccount: () => void }> = ({ name, school, onBell, onAccount }) => {
+export const TTopBar: React.FC<{ name: string; school?: string; title?: string; onBell: () => void; onAccount: () => void }> = ({ name, school, title, onBell, onAccount }) => {
   const insets = useSafeAreaInsets();
   return (
     <View style={s.top}>
@@ -26,11 +26,18 @@ export const TTopBar: React.FC<{ name: string; school?: string; onBell: () => vo
           <UserRound size={20} color={T.onPrimary} />
         </Pressable>
         <View style={s.flex}>
+          {title ? (
+            <>
+              <AppText variant="bodyStrong" weight="bold" color={T.ink} numberOfLines={1}>{title}</AppText>
+              <AppText variant="caption" color={T.text2} numberOfLines={1}>{name}</AppText>
+            </>
+          ) : (<>
           <View style={s.nameRow}>
             <AppText variant="bodyStrong" weight="bold" color={T.ink} numberOfLines={1} style={s.shrink}>{name}</AppText>
             <View style={s.role}><AppText variant="micro" weight="semibold" color={T.primary}>معلم</AppText></View>
           </View>
           {school ? <AppText variant="caption" color={T.text2} numberOfLines={1}>{school}</AppText> : null}
+          </>)}
         </View>
         <Pressable onPress={onBell} accessibilityRole="button" accessibilityLabel="الإشعارات" hitSlop={TOUCH.hitSlop} style={({ pressed }) => [s.bell, pressed && { backgroundColor: T.well }]}>
           <Bell size={22} color={T.ink} />

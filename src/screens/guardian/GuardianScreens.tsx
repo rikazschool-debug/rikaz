@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { Alert, BackHandler, Platform, RefreshControl, StyleSheet, View } from "react-native";
 import {
   Award, Bell, BookOpen, CalendarCheck, CalendarDays, ClipboardList, DoorOpen, IdCard, LayoutGrid, LifeBuoy, LogOut, MessagesSquare,
-  PartyPopper, Repeat, School, Users, Wallet, ChevronLeft, Clock3, UserRound, type LucideIcon,
+  PartyPopper, Repeat, School, ShieldCheck, Users, Wallet, ChevronLeft, Clock3, UserRound, type LucideIcon,
 } from "lucide-react-native";
 import { BottomBar, type BottomItem } from "../../components/BottomBar";
 import { AppText, Button, Notice } from "../../components/ui";
@@ -27,7 +27,7 @@ import { SPACING } from "../../theme/tokens";
 import { G, GR, GSHADOW } from "../../theme/guardian";
 import { FontSetContext, READEX } from "../../theme/fontSet";
 import { SBadge, SCard, SChips, SCircleButton, SHeader, SSearch, SScreen, SSection, STopBar, SWell } from "../../components/student/SKit";
-import { GRow } from "../../components/guardian/GKit";
+import { GRow, LogoutButton, PrivacyRows, ProfileHero, VersionLine } from "../../components/guardian/GKit";
 import { GuardianComm, type GuardianCommTab } from "./GuardianComm";
 import { fetchOverview } from "../../api/student";
 import { useLoad } from "../../hooks/useLoad";
@@ -173,12 +173,14 @@ export function GuardianShell({ onSwitch }: { onSwitch: () => void }) {
       {tab==="comm"?<GuardianComm tab={commTab} onTab={setCommTab} onOpen={c=>{setConv(c);setSub("thread");}} onNew={()=>setSub("newchat")}/>:null}
       {tab==="more"?<><SHeader eyebrow="كل ما تحتاجه لمتابعة أبنائك" title="الخدمات"/>{childPicker}{childHeader}<SSearch value={search} onChange={setSearch} placeholder="ابحث عن خدمة…" label="البحث في الخدمات"/>{MORE.map(g=>{const keys=g.keys.filter(k=>SUB[k].label.includes(search.trim()));return keys.length?<View key={g.title} style={styles.group}><SSection title={g.title}/><View style={styles.grid}>{keys.map(tile)}</View></View>:null;})}{search&&!Object.values(SUB).some(x=>x.label.includes(search.trim()))?<Notice tone="info">لا توجد خدمات مطابقة</Notice>:null}</>:null}
       {tab==="account"?<>
-        <View style={[styles.hero,styles.profileHero]}><View style={styles.avatar}><AppText style={styles.initial} weight="bold" color={G.primary}>{name.charAt(0)}</AppText></View><AppText variant="title" weight="bold" color={G.onPrimary} align="center">{name}</AppText><AppText variant="caption" color={G.onPrimaryMuted} align="center">{`ولي أمر · ${active?.schoolName??""}`}</AppText></View>
+        <ProfileHero name={name} subtitle={`ولي أمر · ${active?.schoolName??""}`} badge={<SBadge label="ولي أمر" icon={ShieldCheck}/>} stats={[{icon:Users,label:"الأبناء المرتبطون",value:`${here.length} ${here.length===1?"ابن":"أبناء"}`},{icon:School,label:"المدرسة",value:active?.schoolName||"غير مسجلة"}]}/>
         <SSection title="بيانات ولي الأمر"/><View style={styles.listGroup}><GRow first icon={IdCard} title="رقم الهوية الوطنية"><AppText style={styles.ltr} color={G.ink}>{maskNationalId(profile?.national_id)||"غير مسجل"}</AppText></GRow><GRow icon={UserRound} title="رقم الجوال المسجل"><AppText style={styles.ltr} color={G.ink}>{maskPhone(profile?.phone)||"غير مسجل"}</AppText></GRow><GRow icon={School} title="المدرسة التابع لها" subtitle={active?.schoolName||"غير مسجلة"}/></View>
         <SSection title="الأبناء المرتبطون بالحساب" end={<SBadge label={`${here.length} مرتبطين`}/>}/><View style={styles.listGroup}>{here.map((k,i)=><GRow key={k.student_id} first={i===0} icon={Users} title={k.student??"بانتظار توثيق العلاقة"} subtitle={canFollow(k)?[k.grade,k.section].filter(Boolean).join(" · "):"بانتظار توثيق المدرسة"} onPress={canFollow(k)?()=>{setSelected(k.student_id);setTab("kids");}:undefined}/>)}{!here.length?<AppText style={styles.empty} color={G.text2}>{loading?"جارٍ التحميل…":"لا يوجد أبناء مرتبطون في هذه المدرسة"}</AppText>:null}</View>
         <SSection title="إدارة الحساب والخدمات"/><View style={styles.listGroup}>{contexts.length>1?<GRow first icon={Repeat} title="تبديل الصفة" onPress={onSwitch}/>:null}<GRow first={contexts.length<=1} icon={ClipboardList} title="طلبات ولي الأمر والأذونات" subtitle="الموافقات والزيارات والاستئذان" onPress={()=>go("requests")}/><GRow icon={Bell} title="التنبيهات والرسائل" onPress={()=>showComm("notifications")}/><GRow icon={LifeBuoy} title="الدعم الفني والمساعدة المدرسية" onPress={()=>openSection("support")}/></View>
+        <PrivacyRows schoolId={active?.schoolId}/>
         {exitError?<Notice tone="error">تعذر تسجيل الخروج. حاول مرة أخرى.</Notice>:null}
-        {confirm?<View style={styles.group}><AppText>تأكيد تسجيل الخروج</AppText><Button title="إلغاء" variant="secondary" onPress={()=>setConfirm(false)}/><Button title="تأكيد الخروج" variant="destructive" loading={busy} onPress={()=>void leave()}/></View>:<Button title="تسجيل الخروج" variant="destructive" icon={LogOut} loading={busy} onPress={askLeave}/>}
+        {confirm?<View style={styles.group}><AppText>تأكيد تسجيل الخروج</AppText><Button title="إلغاء" variant="secondary" onPress={()=>setConfirm(false)}/><Button title="تأكيد الخروج" variant="destructive" loading={busy} onPress={()=>void leave()}/></View>:<LogoutButton busy={busy} onPress={askLeave}/>}
+        <VersionLine/>
       </>:null}
     </SScreen>)}</View><BottomBar items={TABS} value={tab} onChange={setTab} palette={BAR}/>
   </View></FontSetContext.Provider>;

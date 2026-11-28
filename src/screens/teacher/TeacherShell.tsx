@@ -119,7 +119,7 @@ export function TeacherShell({ onSwitch }: { onSwitch: () => void }) {
   return (
     <FontSetContext.Provider value={READEX}>
       <View style={st.flex}>
-        {!screen ? <TTopBar name={name} school={active?.schoolName} onBell={() => showComm("notifications")} onAccount={() => setTab("account")} /> : null}
+        {!screen ? <TTopBar name={name} school={active?.schoolName} title={tab === "account" ? "حسابي" : undefined} onBell={() => showComm("notifications")} onAccount={() => setTab("account")} /> : null}
         <View style={st.flex}>{screen ?? body}</View>
         <BottomBar items={TABS} value={tab} onChange={setTab} palette={BAR} />
       </View>

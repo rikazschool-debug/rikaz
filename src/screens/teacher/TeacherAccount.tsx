@@ -4,12 +4,11 @@ import { BellRing, BookOpenCheck, ExternalLink, IdCard, LifeBuoy, LogOut, Mail, 
 import { AppText, Button, Notice } from "../../components/ui";
 import { openSection } from "../../components/StudentKit";
 import { SBadge, SScreen, SSection } from "../../components/student/SKit";
-import { GRow } from "../../components/guardian/GKit";
+import { GRow, LogoutButton, PrivacyRows, ProfileHero, VersionLine } from "../../components/guardian/GKit";
 import { tStyles, useCompact } from "../../components/teacher/TKit";
 import { fetchMyProfile } from "../../api/profile";
 import { fetchMyTimetable } from "../../api/teacher";
 import { CONFIG } from "../../config";
-import { confirmAccountDeletion } from "../../lib/deletionPrompt";
 import { useAuth } from "../../hooks/useAuth";
 import { useLoad } from "../../hooks/useLoad";
 import { contextLabel } from "../../lib/contexts";
@@ -42,20 +41,8 @@ export function TeacherAccount({ onSwitch, onNotifications }: { onSwitch: () => 
 
   return (
     <SScreen refresh={<RefreshControl refreshing={p.loading} onRefresh={() => { p.reload(); tt.reload(); }} tintColor={T.primary} />}>
-      <View style={tStyles.hero}>
-        <View style={tStyles.row}>
-          <View style={st.avatar}><AppText weight="bold" color={T.primary} style={st.initial}>{name.charAt(0)}</AppText></View>
-          <View style={tStyles.flex}>
-            <AppText variant={compact ? "headline" : "title"} weight="bold" color={T.onPrimary} numberOfLines={2}>{name}</AppText>
-            <AppText variant="caption" color={T.onPrimaryMuted} numberOfLines={2}>{`معلم · ${active?.schoolName ?? ""}`}</AppText>
-          </View>
-        </View>
-        {active ? <SBadge label={contextLabel(active)} icon={ShieldCheck} /> : null}
-        <View style={compact ? st.statsCol : tStyles.row}>
-          <View style={[st.stat, compact && st.statRow]}><BookOpenCheck size={20} color={T.mintStrong} /><View style={tStyles.flex}><AppText variant="micro" color={T.onPrimaryMuted}>النصاب التدريسي</AppText><AppText variant="bodyStrong" weight="bold" color={T.onPrimary}>{tt.loading ? "…" : `${load.weekly} حصة / أسبوع`}</AppText></View></View>
-          <View style={[st.stat, compact && st.statRow]}><UsersRound size={20} color={T.mintStrong} /><View style={tStyles.flex}><AppText variant="micro" color={T.onPrimaryMuted}>الشعب المسندة</AppText><AppText variant="bodyStrong" weight="bold" color={T.onPrimary}>{tt.loading ? "…" : `${load.sections.length} شعب`}</AppText></View></View>
-        </View>
-      </View>
+      <ProfileHero name={name} subtitle={`معلم · ${active?.schoolName ?? ""}`} badge={active ? <SBadge label={contextLabel(active)} icon={ShieldCheck} /> : undefined}
+        stats={[{ icon: BookOpenCheck, label: "النصاب التدريسي", value: tt.loading ? "…" : `${load.weekly} حصة / أسبوع` }, { icon: UsersRound, label: "الشعب المسندة", value: tt.loading ? "…" : `${load.sections.length} شعب` }]} />
 
       {p.error ? <Notice tone="warning">تعذر تحميل بياناتك الآن. اسحب للتحديث.</Notice> : null}
       <SSection title="البيانات المهنية والوظيفية" end={<AppText variant="micro" color={T.text2}>من منصة ركاز</AppText>} />
@@ -71,16 +58,17 @@ export function TeacherAccount({ onSwitch, onNotifications }: { onSwitch: () => 
       <View style={tStyles.list}>
         {contexts.length > 1 ? <GRow first icon={Repeat} title="تبديل الصفة" subtitle={`${contexts.length} صفات مرتبطة بحسابك`} onPress={onSwitch} /> : null}
         <GRow first={contexts.length <= 1} icon={ExternalLink} title="منصة ركاز على الويب" subtitle="الأقسام المتقدمة والتقارير" onPress={() => void Linking.openURL(CONFIG.platformUrl)} />
-        <GRow icon={ShieldCheck} title="سياسة الخصوصية" onPress={() => void Linking.openURL(`${CONFIG.platformUrl}/privacy`)} />
-        <GRow icon={IdCard} title="طلب حذف الحساب" subtitle="يُرسل الطلب إلى إدارة المدرسة" onPress={() => confirmAccountDeletion(active?.schoolId)} />
         <GRow icon={BellRing} title="الإشعارات والتنبيهات" onPress={onNotifications} />
         <GRow icon={LifeBuoy} title="الدعم الفني والمساعدة" onPress={() => openSection("support")} />
       </View>
 
+      <PrivacyRows schoolId={active?.schoolId} />
+
       {failed ? <Notice tone="error">تعذر تسجيل الخروج. حاول مرة أخرى.</Notice> : null}
       {confirm ? (
         <View style={st.confirm}><AppText color={T.ink}>تأكيد تسجيل الخروج</AppText><Button title="إلغاء" variant="secondary" onPress={() => setConfirm(false)} /><Button title="تأكيد الخروج" variant="destructive" loading={busy} onPress={() => void leave()} /></View>
-      ) : <Button title="تسجيل الخروج من الحساب" variant="destructive" icon={LogOut} loading={busy} onPress={askLeave} />}
+      ) : <LogoutButton busy={busy} onPress={askLeave} />}
+      <VersionLine />
     </SScreen>
   );
 }
