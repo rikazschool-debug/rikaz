@@ -2,148 +2,85 @@ import React, { useEffect, useRef, useState } from "react";
 import { BackHandler, KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
-import { Check, ChevronRight, ExternalLink, Lock, LogIn, MessageSquareText, Send } from "lucide-react-native";
-import { RikazLogo } from "../components/RikazLogo";
-import { AccountEntry, AccountEntrySelector, ENTRY_CONTENT } from "../components/AccountEntrySelector";
-import { WelcomeScreen } from "./WelcomeScreen";
+import { Briefcase, ChevronRight, CircleHelp, ExternalLink, GraduationCap, IdCard, Info, Lock, Pencil, Send, ShieldCheck, Smartphone, Clock, Users } from "lucide-react-native";
 import { OtpCodeInput } from "../components/OtpCodeInput";
 import { FadeIn } from "../components/FadeIn";
-import { AppText, Button, LinkButton, Notice, TextField } from "../components/ui";
-import { COLORS, LOGIN_COLORS, RADIUS, SPACING, TOUCH } from "../theme/tokens";
+import { AppText, Button, Notice } from "../components/ui";
+import { E, EntryField, EntryScreen, GradButton, GradTile, HeroCard, RoleTabs } from "../components/entry/EntryKit";
 import { CONFIG } from "../config";
 import { digitsOnly, isValidNationalId, RESEND_SECONDS } from "../lib/identity";
 import { loginErrorMessage, requestIdCode, studentSignIn, verifyIdCode } from "../api/auth";
 
+type AccountEntry = "student" | "guardian" | "staff";
+const TABS: { key: AccountEntry; label: string; icon: typeof Users }[] = [
+  { key: "student", label: "طالب", icon: GraduationCap },
+  { key: "guardian", label: "ولي أمر", icon: Users },
+  { key: "staff", label: "معلم", icon: Briefcase },
+];
+
 export const LoginScreen: React.FC = () => {
-  const [entry, setEntry] = useState<AccountEntry | null>(null);
-
-  // زر الرجوع في أندرويد يعيد إلى صفحة الترحيب بدل إغلاق التطبيق.
-  useEffect(() => {
-    if (!entry) return;
-    const sub = BackHandler.addEventListener("hardwareBackPress", () => {
-      setEntry(null);
-      return true;
-    });
-    return () => sub.remove();
-  }, [entry]);
-
-  if (!entry) return <WelcomeScreen onSelect={setEntry} />;
-  return <SignInForm entry={entry} onChange={setEntry} onBack={() => setEntry(null)} />;
-};
-
-const SignInForm: React.FC<{ entry: AccountEntry; onChange: (e: AccountEntry) => void; onBack: () => void }> = ({ entry, onChange, onBack }) => {
+  const [entry, setEntry] = useState<AccountEntry>("guardian");
+  const [otp, setOtp] = useState<{ nid: string; id: string; masked: string } | null>(null);
   const insets = useSafeAreaInsets();
-  const meta = ENTRY_CONTENT[entry];
   const showLoginForms = CONFIG.idLoginEnabled || CONFIG.loginDesignPreviewEnabled;
 
+  useEffect(() => {
+    if (!otp) return;
+    const sub = BackHandler.addEventListener("hardwareBackPress", () => { setOtp(null); return true; });
+    return () => sub.remove();
+  }, [otp]);
+
+  if (otp) return <OtpStep portal={entry === "staff" ? "staff" : "guardian"} state={otp} onBack={() => setOtp(null)} onResent={(id, masked) => setOtp({ ...otp, id, masked })} />;
+
+  const student = entry === "student";
   return (
-    <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === "ios" ? "padding" : undefined}>
-      <StatusBar style="dark" />
-      <ScrollView
-        style={styles.screen}
-        contentContainerStyle={[styles.content, { paddingTop: insets.top + SPACING.lg, paddingBottom: insets.bottom + SPACING.xxl }]}
-        keyboardShouldPersistTaps="handled"
-        keyboardDismissMode="interactive"
-        showsVerticalScrollIndicator={false}
-      >
-        <View style={styles.topBar}>
-          <View style={styles.brand} accessible accessibilityRole="header" accessibilityLabel="ركاز">
-            <RikazLogo size={34} />
-            <View style={styles.brandText}>
-              <AppText variant="title" weight="extrabold" color={LOGIN_COLORS.primary} style={styles.brandName}>ركاز</AppText>
-              <AppText variant="micro" weight="bold" color={LOGIN_COLORS.primary} style={styles.brandLatin}>RIKAZ</AppText>
+    <EntryScreen>
+      <KeyboardAvoidingView style={st.flex} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+        <StatusBar style="dark" />
+        <ScrollView style={st.flex} contentContainerStyle={[st.content, { paddingTop: insets.top + 16, paddingBottom: insets.bottom + 24 }]} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+          <HeroCard>
+            <View style={st.brandRow}>
+              <GradTile icon={GraduationCap} />
+              <View style={st.flex}>
+                <AppText weight="extrabold" color={E.ink} style={st.brand}>ركاز</AppText>
+                <AppText variant="caption" color={E.text2}>منصة المدرسة الذكية</AppText>
+              </View>
             </View>
-          </View>
-          <Pressable onPress={onBack} accessibilityRole="button" accessibilityLabel="رجوع إلى صفحة الترحيب" hitSlop={TOUCH.hitSlop} style={({ pressed }) => [styles.back, pressed && styles.backPressed]}>
-            <ChevronRight size={20} color={LOGIN_COLORS.foreground} />
-          </Pressable>
-        </View>
+            <AppText weight="extrabold" color={E.ink} style={st.hello}>{student ? "أهلاً بك يا بطل" : "أهلاً بك في ركاز"}</AppText>
+            <AppText color={E.text2} style={st.helloSub}>{student ? "سجّل دخولك برقم الهوية ورقم الطالب" : "سجّل دخولك للمتابعة"}</AppText>
+          </HeroCard>
 
-        <AccountEntrySelector value={entry} onChange={onChange} />
-
-        <FadeIn key={entry} style={styles.gap}>
-          <View style={styles.intro}>
-            <View style={styles.eyebrow}>
-              <AppText variant="label" weight="bold" color={LOGIN_COLORS.primary}>{meta.eyebrow}</AppText>
-              <View style={styles.eyebrowLine} />
-            </View>
-            <AppText weight="extrabold" color={LOGIN_COLORS.foreground} style={styles.title}>{meta.title}</AppText>
-            <AppText variant="caption" color={LOGIN_COLORS.mutedForeground}>{meta.description}</AppText>
-          </View>
-
-          {!showLoginForms ? (
-            <IdLoginUnavailable />
-          ) : (
-            <>
-              {CONFIG.loginDesignPreviewEnabled && !CONFIG.idLoginEnabled ? (
-                <Notice tone="warning" title="معاينة تصميم فقط">
-                  أزرار الدخول وإرسال الرمز معطّلة حتى اكتمال اختبار الدخول.
-                </Notice>
-              ) : null}
-              {entry === "student" ? (
-                CONFIG.studentLoginEnabled ? (
-                  <StudentForm key="student" />
-                ) : (
-                  <Notice tone="warning" title="دخول الطالب متوقف مؤقتًا">
-                    يمكنك الدخول من منصة ركاز على الويب إلى حين تفعيله في التطبيق.
-                  </Notice>
-                )
-              ) : (
-                <PortalLogin key={entry} portal={entry} />
+          <View style={st.card}>
+            <RoleTabs items={TABS} value={entry} onChange={setEntry} />
+            <FadeIn key={entry} style={st.gap}>
+              {!showLoginForms ? <IdLoginUnavailable /> : (
+                <>
+                  {CONFIG.loginDesignPreviewEnabled && !CONFIG.idLoginEnabled ? <Notice tone="warning" title="معاينة تصميم فقط">أزرار الدخول وإرسال الرمز معطّلة حتى اكتمال اختبار الدخول.</Notice> : null}
+                  {student ? (CONFIG.studentLoginEnabled ? <StudentForm key="student" /> : <Notice tone="warning" title="دخول الطالب متوقف مؤقتًا">يمكنك الدخول من منصة ركاز على الويب إلى حين تفعيله في التطبيق.</Notice>) : <CodeStart key={entry} portal={entry === "staff" ? "staff" : "guardian"} onSent={setOtp} />}
+                </>
               )}
-            </>
-          )}
-          <View style={styles.secure}>
-            <Lock size={13} color={LOGIN_COLORS.mutedForeground} />
-            <AppText variant="micro" color={LOGIN_COLORS.mutedForeground}>بياناتك آمنة ومحمية</AppText>
+            </FadeIn>
           </View>
-          <LinkButton title="سياسة الخصوصية" onPress={() => void Linking.openURL(`${CONFIG.platformUrl}/privacy`)} />
-        </FadeIn>
 
-        <View style={styles.help}>
-          <AppText variant="micro" color={LOGIN_COLORS.mutedForeground} align="center">
-            تحتاج مساعدة؟{" "}
-            <AppText variant="micro" weight="bold" color={LOGIN_COLORS.primary}>تواصل مع إدارة مدرستك</AppText>
-          </AppText>
-        </View>
-      </ScrollView>
-    </KeyboardAvoidingView>
+          <View style={st.footer}>
+            <View style={st.helpRow}>
+              <CircleHelp size={20} color={E.text2} />
+              <AppText variant="caption" color={E.text2}>تحتاج مساعدة؟ <AppText variant="caption" weight="bold" color={E.primary}>تواصل مع إدارة المدرسة</AppText></AppText>
+            </View>
+            <AppText variant="micro" color={E.muted} align="center">
+              بالمتابعة فإنك توافق على{" "}
+              <AppText variant="micro" weight="bold" color={E.primary} style={st.underline} onPress={() => void Linking.openURL(`${CONFIG.platformUrl}/privacy`)} accessibilityRole="link">سياسة الخصوصية</AppText>
+            </AppText>
+          </View>
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </EntryScreen>
   );
 };
 
-/** خطوات دخول ولي الأمر والكادر: رقم الهوية ثم رمز التحقق. */
-const Steps: React.FC<{ step: 1 | 2 }> = ({ step }) => (
-  <View style={styles.steps} accessible accessibilityRole="progressbar" accessibilityLabel={`الخطوة ${step} من 2`}>
-    {(["بيانات الحساب", "التحقق"] as const).map((label, i) => {
-      const n = i + 1;
-      const done = n < step;
-      const on = n === step;
-      return (
-        <React.Fragment key={label}>
-          {i > 0 ? <View style={[styles.stepLine, step > 1 && styles.stepLineOn]} /> : null}
-          <View style={styles.step}>
-            <View style={[styles.stepDot, (on || done) && styles.stepDotOn]}>
-              {done ? (
-                <Check size={14} color={LOGIN_COLORS.onPrimary} strokeWidth={3} />
-              ) : (
-                <AppText variant="micro" weight="bold" color={on ? LOGIN_COLORS.onPrimary : LOGIN_COLORS.mutedForeground}>
-                  {n}
-                </AppText>
-              )}
-            </View>
-            <AppText variant="micro" color={on ? LOGIN_COLORS.foreground : LOGIN_COLORS.mutedForeground}>
-              {label}
-            </AppText>
-          </View>
-        </React.Fragment>
-      );
-    })}
-  </View>
-);
-
 /** يبقى المسار الحقيقي معطلًا حتى قبول اختبارات الدخول؛ لا يستبدل حارس الإعداد. */
 const IdLoginUnavailable: React.FC = () => (
-  <View style={styles.gap}>
+  <View style={st.gap}>
     <Notice tone="warning" title="الدخول من التطبيق متوقف مؤقتًا">
       خدمات الدخول منشورة، ويظل التطبيق مغلقًا حتى قبول اختبار الطالب وولي الأمر. يمكنك الدخول من منصة ركاز على الويب.
     </Notice>
@@ -151,227 +88,147 @@ const IdLoginUnavailable: React.FC = () => (
   </View>
 );
 
+/** الخطوة الأولى لولي الأمر والكادر: رقم الهوية ثم إرسال الرمز. */
+const CodeStart: React.FC<{ portal: "guardian" | "staff"; onSent: (s: { nid: string; id: string; masked: string }) => void }> = ({ portal, onSent }) => {
+  const [nid, setNid] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+  async function send() {
+    if (!CONFIG.idLoginEnabled) return;
+    setBusy(true); setMsg(null);
+    try { const r = await requestIdCode(nid, portal); onSent({ nid, id: r.challenge, masked: r.masked }); }
+    catch (e) { setMsg(loginErrorMessage(e)); } finally { setBusy(false); }
+  }
+  return (
+    <View style={st.gap}>
+      <EntryField label="رقم الهوية الوطنية" icon={IdCard} value={nid} onChangeText={(v) => setNid(digitsOnly(v))} keyboardType="number-pad" maxLength={10} autoComplete="off" returnKeyType="send" onSubmitEditing={() => isValidNationalId(nid) && void send()} placeholder="1xxxxxxxxx" hint="سيصلك رمز التحقق على الجوال المرتبط بالهوية" hintIcon={Smartphone} error={nid.length === 10 && !isValidNationalId(nid) ? "تحقق من رقم الهوية أو الإقامة" : null} />
+      {msg ? <Notice tone="error">{msg}</Notice> : null}
+      <GradButton title="إرسال رمز التحقق" icon={Send} onPress={send} loading={busy} disabled={!CONFIG.idLoginEnabled || !isValidNationalId(nid)} />
+    </View>
+  );
+};
+
 const StudentForm: React.FC = () => {
   const [nid, setNid] = useState("");
   const [no, setNo] = useState("");
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const noRef = useRef<TextInput>(null);
-
   async function go() {
     if (!CONFIG.studentLoginEnabled) return;
-    setBusy(true);
-    setMsg(null);
-    try {
-      await studentSignIn(nid, no);
-    } catch (e) {
-      setMsg(loginErrorMessage(e));
-    } finally {
-      setBusy(false);
-    }
+    setBusy(true); setMsg(null);
+    try { await studentSignIn(nid, no); } catch (e) { setMsg(loginErrorMessage(e)); } finally { setBusy(false); }
   }
-
   return (
-    <View style={styles.gap}>
-      <TextField
-        label="رقم الهوية أو الإقامة"
-        value={nid}
-        onChangeText={(v) => setNid(digitsOnly(v))}
-        keyboardType="number-pad"
-        maxLength={10}
-        ltr
-        colors={LOGIN_COLORS}
-        autoComplete="off"
-        returnKeyType="next"
-        onSubmitEditing={() => noRef.current?.focus()}
-        placeholder="1xxxxxxxxx"
-        error={nid.length === 10 && !isValidNationalId(nid) ? "تحقق من رقم الهوية أو الإقامة" : null}
-      />
-      <TextField
-        ref={noRef}
-        label="رقم الطالب — C‑Smart"
-        hint="رقم الطالب المسجل لدى مدرستك"
-        value={no}
-        onChangeText={(value) => setNo(value.slice(0, 40))}
-        maxLength={40}
-        ltr
-        colors={LOGIN_COLORS}
-        autoCapitalize="none"
-        autoCorrect={false}
-        returnKeyType="go"
-        onSubmitEditing={() => isValidNationalId(nid) && no.trim() && void go()}
-      />
+    <View style={st.gap}>
+      <EntryField label="رقم الهوية الوطنية" icon={IdCard} value={nid} onChangeText={(v) => setNid(digitsOnly(v))} keyboardType="number-pad" maxLength={10} autoComplete="off" returnKeyType="next" onSubmitEditing={() => noRef.current?.focus()} placeholder="1xxxxxxxxx" error={nid.length === 10 && !isValidNationalId(nid) ? "تحقق من رقم الهوية أو الإقامة" : null} />
+      <EntryField ref={noRef} label="رقم الطالب" icon={GraduationCap} value={no} onChangeText={(v) => setNo(v.slice(0, 40))} maxLength={40} autoCapitalize="none" autoCorrect={false} returnKeyType="go" onSubmitEditing={() => isValidNationalId(nid) && no.trim() && void go()} hint="لا يحتاج الطالب إلى رمز تحقق" hintIcon={Info} />
       {msg ? <Notice tone="error">{msg}</Notice> : null}
-      <Button
-        title="تسجيل الدخول"
-        icon={LogIn}
-        onPress={go}
-        loading={busy}
-        disabled={!CONFIG.studentLoginEnabled || !isValidNationalId(nid) || !no.trim()}
-        colors={{ primary: LOGIN_COLORS.primaryContainer, primaryPressed: LOGIN_COLORS.primary, primaryForeground: LOGIN_COLORS.onPrimary }}
-      />
+      <GradButton title="تسجيل الدخول" icon={Lock} onPress={go} loading={busy} disabled={!CONFIG.studentLoginEnabled || !isValidNationalId(nid) || !no.trim()} />
     </View>
   );
 };
 
-/** ولي الأمر والموظفون: رقم الهوية ثم رمز من 6 أرقام على واتساب */
-const PortalLogin: React.FC<{ portal: "guardian" | "staff" }> = ({ portal }) => <CodeLogin portal={portal} />;
+const pad = (n: number) => String(n).padStart(2, "0");
 
-const CodeLogin: React.FC<{ portal: "guardian" | "staff" }> = ({ portal }) => {
-  const [nid, setNid] = useState("");
+/** الخطوة الثانية: إدخال الرمز المرسل. */
+const OtpStep: React.FC<{ portal: "guardian" | "staff"; state: { nid: string; id: string; masked: string }; onBack: () => void; onResent: (id: string, masked: string) => void }> = ({ portal, state, onBack, onResent }) => {
+  const insets = useSafeAreaInsets();
   const [code, setCode] = useState("");
-  const [ch, setCh] = useState<{ id: string; masked: string } | null>(null);
   const [busy, setBusy] = useState<"send" | "verify" | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
-  const [left, setLeft] = useState(0);
+  const [left, setLeft] = useState(RESEND_SECONDS);
   const codeRef = useRef<TextInput>(null);
-
+  useEffect(() => { setTimeout(() => codeRef.current?.focus(), 250); }, []);
   useEffect(() => {
     if (left <= 0) return;
-    const t = setTimeout(() => setLeft((s) => s - 1), 1000);
+    const t = setTimeout(() => setLeft((x) => x - 1), 1000);
     return () => clearTimeout(t);
   }, [left]);
-
-  async function send() {
-    if (!CONFIG.idLoginEnabled) return;
-    setBusy("send");
-    setMsg(null);
-    try {
-      const r = await requestIdCode(nid, portal);
-      setCh({ id: r.challenge, masked: r.masked });
-      setCode("");
-      setLeft(RESEND_SECONDS);
-      setTimeout(() => codeRef.current?.focus(), 250);
-    } catch (e) {
-      setMsg(loginErrorMessage(e));
-    } finally {
-      setBusy(null);
-    }
+  async function resend() {
+    setBusy("send"); setMsg(null);
+    try { const r = await requestIdCode(state.nid, portal); onResent(r.challenge, r.masked); setCode(""); setLeft(RESEND_SECONDS); }
+    catch (e) { setMsg(loginErrorMessage(e)); } finally { setBusy(null); }
   }
-
   async function verify(value = code) {
-    if (!ch || !CONFIG.idLoginEnabled) return;
-    setBusy("verify");
-    setMsg(null);
-    try {
-      await verifyIdCode(ch.id, value, portal);
-    } catch (e) {
-      setMsg(loginErrorMessage(e));
-    } finally {
-      setBusy(null);
-    }
+    if (!CONFIG.idLoginEnabled) return;
+    setBusy("verify"); setMsg(null);
+    try { await verifyIdCode(state.id, value, portal); } catch (e) { setMsg(loginErrorMessage(e)); } finally { setBusy(null); }
   }
-
-  if (!ch) {
-    return (
-      <View style={styles.gap}>
-        <Steps step={1} />
-        <TextField
-          label="رقم الهوية أو الإقامة"
-          value={nid}
-          onChangeText={(v) => setNid(digitsOnly(v))}
-          keyboardType="number-pad"
-          maxLength={10}
-          ltr
-          colors={LOGIN_COLORS}
-          autoComplete="off"
-          returnKeyType="send"
-          onSubmitEditing={() => isValidNationalId(nid) && void send()}
-          placeholder="1xxxxxxxxx"
-          hint="سنرسل رمز التحقق عبر واتساب إلى جوالك المسجل."
-          error={nid.length === 10 && !isValidNationalId(nid) ? "تحقق من رقم الهوية أو الإقامة" : null}
-        />
-        {msg ? <Notice tone="error">{msg}</Notice> : null}
-        <Button
-          title="إرسال رمز التحقق"
-          icon={Send}
-          onPress={send}
-          loading={busy === "send"}
-          disabled={!CONFIG.idLoginEnabled || !isValidNationalId(nid)}
-          colors={{ primary: LOGIN_COLORS.primaryContainer, primaryPressed: LOGIN_COLORS.primary, primaryForeground: LOGIN_COLORS.onPrimary }}
-        />
-      </View>
-    );
-  }
-
   return (
-    <View style={styles.gap}>
-      <Steps step={2} />
-      <View style={styles.otpHead}>
-        <View style={styles.otpIcon}>
-          <MessageSquareText size={26} color={LOGIN_COLORS.primary} />
-        </View>
-        <View style={styles.flex}>
-          <AppText variant="title" weight="extrabold">التحقق من الرمز</AppText>
-          <AppText variant="caption" color={LOGIN_COLORS.mutedForeground}>
-            أرسلنا رمزًا من 6 أرقام على واتساب إلى الجوال المنتهي بـ{" "}
-            <AppText variant="caption" weight="bold" color={LOGIN_COLORS.foreground} style={styles.ltrInline}>
-              {ch.masked.replace(/•/g, "")}
-            </AppText>
-          </AppText>
-        </View>
-      </View>
-      <OtpCodeInput
-        ref={codeRef}
-        value={code}
-        onChangeText={(v) => {
-          const c = digitsOnly(v, 6);
-          setCode(c);
-          if (c.length === 6 && busy === null && CONFIG.idLoginEnabled) void verify(c);
-        }}
-      />
-      {msg ? <Notice tone="error">{msg}</Notice> : null}
-      <Button
-        title="تأكيد الرمز"
-        icon={Check}
-        onPress={() => void verify()}
-        loading={busy === "verify"}
-        disabled={!CONFIG.idLoginEnabled || code.length !== 6 || busy === "send"}
-        colors={{ primary: LOGIN_COLORS.primaryContainer, primaryPressed: LOGIN_COLORS.primary, primaryForeground: LOGIN_COLORS.onPrimary }}
-      />
-      <View style={styles.otpActions}>
-        <LinkButton title={left > 0 ? `إعادة الإرسال بعد ${left} ث` : "إعادة إرسال الرمز"} disabled={!CONFIG.idLoginEnabled || left > 0 || busy !== null} onPress={send} color={LOGIN_COLORS.secondary} />
-        <LinkButton
-          title="تعديل رقم الهوية"
-          color={LOGIN_COLORS.secondary}
-          disabled={busy !== null}
-          onPress={() => {
-            setCh(null);
-            setCode("");
-            setMsg(null);
-          }}
-        />
-      </View>
-    </View>
+    <EntryScreen>
+      <KeyboardAvoidingView style={st.flex} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+        <StatusBar style="dark" />
+        <ScrollView style={st.flex} contentContainerStyle={[st.content, { paddingTop: insets.top + 16, paddingBottom: insets.bottom + 24 }]} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+          <View style={st.topRow}>
+            <Pressable onPress={onBack} accessibilityRole="button" accessibilityLabel="رجوع" style={({ pressed }) => [st.back, pressed && { opacity: 0.8 }]}><ChevronRight size={22} color={E.ink} /></Pressable>
+            <AppText weight="extrabold" color={E.ink} style={st.stepTitle}>التحقق من الهوية</AppText>
+          </View>
+          <View style={st.stepsHead}>
+            <AppText variant="caption" weight="bold" color={E.ink}>الخطوة 2 من 2</AppText>
+            <AppText variant="caption" color={E.text2}>رمز التحقق</AppText>
+          </View>
+          <View style={st.bars}><View style={st.bar} /><View style={st.bar} /></View>
+
+          <HeroCard align="center">
+            <View style={st.shield}><ShieldCheck size={30} color={E.primary} strokeWidth={2} /></View>
+            <AppText weight="extrabold" color={E.ink} style={st.otpTitle}>أدخل رمز التحقق</AppText>
+            <AppText variant="caption" color={E.text2} align="center">أرسلنا رمزاً من 6 أرقام إلى الجوال المرتبط بالهوية</AppText>
+            <AppText weight="bold" color={E.ink} style={st.masked}>{`••••••  ${state.masked.replace(/•/g, "")}`}</AppText>
+          </HeroCard>
+
+          <OtpCodeInput ref={codeRef} value={code} onChangeText={(v) => { const c = digitsOnly(v, 6); setCode(c); if (c.length === 6 && busy === null && CONFIG.idLoginEnabled) void verify(c); }} />
+          {msg ? <Notice tone="error">{msg}</Notice> : null}
+
+          <View style={st.resend}>
+            <View style={st.clockTile}><Clock size={24} color={E.amber} strokeWidth={2} /></View>
+            <View style={st.flex}>
+              <AppText weight="bold" color={E.ink} style={st.resendTitle}>إعادة إرسال الرمز</AppText>
+              <AppText variant="caption" color={E.text2}>{left > 0 ? "يمكنك طلب رمز جديد بعد" : "يمكنك الآن طلب رمز جديد"}</AppText>
+            </View>
+            {left > 0 ? (
+              <View style={st.timer}><AppText weight="bold" color={E.amber} style={st.timerText}>{`${pad(Math.floor(left / 60))}:${pad(left % 60)}`}</AppText></View>
+            ) : (
+              <Pressable onPress={resend} disabled={busy !== null} accessibilityRole="button" accessibilityLabel="إعادة إرسال الرمز" style={st.timer}><AppText weight="bold" color={E.amber} style={st.timerText}>إرسال</AppText></Pressable>
+            )}
+          </View>
+
+          <GradButton title="تأكيد ومتابعة" onPress={() => void verify()} loading={busy === "verify"} disabled={!CONFIG.idLoginEnabled || code.length !== 6 || busy === "send"} />
+          <Pressable onPress={onBack} accessibilityRole="button" style={st.editRow}>
+            <Pencil size={18} color={E.primary} />
+            <AppText weight="bold" color={E.primary}>تعديل رقم الهوية</AppText>
+          </Pressable>
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </EntryScreen>
   );
 };
 
-const styles = StyleSheet.create({
+const st = StyleSheet.create({
   flex: { flex: 1 },
-  screen: { flex: 1, backgroundColor: LOGIN_COLORS.surface },
-  content: { paddingHorizontal: SPACING.xl, gap: SPACING.xl, width: "100%", maxWidth: 560, alignSelf: "center", flexGrow: 1 },
-  topBar: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  back: { width: 44, height: 44, borderRadius: 22, borderWidth: 1, borderColor: LOGIN_COLORS.border, alignItems: "center", justifyContent: "center", backgroundColor: LOGIN_COLORS.surface },
-  backPressed: { backgroundColor: LOGIN_COLORS.surfaceLow },
-  brand: { flexDirection: "row", alignItems: "center", gap: SPACING.sm },
-  brandText: { alignItems: "flex-start" },
-  brandName: { lineHeight: 30 },
-  brandLatin: { fontSize: 9, lineHeight: 11, letterSpacing: 1 },
-  intro: { gap: SPACING.xs, alignItems: "flex-start" },
-  eyebrow: { flexDirection: "row", alignItems: "center", gap: SPACING.sm },
-  eyebrowLine: { width: 18, height: 3, borderRadius: 2, backgroundColor: COLORS.accent },
-  title: { fontSize: 26, lineHeight: 40 },
-  secure: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: SPACING.xs },
-  help: { marginTop: "auto", paddingTop: SPACING.lg, borderTopWidth: 1, borderTopColor: LOGIN_COLORS.border },
-  steps: { flexDirection: "row", alignItems: "flex-start", paddingHorizontal: SPACING.md },
-  step: { alignItems: "center", gap: SPACING.xs },
-  stepDot: { width: 28, height: 28, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: LOGIN_COLORS.surfaceLow, borderWidth: 1, borderColor: LOGIN_COLORS.border },
-  stepDotOn: { backgroundColor: LOGIN_COLORS.primary, borderColor: LOGIN_COLORS.primary },
-  stepLine: { flex: 1, height: 2, marginTop: 13, marginHorizontal: SPACING.sm, backgroundColor: LOGIN_COLORS.border },
-  stepLineOn: { backgroundColor: LOGIN_COLORS.primary },
-  gap: { gap: SPACING.lg },
-  otpHead: { flexDirection: "row", alignItems: "flex-start", gap: SPACING.md },
-  otpIcon: { width: 48, height: 48, borderRadius: RADIUS.md, backgroundColor: LOGIN_COLORS.primaryTint, alignItems: "center", justifyContent: "center" },
-  otpActions: { flexDirection: "row", justifyContent: "space-between", flexWrap: "wrap" },
-  ltrInline: { writingDirection: "ltr" },
+  content: { paddingHorizontal: 20, gap: 18, width: "100%", maxWidth: 560, alignSelf: "center", flexGrow: 1 },
+  brandRow: { flexDirection: "row", alignItems: "center", gap: 14, marginBottom: 14 },
+  brand: { fontSize: 34, lineHeight: 48 },
+  hello: { fontSize: 25, lineHeight: 38 },
+  helloSub: { fontSize: 14.5, lineHeight: 22 },
+  card: { backgroundColor: "#FFFFFF", borderRadius: 28, padding: 18, gap: 18, borderWidth: 1, borderColor: "#E4EEE9", shadowColor: "#0F5145", shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.08, shadowRadius: 20, elevation: 4 },
+  gap: { gap: 16 },
+  footer: { marginTop: "auto", gap: 14, alignItems: "center", paddingTop: 40 },
+  helpRow: { flexDirection: "row", alignItems: "center", gap: 8 },
+  underline: { textDecorationLine: "underline" },
+  topRow: { flexDirection: "row", alignItems: "center", gap: 14 },
+  back: { width: 46, height: 46, borderRadius: 18, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center", shadowColor: "#0F5145", shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.08, shadowRadius: 10, elevation: 3 },
+  stepTitle: { fontSize: 24, lineHeight: 36 },
+  stepsHead: { flexDirection: "row", justifyContent: "space-between" },
+  bars: { flexDirection: "row", gap: 8 },
+  bar: { flex: 1, height: 6, borderRadius: 3, backgroundColor: E.gradA },
+  shield: { width: 60, height: 60, borderRadius: 20, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center", shadowColor: "#0F5145", shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.1, shadowRadius: 10, elevation: 3, marginBottom: 6 },
+  otpTitle: { fontSize: 22, lineHeight: 34 },
+  masked: { fontSize: 15, lineHeight: 24, writingDirection: "ltr" },
+  resend: { flexDirection: "row", alignItems: "center", gap: 14, backgroundColor: "#FFFFFF", borderRadius: 24, padding: 14, borderWidth: 1, borderColor: "#E4EEE9" },
+  clockTile: { width: 50, height: 50, borderRadius: 18, backgroundColor: E.amberWash, alignItems: "center", justifyContent: "center" },
+  resendTitle: { fontSize: 16, lineHeight: 24 },
+  timer: { backgroundColor: E.amberWash, borderRadius: 18, paddingHorizontal: 16, paddingVertical: 8 },
+  timerText: { fontSize: 16, lineHeight: 22 },
+  editRow: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, paddingVertical: 8 },
 });

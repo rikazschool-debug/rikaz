@@ -15,9 +15,6 @@ export const OtpCodeInput = forwardRef<TextInput, OtpCodeInputProps>(({ value, o
 
   return (
     <View style={styles.field}>
-      <AppText variant="label" color={LOGIN_COLORS.foreground}>
-        رمز التحقق
-      </AppText>
       <View style={styles.track}>
         <View
           style={styles.cells}
@@ -38,7 +35,7 @@ export const OtpCodeInput = forwardRef<TextInput, OtpCodeInputProps>(({ value, o
                 ]}
               >
                 {digit ? (
-                  <AppText variant="headline" weight="bold" color={LOGIN_COLORS.primary}>
+                  <AppText weight="extrabold" color="#0F2A25" style={{ fontSize: 26, lineHeight: 38 }}>
                     {digit}
                   </AppText>
                 ) : active ? (
@@ -75,36 +72,34 @@ OtpCodeInput.displayName = "OtpCodeInput";
 
 const styles = StyleSheet.create({
   field: { gap: SPACING.sm },
-  track: { position: "relative", minHeight: 56 },
+  track: { position: "relative", minHeight: 58 },
   cells: {
     flexDirection: "row",
-    justifyContent: "center",
-    gap: SPACING.sm,
+    justifyContent: "space-between",
+    gap: 10,
     writingDirection: "ltr",
   },
   cell: {
     flex: 1,
-    minWidth: 38,
-    maxWidth: 48,
-    height: 56,
+    height: 58,
     alignItems: "center",
     justifyContent: "center",
-    borderWidth: 1,
-    borderColor: LOGIN_COLORS.border,
-    borderRadius: RADIUS.md,
-    backgroundColor: LOGIN_COLORS.surface,
+    borderWidth: 1.5,
+    borderColor: "#DCE8E2",
+    borderRadius: 22,
+    backgroundColor: "#FFFFFF",
   },
-  filledCell: { backgroundColor: LOGIN_COLORS.surfaceLow },
+  filledCell: { backgroundColor: "#FFFFFF" },
   activeCell: {
-    borderColor: LOGIN_COLORS.secondary,
-    shadowColor: LOGIN_COLORS.secondary,
+    borderColor: "#0F5145",
+    shadowColor: "#0F5145",
     shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0.12,
-    shadowRadius: 5,
-    elevation: 1,
+    shadowOpacity: 0.16,
+    shadowRadius: 6,
+    elevation: 2,
   },
-  activeDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: LOGIN_COLORS.secondary },
-  emptyDot: { width: 5, height: 5, borderRadius: 3, backgroundColor: LOGIN_COLORS.border },
+  activeDot: { width: 2, height: 24, borderRadius: 1, backgroundColor: "#0F5145" },
+  emptyDot: { width: 0, height: 0 },
   inputOverlay: {
     position: "absolute",
     top: 0,
@@ -112,7 +107,7 @@ const styles = StyleSheet.create({
     bottom: 0,
     left: 0,
     width: "100%",
-    height: 56,
+    height: 58,
     padding: 0,
     borderWidth: 0,
     backgroundColor: "transparent",
