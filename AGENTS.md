@@ -17,3 +17,4 @@
 - Sections the platform hides (virtual classes) or whose access is not confirmed for a role (guardian grade results) stay out of the app until verified with a real account.
 - Teachers use a five-tab shell in src/screens/teacher/ (TeacherShell + TeacherSections); every section calls the same platform RPCs as the web pages (la_*, adm_*, homework_list, edu_find, timetable_slots) via src/api/teacher.ts, with display rules in src/lib/teacherData.ts; authoring flows not yet ported stay out rather than being faked.
 - Teacher homework/test authoring rules live in src/lib/homeworkRules.ts and src/lib/examRules.ts (pure, tested) and mirror the platform forms; the server RPCs stay the authority for permissions and state transitions.
+- Teacher main screens switch to a compact layout below `COMPACT_WIDTH` (`useCompact` in `src/components/teacher/TKit.tsx`): stack actions, shorten labels and scroll the day strip instead of letting text clip on 320–393 px phones.

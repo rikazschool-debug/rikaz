@@ -1,4 +1,4 @@
-import { lessonProgress, timeState, upcoming, weekDate, weekLoad, withBreaks } from "../teacherDay";
+import { lessonProgress, shortDay, timeState, upcoming, weekDate, weekLoad, withBreaks } from "../teacherDay";
 
 test("إنجاز اليوم يحسب الحصص المعتمدة فقط", () => {
   expect(lessonProgress([{ status: "approved" }, { status: "draft" }, { status: null }, { status: "approved" }])).toEqual({ done: 2, total: 4, ratio: 0.5 });
@@ -34,4 +34,13 @@ test("النصاب الأسبوعي والشعب المسندة", () => {
 test("تاريخ يوم من الأسبوع الحالي", () => {
   expect(weekDate("2026-11-24", 2, 0)).toBe("2026-11-22");
   expect(weekDate("2026-11-24", 2, 4)).toBe("2026-11-26");
+});
+
+
+describe("shortDay", () => {
+  it("drops the leading article so day names fit small phones", () => {
+    expect(shortDay("الإثنين")).toBe("إثنين");
+    expect(shortDay("الخميس")).toBe("خميس");
+    expect(shortDay(undefined)).toBe("");
+  });
 });

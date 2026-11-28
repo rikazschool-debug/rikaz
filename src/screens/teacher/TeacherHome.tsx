@@ -4,7 +4,7 @@ import { BookOpen, CalendarDays, ChevronLeft, Clock3, Coffee, GraduationCap, Meg
 import { AppText, Button } from "../../components/ui";
 import { DataState } from "../../components/StudentKit";
 import { SBadge, SCard, SScreen, SSection, SWell } from "../../components/student/SKit";
-import { TProgress, TTile, tStyles } from "../../components/teacher/TKit";
+import { TProgress, TTile, tStyles, useCompact } from "../../components/teacher/TKit";
 import { fetchMyDuties, fetchMyLessons, type Lesson } from "../../api/teacher";
 import { useAuth } from "../../hooks/useAuth";
 import { useLoad } from "../../hooks/useLoad";
@@ -33,6 +33,7 @@ export function TeacherHome({ name, revision, onLesson, onSec, onAll, onSchedule
   const prog = lessonProgress(lessons);
   const next = upcoming(lessons, now);
   const duty = (d.data ?? []).find((x) => x.status !== "cancelled");
+  const compact = useCompact();
   const first = name.split(/\s+/)[0] ?? name;
 
   return (
@@ -46,8 +47,8 @@ export function TeacherHome({ name, revision, onLesson, onSec, onAll, onSchedule
           </View>
           <View style={st.heroIcon}><GraduationCap size={28} color={T.onPrimary} /></View>
         </View>
-        <View style={[tStyles.row, tStyles.between]}>
-          <AppText variant="caption" color={T.onPrimaryMuted}>إنجاز تحضير حصص اليوم</AppText>
+        <View style={[tStyles.row, tStyles.between, st.progRow]}>
+          <AppText variant="caption" color={T.onPrimaryMuted} numberOfLines={1} style={st.shrink}>{compact ? "تحضير اليوم" : "إنجاز تحضير حصص اليوم"}</AppText>
           <AppText variant="label" weight="bold" color={T.onPrimary}>{q.loading ? "…" : `${prog.done} من ${prog.total} حصص`}</AppText>
         </View>
         <TProgress ratio={prog.ratio} onDark label="إنجاز تحضير حصص اليوم" />
@@ -117,6 +118,8 @@ export function TeacherHome({ name, revision, onLesson, onSec, onAll, onSchedule
 }
 
 const st = StyleSheet.create({
+  progRow: { flexWrap: "nowrap" },
+  shrink: { flexShrink: 1 },
   heroIcon: { width: 56, height: 56, borderRadius: TR.tile, backgroundColor: T.onPrimarySubtle, alignItems: "center", justifyContent: "center" },
   duty: { flexDirection: "row", alignItems: "center", gap: SPACING.md, backgroundColor: T.amberWash, borderRadius: TR.tile + 4, padding: SPACING.lg },
   dutyIcon: { width: 44, height: 44, borderRadius: 22, backgroundColor: T.amberText, alignItems: "center", justifyContent: "center" },

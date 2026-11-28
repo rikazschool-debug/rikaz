@@ -57,3 +57,6 @@ export function weekLoad(slots: { day: number; section: string }[]): { weekly: n
 export function weekDate(today: string, todayWeekday: number, day: number): string {
   return new Date(Date.parse(today + "T00:00:00Z") + (day - todayWeekday) * 864e5).toISOString().slice(0, 10);
 }
+
+/** اسم اليوم المختصر بلا «ال» للجوالات الصغيرة حتى لا يُقص (الإثنين ← إثنين). */
+export const shortDay = (name: string | undefined): string => (name ?? "").replace(/^ال/, "");

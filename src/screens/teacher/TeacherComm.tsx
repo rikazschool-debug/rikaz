@@ -4,7 +4,7 @@ import { Archive, MessageSquarePlus, MessagesSquare } from "lucide-react-native"
 import { AppText } from "../../components/ui";
 import { DataState } from "../../components/StudentKit";
 import { SBadge, SCard, SChips, SSearch } from "../../components/student/SKit";
-import { tStyles } from "../../components/teacher/TKit";
+import { tStyles, useCompact } from "../../components/teacher/TKit";
 import { GRow } from "../../components/guardian/GKit";
 import { fetchConversations, inbox, KIND_LABEL, type Conversation } from "../../api/family";
 import { useAuth } from "../../hooks/useAuth";
@@ -27,21 +27,26 @@ export function TeacherComm({ tab, onTab, onOpen, onNew }: { tab: TeacherCommTab
   const term = search.trim();
   const rows = inbox(q.data ?? [], "teacher", tab === "archive").filter((c) => !term || [c.title, c.student_name, c.last_body].some((v) => (v ?? "").includes(term)));
   const chats = tab !== "notifications";
+  const compact = useCompact();
+  const newBtn = (
+    <Pressable onPress={onNew} accessibilityRole="button" accessibilityLabel="رسالة جديدة" style={({ pressed }) => [st.new, compact && st.newFull, pressed && { opacity: 0.85 }]}>
+      <MessageSquarePlus size={18} color={T.primary} /><AppText variant="label" weight="bold" color={T.primary}>رسالة جديدة</AppText>
+    </Pressable>
+  );
   return (
     <>
       <View style={tStyles.hero}>
         <View style={tStyles.row}>
           <View style={st.icon}><MessagesSquare size={24} color={T.onPrimary} /></View>
           <View style={tStyles.flex}>
-            <AppText variant="headline" weight="bold" color={T.onPrimary}>مركز التواصل</AppText>
+            <AppText variant="headline" weight="bold" color={T.onPrimary} numberOfLines={1}>مركز التواصل</AppText>
             <AppText variant="caption" color={T.onPrimaryMuted} numberOfLines={1}>{active?.schoolName || "مدرستك"}</AppText>
           </View>
-          <Pressable onPress={onNew} accessibilityRole="button" accessibilityLabel="رسالة جديدة" style={({ pressed }) => [st.new, pressed && { opacity: 0.85 }]}>
-            <MessageSquarePlus size={18} color={T.primary} /><AppText variant="label" weight="bold" color={T.primary}>رسالة جديدة</AppText>
-          </Pressable>
+          {compact ? null : newBtn}
         </View>
+        {compact ? newBtn : null}
         <View style={tStyles.row}>
-          <View style={st.stat}><AppText variant="headline" weight="bold" color={T.onPrimary}>{q.loading ? "…" : String(unread)}</AppText><AppText variant="micro" color={T.onPrimaryMuted}>رسائل غير مقروءة</AppText></View>
+          <View style={st.stat}><AppText variant="headline" weight="bold" color={T.onPrimary}>{q.loading ? "…" : String(unread)}</AppText><AppText variant="micro" color={T.onPrimaryMuted}>{compact ? "غير مقروءة" : "رسائل غير مقروءة"}</AppText></View>
           <View style={st.stat}><AppText variant="headline" weight="bold" color={T.onPrimary}>{q.loading ? "…" : String(unreadChats)}</AppText><AppText variant="micro" color={T.onPrimaryMuted}>بانتظار الرد</AppText></View>
           <View style={st.stat}><AppText variant="headline" weight="bold" color={T.onPrimary}>{q.loading ? "…" : String(live.length)}</AppText><AppText variant="micro" color={T.onPrimaryMuted}>المحادثات</AppText></View>
         </View>
@@ -78,6 +83,7 @@ export function TeacherComm({ tab, onTab, onOpen, onNew }: { tab: TeacherCommTab
 const st = StyleSheet.create({
   icon: { width: 48, height: 48, borderRadius: TR.tile, backgroundColor: T.onPrimarySubtle, alignItems: "center", justifyContent: "center" },
   new: { flexDirection: "row", alignItems: "center", gap: SPACING.xs, backgroundColor: T.mintStrong, borderRadius: TR.chip, paddingHorizontal: SPACING.md, minHeight: 44 },
+  newFull: { justifyContent: "center", alignSelf: "stretch" },
   stat: { flex: 1, alignItems: "center", backgroundColor: T.onPrimarySubtle, borderRadius: TR.tile, paddingVertical: SPACING.sm, minWidth: 0 },
   list: { gap: SPACING.md },
   avatar: { width: 52, height: 52, borderRadius: 26, backgroundColor: T.mintStrong, alignItems: "center", justifyContent: "center", alignSelf: "flex-start" },

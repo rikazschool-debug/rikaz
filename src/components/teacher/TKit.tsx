@@ -1,5 +1,5 @@
 import React from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { Pressable, StyleSheet, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Bell, UserRound, type LucideIcon } from "lucide-react-native";
 import { AppText } from "../ui";
@@ -8,6 +8,13 @@ import { useReducedMotion } from "../../hooks/useReducedMotion";
 import { pressScale } from "../../lib/motion";
 import { T, TR, TSHADOW } from "../../theme/teacher";
 import { SPACING, TOUCH } from "../../theme/tokens";
+
+/** أقل من 400 نقطة عرضًا (أغلب جوالات 320–393): نرتب العناصر عموديًا ونختصر النصوص بدل كسرها. */
+export const COMPACT_WIDTH = 400;
+export function useCompact(): boolean {
+  const { width } = useWindowDimensions();
+  return width < COMPACT_WIDTH;
+}
 
 /** الشريط العلوي للمعلم: الصورة والاسم والمدرسة يمينًا، والإشعارات يسارًا. */
 export const TTopBar: React.FC<{ name: string; school?: string; onBell: () => void; onAccount: () => void }> = ({ name, school, onBell, onAccount }) => {
@@ -54,12 +61,15 @@ export const TProgress: React.FC<{ ratio: number; onDark?: boolean; label: strin
 );
 
 /** خانة رقمية صغيرة (إحصائية). */
-export const TStat: React.FC<{ label: string; value: string; tone?: "mint" | "amber" | "muted" }> = ({ label, value, tone = "muted" }) => (
+export const TStat: React.FC<{ label: string; value: string; tone?: "mint" | "amber" | "muted" }> = ({ label, value, tone = "muted" }) => {
+  const compact = useCompact();
+  return (
   <View style={[s.stat, { backgroundColor: tone === "mint" ? T.mint : tone === "amber" ? T.amberWash : T.well }]}>
-    <AppText variant="micro" color={T.text2}>{label}</AppText>
-    <AppText variant="headline" weight="bold" color={tone === "amber" ? T.amberText : T.ink}>{value}</AppText>
+    <AppText variant="micro" color={T.text2} numberOfLines={2}>{label}</AppText>
+    <AppText variant={compact ? "bodyStrong" : "headline"} weight="bold" color={tone === "amber" ? T.amberText : T.ink} numberOfLines={2}>{value}</AppText>
   </View>
-);
+  );
+};
 
 export const tStyles = StyleSheet.create({
   hero: { backgroundColor: T.primary, borderRadius: TR.card, padding: SPACING.xl, gap: SPACING.md, ...TSHADOW.l2 },
@@ -88,5 +98,5 @@ const s = StyleSheet.create({
   trackDark: { backgroundColor: T.onPrimarySubtle },
   fill: { height: 8, borderRadius: 4, backgroundColor: T.primary },
   fillDark: { backgroundColor: T.mintStrong },
-  stat: { flex: 1, borderRadius: TR.tile, padding: SPACING.md, gap: 2, minWidth: 0 },
+  stat: { flex: 1, borderRadius: TR.tile, padding: SPACING.sm + 2, gap: 2, minWidth: 0 },
 });

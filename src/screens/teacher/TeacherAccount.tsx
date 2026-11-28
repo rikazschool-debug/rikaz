@@ -5,7 +5,7 @@ import { AppText, Button, Notice } from "../../components/ui";
 import { openSection } from "../../components/StudentKit";
 import { SBadge, SScreen, SSection } from "../../components/student/SKit";
 import { GRow } from "../../components/guardian/GKit";
-import { tStyles } from "../../components/teacher/TKit";
+import { tStyles, useCompact } from "../../components/teacher/TKit";
 import { fetchMyProfile } from "../../api/profile";
 import { fetchMyTimetable } from "../../api/teacher";
 import { CONFIG } from "../../config";
@@ -30,6 +30,7 @@ export function TeacherAccount({ onSwitch, onNotifications }: { onSwitch: () => 
   const name = p.data?.full_name || fullName || "المعلم";
   const load = weekLoad(tt.data ?? []);
   const email = displayableEmail(p.data?.email ?? session?.user?.email);
+  const compact = useCompact();
   const value = (v: string | null | undefined) => <AppText color={T.ink} weight="semibold" style={st.value}>{v || "غير مسجل"}</AppText>;
 
   async function leave() { setBusy(true); setFailed(!(await signOut())); setBusy(false); }
@@ -44,14 +45,14 @@ export function TeacherAccount({ onSwitch, onNotifications }: { onSwitch: () => 
         <View style={tStyles.row}>
           <View style={st.avatar}><AppText weight="bold" color={T.primary} style={st.initial}>{name.charAt(0)}</AppText></View>
           <View style={tStyles.flex}>
-            <AppText variant="title" weight="bold" color={T.onPrimary}>{name}</AppText>
+            <AppText variant={compact ? "headline" : "title"} weight="bold" color={T.onPrimary} numberOfLines={2}>{name}</AppText>
             <AppText variant="caption" color={T.onPrimaryMuted} numberOfLines={2}>{`معلم · ${active?.schoolName ?? ""}`}</AppText>
           </View>
         </View>
         {active ? <SBadge label={contextLabel(active)} icon={ShieldCheck} /> : null}
-        <View style={tStyles.row}>
-          <View style={st.stat}><BookOpenCheck size={20} color={T.mintStrong} /><View style={tStyles.flex}><AppText variant="micro" color={T.onPrimaryMuted}>النصاب التدريسي</AppText><AppText variant="bodyStrong" weight="bold" color={T.onPrimary}>{tt.loading ? "…" : `${load.weekly} حصة / أسبوع`}</AppText></View></View>
-          <View style={st.stat}><UsersRound size={20} color={T.mintStrong} /><View style={tStyles.flex}><AppText variant="micro" color={T.onPrimaryMuted}>الشعب المسندة</AppText><AppText variant="bodyStrong" weight="bold" color={T.onPrimary}>{tt.loading ? "…" : `${load.sections.length} شعب`}</AppText></View></View>
+        <View style={compact ? st.statsCol : tStyles.row}>
+          <View style={[st.stat, compact && st.statRow]}><BookOpenCheck size={20} color={T.mintStrong} /><View style={tStyles.flex}><AppText variant="micro" color={T.onPrimaryMuted}>النصاب التدريسي</AppText><AppText variant="bodyStrong" weight="bold" color={T.onPrimary}>{tt.loading ? "…" : `${load.weekly} حصة / أسبوع`}</AppText></View></View>
+          <View style={[st.stat, compact && st.statRow]}><UsersRound size={20} color={T.mintStrong} /><View style={tStyles.flex}><AppText variant="micro" color={T.onPrimaryMuted}>الشعب المسندة</AppText><AppText variant="bodyStrong" weight="bold" color={T.onPrimary}>{tt.loading ? "…" : `${load.sections.length} شعب`}</AppText></View></View>
         </View>
       </View>
 
@@ -82,6 +83,8 @@ export function TeacherAccount({ onSwitch, onNotifications }: { onSwitch: () => 
 }
 
 const st = StyleSheet.create({
+  statsCol: { gap: SPACING.sm },
+  statRow: { flexGrow: 0, flexShrink: 0, flexBasis: "auto" },
   avatar: { width: 72, height: 72, borderRadius: 36, backgroundColor: T.surface, borderWidth: 3, borderColor: T.mintStrong, alignItems: "center", justifyContent: "center" },
   initial: { fontSize: 30, lineHeight: 44 },
   stat: { flex: 1, flexDirection: "row", alignItems: "center", gap: SPACING.sm, backgroundColor: T.onPrimarySubtle, borderRadius: TR.tile, padding: SPACING.md, minWidth: 0 },

@@ -1,17 +1,17 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { Pressable, RefreshControl, StyleSheet, View } from "react-native";
+import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 import { CheckCircle2, ChevronLeft, Coffee, MapPin, ShieldCheck, UserCheck } from "lucide-react-native";
 import { AppText, Button } from "../../components/ui";
 import { DataState } from "../../components/StudentKit";
 import { SBadge, SCard, SHeader, SPillTabs, SScreen, SSection, SWell } from "../../components/student/SKit";
-import { TProgress, TStat, tStyles } from "../../components/teacher/TKit";
+import { useCompact, TProgress, TStat, tStyles } from "../../components/teacher/TKit";
 import { fetchMyDuties, fetchMyLessons, fetchMyTimetable, type Lesson } from "../../api/teacher";
 import { useAuth } from "../../hooks/useAuth";
 import { useLoad } from "../../hooks/useLoad";
 import { DAY_NAMES, hm, riyadhToday, riyadhWeekday, schoolDate } from "../../lib/studentData";
 import { riyadhMinutes } from "../../lib/studentDay";
 import { DUTY_STATUS, EXEC_STATUS, slotsByDay, type TeacherSlot } from "../../lib/teacherData";
-import { lessonProgress, timeState, upcoming, weekDate, weekLoad, withBreaks } from "../../lib/teacherDay";
+import { lessonProgress, timeState, upcoming, shortDay, weekDate, weekLoad, withBreaks } from "../../lib/teacherDay";
 import { T, TR } from "../../theme/teacher";
 import { SPACING } from "../../theme/tokens";
 
@@ -33,6 +33,7 @@ export function TeacherTimetable({ onLesson, onDuties }: { onLesson: (l: Lesson)
   const lq = useLoad(() => fetchMyLessons(today), [today]);
   const dq = useLoad(() => (active?.schoolId ? fetchMyDuties(active.schoolId, today, addDays(today, 6)) : Promise.resolve([])), [active?.schoolId, today]);
   const [mode, setMode] = useState<Mode>("day");
+  const compact = useCompact();
   const byDay = useMemo(() => slotsByDay(q.data ?? []), [q.data]);
   const days = useMemo(() => [...new Set([...SCHOOL_DAYS, ...byDay.keys()])].sort((a, b) => a - b), [byDay]);
   const [day, setDay] = useState(SCHOOL_DAYS.includes(wd) ? wd : 0);
@@ -41,6 +42,8 @@ export function TeacherTimetable({ onLesson, onDuties }: { onLesson: (l: Lesson)
   const rows = byDay.get(day) ?? [];
   const isToday = day === wd;
   const lessonFor = (s: TeacherSlot) => (isToday ? (lq.data ?? []).find((l) => l.slot_id === s.id) : undefined);
+  // أكثر من خمسة أيام على جوال صغير: شريط أيام قابل للتمرير بعرض ثابت بدل تضييق كل يوم حتى يُقص اسمه
+  const scrollDays = compact && days.length > 5;
   const focus = isToday ? upcoming(rows, now) : null;
 
   const slotCard = (s: TeacherSlot, index: number) => {
@@ -51,9 +54,10 @@ export function TeacherTimetable({ onLesson, onDuties }: { onLesson: (l: Lesson)
     return (
       <View key={s.id} style={[st.slot, hot && st.slotHot]}>
         <View style={tStyles.row}>
-          <View style={[st.period, hot && st.periodHot]}><AppText variant="micro" color={sub}>الحصة</AppText><AppText variant="headline" weight="bold" color={hot ? T.onPrimary : T.primary}>{s.sort || index + 1}</AppText></View>
+          <View style={[st.period, compact && st.periodCompact, hot && st.periodHot]}><AppText variant="micro" color={sub}>الحصة</AppText><AppText variant="headline" weight="bold" color={hot ? T.onPrimary : T.primary}>{s.sort || index + 1}</AppText></View>
           <View style={tStyles.flex}>
-            <View style={st.wrap}><AppText variant="bodyStrong" weight="bold" color={fg}>{s.subject}</AppText><SBadge label={s.section} tone={hot ? "mint" : "muted"} /></View>
+            <AppText variant="bodyStrong" weight="bold" color={fg} numberOfLines={2}>{s.subject}</AppText>
+            {s.section ? <AppText variant="caption" color={sub} numberOfLines={2}>{s.section}</AppText> : null}
             {s.room ? <View style={st.wrap}><MapPin size={14} color={sub} /><AppText variant="caption" color={sub}>{s.room}</AppText></View> : null}
           </View>
           <View style={st.end}>
@@ -93,7 +97,7 @@ export function TeacherTimetable({ onLesson, onDuties }: { onLesson: (l: Lesson)
       ) : (
         <DataState loading={q.loading && !q.data} error={q.error} empty={!q.data?.length} emptyTitle="لا توجد حصص لك في الجدول المنشور" onRetry={q.reload}>
           <SCard style={st.stats}>
-            <View style={[tStyles.row, tStyles.between]}><AppText variant="bodyStrong" weight="bold" color={T.ink}>إحصائيات النصاب الأسبوعي</AppText><SBadge label="الأسبوع الحالي" tone="muted" /></View>
+            <View style={[tStyles.row, tStyles.between, st.wrap]}><AppText variant="bodyStrong" weight="bold" color={T.ink} style={st.shrink}>إحصائيات النصاب الأسبوعي</AppText><SBadge label="الأسبوع الحالي" tone="muted" /></View>
             <TProgress ratio={prog.ratio} label="إنجاز تحضير حصص اليوم" />
             <View style={tStyles.row}>
               <TStat label="النصاب الكلي" value={`${load.weekly} حصة`} />
@@ -104,15 +108,15 @@ export function TeacherTimetable({ onLesson, onDuties }: { onLesson: (l: Lesson)
 
           {mode === "day" ? (
             <>
-              <View style={st.days} accessibilityRole="tablist" accessibilityLabel="أيام الأسبوع">
+              <ScrollView horizontal={scrollDays} scrollEnabled={scrollDays} showsHorizontalScrollIndicator={false} contentContainerStyle={[st.days, !scrollDays && st.daysFill]} accessibilityRole="tablist" accessibilityLabel="أيام الأسبوع">
                 {days.map((d) => { const on = d === day; const date = weekDate(today, wd, d); return (
-                  <Pressable key={d} onPress={() => setDay(d)} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={DAY_NAMES[d]} style={[st.day, on && st.dayOn]}>
-                    <AppText variant="micro" color={on ? T.onPrimaryMuted : T.text2} numberOfLines={1}>{DAY_NAMES[d]}</AppText>
+                  <Pressable key={d} onPress={() => setDay(d)} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={DAY_NAMES[d]} style={[st.day, scrollDays && st.dayFixed, on && st.dayOn]}>
+                    <AppText variant="micro" color={on ? T.onPrimaryMuted : T.text2} numberOfLines={1}>{compact || days.length > 5 ? shortDay(DAY_NAMES[d]) : DAY_NAMES[d]}</AppText>
                     <AppText variant="headline" weight="bold" color={on ? T.onPrimary : T.ink}>{Number(date.slice(8))}</AppText>
                     <View style={[st.dot, { backgroundColor: byDay.get(d)?.length ? (on ? T.mintStrong : T.secondary) : "transparent" }]} />
                   </Pressable>
                 ); })}
-              </View>
+              </ScrollView>
               <SSection title={`جدول يوم ${DAY_NAMES[day] ?? ""}`} end={<SBadge label={`${rows.length} حصص`} tone="muted" />} />
               {rows.length ? <View style={st.list}>{withBreaks(rows).map((it) => it.kind === "break"
                 ? <View key={`b${it.start}`} style={st.break}><Coffee size={15} color={T.amberText} /><AppText variant="caption" color={T.amberText}>{`فسحة · ${hm(it.start)} – ${hm(it.end)}`}</AppText></View>
@@ -143,6 +147,10 @@ const st = StyleSheet.create({
   list: { gap: SPACING.md },
   stats: { gap: SPACING.md },
   days: { flexDirection: "row", gap: SPACING.sm },
+  daysFill: { flexGrow: 1 },
+  dayFixed: { flexGrow: 0, flexShrink: 0, flexBasis: "auto", width: 58 },
+  shrink: { flexShrink: 1 },
+  periodCompact: { width: 46, height: 52 },
   day: { flex: 1, minHeight: 84, borderRadius: TR.tile, backgroundColor: T.surface, borderWidth: 1, borderColor: T.hairline, alignItems: "center", justifyContent: "center", gap: 2, paddingHorizontal: 2 },
   dayOn: { backgroundColor: T.primary, borderColor: T.primary },
   dot: { width: 6, height: 6, borderRadius: 3 },
@@ -151,7 +159,7 @@ const st = StyleSheet.create({
   period: { width: 56, height: 56, borderRadius: TR.tile, backgroundColor: T.mint, alignItems: "center", justifyContent: "center" },
   periodHot: { backgroundColor: T.onPrimarySubtle },
   wrap: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: SPACING.xs + 2 },
-  end: { alignItems: "flex-end", gap: SPACING.xs },
+  end: { alignItems: "flex-end", gap: SPACING.xs, flexShrink: 0 },
   footer: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", borderTopWidth: 1, borderTopColor: T.hairline, paddingTop: SPACING.sm, minHeight: 40 },
   break: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: SPACING.sm, backgroundColor: T.amberWash, borderRadius: TR.tile, paddingVertical: SPACING.sm },
   weekRow: { flexDirection: "row", alignItems: "center", gap: SPACING.md, paddingVertical: SPACING.md, minHeight: 60 },
