@@ -1,5 +1,8 @@
 import { supabase } from "./client";
 
+/** بريد الدعم المعروض للمستخدم. غيّره من هنا فقط. */
+export const SUPPORT_EMAIL = "info@rikazschool.com";
+
 /** المدة المعلنة للمستخدم لمعالجة طلب حذف الحساب (يوم). */
 export const DELETION_DAYS = 30;
 
