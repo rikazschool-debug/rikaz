@@ -15,7 +15,8 @@
       "env": { "EXPO_PUBLIC_MOBILE_ID_LOGIN": "1" }
     },
     "production": {
-      "autoIncrement": true
+      "autoIncrement": true,
+      "env": { "EXPO_PUBLIC_MOBILE_ID_LOGIN": "1" }
     }
   },
   "submit": {
