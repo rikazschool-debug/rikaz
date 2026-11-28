@@ -96,6 +96,8 @@ export const AccountScreen: React.FC<{ onSwitch: () => void }> = ({ onSwitch }) 
         ) : null}
         <Divider />
         <Row icon={ExternalLink} title="منصة ركاز على الويب" subtitle="لإدارة بياناتك وبقية الأقسام" onPress={() => void Linking.openURL(`${CONFIG.platformUrl}/app/profile`)} />
+        <Divider />
+        <Row icon={ExternalLink} title="سياسة الخصوصية" onPress={() => void Linking.openURL(`${CONFIG.platformUrl}/privacy`)} />
       </View>
 
       {signOutFailed ? (
