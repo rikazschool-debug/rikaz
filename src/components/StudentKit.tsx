@@ -2,7 +2,7 @@ import React from "react";
 import { ActivityIndicator, Linking, Pressable, RefreshControl, ScrollView, StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
-import { ChevronLeft, ChevronRight, ExternalLink, type LucideIcon } from "lucide-react-native";
+import { ChevronLeft, ChevronRight, ExternalLink, Inbox, WifiOff, type LucideIcon } from "lucide-react-native";
 import { AppText } from "./ui";
 import { RikazLogo } from "./RikazLogo";
 import { useReducedMotion } from "../hooks/useReducedMotion";
@@ -61,7 +61,7 @@ export function SegmentTabs<T extends string>({ items, value, onChange, label }:
 
 export const IconTileBox: React.FC<{ icon: LucideIcon; size?: number; tone?: "primary" | "accent" }> = ({ icon: Icon, size = 44, tone = "primary" }) => (
   <View style={[styles.tile, { width: size, height: size, borderRadius: size * 0.3 }, tone === "accent" && { backgroundColor: COLORS.warningTint }]}>
-    <Icon size={size * 0.5} color={tone === "accent" ? "#B7791F" : COLORS.primary} />
+    <Icon size={size * 0.5} color={tone === "accent" ? "#B45309" : COLORS.primary} />
   </View>
 );
 
@@ -100,7 +100,10 @@ export const Panel: React.FC<{ children: React.ReactNode; style?: StyleProp<View
 
 export const SectionTitle: React.FC<{ title: string; caption?: string }> = ({ title, caption }) => (
   <View style={styles.sectionTitle}>
-    <AppText variant="headline" weight="extrabold" accessibilityRole="header">{title}</AppText>
+    <View style={styles.sectionStart}>
+      <View style={styles.sectionBar} />
+      <AppText variant="headline" weight="extrabold" accessibilityRole="header">{title}</AppText>
+    </View>
     {caption ? <AppText variant="micro" color={COLORS.mutedForeground}>{caption}</AppText> : null}
   </View>
 );
@@ -118,7 +121,7 @@ export const WebCard: React.FC<{ title: string; subtitle: string; onPress: () =>
 );
 
 export const studentStyles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: "#F7F8F6" },
+  screen: { flex: 1, backgroundColor: COLORS.background },
   content: { paddingHorizontal: SPACING.xl, gap: SPACING.lg, width: "100%", maxWidth: 600, alignSelf: "center" },
 });
 
@@ -139,7 +142,9 @@ const styles = StyleSheet.create({
   quick: { flexBasis: "30%", flexGrow: 1, minHeight: 112, backgroundColor: COLORS.card, borderWidth: 1, borderColor: COLORS.border, borderRadius: RADIUS.lg, padding: SPACING.sm, alignItems: "center", justifyContent: "center", gap: 2 },
   row: { flexDirection: "row", alignItems: "center", gap: SPACING.md, paddingVertical: SPACING.md, minHeight: TOUCH.min },
   rowBorder: { borderTopWidth: 1, borderTopColor: COLORS.border },
-  panel: { backgroundColor: COLORS.card, borderWidth: 1, borderColor: COLORS.border, borderRadius: 18, paddingHorizontal: SPACING.lg },
+  panel: { backgroundColor: COLORS.card, borderWidth: 1, borderColor: COLORS.border, borderRadius: 24, paddingHorizontal: SPACING.lg, ...SHADOWS.card },
+  sectionStart: { flexDirection: "row", alignItems: "center", gap: SPACING.sm },
+  sectionBar: { width: 4, height: 22, borderRadius: 2, backgroundColor: COLORS.primary },
   sectionTitle: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: SPACING.xs },
   web: { flexDirection: "row", alignItems: "center", gap: SPACING.md, backgroundColor: COLORS.primary, borderRadius: 18, padding: SPACING.lg, ...SHADOWS.raised },
 });
@@ -159,6 +164,7 @@ export const DataState: React.FC<{ loading?: boolean; error?: boolean; missing?:
     const hint = error ? "تحقق من اتصالك بالإنترنت ثم أعد المحاولة." : missing ? "تواصل مع إدارة المدرسة لربط حسابك بملفك." : emptyHint;
     return (
       <Panel style={stateStyles.box}>
+        <IconTileBox icon={error ? WifiOff : Inbox} size={56} tone={error ? "accent" : "primary"} />
         <AppText variant="bodyStrong" align="center" accessibilityRole={error ? "alert" : undefined}>{title}</AppText>
         {hint ? <AppText variant="caption" color={COLORS.mutedForeground} align="center">{hint}</AppText> : null}
         {error && onRetry ? (
@@ -188,7 +194,7 @@ export const Pill: React.FC<{ label: string; tone?: "primary" | "accent" | "dang
 };
 const PILL = {
   primary: { bg: COLORS.primaryTint, fg: COLORS.primary },
-  accent: { bg: COLORS.warningTint, fg: "#8a5a12" },
+  accent: { bg: COLORS.warningTint, fg: "#B45309" },
   danger: { bg: COLORS.destructiveTint, fg: COLORS.destructive },
   success: { bg: COLORS.successTint, fg: COLORS.success },
   muted: { bg: COLORS.muted, fg: COLORS.mutedForeground },

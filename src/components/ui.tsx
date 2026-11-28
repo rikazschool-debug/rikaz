@@ -278,7 +278,7 @@ export function Segmented<T extends string>({ options, value, onChange, label, c
 
 export const IconTile: React.FC<{ icon: LucideIcon; tone?: "primary" | "accent" | "muted"; size?: number }> = ({ icon: Icon, tone = "primary", size = 48 }) => {
   const bg = tone === "primary" ? COLORS.primaryTint : tone === "accent" ? COLORS.secondary : COLORS.muted;
-  const fg = tone === "primary" ? COLORS.primary : tone === "accent" ? "#8A5A12" : COLORS.mutedForeground;
+  const fg = tone === "primary" ? COLORS.primary : tone === "accent" ? "#B45309" : COLORS.mutedForeground;
   return (
     <View style={[styles.iconTile, { width: size, height: size, backgroundColor: bg }]}>
       <Icon size={Math.round(size * 0.5)} color={fg} strokeWidth={2} />

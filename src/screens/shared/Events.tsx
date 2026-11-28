@@ -84,7 +84,7 @@ const EventCard: React.FC<{ e: FamilyEvent; guardian: boolean; onDone: () => voi
       {e.conditions ? <AppText variant="micro" color={COLORS.mutedForeground}>{`الشروط: ${e.conditions}`}</AppText> : null}
       {e.status === "cancelled" && e.cancel_reason ? <Notice tone="warning">{`أُلغيت: ${e.cancel_reason}`}</Notice> : null}
       {e.consent_required ? (
-        <AppText variant="caption" weight="bold" color={e.consent ? COLORS.primary : "#8a5a12"}>
+        <AppText variant="caption" weight="bold" color={e.consent ? COLORS.primary : "#B45309"}>
           {`موافقة ولي الأمر: ${e.consent ? CONSENT[e.consent.decision] ?? e.consent.decision : "لم ترد بعد"}${e.consent_deadline ? ` · آخر موعد ${schoolTime(e.consent_deadline)}` : ""}`}
         </AppText>
       ) : null}

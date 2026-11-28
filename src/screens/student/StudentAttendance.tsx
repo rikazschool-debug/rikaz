@@ -13,7 +13,7 @@ import { COLORS, SPACING } from "../../theme/tokens";
 const WEEK = ["أحد", "اثنين", "ثلاثاء", "أربعاء", "خميس", "جمعة", "سبت"];
 const TONE: Record<string, { bg: string; fg: string; pill: "success" | "accent" | "primary" | "danger" | "muted" }> = {
   present: { bg: COLORS.successTint, fg: COLORS.success, pill: "success" },
-  late: { bg: COLORS.warningTint, fg: "#8a5a12", pill: "accent" },
+  late: { bg: COLORS.warningTint, fg: "#B45309", pill: "accent" },
   excused: { bg: COLORS.primaryTint, fg: COLORS.primary, pill: "primary" },
   absent: { bg: COLORS.destructiveTint, fg: COLORS.destructive, pill: "danger" },
   in_school_absent: { bg: COLORS.destructiveTint, fg: COLORS.destructive, pill: "danger" },
