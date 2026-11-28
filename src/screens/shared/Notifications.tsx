@@ -1,11 +1,10 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { Linking, Pressable, StyleSheet, View } from "react-native";
+import { Bell, BellOff, CalendarDays, Check, ClipboardCheck, FileText, MessageCircle, TriangleAlert, Users } from "lucide-react-native";
 import { AppText } from "../../components/ui";
-import { DataState, Panel } from "../../components/StudentKit";
+import { DataState } from "../../components/StudentKit";
 import { fetchNotifications, markNotificationsRead, type NotificationRow } from "../../api/notifications";
 import { CONFIG } from "../../config";
-import { schoolTime } from "../../lib/studentData";
-import { COLORS, SPACING } from "../../theme/tokens";
 
 /** قائمة الإشعارات مع التعليم كمقروء؛ تُعرض داخل تبويب التواصل. */
 export const NotificationsList: React.FC = () => {
@@ -27,45 +26,127 @@ export const NotificationsList: React.FC = () => {
     }
   };
   const unread = (rows ?? []).filter((n) => !n.read_at);
+  const [filter, setFilter] = useState<"all" | "unread" | "alerts">("all");
+  const shown = (rows ?? []).filter((n) => (filter === "unread" ? !n.read_at : filter === "alerts" ? ALERT_RE.test(n.title) : true));
+  const today = shown.filter((n) => isToday(n.created_at));
+  const earlier = shown.filter((n) => !isToday(n.created_at));
+  const renderGroup = (title: string, list: NotificationRow[], wash: boolean) =>
+    list.length ? (
+      <View key={title} style={styles.group}>
+        <View style={styles.secRow}><View style={styles.secBar} /><AppText weight="extrabold" color="#0F2A25" style={styles.secTitle}>{title}</AppText></View>
+        <View style={[styles.panel, wash && { backgroundColor: "#F1F8F5" }]}>
+          {list.map((n, i) => {
+            const k = kindOf(n);
+            const Icon = k.icon;
+            return (
+              <Pressable
+                key={n.id}
+                accessibilityRole="button"
+                accessibilityLabel={`${n.read_at ? "" : "غير مقروء، "}${n.title}`}
+                onPress={() => {
+                  if (!n.read_at) void mark([n.id]);
+                  if (n.link) void Linking.openURL(n.link.startsWith("http") ? n.link : `${CONFIG.platformUrl}${n.link}`);
+                }}
+                style={[styles.row, i > 0 && styles.rowLine]}
+              >
+                <View style={[styles.chip, { backgroundColor: k.bg }]}><Icon size={24} color={k.fg} strokeWidth={2} /></View>
+                <View style={styles.rowBody}>
+                  <AppText weight="extrabold" color="#0F2A25" numberOfLines={2} style={styles.rowTitle}>{n.title}</AppText>
+                  {n.body ? <AppText color="#6B7F79" numberOfLines={2} style={styles.rowSub}>{n.body}</AppText> : null}
+                </View>
+                <View style={styles.rowSide}>
+                  <AppText color="#6B7F79" style={styles.time}>{wash ? timeOnly(n.created_at) : dayLabel(n.created_at)}</AppText>
+                  {!n.read_at ? <View style={styles.dot} /> : null}
+                </View>
+              </Pressable>
+            );
+          })}
+        </View>
+      </View>
+    ) : null;
   return (
     <DataState loading={!rows && !error} error={error} empty={!!rows && !rows.length} emptyTitle="لا توجد إشعارات" onRetry={load}>
       <View style={styles.list}>
-        {unread.length ? (
-          <Pressable onPress={() => void mark(unread.map((n) => n.id))} accessibilityRole="button" style={styles.markAll}>
-            <AppText variant="label" weight="bold" color={COLORS.primary}>{`تعليم الكل كمقروء (${unread.length})`}</AppText>
-          </Pressable>
-        ) : null}
-        {(rows ?? []).map((n) => (
-          <Pressable
-            key={n.id}
-            accessibilityRole="button"
-            accessibilityLabel={`${n.read_at ? "" : "غير مقروء، "}${n.title}`}
-            onPress={() => {
-              if (!n.read_at) void mark([n.id]);
-              if (n.link) void Linking.openURL(n.link.startsWith("http") ? n.link : `${CONFIG.platformUrl}${n.link}`);
-            }}
-          >
-            <Panel style={[styles.card, !n.read_at && styles.unread]}>
-              <View style={styles.head}>
-                <AppText variant="bodyStrong" style={styles.flex} numberOfLines={2}>{n.title}</AppText>
-                {!n.read_at ? <View style={styles.dot} /> : null}
-              </View>
-              {n.body ? <AppText variant="caption" color={COLORS.mutedForeground}>{n.body}</AppText> : null}
-              <AppText variant="micro" color={COLORS.mutedForeground}>{schoolTime(n.created_at)}</AppText>
-            </Panel>
-          </Pressable>
-        ))}
+        <View style={styles.filters}>
+          {FILTERS.map((f) => {
+            const on = filter === f.key;
+            return (
+              <Pressable key={f.key} onPress={() => setFilter(f.key)} accessibilityRole="button" accessibilityState={{ selected: on }} style={[styles.fChip, on && styles.fChipOn]}>
+                <AppText weight="bold" color={on ? "#0F5145" : "#6B7F79"} style={styles.fText}>{f.label}</AppText>
+              </Pressable>
+            );
+          })}
+          {unread.length ? (
+            <Pressable onPress={() => void mark(unread.map((n) => n.id))} accessibilityRole="button" accessibilityLabel="قراءة الكل" style={styles.readAll}>
+              <Check size={18} color="#0F5145" />
+              <AppText weight="bold" color="#0F2A25" style={styles.fText}>قراءة الكل</AppText>
+            </Pressable>
+          ) : null}
+        </View>
+        {shown.length ? (
+          <>
+            {renderGroup("اليوم", today, true)}
+            {renderGroup("سابقاً", earlier, false)}
+          </>
+        ) : (
+          <View style={styles.empty}>
+            <View style={styles.emptyIcon}><BellOff size={36} color="#0F5145" /></View>
+            <AppText weight="extrabold" color="#0F2A25" style={styles.emptyTitle}>لا توجد إشعارات</AppText>
+            <AppText color="#6B7F79" align="center" style={styles.emptySub}>ستظهر هنا تنبيهات الحصص والواجبات والرسائل فور وصولها</AppText>
+          </View>
+        )}
       </View>
     </DataState>
   );
 };
 
+const FILTERS = [{ key: "all", label: "الكل" }, { key: "unread", label: "غير المقروءة" }, { key: "alerts", label: "التنبيهات" }] as const;
+const ALERT_RE = /غياب|تنبيه|تأخر|تحذير/;
+const TZ = "Asia/Riyadh";
+const dayKey = (v: string) => new Date(v).toLocaleDateString("en-CA", { timeZone: TZ });
+const isToday = (v: string) => dayKey(v) === dayKey(new Date().toISOString());
+const timeOnly = (v: string) => new Date(v).toLocaleTimeString("ar-SA-u-nu-latn", { timeZone: TZ, hour: "numeric", minute: "2-digit" });
+const dayLabel = (v: string) => {
+  const d = new Date(v);
+  const y = new Date(Date.now() - 86400000);
+  if (dayKey(v) === dayKey(y.toISOString())) return "أمس";
+  return Date.now() - d.getTime() < 6 * 86400000 ? d.toLocaleDateString("ar-SA-u-nu-latn", { timeZone: TZ, weekday: "long" }) : d.toLocaleDateString("ar-SA-u-ca-gregory-nu-latn", { timeZone: TZ, day: "numeric", month: "numeric" });
+};
+/** لا يوجد نوع في الصف؛ تُستنتج الأيقونة من نص العنوان فقط. */
+function kindOf(n: NotificationRow) {
+  const t = `${n.title} ${n.link ?? ""}`;
+  if (/غياب|تحذير/.test(t)) return { icon: TriangleAlert, bg: "#FCE3E3", fg: "#C62828" };
+  if (/واجب|اختبار|homework/.test(t)) return { icon: FileText, bg: "#FFEBD3", fg: "#C2570C" };
+  if (/رسالة|محادثة|chat|messages/.test(t)) return { icon: MessageCircle, bg: "#E6EAFB", fg: "#3447C9" };
+  if (/حضور|attendance/.test(t)) return { icon: ClipboardCheck, bg: "#DFF0EA", fg: "#0F5145" };
+  if (/اجتماع|أولياء|meeting/.test(t)) return { icon: Users, bg: "#EDE4FA", fg: "#6B2FD0" };
+  if (/جدول|حصة|timetable/.test(t)) return { icon: CalendarDays, bg: "#DDF1EF", fg: "#0F5145" };
+  return { icon: Bell, bg: "#DFF0EA", fg: "#0F5145" };
+}
+
 const styles = StyleSheet.create({
-  flex: { flex: 1 },
-  list: { gap: SPACING.sm },
-  markAll: { alignSelf: "flex-start", minHeight: 44, justifyContent: "center" },
-  card: { paddingVertical: SPACING.md, gap: 4 },
-  unread: { borderColor: COLORS.primary, backgroundColor: COLORS.primaryTint },
-  head: { flexDirection: "row", alignItems: "center", gap: SPACING.sm },
-  dot: { width: 9, height: 9, borderRadius: 5, backgroundColor: COLORS.primary },
+  list: { gap: 16 },
+  filters: { flexDirection: "row", alignItems: "center", gap: 10, flexWrap: "wrap" },
+  fChip: { height: 40, paddingHorizontal: 18, borderRadius: 20, backgroundColor: "#FFFFFF", borderWidth: 1.5, borderColor: "#DCE8E2", alignItems: "center", justifyContent: "center" },
+  fChipOn: { borderColor: "#0F5145", borderWidth: 2 },
+  fText: { fontSize: 14, lineHeight: 20 },
+  readAll: { marginStart: "auto", height: 44, paddingHorizontal: 16, borderRadius: 22, backgroundColor: "#FFFFFF", flexDirection: "row", alignItems: "center", gap: 8, shadowColor: "#0F5145", shadowOpacity: 0.08, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 2 },
+  group: { gap: 12 },
+  secRow: { flexDirection: "row", alignItems: "center", gap: 10 },
+  secBar: { width: 5, height: 22, borderRadius: 3, backgroundColor: "#176B5D" },
+  secTitle: { fontSize: 18, lineHeight: 26 },
+  panel: { backgroundColor: "#FFFFFF", borderRadius: 28, overflow: "hidden", borderWidth: 1, borderColor: "#E6EFEA" },
+  row: { flexDirection: "row", alignItems: "flex-start", gap: 14, paddingVertical: 16, paddingHorizontal: 14 },
+  rowLine: { borderTopWidth: 1, borderTopColor: "#E3EDE8" },
+  chip: { width: 44, height: 44, borderRadius: 16, alignItems: "center", justifyContent: "center" },
+  rowBody: { flex: 1, gap: 4, alignItems: "flex-start" },
+  rowTitle: { fontSize: 16, lineHeight: 24 },
+  rowSub: { fontSize: 13.5, lineHeight: 20 },
+  rowSide: { alignItems: "flex-start", gap: 10, minWidth: 44 },
+  time: { fontSize: 12.5, lineHeight: 18 },
+  dot: { width: 10, height: 10, borderRadius: 5, backgroundColor: "#176B5D" },
+  empty: { alignItems: "center", gap: 10, paddingVertical: 40, paddingHorizontal: 24, borderRadius: 28, borderWidth: 2, borderStyle: "dashed", borderColor: "#D4E5DE", backgroundColor: "#FAFCFB" },
+  emptyIcon: { width: 72, height: 72, borderRadius: 24, backgroundColor: "#E0F1EB", alignItems: "center", justifyContent: "center", marginBottom: 6 },
+  emptyTitle: { fontSize: 20, lineHeight: 28 },
+  emptySub: { fontSize: 14, lineHeight: 24 },
 });
