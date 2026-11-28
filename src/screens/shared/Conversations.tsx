@@ -18,6 +18,15 @@ import { COLORS, FONTS, SPACING } from "../../theme/tokens";
 type Role = "student" | "guardian";
 
 /** ألوان هادئة متناوبة لأيقونات الأسماء في القائمة. */
+/** عنوان اليوم في المحادثة: «اليوم» أو «أمس» أو التاريخ. */
+function schoolDay(iso: string): string {
+  const f = (d: Date) => d.toLocaleDateString("en-CA", { timeZone: "Asia/Riyadh" });
+  const d = new Date(iso); const now = new Date();
+  if (f(d) === f(now)) return "اليوم";
+  if (f(d) === f(new Date(now.getTime() - 86400000))) return "أمس";
+  return f(d).replace(/-/g, "/");
+}
+
 const AVATAR_TINTS = [{ bg: "#E8F5F1", fg: "#0F5145" }, { bg: "#E0ECFF", fg: "#1E3A8A" }, { bg: "#FEF3C7", fg: "#B45309" }, { bg: "#EDE9FE", fg: "#5B21B6" }];
 
 /** قائمة المحادثات (الوارد/الأرشيف) مع زر محادثة جديدة. */
@@ -121,15 +130,23 @@ export const Thread: React.FC<{ conv: Conversation; onBack: () => void }> = ({ c
       <DataState loading={!rows && !error} error={error} empty={!!rows && !rows.length} emptyTitle="لا رسائل بعد" emptyHint={readOnly ? undefined : "اكتب رسالتك الأولى بالأسفل."} onRetry={load}>
         <View style={styles.gap}>
           {more && rows?.length ? <Button title="عرض الرسائل الأقدم" variant="ghost" onPress={() => void older()} /> : null}
-          {(rows ?? []).map((m) => (
-            <View key={m.id} style={[styles.bubble, m.mine ? styles.mine : styles.theirs]}>
+          {(rows ?? []).map((m, i, all) => {
+            const day = m.created_at ? schoolDay(m.created_at) : "";
+            const prev = i > 0 ? all[i - 1]!.created_at : null;
+            const newDay = !!day && (!prev || schoolDay(prev) !== day);
+            return (
+            <React.Fragment key={m.id}>
+            {newDay ? <View style={styles.dayChip}><AppText variant="micro" weight="bold" color={COLORS.primary}>{day}</AppText></View> : null}
+            <View style={[styles.bubble, m.mine ? styles.mine : styles.theirs]}>
               {!m.mine ? <AppText variant="micro" weight="bold" color={COLORS.primary}>{`${m.sender_name ?? ""}${m.sender_label ? ` · ${m.sender_label}` : ""}`}</AppText> : null}
               <AppText variant="body" color={m.mine ? COLORS.primaryForeground : COLORS.foreground}>{m.deleted_at ? "حُذفت هذه الرسالة" : m.body ?? ""}</AppText>
               {m.files?.length && !m.deleted_at ? <MessageFiles files={m.files} mine={m.mine} /> : null}
               {m.created_at ? <AppText variant="micro" color={m.mine ? COLORS.onPrimaryMuted : COLORS.mutedForeground}>{schoolTime(m.created_at)}</AppText> : null}
               {!m.mine && !m.deleted_at ? <Pressable onPress={() => askReport(m.id)} accessibilityRole="button" accessibilityLabel="إبلاغ عن الرسالة" hitSlop={8}><AppText variant="micro" weight="bold" color={COLORS.mutedForeground}>إبلاغ</AppText></Pressable> : null}
             </View>
-          ))}
+            </React.Fragment>
+            );
+          })}
         </View>
       </DataState>
       {readOnly ? <Notice tone="info">هذه المحادثة للقراءة فقط.</Notice> : (
@@ -302,17 +319,18 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   gap: { gap: SPACING.md },
   row: { flexDirection: "row", alignItems: "center", gap: SPACING.sm },
-  plus: { width: 44, height: 44, borderRadius: 22, backgroundColor: COLORS.primary, alignItems: "center", justifyContent: "center" },
+  plus: { width: 52, height: 52, borderRadius: 26, backgroundColor: COLORS.primary, alignItems: "center", justifyContent: "center" },
   conv: { flexDirection: "row", alignItems: "center", gap: SPACING.md, paddingVertical: SPACING.md, minHeight: 56 },
   border: { borderTopWidth: 1, borderTopColor: COLORS.border },
   avatar: { width: 42, height: 42, borderRadius: 21, backgroundColor: COLORS.primaryTint, alignItems: "center", justifyContent: "center" },
   badge: { minWidth: 20, height: 20, borderRadius: 10, backgroundColor: COLORS.primary, alignItems: "center", justifyContent: "center", paddingHorizontal: 5 },
-  bubble: { maxWidth: "86%", borderRadius: 20, padding: SPACING.md, gap: 2 },
-  mine: { alignSelf: "flex-start", backgroundColor: COLORS.primary, borderBottomStartRadius: 6 },
-  theirs: { alignSelf: "flex-end", backgroundColor: COLORS.card, borderWidth: 1, borderColor: COLORS.border, borderBottomEndRadius: 6, shadowColor: "#0F172A", shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.05, shadowRadius: 8, elevation: 1 },
-  composerCard: { backgroundColor: COLORS.card, borderRadius: 28, padding: SPACING.sm, gap: SPACING.xs, shadowColor: "#0F172A", shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.1, shadowRadius: 18, elevation: 8 },
+  bubble: { maxWidth: "86%", borderRadius: 24, paddingHorizontal: SPACING.lg, paddingVertical: SPACING.md, gap: 4 },
+  dayChip: { alignSelf: "center", backgroundColor: "#E3F2EC", borderRadius: 16, paddingHorizontal: SPACING.lg, paddingVertical: 6 },
+  mine: { alignSelf: "flex-end", backgroundColor: COLORS.primary, borderBottomEndRadius: 8 },
+  theirs: { alignSelf: "flex-start", backgroundColor: COLORS.card, borderTopStartRadius: 8, shadowColor: "#0F172A", shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.05, shadowRadius: 8, elevation: 1 },
+  composerCard: { backgroundColor: COLORS.card, borderRadius: 32, padding: SPACING.sm, gap: SPACING.xs, shadowColor: "#0F172A", shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.1, shadowRadius: 18, elevation: 8 },
   composer: { flexDirection: "row", alignItems: "flex-end", gap: SPACING.sm },
-  input: { flex: 1, minHeight: 44, maxHeight: 140, borderWidth: 0, borderRadius: 22, backgroundColor: COLORS.muted, paddingHorizontal: SPACING.lg, paddingVertical: SPACING.sm, fontFamily: FONTS.regular, fontSize: 15, textAlign: "right", color: COLORS.foreground },
+  input: { flex: 1, minHeight: 52, maxHeight: 140, borderWidth: 0, borderRadius: 26, backgroundColor: "transparent", paddingHorizontal: SPACING.lg, paddingVertical: SPACING.sm, fontFamily: FONTS.regular, fontSize: 15, textAlign: "right", color: COLORS.foreground },
   radio: { width: 20, height: 20, borderRadius: 10, borderWidth: 2, borderColor: COLORS.border },
   radioOn: { borderColor: COLORS.primary, backgroundColor: COLORS.primary },
 });
