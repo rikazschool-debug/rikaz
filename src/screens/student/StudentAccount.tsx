@@ -1,5 +1,6 @@
 import React, { useState } from "react";
-import { ActivityIndicator, Alert, Platform, Pressable, StyleSheet, View } from "react-native";
+import { ActivityIndicator, Alert, Linking, Platform, Pressable, StyleSheet, View } from "react-native";
+import { CONFIG } from "../../config";
 import { BadgeCheck, ChevronLeft, CircleCheck, ExternalLink, GraduationCap, IdCard, Lock, LogOut, Mail, MessageSquareMore, Repeat, Smartphone, UserRound, type LucideIcon } from "lucide-react-native";
 import { AppText, Button, Notice } from "../../components/ui";
 import { openSection, WEB_HINT } from "../../components/StudentKit";
@@ -91,6 +92,7 @@ export const StudentAccount: React.FC<{ onSwitch: () => void }> = ({ onSwitch })
       <View style={styles.actions}>
         {contexts.length > 1 ? <ActionRow icon={Repeat} title="تبديل الصفة" subtitle={active?.schoolName ? `طالب • ${active.schoolName}` : undefined} onPress={onSwitch} /> : null}
         <ActionRow icon={MessageSquareMore} tone="blue" title="إعدادات المحادثات" subtitle="الخصوصية والتنبيهات" web onPress={() => openSection("communication")} />
+        <ActionRow icon={Lock} title="سياسة الخصوصية" web onPress={() => void Linking.openURL(`${CONFIG.platformUrl}/privacy`)} />
       </View>
 
       {signOutFailed ? <Notice tone="error">تعذر تسجيل الخروج. حاول مرة أخرى.</Notice> : null}
