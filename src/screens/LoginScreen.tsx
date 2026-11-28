@@ -97,6 +97,7 @@ const SignInForm: React.FC<{ entry: AccountEntry; onChange: (e: AccountEntry) =>
             <Lock size={13} color={LOGIN_COLORS.mutedForeground} />
             <AppText variant="micro" color={LOGIN_COLORS.mutedForeground}>بياناتك آمنة ومحمية</AppText>
           </View>
+          <LinkButton title="سياسة الخصوصية" onPress={() => void Linking.openURL(`${CONFIG.platformUrl}/privacy`)} />
         </FadeIn>
 
         <View style={styles.help}>
