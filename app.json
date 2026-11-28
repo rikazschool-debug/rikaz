@@ -1,7 +1,7 @@
 {
   "expo": {
     "name": "ركاز",
-    "slug": "rikaz-mobile",
+    "slug": "rikazschool",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -25,12 +25,22 @@
     },
     "extra": {
       "supportsRTL": true,
-      "forcesRTL": true
+      "forcesRTL": true,
+      "eas": {
+        "projectId": "a60ada6d-f8b3-4b78-a368-6c2687f5c40f"
+      }
     },
     "plugins": [
       "expo-font",
       "expo-secure-store",
-      "expo-audio"
-    ]
+      "expo-audio",
+      [
+        "expo-notifications",
+        {
+          "color": "#006560"
+        }
+      ]
+    ],
+    "owner": "rikazschools-team"
   }
 }
