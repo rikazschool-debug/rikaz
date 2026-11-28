@@ -30,7 +30,7 @@ export const STopBar: React.FC<{ title: string; subtitle?: string; unread?: bool
     <View style={[s.topbar, { paddingTop: insets.top + SPACING.sm }]}>
       <Pressable onPress={onAccount} accessibilityRole="button" accessibilityLabel="حسابي" hitSlop={TOUCH.hitSlop} style={({ pressed }) => [pressed && { opacity: 0.85 }]}>
         <LinearGradient colors={["#176B5D", "#0F5145"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[s.me, accountActive && s.meOn]}>
-          <UserRound size={22} color={S.onPrimary} />
+          <UserRound size={24} color={S.onPrimary} />
         </LinearGradient>
       </Pressable>
       <View style={s.topTitles}>
@@ -38,7 +38,7 @@ export const STopBar: React.FC<{ title: string; subtitle?: string; unread?: bool
         {subtitle ? <AppText color="#6B7F79" numberOfLines={1} style={s.topSub}>{subtitle}</AppText> : null}
       </View>
       <Pressable onPress={onBell} accessibilityRole="button" accessibilityLabel={unread ? "الإشعارات، يوجد غير مقروء" : "الإشعارات"} hitSlop={TOUCH.hitSlop} style={({ pressed }) => [s.bell, pressed && s.pressed]}>
-        <Bell size={22} color="#0F5145" />
+        <Bell size={24} color="#0F5145" />
         {unread ? <View style={s.bellDot} /> : null}
       </Pressable>
     </View>
@@ -187,12 +187,12 @@ const s = StyleSheet.create({
   topStart: { flexDirection: "row", alignItems: "center", gap: SPACING.sm, flexShrink: 1 },
   topEnd: { flexDirection: "row", alignItems: "center", gap: SPACING.md },
   capWell: { width: 40, height: 40, borderRadius: 20, backgroundColor: S.mint, alignItems: "center", justifyContent: "center" },
-  bell: { width: 46, height: 46, borderRadius: 17, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center", shadowColor: "#0F5145", shadowOpacity: 0.1, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 3 },
-  bellDot: { position: "absolute", top: 10, end: 12, width: 8, height: 8, borderRadius: 5, backgroundColor: "#E5483E", borderWidth: 1.5, borderColor: "#FFFFFF" },
+  bell: { width: 52, height: 52, borderRadius: 19, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center", shadowColor: "#0F5145", shadowOpacity: 0.1, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 3 },
+  bellDot: { position: "absolute", top: 12, end: 14, width: 9, height: 9, borderRadius: 5, backgroundColor: "#E5483E", borderWidth: 1.5, borderColor: "#FFFFFF" },
   topTitles: { flex: 1, alignItems: "flex-start" },
-  topTitle: { fontSize: 20, lineHeight: 28 },
-  topSub: { fontSize: 11.5, lineHeight: 17 },
-  me: { width: 48, height: 48, borderRadius: 24, alignItems: "center", justifyContent: "center" },
+  topTitle: { fontSize: 22, lineHeight: 30 },
+  topSub: { fontSize: 12.5, lineHeight: 18 },
+  me: { width: 54, height: 54, borderRadius: 27, alignItems: "center", justifyContent: "center" },
   meOn: { borderWidth: 3, borderColor: "#BFE3D8" },
   pressed: { backgroundColor: S.well },
   header: { flexDirection: "row", alignItems: "center", gap: SPACING.md },
