@@ -1,12 +1,12 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { AppState, PermissionsAndroid, Platform, StyleSheet, View } from "react-native";
+import { Alert, PermissionsAndroid, Platform, StyleSheet, View } from "react-native";
 import {
   ChannelProfileType, ClientRoleType, createAgoraRtcEngine, RtcSurfaceView, VideoSourceType,
   type IRtcEngine,
 } from "react-native-agora";
 import { AppText, Notice } from "../../components/ui";
 import { Button, DataState, Panel, Pill, SubScreen, TC as COLORS } from "../../components/teacher/TInner";
-import { fetchLiveToken, fetchRoster, liveBeat, liveLeave, liveSelf, liveStart, type LiveRoster } from "../../api/meeting";
+import { fetchLiveToken, fetchRoster, liveBeat, liveEnd, liveHost, liveLeave, liveSelf, liveStart, type LiveRoster } from "../../api/meeting";
 import { errorText } from "../../hooks/useLoad";
 import { SPACING } from "../../theme/tokens";
 
@@ -99,7 +99,9 @@ export const MeetingRoom: React.FC<{ meetingId: string; title: string; onBack: (
       e.initialize({ appId: t.appId, channelProfile: ChannelProfileType.ChannelProfileCommunication });
       e.registerEventHandler({
         onJoinChannelSuccess: () => setConn("connected"),
-        onConnectionStateChanged: (_c, state) => {
+        onConnectionStateChanged: (_c, state, reason) => {
+          // provider-side enforcement (removal or end) disconnects the client with "banned by server"
+          if ((reason as number) === 3) { void teardown("أوقف المضيف أو النظام وصولك إلى الاجتماع.", false); return; }
           setConn(({ 1: "disconnected", 2: "connecting", 3: "connected", 4: "reconnecting", 5: "failed" } as Record<number, string>)[state as number] ?? "connecting");
         },
         onUserJoined: (_c, uid) => { if (uid >= SCREEN_OFFSET) setScreenUid(uid); },
@@ -151,6 +153,20 @@ export const MeetingRoom: React.FC<{ meetingId: string; title: string; onBack: (
     catch (err) { setMsg(errorText(err)); }
   }
 
+  async function hostAct(action: "mute" | "ask_unmute" | "remove" | "allow_back", user: string) {
+    setMsg(null);
+    try { await liveHost(meetingId, action, user); await loadRoster(); }
+    catch (err) { setMsg(errorText(err)); }
+  }
+
+  const confirm = (title: string, ok: string, run: () => void) =>
+    Alert.alert(title, undefined, [{ text: "إلغاء", style: "cancel" }, { text: ok, style: "destructive", onPress: run }]);
+
+  async function endAll() {
+    try { await liveEnd(meetingId); await teardown("أنهيت الاجتماع للجميع.", false); }
+    catch (err) { setMsg(errorText(err)); }
+  }
+
   async function start() {
     setBusy(true); setMsg(null);
     try { await liveStart(meetingId); await loadRoster(); }
@@ -195,6 +211,7 @@ export const MeetingRoom: React.FC<{ meetingId: string; title: string; onBack: (
               <Button title={micOn ? "كتم" : "تشغيل الميكروفون"} variant={micOn ? "primary" : "secondary"} onPress={() => void toggleMic()} />
               {!host ? <Button title={me?.hand_at ? "خفض اليد" : "رفع اليد"} variant="secondary" onPress={() => void hand()} /> : null}
               <Button title="مغادرة" variant="secondary" onPress={exit} />
+              {host ? <Button title="إنهاء الاجتماع للجميع" variant="secondary" onPress={() => confirm("إنهاء الاجتماع للجميع؟ ستُغلق الاتصالات لكل المشاركين.", "إنهاء", () => void endAll())} /> : null}
             </View>
           </Panel>
           {screenUid != null ? (
@@ -216,6 +233,16 @@ export const MeetingRoom: React.FC<{ meetingId: string; title: string; onBack: (
                 {p.host_muted ? <Pill label="مكتوم" tone="danger" /> : null}
                 {p.hand_at ? <Pill label="رفع يده" tone="accent" /> : null}
                 {p.banned ? <Pill label="مُزال" tone="danger" /> : null}
+                {host && !p.is_host ? (
+                  <View style={styles.hostRow}>
+                    {!p.banned ? (p.host_muted
+                      ? <Button title="طلب تشغيل الميكروفون" variant="secondary" onPress={() => void hostAct("ask_unmute", p.user_id)} />
+                      : <Button title="كتم" variant="secondary" onPress={() => void hostAct("mute", p.user_id)} />) : null}
+                    {p.banned
+                      ? <Button title="السماح بالعودة" variant="secondary" onPress={() => void hostAct("allow_back", p.user_id)} />
+                      : <Button title="إزالة" variant="secondary" onPress={() => confirm(`إزالة ${p.full_name} من الاجتماع ومنع عودته؟`, "إزالة", () => void hostAct("remove", p.user_id))} />}
+                  </View>
+                ) : null}
               </View>
             ))}
           </Panel>
@@ -231,7 +258,8 @@ const styles = StyleSheet.create({
   row: { flexDirection: "row", flexWrap: "wrap", gap: SPACING.xs },
   actions: { gap: SPACING.sm },
   flex: { flex: 1 },
-  person: { flexDirection: "row", alignItems: "center", gap: SPACING.xs },
+  person: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: SPACING.xs },
+  hostRow: { flexDirection: "row", flexWrap: "wrap", gap: SPACING.xs, width: "100%" },
   video: { width: "100%", aspectRatio: 16 / 9, backgroundColor: "#000" },
 });
 export default MeetingRoom;
