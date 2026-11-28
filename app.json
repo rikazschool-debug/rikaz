@@ -21,7 +21,8 @@
         "backgroundColor": "#FFFFFF"
       },
       "package": "com.rikazschool.app",
-      "softwareKeyboardLayoutMode": "resize"
+      "softwareKeyboardLayoutMode": "resize",
+      "googleServicesFile": "./google-services.json"
     },
     "extra": {
       "supportsRTL": true,
