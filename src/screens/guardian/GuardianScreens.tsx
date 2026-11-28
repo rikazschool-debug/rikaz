@@ -43,7 +43,7 @@ const TABS: BottomItem<GuardianTab>[] = [
   {key:"more",label:"الخدمات",icon:LayoutGrid},
   {key:"account",label:"حسابي",icon:UserRound},
 ];
-const BAR={active:G.primary,inactive:G.muted,pill:G.mintStrong,surface:G.surface,border:G.border};
+const BAR={active:G.primary,inactive:"#7C908A",surface:"#FFFFFF",gradient:["#176B5D","#0F5145"] as [string,string]};
 
 /** أقسام داخل التطبيق؛ «ابن» = تخص الابن المختار. */
 type Sub = "evaluation" | "remedial" | "attendance" | "schedule" | "homework" | "classrooms" | "finance" | "pickup" | "visits" | "requests" | "events" | "thread" | "newchat";

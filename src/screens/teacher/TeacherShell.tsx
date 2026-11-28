@@ -34,7 +34,7 @@ const TABS: BottomItem<TeacherTab>[] = [
   { key: "account", label: "حسابي", icon: UserRound },
 ];
 const TONES: Partial<Record<Sec, "mint" | "amber" | "blue" | "violet" | "danger">> = { classrooms: "mint", lessons: "mint", homework: "amber", duties: "blue", meetings: "violet", tasks: "danger" };
-const BAR = { active: T.primary, inactive: T.muted, pill: T.mintStrong, surface: T.surface, border: T.border };
+const BAR = { active: "#0F5145", inactive: "#7C908A", surface: "#FFFFFF" };
 
 export function TeacherShell({ onSwitch }: { onSwitch: () => void }) {
   const { active, fullName } = useAuth();

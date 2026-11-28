@@ -2,6 +2,7 @@ import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { LucideIcon } from "lucide-react-native";
+import { LinearGradient } from "expo-linear-gradient";
 import { useReducedMotion } from "../hooks/useReducedMotion";
 import { pressScale } from "../lib/motion";
 import { useFontSet } from "../theme/fontSet";
@@ -16,21 +17,28 @@ export interface BottomItem<K extends string> {
 }
 
 /** ألوان اختيارية للشريط؛ active هو لون كبسولة التبويب النشط. */
-export type BarPalette = { active: string; inactive: string; pill?: string; surface?: string; border?: string };
+export type BarPalette = { active: string; inactive: string; pill?: string; surface?: string; border?: string; gradient?: [string, string] };
 
-/** الشريط السفلي العائم: بطاقة بيضاء مستديرة بظل ناعم، والتبويب النشط كبسولة خضراء بأيقونة بيضاء. الترتيب يبدأ من اليمين. */
+/** الشريط السفلي العائم كما في التصميم المعتمد: بطاقة بيضاء كبسولية، والتبويب النشط كبسولة زمردية (أيقونة واسم أبيضان بداخلها). الترتيب يبدأ من اليمين. */
 export function BottomBar<K extends string>({ items, value, onChange, palette }: { items: BottomItem<K>[]; value: K; onChange: (k: K) => void; palette?: BarPalette }) {
   const insets = useSafeAreaInsets();
   const reduced = useReducedMotion();
   const F = useFontSet();
   const activeColor = palette?.active ?? COLORS.primary;
+  const inactive = palette?.inactive ?? INACTIVE;
   return (
     <View pointerEvents="box-none" style={[styles.wrap, { paddingBottom: Math.max(insets.bottom, SPACING.sm) }]}>
-      <View style={[styles.bar, palette?.surface ? { backgroundColor: palette.surface } : null]}>
+      <View style={[styles.bar, palette?.surface ? { backgroundColor: palette.surface } : null]} accessibilityRole="tablist">
         {items.map((it) => {
           const on = it.key === value;
           const Icon = it.icon;
-          const color = on ? activeColor : palette?.inactive ?? COLORS.mutedForeground;
+          const color = on ? "#FFFFFF" : inactive;
+          const inner = (
+            <>
+              <Icon size={24} color={color} strokeWidth={on ? 2.2 : 1.9} />
+              <Text maxFontSizeMultiplier={FONT_SCALE.control} numberOfLines={1} style={[styles.label, { color, fontFamily: on ? F.bold : F.medium }]}>{it.label}</Text>
+            </>
+          );
           return (
             <Pressable
               key={it.key}
@@ -38,14 +46,17 @@ export function BottomBar<K extends string>({ items, value, onChange, palette }:
               accessibilityRole="tab"
               accessibilityState={{ selected: on }}
               accessibilityLabel={it.label}
-              style={({ pressed }) => [styles.item, { transform: [{ scale: pressScale(pressed, reduced) }] }]}
+              style={({ pressed }) => [styles.item, on && styles.itemOn, { transform: [{ scale: pressScale(pressed, reduced) }] }]}
             >
-              <View style={[styles.iconWrap, on && { backgroundColor: activeColor }]}>
-                <Icon size={22} color={on ? "#FFFFFF" : color} strokeWidth={on ? 2.3 : 1.8} />
-              </View>
-              <Text maxFontSizeMultiplier={FONT_SCALE.control} numberOfLines={1} style={[styles.label, { color, fontFamily: on ? F.extrabold : F.semibold }]}>
-                {it.label}
-              </Text>
+              {on ? (
+                palette?.gradient ? (
+                  <LinearGradient colors={palette.gradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.pill}>{inner}</LinearGradient>
+                ) : (
+                  <View style={[styles.pill, { backgroundColor: activeColor }]}>{inner}</View>
+                )
+              ) : (
+                <View style={styles.plain}>{inner}</View>
+              )}
             </Pressable>
           );
         })}
@@ -54,22 +65,25 @@ export function BottomBar<K extends string>({ items, value, onChange, palette }:
   );
 }
 
+const INACTIVE = "#7C908A";
 const styles = StyleSheet.create({
-  wrap: { paddingHorizontal: SPACING.md, paddingTop: SPACING.xs },
+  wrap: { paddingHorizontal: 17, paddingTop: SPACING.xs },
   bar: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: COLORS.card,
-    borderRadius: 28,
-    paddingVertical: SPACING.sm,
-    paddingHorizontal: SPACING.xs,
-    shadowColor: "#0F172A",
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.1,
-    shadowRadius: 18,
-    elevation: 12,
+    backgroundColor: "#FFFFFF",
+    borderRadius: 36,
+    height: 72,
+    paddingHorizontal: 6,
+    shadowColor: "#0F5145",
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.14,
+    shadowRadius: 22,
+    elevation: 14,
   },
-  item: { flex: 1, alignItems: "center", gap: 2, minHeight: 56, justifyContent: "center" },
-  iconWrap: { width: 64, height: 36, borderRadius: 18, overflow: "hidden", alignItems: "center", justifyContent: "center" },
-  label: { fontSize: 11.5, lineHeight: 17 },
+  item: { flex: 1, height: 60, alignItems: "center", justifyContent: "center" },
+  itemOn: { flex: 1.22 },
+  pill: { width: "100%", height: 60, borderRadius: 30, alignItems: "center", justifyContent: "center", gap: 3, overflow: "hidden" },
+  plain: { alignItems: "center", justifyContent: "center", gap: 3 },
+  label: { fontSize: 12.5, lineHeight: 18 },
 });

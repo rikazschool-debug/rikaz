@@ -94,7 +94,7 @@ const STUDENT_TABS: BottomItem<StudentTab>[] = [
   { key: "account", label: "حسابي", icon: UserRound },
 ];
 const STUDENT_TITLES: Record<StudentTab, string> = { home: "الرئيسية", schedule: "الجدول", comm: "التواصل", more: "المزيد", account: "حسابي" };
-const STUDENT_BAR = { active: S.primary, inactive: S.muted, pill: S.mint, surface: S.surface, border: S.border };
+const STUDENT_BAR = { active: "#0F5145", inactive: "#7C908A", surface: "#FFFFFF" };
 
 const StudentShell: React.FC<{ onSwitch: () => void }> = ({ onSwitch }) => {
   const [tab, setTabRaw] = useState<StudentTab>("home");
