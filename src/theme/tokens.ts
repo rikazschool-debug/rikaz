@@ -6,36 +6,36 @@
  */
 
 export const COLORS = {
-  primary: "#006560", // --primary oklch(0.45 0.09 190)
-  primaryPressed: "#004F4C",
-  primaryTint: "#E3F1EF",
-  primaryForeground: "#FBF8F1", // --primary-foreground
+  primary: "#0F5145", // الزمردي المعتمد (الهوية الجديدة)
+  primaryPressed: "#0B4036",
+  primaryTint: "#E8F5F1",
+  primaryForeground: "#FFFFFF",
 
-  secondary: "#F6EDE0", // --secondary
-  secondaryForeground: "#123432",
+  secondary: "#F1F5F9",
+  secondaryForeground: "#0F172A",
 
-  accent: "#EBB25F", // --accent oklch(0.8 0.12 75)
-  accentForeground: "#301D0D",
+  accent: "#F59E0B",
+  accentForeground: "#451A03",
 
-  background: "#FEFDFB", // --background
+  background: "#F8FAFC",
   card: "#FFFFFF",
-  foreground: "#0B2425", // --foreground
-  muted: "#F6F3ED", // --muted
-  mutedForeground: "#566768", // --muted-foreground
-  border: "#E7E4DF", // --border
-  inputBg: "#FBFAF7",
+  foreground: "#0F172A",
+  muted: "#F1F5F9",
+  mutedForeground: "#475569",
+  border: "#E2E8F0",
+  inputBg: "#F8FAFC",
 
-  destructive: "#D73431", // --destructive
-  destructiveTint: "#FCEDEC",
+  destructive: "#E11D48",
+  destructiveTint: "#FFF1F2",
   success: "#258651", // --success
   successTint: "#E8F5EE",
-  warning: "#F2AF48", // --warning
-  warningForeground: "#43260A",
-  warningTint: "#FDF4E4",
+  warning: "#F59E0B",
+  warningForeground: "#78350F",
+  warningTint: "#FEF3C7",
 
-  overlay: "rgba(11, 36, 37, 0.45)",
-  onPrimaryMuted: "rgba(251, 248, 241, 0.78)",
-  onPrimarySubtle: "rgba(251, 248, 241, 0.14)",
+  overlay: "rgba(15, 23, 42, 0.45)",
+  onPrimaryMuted: "rgba(255, 255, 255, 0.78)",
+  onPrimarySubtle: "rgba(255, 255, 255, 0.14)",
 };
 
 /** شبكة 4 نقاط */
@@ -51,12 +51,12 @@ export const SPACING = {
   huge: 40,
 };
 
-/** --radius في المنصة 0.75rem = 12 */
+/** بطاقات 20 إلى 28 حسب الهوية الجديدة؛ عناصر الإدخال 12 */
 export const RADIUS = {
   sm: 8,
   md: 12,
-  lg: 16,
-  xl: 24,
+  lg: 20,
+  xl: 28,
   full: 999,
 };
 
@@ -114,14 +114,14 @@ export const TOUCH = {
 
 export const SHADOWS = {
   card: {
-    shadowColor: "#0B2425",
+    shadowColor: "#0F172A",
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.06,
     shadowRadius: 8,
     elevation: 2,
   },
   raised: {
-    shadowColor: "#0B2425",
+    shadowColor: "#0F172A",
     shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 0.1,
     shadowRadius: 20,
