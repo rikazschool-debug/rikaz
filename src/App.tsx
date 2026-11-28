@@ -150,7 +150,7 @@ const StudentShell: React.FC<{ onSwitch: () => void }> = ({ onSwitch }) => {
   return (
     <FontSetContext.Provider value={READEX}>
     <View style={[styles.flex, { backgroundColor: S.canvas }]}>
-      {!sub ? <STopBar title={tab === "home" ? `أهلاً، ${firstName}` : STUDENT_TITLES[tab]} subtitle={subtitleFor} unread={unread} onBell={() => setSub("notifications")} onAccount={() => setTab("account")} accountActive={tab === "account"} /> : null}
+      {!sub && tab !== "comm" ? <STopBar title={tab === "home" ? `أهلاً، ${firstName}` : STUDENT_TITLES[tab]} subtitle={subtitleFor} unread={unread} onBell={() => setSub("notifications")} onAccount={() => setTab("account")} accountActive={tab === "account"} /> : null}
       <View style={styles.flex}>
         {sub === "thread" && conv ? <Thread conv={conv} onBack={back} />
           : sub === "newchat" ? <NewChat role="student" onBack={back} onCreated={(id) => openConv({ id, title: "محادثة جديدة", kind: "student" })} />
@@ -162,7 +162,7 @@ const StudentShell: React.FC<{ onSwitch: () => void }> = ({ onSwitch }) => {
           : sub === "events" ? <Events onBack={back} />
           : sub === "notifications" ? <SubScreen title="الإشعارات" eyebrow="تنبيهاتك" onBack={back}><NotificationsList /></SubScreen>
           : tab === "home" ? <StudentHome onTab={setTab} onOpen={setSub} />
-          : tab === "comm" ? <StudentComm onOpen={openConv} onNew={() => setSub("newchat")} />
+          : tab === "comm" ? <StudentComm onOpen={openConv} onNew={() => setSub("newchat")} onAccount={() => setTab("account")} />
           : tab === "schedule" ? <StudentSchedule />
           : tab === "more" ? <StudentMore onOpen={setSub} onTab={setTab} />
           : <StudentAccount onSwitch={onSwitch} />}

@@ -24,7 +24,7 @@ export const SScreen: React.FC<{ children: React.ReactNode; topInset?: boolean; 
 };
 
 /** الشريط العلوي الثابت: دائرة الحساب يمينًا، العنوان وسطره الفرعي، وزر الإشعارات يسارًا (نقطة حمراء عند وجود غير مقروء). */
-export const STopBar: React.FC<{ title: string; subtitle?: string; unread?: boolean; onBell: () => void; onAccount: () => void; accountActive?: boolean }> = ({ title, subtitle, unread, onBell, onAccount, accountActive }) => {
+export const STopBar: React.FC<{ title: string; subtitle?: string; unread?: boolean; action?: React.ReactNode; onBell: () => void; onAccount: () => void; accountActive?: boolean }> = ({ title, subtitle, unread, action, onBell, onAccount, accountActive }) => {
   const insets = useSafeAreaInsets();
   return (
     <View style={[s.topbar, { paddingTop: insets.top + SPACING.sm }]}>
@@ -37,10 +37,12 @@ export const STopBar: React.FC<{ title: string; subtitle?: string; unread?: bool
         <AppText weight="extrabold" color="#0F2A25" numberOfLines={1} accessibilityRole="header" style={s.topTitle}>{title}</AppText>
         {subtitle ? <AppText color="#6B7F79" numberOfLines={1} style={s.topSub}>{subtitle}</AppText> : null}
       </View>
+      {action ?? (
       <Pressable onPress={onBell} accessibilityRole="button" accessibilityLabel={unread ? "الإشعارات، يوجد غير مقروء" : "الإشعارات"} hitSlop={TOUCH.hitSlop} style={({ pressed }) => [s.bell, pressed && s.pressed]}>
         <Bell size={24} color="#0F5145" />
         {unread ? <View style={s.bellDot} /> : null}
       </Pressable>
+      )}
     </View>
   );
 };

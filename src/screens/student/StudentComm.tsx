@@ -1,11 +1,11 @@
 import React, { useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
-import { Archive, PenSquare } from "lucide-react-native";
+import { Archive, Plus } from "lucide-react-native";
 import { AppText } from "../../components/ui";
 import { FadeIn } from "../../components/FadeIn";
-import { CommHeader, ConvRows } from "../../components/CommKit";
+import { ConvRows } from "../../components/CommKit";
 import { DataState } from "../../components/StudentKit";
-import { SBadge, SChips, SCircleButton, SHeader, SScreen, SSearch, sStyles } from "../../components/student/SKit";
+import { SBadge, SChips, SScreen, SSearch, STopBar, sStyles } from "../../components/student/SKit";
 import { kindFilterItems, matchKind } from "../../lib/convKinds";
 import { fetchConversations, inbox, KIND_LABEL, type Conversation } from "../../api/family";
 import { NotificationsList } from "../shared/Notifications";
@@ -60,46 +60,71 @@ const ConvCard: React.FC<{ c: Conversation; onPress: () => void }> = ({ c, onPre
   );
 };
 
-/** التواصل: المحادثات، الإشعارات، الفعاليات، والأرشيف — كلها من المنصة داخل التطبيق. */
-export const StudentComm: React.FC<{ onOpen: (c: Conversation) => void; onNew: () => void; initial?: Tab }> = ({ onOpen, onNew, initial = "chats" }) => {
+/** التواصل: الرسائل والأنشطة؛ الإشعارات من زر الجرس، والأرشيف من رابط أسفل القائمة. */
+export const StudentComm: React.FC<{ onOpen: (c: Conversation) => void; onNew: () => void; onAccount: () => void; initial?: Tab; previewRows?: Conversation[] }> = ({ onOpen, onNew, onAccount, initial = "chats", previewRows }) => {
   const { active } = useAuth();
   const [tab, setTab] = useState<Tab>(initial);
   const [q, setQ] = useState("");
   const [kind, setKind] = useState("all");
   const conv = useLoad(() => fetchConversations(active?.schoolId ?? ""), [active?.schoolId]);
-  const all = conv.data ?? [];
+  const all = previewRows ?? conv.data ?? [];
   const unread = inbox(all, "student", false).reduce((s, c) => s + (c.unread ?? 0), 0);
   const rows = tab === "chats" || tab === "archive" ? inbox(all, "student", tab === "archive").filter((c) => matchKind(c, kind) && matchConversation(c, q)) : [];
   const chats = tab === "chats" || tab === "archive";
   const kinds = chats ? kindFilterItems(inbox(all, "student", tab === "archive")) : [];
-
+  const top = (
+    <STopBar title="التواصل" subtitle={tab === "events" ? undefined : unread ? `${unread} رسائل غير مقروءة` : "لا رسائل غير مقروءة"} onBell={() => undefined} onAccount={onAccount}
+      action={<Pressable onPress={onNew} accessibilityRole="button" accessibilityLabel="محادثة جديدة" style={({ pressed }) => [st.plus, pressed && { opacity: 0.85 }]}><Plus size={26} color="#FFFFFF" strokeWidth={2.4} /></Pressable>} />
+  );
   return (
-    <SScreen>
-      <CommHeader title="التواصل" unread={unread} onNew={onNew} />
-      {chats ? <SSearch value={q} onChange={setQ} placeholder="ابحث في المحادثات" label="البحث في المحادثات" /> : null}
-      <SChips label="التواصل" value={tab} onChange={setTab}
-        items={[{ key: "chats", label: "المحادثات", count: unread || undefined }, { key: "notifications", label: "الإشعارات" }, { key: "events", label: "الأنشطة والفعاليات" }, { key: "archive", label: "الأرشيف" }]} />
-      {kinds.length ? <SChips label="تصفية حسب النوع" value={kind} onChange={setKind} items={kinds} /> : null}
-      <FadeIn key={tab}>
-        {chats ? (
-          <DataState loading={conv.loading} error={conv.error} empty={!rows.length} onRetry={conv.reload}
-            emptyTitle={q ? "لا توجد نتائج مطابقة" : tab === "archive" ? "الأرشيف فارغ" : "لا توجد محادثات"}
-            emptyHint={!q && tab === "chats" ? "ابدأ محادثة جديدة من زر القلم أعلى الصفحة." : undefined}>
-            <ConvRows rows={rows} onOpen={onOpen} />
-          </DataState>
-        ) : tab === "notifications" ? <NotificationsList /> : <Events embedded />}
-      </FadeIn>
-      {tab === "archive" ? null : chats && rows.length ? (
-        <Pressable onPress={() => setTab("archive")} accessibilityRole="button" style={st.archive}>
-          <Archive size={16} color={S.text2} />
-          <AppText variant="caption" color={S.text2}>المحادثات المؤرشفة</AppText>
-        </Pressable>
-      ) : null}
-    </SScreen>
+    <View style={st.flex}>
+      {top}
+      <SScreen>
+        {chats ? <SSearch value={q} onChange={setQ} placeholder="ابحث في المحادثات" label="البحث في المحادثات" /> : null}
+        <View style={st.seg} accessibilityRole="tablist" accessibilityLabel="التواصل">
+          {([["chats", "الرسائل"], ["events", "الأنشطة"]] as const).map(([key, label]) => {
+            const on = key === "events" ? tab === "events" : chats;
+            return (
+              <Pressable key={key} onPress={() => setTab(key)} accessibilityRole="tab" accessibilityState={{ selected: on }} style={[st.segItem, on && st.segOn]}>
+                <AppText weight="extrabold" color={on ? "#FFFFFF" : "#6B7F79"} style={st.segText}>{label}</AppText>
+              </Pressable>
+            );
+          })}
+        </View>
+        {kinds.length ? <SChips label="تصفية حسب النوع" value={kind} onChange={setKind} items={kinds} /> : null}
+        <FadeIn key={tab}>
+          {chats ? (
+            <>
+              <View style={st.secRow}><View style={st.secBar} /><AppText weight="extrabold" color="#0F2A25" style={st.secTitle}>{tab === "archive" ? "الأرشيف" : "المحادثات"}</AppText></View>
+              <DataState loading={!previewRows && conv.loading} error={!previewRows && conv.error} empty={!rows.length} onRetry={conv.reload}
+                emptyTitle={q ? "لا توجد نتائج مطابقة" : tab === "archive" ? "الأرشيف فارغ" : "لا توجد محادثات"}
+                emptyHint={!q && tab === "chats" ? "ابدأ محادثة جديدة من زر + أعلى الصفحة." : undefined}>
+                <ConvRows rows={rows} onOpen={onOpen} />
+              </DataState>
+            </>
+          ) : <Events embedded />}
+        </FadeIn>
+        {tab === "archive" ? null : chats && rows.length ? (
+          <Pressable onPress={() => setTab("archive")} accessibilityRole="button" style={st.archive}>
+            <Archive size={16} color={S.text2} />
+            <AppText variant="caption" color={S.text2}>المحادثات المؤرشفة</AppText>
+          </Pressable>
+        ) : null}
+      </SScreen>
+    </View>
   );
 };
 
 const st = StyleSheet.create({
+  flex: { flex: 1 },
+  plus: { width: 54, height: 54, borderRadius: 20, backgroundColor: "#0F5145", alignItems: "center", justifyContent: "center", shadowColor: "#0F5145", shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.3, shadowRadius: 14, elevation: 8 },
+  seg: { flexDirection: "row", backgroundColor: "#FFFFFF", borderRadius: 28, padding: 6, shadowColor: "#0F5145", shadowOpacity: 0.07, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 2 },
+  segItem: { flex: 1, height: 48, borderRadius: 23, alignItems: "center", justifyContent: "center" },
+  segOn: { backgroundColor: "#0F5145" },
+  segText: { fontSize: 15, lineHeight: 22 },
+  secRow: { flexDirection: "row", alignItems: "center", gap: 10, marginBottom: 12 },
+  secBar: { width: 4, height: 20, borderRadius: 3, backgroundColor: "#176B5D" },
+  secTitle: { fontSize: 17, lineHeight: 24 },
   shrink: { flexShrink: 1 },
   list: { gap: SPACING.md },
   card: { flexDirection: "row", alignItems: "center", gap: SPACING.md, backgroundColor: S.surface, borderRadius: R.tile + 4, padding: SPACING.lg, borderWidth: 1, borderColor: S.hairline, ...SHADOW.l1 },
