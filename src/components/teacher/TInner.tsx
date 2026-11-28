@@ -1,0 +1,106 @@
+import React, { forwardRef } from "react";
+import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, View, type StyleProp, type TextInput, type ViewStyle } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { StatusBar } from "expo-status-bar";
+import { ChevronRight } from "lucide-react-native";
+import { AppText, Button as BaseButton, TextField as BaseTextField } from "../ui";
+import { SBadge, SChips, SPillTabs } from "../student/SKit";
+import { T, TR, TSHADOW } from "../../theme/teacher";
+import { SPACING, TOUCH } from "../../theme/tokens";
+
+/**
+ * Teacher inner pages: same props as the StudentKit primitives they replace, drawn with the approved
+ * emerald teacher visual system, so swapping the import restyles a page without touching its logic.
+ */
+
+/** COLORS-shaped map onto the teacher palette (only the keys inner pages use). */
+export const TC = {
+  primary: T.primary, primaryTint: T.mint, primaryForeground: T.onPrimary, card: T.surface, border: T.border,
+  muted: T.well, mutedForeground: T.text2, foreground: T.ink, destructive: T.danger,
+} as const;
+
+const BTN = { primary: T.primary, primaryPressed: T.primaryPressed, primaryForeground: T.onPrimary };
+const FIELD = { primary: T.primary, border: T.border, inputBackground: T.surface, foreground: T.ink, mutedForeground: T.muted, destructive: T.danger };
+
+export const Button: React.FC<React.ComponentProps<typeof BaseButton>> = ({ colors, ...p }) => <BaseButton {...p} colors={{ ...BTN, ...colors }} />;
+export const TextField = forwardRef<TextInput, React.ComponentProps<typeof BaseTextField>>(({ colors, ...p }, ref) => <BaseTextField ref={ref} {...p} colors={{ ...FIELD, ...colors }} />);
+TextField.displayName = "TeacherTextField";
+
+export const Panel: React.FC<{ children: React.ReactNode; style?: StyleProp<ViewStyle> }> = ({ children, style }) => <View style={[s.panel, style]}>{children}</View>;
+
+const PILL = { primary: "mint", accent: "amber", danger: "danger", success: "mint", muted: "muted" } as const;
+export const Pill: React.FC<{ label: string; tone?: keyof typeof PILL }> = ({ label, tone = "muted" }) => (
+  <View style={s.pillWrap}><SBadge label={label} tone={PILL[tone] as never} /></View>
+);
+
+export function Chips<K extends string>(p: { items: { key: K; label: string }[]; value: K; onChange: (v: K) => void; label: string }) {
+  return <SChips {...p} />;
+}
+export function SegmentTabs<K extends string>(p: { items: { key: K; label: string }[]; value: K; onChange: (v: K) => void; label: string }) {
+  return <SPillTabs {...p} />;
+}
+
+export const DataState: React.FC<{ loading?: boolean; error?: boolean; missing?: boolean; empty?: boolean; emptyTitle?: string; emptyHint?: string; onRetry?: () => void; children?: React.ReactNode }> = ({ loading, error, missing, empty, emptyTitle, emptyHint, onRetry, children }) => {
+  if (loading) return (
+    <Panel style={s.state}>
+      <ActivityIndicator color={T.primary} accessibilityLabel="جارٍ التحميل" />
+      <AppText variant="caption" color={T.text2} align="center">جارٍ تحميل البيانات…</AppText>
+    </Panel>
+  );
+  if (error || missing || empty) {
+    const title = error ? "تعذّر تحميل البيانات" : missing ? "لا توجد بيانات مرتبطة بحسابك في هذه المدرسة" : emptyTitle ?? "لا توجد بيانات بعد";
+    const hint = error ? "تحقق من اتصالك بالإنترنت ثم أعد المحاولة." : missing ? "تواصل مع إدارة المدرسة." : emptyHint;
+    return (
+      <Panel style={s.state}>
+        <AppText variant="bodyStrong" weight="bold" color={T.ink} align="center" accessibilityRole={error ? "alert" : undefined}>{title}</AppText>
+        {hint ? <AppText variant="caption" color={T.text2} align="center">{hint}</AppText> : null}
+        {error && onRetry ? (
+          <Pressable onPress={onRetry} accessibilityRole="button" style={({ pressed }) => [s.retry, pressed && { opacity: 0.85 }]}>
+            <AppText variant="label" weight="bold" color={T.onPrimary}>إعادة المحاولة</AppText>
+          </Pressable>
+        ) : null}
+      </Panel>
+    );
+  }
+  return <>{children}</>;
+};
+
+/** Inner page: sticky white header with back button and title, scrolling emerald-canvas body. */
+export const SubScreen: React.FC<{ title: string; eyebrow?: string; onBack?: () => void; children: React.ReactNode; refreshing?: boolean; onRefresh?: () => void }> = ({ title, eyebrow, onBack, children, refreshing, onRefresh }) => {
+  const insets = useSafeAreaInsets();
+  return (
+    <View style={s.flex}>
+      <StatusBar style="dark" />
+      <View style={[s.head, { paddingTop: insets.top + SPACING.sm }]}>
+        <View style={s.headRow}>
+          {onBack ? (
+            <Pressable onPress={onBack} accessibilityRole="button" accessibilityLabel="رجوع" hitSlop={TOUCH.hitSlop} style={({ pressed }) => [s.back, pressed && { backgroundColor: T.mint }]}>
+              <ChevronRight size={22} color={T.ink} />
+            </Pressable>
+          ) : null}
+          <View style={s.flex}>
+            {eyebrow ? <AppText variant="micro" weight="semibold" color={T.secondary} numberOfLines={1}>{eyebrow}</AppText> : null}
+            <AppText variant="headline" weight="bold" color={T.ink} numberOfLines={2} accessibilityRole="header">{title}</AppText>
+          </View>
+        </View>
+      </View>
+      <ScrollView style={s.flex} keyboardShouldPersistTaps="handled"
+        refreshControl={onRefresh ? <RefreshControl refreshing={!!refreshing} onRefresh={onRefresh} tintColor={T.primary} /> : undefined}
+        contentContainerStyle={s.content}>
+        {children}
+      </ScrollView>
+    </View>
+  );
+};
+
+const s = StyleSheet.create({
+  flex: { flex: 1, backgroundColor: T.canvas },
+  head: { backgroundColor: T.surface, borderBottomWidth: 1, borderBottomColor: T.hairline, ...TSHADOW.l1 },
+  headRow: { flexDirection: "row", alignItems: "center", gap: SPACING.md, paddingHorizontal: SPACING.lg, paddingBottom: SPACING.sm, width: "100%", maxWidth: 600, alignSelf: "center", backgroundColor: T.surface },
+  back: { width: 44, height: 44, borderRadius: 22, borderWidth: 1, borderColor: T.border, backgroundColor: T.surface, alignItems: "center", justifyContent: "center" },
+  content: { paddingHorizontal: SPACING.lg, paddingTop: SPACING.lg, paddingBottom: SPACING.xxxl + SPACING.lg, gap: SPACING.lg, width: "100%", maxWidth: 600, alignSelf: "center" },
+  panel: { backgroundColor: T.surface, borderWidth: 1, borderColor: T.hairline, borderRadius: TR.tile + 4, paddingHorizontal: SPACING.lg, ...TSHADOW.l1 },
+  state: { paddingVertical: SPACING.xl, gap: SPACING.sm, alignItems: "center" },
+  retry: { marginTop: SPACING.sm, backgroundColor: T.primary, borderRadius: TR.chip, paddingHorizontal: SPACING.lg, minHeight: 44, justifyContent: "center" },
+  pillWrap: { alignSelf: "flex-start" },
+});

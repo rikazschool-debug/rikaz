@@ -1,14 +1,14 @@
 import React, { useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
-import { AppText, Button, Notice, TextField } from "../../components/ui";
-import { Chips, DataState, Panel, SubScreen } from "../../components/StudentKit";
+import { AppText, Notice } from "../../components/ui";
+import { Button, TextField, Chips, DataState, Panel, SubScreen, TC as COLORS } from "../../components/teacher/TInner";
 import { createExam, fetchMyCourses } from "../../api/teacher";
 import { useAuth } from "../../hooks/useAuth";
 import { errorText, useLoad } from "../../hooks/useLoad";
 import { riyadhIso } from "../../lib/homeworkRules";
 import { blankQuestion, CHOICE_Q, EXAM_DELIVERY, examArgs, examFormError, examTotal, QUESTION_TYPES, withType, type ExamDelivery, type ExamForm, type ExamQuestion } from "../../lib/examRules";
 import { AudiencePicker, When } from "./NewHomework";
-import { COLORS, SPACING } from "../../theme/tokens";
+import { SPACING } from "../../theme/tokens";
 
 /** محرر سؤال واحد: النوع، النص، الدرجة، ثم البدائل والإجابة الصحيحة أو الإجابة النموذجية. */
 const QuestionEditor: React.FC<{ q: ExamQuestion; i: number; delivery: ExamDelivery; onChange: (q: ExamQuestion) => void; onRemove?: () => void; onMove?: (d: -1 | 1) => void }> = ({ q, i, delivery, onChange, onRemove, onMove }) => {

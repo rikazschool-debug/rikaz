@@ -1,13 +1,13 @@
 import React, { useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
-import { AppText, Button, Notice, TextField } from "../../components/ui";
-import { Chips, DataState, Panel, SubScreen } from "../../components/StudentKit";
+import { AppText, Notice } from "../../components/ui";
+import { Button, TextField, Chips, DataState, Panel, SubScreen, TC as COLORS } from "../../components/teacher/TInner";
 import { createHomework, fetchMyCourses, fetchRoster, type MyCourse } from "../../api/teacher";
 import { useAuth } from "../../hooks/useAuth";
 import { errorText, useLoad } from "../../hooks/useLoad";
 import { DAY_NAMES, riyadhToday } from "../../lib/studentData";
 import { criteriaTotal, hwFormError, hwPayload, nextDays, riyadhIso, type HwForm } from "../../lib/homeworkRules";
-import { COLORS, SPACING } from "../../theme/tokens";
+import { SPACING } from "../../theme/tokens";
 
 const TYPES: [string, string][] = [["text", "نص"], ["file", "ملفات"], ["link", "رابط"], ["paper", "ورقي"]];
 const LATE: [HwForm["late_policy"], string][] = [["none", "لا يُقبل التأخر"], ["allow", "حتى إغلاق التسليم"], ["until", "حتى موعد إضافي"]];

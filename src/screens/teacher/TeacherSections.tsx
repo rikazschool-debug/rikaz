@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
-import { AppText, Button, Notice, TextField } from "../../components/ui";
-import { Chips, DataState, Panel, Pill, SegmentTabs, SubScreen } from "../../components/StudentKit";
+import { AppText, Notice } from "../../components/ui";
+import { Button, TextField, Chips, DataState, Panel, Pill, SegmentTabs, SubScreen, TC as COLORS } from "../../components/teacher/TInner";
 import {
   ackDuty, approveLesson, execDuty, fetchEdu, fetchLesson, fetchMyDuties, fetchMyLessons, fetchMyMeetings, fetchMyTasks, fetchMyTimetable,
   fetchTeacherHomework, openLesson, saveLesson, type Duty, type Lesson,
@@ -13,7 +13,7 @@ import {
   changedMarks, countMarks, DUTY_STATUS, dutyActions, EDU_STATUS, EDU_TITLE, EXEC_STATUS, HW_STATUS, LESSON_STATUS, MARK_LABEL, MARK_ORDER,
   MEETING_STATUS, nextMark, PRIORITY, slotsByDay, TASK_STATUS, type EduKind, type MarkStatus,
 } from "../../lib/teacherData";
-import { COLORS, SPACING } from "../../theme/tokens";
+import { SPACING } from "../../theme/tokens";
 import { HomeworkDetail } from "../shared/HomeworkDetail";
 import { NewHomework } from "./NewHomework";
 import { NewTest } from "./NewTest";
@@ -27,8 +27,8 @@ export const LessonCard: React.FC<{ l: Lesson; onOpen: (l: Lesson) => void; firs
   <Pressable accessibilityRole="button" accessibilityLabel={`${l.subject} ${l.section}`} onPress={() => onOpen(l)} style={({ pressed }) => [styles.row, !first && styles.border, pressed && { opacity: 0.8 }]}>
     <View style={styles.time}><AppText variant="label" weight="extrabold" color={COLORS.primary}>{hm(l.start)}</AppText><AppText variant="micro" color={COLORS.mutedForeground}>{l.period}</AppText></View>
     <View style={styles.flex}>
-      <AppText variant="bodyStrong" numberOfLines={1}>{l.kind === "daily" ? "التحضير اليومي" : l.subject}</AppText>
-      <AppText variant="micro" color={COLORS.mutedForeground} numberOfLines={1}>{`${l.section}${l.substitute ? " · حصة بديلة" : ""}${l.absent ? ` · ${l.absent} غائب` : ""}${l.late ? ` · ${l.late} متأخر` : ""}`}</AppText>
+      <AppText variant="bodyStrong" numberOfLines={2}>{l.kind === "daily" ? "التحضير اليومي" : l.subject}</AppText>
+      <AppText variant="micro" color={COLORS.mutedForeground} numberOfLines={2}>{`${l.section}${l.substitute ? " · حصة بديلة" : ""}${l.absent ? ` · ${l.absent} غائب` : ""}${l.late ? ` · ${l.late} متأخر` : ""}`}</AppText>
     </View>
     <Pill label={LESSON_STATUS[l.status ?? "none"] ?? "لم يُرصد"} tone={l.status === "approved" ? "success" : l.status === "draft" ? "accent" : "muted"} />
   </Pressable>
@@ -136,8 +136,8 @@ export const TeacherSchedule: React.FC<{ onBack?: () => void }> = ({ onBack }) =
             <View key={s.id} style={[styles.row, i > 0 && styles.border]}>
               <View style={styles.time}><AppText variant="label" weight="extrabold" color={COLORS.primary}>{hm(s.start)}</AppText><AppText variant="micro" color={COLORS.mutedForeground}>{s.period}</AppText></View>
               <View style={styles.flex}>
-                <AppText variant="bodyStrong" numberOfLines={1}>{s.subject}</AppText>
-                <AppText variant="micro" color={COLORS.mutedForeground} numberOfLines={1}>{[s.section, s.room].filter((x) => x.trim()).join(" · ")}</AppText>
+                <AppText variant="bodyStrong" numberOfLines={2}>{s.subject}</AppText>
+                <AppText variant="micro" color={COLORS.mutedForeground} numberOfLines={2}>{[s.section, s.room].filter((x) => x.trim()).join(" · ")}</AppText>
               </View>
             </View>
           ))}

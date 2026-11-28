@@ -1,8 +1,8 @@
 import React, { useState } from "react";
 import { Linking, Pressable, StyleSheet, View } from "react-native";
 import { BookOpen, Paperclip, Plus } from "lucide-react-native";
-import { AppText, Button, Notice, TextField } from "../../components/ui";
-import { Chips, DataState, Panel, SegmentTabs, SubScreen } from "../../components/StudentKit";
+import { AppText, Notice } from "../../components/ui";
+import { Button, TextField, Chips, DataState, Panel, SegmentTabs, SubScreen, TC as COLORS } from "../../components/teacher/TInner";
 import { CO_CATEGORIES, CO_EMOJI, canCollaborate, fetchCommunity, fetchMaterialFiles, fetchMaterials, react, removeMaterial, shareMaterial, type Material } from "../../api/collab";
 import { fileUrl, myUserId, type Conversation } from "../../api/family";
 import { useAuth } from "../../hooks/useAuth";
@@ -10,7 +10,7 @@ import { errorText, useLoad } from "../../hooks/useLoad";
 import { schoolDate } from "../../lib/studentData";
 import { AttachBar, PendingList, type PickedFile } from "../shared/ChatMedia";
 import { Thread } from "../shared/Conversations";
-import { COLORS, SPACING } from "../../theme/tokens";
+import { SPACING } from "../../theme/tokens";
 
 const ROLE: Record<string, string> = { org_owner: "مدير النظام", principal: "مدير المدرسة", vice_principal: "الوكيل", supervisor: "مشرف تربوي", teacher: "معلم" };
 
