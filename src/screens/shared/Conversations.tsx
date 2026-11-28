@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Pressable, StyleSheet, TextInput, View } from "react-native";
+import { Alert, Pressable, StyleSheet, TextInput, View } from "react-native";
 import { Plus, Send } from "lucide-react-native";
 import { AppText, Button, Notice, TextField } from "../../components/ui";
 import { Chips, DataState, Panel, Pill, SubScreen } from "../../components/StudentKit";
@@ -7,6 +7,7 @@ import {
   fetchConversations, fetchGuardianContacts, fetchGuardianLinks, fetchMessages, fetchStudentContacts, inbox, KIND_LABEL,
   markConversationRead, newKey, sendMessage, fetchChatLimits, uploadChatFile, uploadVoice, type ChatLimits, startFamilyConversation, startStudentConversation, fetchTeacherStudents, fetchFamilyContacts, fetchStaffDirectory, startDirectConversation, myUserId, type Contact, type Conversation, type Message,
 } from "../../api/family";
+import { reportMessage } from "../../api/family";
 import { AttachBar, MessageFiles, PendingList, VoiceRecorder, type PickedFile, type VoiceClip } from "./ChatMedia";
 import { useAuth } from "../../hooks/useAuth";
 import { errorText, useLoad } from "../../hooks/useLoad";
@@ -52,6 +53,24 @@ export const ConversationList: React.FC<{ role: Role | "teacher"; onOpen: (c: Co
 };
 
 /** المحادثة نفسها: الرسائل الأحدث، تحميل الأقدم، الرد، والتعليم كمقروء. */
+const REPORT_REASONS = ["محتوى مسيء", "تنمّر أو تحرش", "محتوى غير لائق", "سبب آخر"];
+
+/** يسأل عن السبب ثم يرسل البلاغ إلى مراجعي المدرسة. */
+function askReport(messageId: string) {
+  Alert.alert("إبلاغ عن الرسالة", "اختر سبب البلاغ. سيصل البلاغ إلى مراجعي المدرسة.", [
+    ...REPORT_REASONS.map((reason) => ({
+      text: reason,
+      onPress: () => {
+        reportMessage(messageId, reason).then(
+          () => Alert.alert("تم إرسال البلاغ", "شكرًا لك. ستراجعه إدارة المدرسة."),
+          (e) => Alert.alert("تعذّر إرسال البلاغ", errorText(e, "حاول مرة أخرى لاحقًا.")),
+        );
+      },
+    })),
+    { text: "إلغاء", style: "cancel" as const },
+  ]);
+}
+
 export const Thread: React.FC<{ conv: Conversation; onBack: () => void }> = ({ conv, onBack }) => {
   const [rows, setRows] = useState<Message[] | null>(null);
   const [error, setError] = useState(false);
@@ -100,6 +119,7 @@ export const Thread: React.FC<{ conv: Conversation; onBack: () => void }> = ({ c
               <AppText variant="body" color={m.mine ? COLORS.primaryForeground : COLORS.foreground}>{m.deleted_at ? "حُذفت هذه الرسالة" : m.body ?? ""}</AppText>
               {m.files?.length && !m.deleted_at ? <MessageFiles files={m.files} mine={m.mine} /> : null}
               {m.created_at ? <AppText variant="micro" color={m.mine ? COLORS.onPrimaryMuted : COLORS.mutedForeground}>{schoolTime(m.created_at)}</AppText> : null}
+              {!m.mine && !m.deleted_at ? <Pressable onPress={() => askReport(m.id)} accessibilityRole="button" accessibilityLabel="إبلاغ عن الرسالة" hitSlop={8}><AppText variant="micro" weight="bold" color={COLORS.mutedForeground}>إبلاغ</AppText></Pressable> : null}
             </View>
           ))}
         </View>
