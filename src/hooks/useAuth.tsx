@@ -7,6 +7,7 @@ import { AppContext, SchoolPerms } from "../api/types";
 import { contextsSignature, resolveActive } from "../lib/contexts";
 import { clearActiveKey, readActiveKey, saveActiveKey } from "../lib/storage";
 import { CONFIG } from "../config";
+import { listenForNotificationTaps, registerForPush, unregisterForPush } from "../lib/push";
 import {
   authFailureSummary,
   authDiagnosticDetails,
@@ -185,6 +186,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     };
   }, [status, refreshContexts]);
 
+  // الإشعارات الفورية: تسجيل رمز الجهاز بعد الدخول، وفتح رابط الإشعار عند الضغط عليه
+  useEffect(() => {
+    if (status !== "signedIn" || CONFIG.readOnlyLoginTest) return;
+    void registerForPush();
+    return listenForNotificationTaps();
+  }, [status]);
+
   const chooseContext = useCallback(
     async (key: string) => {
       const c = contexts.find((x) => x.key === key);
@@ -201,6 +209,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const signOut = useCallback(async () => {
     // Sign out this app instance only: the test must not revoke server sessions elsewhere.
+    await unregisterForPush();
     await clearActiveKey();
     try {
       const { error } = await supabase.auth.signOut({ scope: "local" });
