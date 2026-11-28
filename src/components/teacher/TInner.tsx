@@ -66,23 +66,25 @@ export const DataState: React.FC<{ loading?: boolean; error?: boolean; missing?:
   return <>{children}</>;
 };
 
-/** Inner page: sticky white header with back button and title, scrolling emerald-canvas body. */
-export const SubScreen: React.FC<{ title: string; eyebrow?: string; onBack?: () => void; children: React.ReactNode; refreshing?: boolean; onRefresh?: () => void }> = ({ title, eyebrow, onBack, children, refreshing, onRefresh }) => {
+/** Inner page: floating white capsule header (back, optional leading avatar, title and subtitle, optional action) over an emerald-canvas body. */
+export const SubScreen: React.FC<{ title: string; eyebrow?: string; onBack?: () => void; children: React.ReactNode; refreshing?: boolean; onRefresh?: () => void; leading?: React.ReactNode; action?: React.ReactNode }> = ({ title, eyebrow, onBack, children, refreshing, onRefresh, leading, action }) => {
   const insets = useSafeAreaInsets();
   return (
     <View style={s.flex}>
       <StatusBar style="dark" />
-      <View style={[s.head, { paddingTop: insets.top + SPACING.sm }]}>
+      <View style={[s.headWrap, { paddingTop: insets.top + SPACING.sm }]}>
         <View style={s.headRow}>
           {onBack ? (
-            <Pressable onPress={onBack} accessibilityRole="button" accessibilityLabel="رجوع" hitSlop={TOUCH.hitSlop} style={({ pressed }) => [s.back, pressed && { backgroundColor: T.mint }]}>
-              <ChevronRight size={22} color={T.ink} />
+            <Pressable onPress={onBack} accessibilityRole="button" accessibilityLabel="رجوع" hitSlop={TOUCH.hitSlop} style={({ pressed }) => [s.back, pressed && { backgroundColor: "#DCEFE7" }]}>
+              <ChevronRight size={22} color="#0F2A25" />
             </Pressable>
           ) : null}
-          <View style={s.flex}>
-            {eyebrow ? <AppText variant="micro" weight="semibold" color={T.secondary} numberOfLines={1}>{eyebrow}</AppText> : null}
-            <AppText variant="headline" weight="bold" color={T.ink} numberOfLines={2} accessibilityRole="header">{title}</AppText>
+          {leading}
+          <View style={s.titles}>
+            <AppText weight="extrabold" color="#0F2A25" numberOfLines={1} accessibilityRole="header" style={s.title}>{title}</AppText>
+            {eyebrow ? <AppText color="#6B7F79" numberOfLines={1} style={s.sub}>{eyebrow}</AppText> : null}
           </View>
+          {action}
         </View>
       </View>
       <ScrollView style={s.flex} keyboardShouldPersistTaps="handled"
@@ -96,9 +98,12 @@ export const SubScreen: React.FC<{ title: string; eyebrow?: string; onBack?: () 
 
 const s = StyleSheet.create({
   flex: { flex: 1, backgroundColor: T.canvas },
-  head: { backgroundColor: T.surface, borderBottomWidth: 1, borderBottomColor: T.hairline, ...TSHADOW.l1 },
-  headRow: { flexDirection: "row", alignItems: "center", gap: SPACING.md, paddingHorizontal: SPACING.lg, paddingBottom: SPACING.sm, width: "100%", maxWidth: 600, alignSelf: "center", backgroundColor: T.surface },
-  back: { width: 44, height: 44, borderRadius: 22, borderWidth: 1, borderColor: T.border, backgroundColor: T.surface, alignItems: "center", justifyContent: "center" },
+  headWrap: { paddingHorizontal: 16, paddingBottom: 6, width: "100%", maxWidth: 600, alignSelf: "center" },
+  titles: { flex: 1, alignItems: "flex-start" },
+  title: { fontSize: 17, lineHeight: 24 },
+  sub: { fontSize: 12, lineHeight: 18 },
+  headRow: { flexDirection: "row", alignItems: "center", gap: 10, padding: 8, borderRadius: 32, backgroundColor: "#FFFFFF", shadowColor: "#0F5145", shadowOpacity: 0.1, shadowRadius: 14, shadowOffset: { width: 0, height: 5 }, elevation: 4 },
+  back: { width: 46, height: 46, borderRadius: 16, backgroundColor: "#E8F3EE", alignItems: "center", justifyContent: "center" },
   content: { paddingHorizontal: SPACING.lg, paddingTop: SPACING.lg, paddingBottom: SPACING.xxxl + SPACING.lg, gap: SPACING.lg, width: "100%", maxWidth: 600, alignSelf: "center" },
   panel: { backgroundColor: T.surface, borderWidth: 1, borderColor: T.hairline, borderRadius: TR.tile + 4, paddingHorizontal: SPACING.lg, ...TSHADOW.l1 },
   state: { paddingVertical: SPACING.xl, gap: SPACING.sm, alignItems: "center" },

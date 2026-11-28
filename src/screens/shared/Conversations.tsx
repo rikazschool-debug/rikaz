@@ -126,7 +126,8 @@ export const Thread: React.FC<{ conv: Conversation; onBack: () => void }> = ({ c
     catch (e) { setSendErr(errorText(e, "تعذّر إرسال التسجيل.")); throw e; }
   };
   return (
-    <SubScreen title={conv.title ?? "محادثة"} eyebrow={`${KIND_LABEL[conv.kind] ?? "محادثة"}${conv.student_name ? ` · ${conv.student_name}` : ""}`} onBack={onBack}>
+    <SubScreen title={conv.title ?? "محادثة"} eyebrow={`${KIND_LABEL[conv.kind] ?? "محادثة"}${conv.student_name ? ` · ${conv.student_name}` : ""}`} onBack={onBack}
+      leading={<View style={[styles.hAvatar, { backgroundColor: "#DDF1EB" }]}><AppText weight="extrabold" color="#0F5145" style={styles.hInitial}>{String(conv.title ?? "؟").replace(/^أ\.\s*/, "").trim().charAt(0)}</AppText></View>}>
       <DataState loading={!rows && !error} error={error} empty={!!rows && !rows.length} emptyTitle="لا رسائل بعد" emptyHint={readOnly ? undefined : "اكتب رسالتك الأولى بالأسفل."} onRetry={load}>
         <View style={styles.gap}>
           {more && rows?.length ? <Button title="عرض الرسائل الأقدم" variant="ghost" onPress={() => void older()} /> : null}
@@ -315,6 +316,8 @@ export const unreadTotal = (rows: Conversation[]) => rows.reduce((s, c) => s + (
 export { Pill };
 
 const styles = StyleSheet.create({
+  hAvatar: { width: 46, height: 46, borderRadius: 23, alignItems: "center", justifyContent: "center" },
+  hInitial: { fontSize: 20, lineHeight: 28 },
   tools: { flexDirection: "row", alignItems: "center", gap: SPACING.xs, flexWrap: "wrap" },
   flex: { flex: 1 },
   gap: { gap: SPACING.md },
