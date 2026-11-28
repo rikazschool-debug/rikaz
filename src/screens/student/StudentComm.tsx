@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, View } from "react-native";
 import { Archive, PenSquare } from "lucide-react-native";
 import { AppText } from "../../components/ui";
 import { FadeIn } from "../../components/FadeIn";
+import { CommHeader, ConvRows } from "../../components/CommKit";
 import { DataState } from "../../components/StudentKit";
 import { SBadge, SChips, SCircleButton, SHeader, SScreen, SSearch, sStyles } from "../../components/student/SKit";
 import { kindFilterItems, matchKind } from "../../lib/convKinds";
@@ -74,8 +75,8 @@ export const StudentComm: React.FC<{ onOpen: (c: Conversation) => void; onNew: (
 
   return (
     <SScreen>
-      <SHeader eyebrow="التواصل والمحادثات المدرسية" title={unread ? `رسائلك (${unread})` : "رسائلك"} action={<SCircleButton icon={PenSquare} label="محادثة جديدة" onPress={onNew} />} />
-      {chats ? <SSearch value={q} onChange={setQ} placeholder="ابحث في المحادثات والمعلمين…" label="البحث في المحادثات" /> : null}
+      <CommHeader title="التواصل" unread={unread} onNew={onNew} />
+      {chats ? <SSearch value={q} onChange={setQ} placeholder="ابحث في المحادثات" label="البحث في المحادثات" /> : null}
       <SChips label="التواصل" value={tab} onChange={setTab}
         items={[{ key: "chats", label: "المحادثات", count: unread || undefined }, { key: "notifications", label: "الإشعارات" }, { key: "events", label: "الأنشطة والفعاليات" }, { key: "archive", label: "الأرشيف" }]} />
       {kinds.length ? <SChips label="تصفية حسب النوع" value={kind} onChange={setKind} items={kinds} /> : null}
@@ -84,7 +85,7 @@ export const StudentComm: React.FC<{ onOpen: (c: Conversation) => void; onNew: (
           <DataState loading={conv.loading} error={conv.error} empty={!rows.length} onRetry={conv.reload}
             emptyTitle={q ? "لا توجد نتائج مطابقة" : tab === "archive" ? "الأرشيف فارغ" : "لا توجد محادثات"}
             emptyHint={!q && tab === "chats" ? "ابدأ محادثة جديدة من زر القلم أعلى الصفحة." : undefined}>
-            <View style={st.list}>{rows.map((c) => <ConvCard key={c.id} c={c} onPress={() => onOpen(c)} />)}</View>
+            <ConvRows rows={rows} onOpen={onOpen} />
           </DataState>
         ) : tab === "notifications" ? <NotificationsList /> : <Events embedded />}
       </FadeIn>
