@@ -96,12 +96,12 @@ export function TeacherShell({ onSwitch }: { onSwitch: () => void }) {
           <SSection title={g.title} end={<SBadge label={`${g.keys.length} خدمات`} tone="muted" />} />
           <View style={tStyles.grid}>{g.keys.map((k) => <TTile key={k} icon={SEC[k].icon} title={SEC[k].label} hint={SEC[k].hint} onPress={() => setSec(k)} />)}</View>
           {g.title === GROUPS[1]?.title && !term ? (
-            <View style={tStyles.hero}>
-              <SBadge label="بوابة المعلم المتكاملة" icon={MonitorSmartphone} />
-              <AppText variant="title" weight="bold" color={T.onPrimary}>منصة ركاز ويب للمعلمين</AppText>
-              <AppText variant="caption" color={T.onPrimaryMuted}>رصد الدرجات، التقارير، وبنك الأسئلة وبقية الأقسام المتقدمة على الويب.</AppText>
+            <View style={tStyles.heroLight}>
+              <SBadge label="بوابة المعلم المتكاملة" icon={MonitorSmartphone} tone="primary" />
+              <AppText variant="title" weight="bold" color={T.ink}>منصة ركاز ويب للمعلمين</AppText>
+              <AppText variant="caption" color={T.text2}>رصد الدرجات، التقارير، وبنك الأسئلة وبقية الأقسام المتقدمة على الويب.</AppText>
               <Pressable onPress={() => void Linking.openURL(CONFIG.platformUrl)} accessibilityRole="link" accessibilityLabel="فتح منصة ركاز" style={({ pressed }) => [st.webBtn, pressed && { opacity: 0.85 }]}>
-                <AppText variant="label" weight="bold" color={T.primary}>فتح المنصة</AppText><ExternalLink size={16} color={T.primary} />
+                <AppText variant="label" weight="bold" color={T.onPrimary}>فتح المنصة</AppText><ExternalLink size={16} color={T.onPrimary} />
               </Pressable>
             </View>
           ) : null}
@@ -130,5 +130,5 @@ export function TeacherShell({ onSwitch }: { onSwitch: () => void }) {
 const st = StyleSheet.create({
   flex: { flex: 1, backgroundColor: T.canvas },
   group: { gap: SPACING.md },
-  webBtn: { flexDirection: "row", alignItems: "center", gap: SPACING.xs, alignSelf: "flex-start", backgroundColor: T.mintStrong, borderRadius: TR.chip, paddingHorizontal: SPACING.lg, minHeight: 44 },
+  webBtn: { flexDirection: "row", alignItems: "center", gap: SPACING.xs, alignSelf: "flex-start", backgroundColor: T.primary, borderRadius: TR.chip, paddingHorizontal: SPACING.lg, minHeight: 44 },
 });

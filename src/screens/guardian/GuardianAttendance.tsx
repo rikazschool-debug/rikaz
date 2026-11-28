@@ -37,7 +37,7 @@ export const GuardianAttendance: React.FC<{ onBack: () => void }> = ({ onBack })
     <SScreen topInset>
       <StatusBar style="dark" />
       <SHeader eyebrow="سجل الانضباط الأكاديمي" title="الحضور والغياب" action={<SCircleButton icon={ChevronRight} label="رجوع" onPress={onBack}/>}/>
-      {rows.length ? <View style={styles.hero}><AppText variant="caption" color={G.onPrimaryMuted}>سجل الحضور لهذا الشهر</AppText><AppText variant="title" weight="bold" color={G.onPrimary}>{`${MONTHS[ym.m]} ${ym.y}`}</AppText><View style={styles.summary}>{ATT_STATUSES.filter(status => c[status]).map(status => <View key={status} style={styles.heroStat}><AppText variant="headline" weight="bold" color={G.onPrimary}>{String(c[status])}</AppText><AppText variant="micro" color={G.onPrimaryMuted}>{ATT_LABEL[status]}</AppText></View>)}</View></View> : null}
+      {rows.length ? <View style={styles.hero}><AppText variant="caption" color={G.text2}>سجل الحضور لهذا الشهر</AppText><AppText variant="title" weight="bold" color={G.ink}>{`${MONTHS[ym.m]} ${ym.y}`}</AppText><View style={styles.summary}>{ATT_STATUSES.filter(status => c[status]).map(status => <View key={status} style={styles.heroStat}><AppText variant="headline" weight="bold" color={G.ink}>{String(c[status])}</AppText><AppText variant="micro" color={G.text2}>{ATT_LABEL[status]}</AppText></View>)}</View></View> : null}
       <SCard style={styles.panel}>
         <View style={styles.monthRow}>
           <Pressable onPress={() => move(-1)} accessibilityRole="button" accessibilityLabel="الشهر السابق" style={styles.nav}><ChevronRight size={18} color={G.ink} /></Pressable>
@@ -87,8 +87,8 @@ export const GuardianAttendance: React.FC<{ onBack: () => void }> = ({ onBack })
 };
 
 const styles = StyleSheet.create({
-  hero: { backgroundColor: G.primary, borderRadius: 24, padding: SPACING.xl, gap: SPACING.md },
-  heroStat: { backgroundColor: G.onPrimarySubtle, borderRadius: 16, padding: SPACING.md, minWidth: 70, flexGrow: 1 },
+  hero: { backgroundColor: "#E9F5F0", borderWidth: 1, borderColor: "#D3EBE2", borderRadius: 28, padding: SPACING.xl, gap: SPACING.md },
+  heroStat: { backgroundColor: G.surface, borderRadius: 16, padding: SPACING.md, minWidth: 70, flexGrow: 1 },
   panel: { paddingVertical: SPACING.md, gap: SPACING.md },
   monthRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   nav: { width: 44, height: 44, borderRadius: 12, borderWidth: 1, borderColor: G.border, alignItems: "center", justifyContent: "center" },

@@ -206,22 +206,8 @@ const stateStyles = StyleSheet.create({
   pill: { borderRadius: 999, paddingHorizontal: SPACING.sm + 2, paddingVertical: 2, alignSelf: "flex-start" },
 });
 
-/** شاشة فرعية: تمرير + رأس رجوع (أو عنوان عادي) بنفس هوامش شاشات الطالب. */
-export const SubScreen: React.FC<{ title: string; eyebrow?: string; onBack?: () => void; children: React.ReactNode; refreshing?: boolean; onRefresh?: () => void }> = ({ title, eyebrow, onBack, children, refreshing, onRefresh }) => {
-  const insets = useSafeAreaInsets();
-  return (
-    <ScrollView
-      style={studentStyles.screen}
-      keyboardShouldPersistTaps="handled"
-      refreshControl={onRefresh ? <RefreshControl refreshing={!!refreshing} onRefresh={onRefresh} tintColor={COLORS.primary} /> : undefined}
-      contentContainerStyle={[studentStyles.content, { paddingTop: insets.top + SPACING.md, paddingBottom: SPACING.xxxl }]}
-    >
-      <StatusBar style="dark" />
-      {onBack ? <BackHeader eyebrow={eyebrow} title={title} onBack={onBack} /> : <ScreenTitle eyebrow={eyebrow} title={title} />}
-      {children}
-    </ScrollView>
-  );
-};
+/** شاشة فرعية بالرأس الأبيض الثابت نفسه لكل الأدوار (التنفيذ في TInner). */
+export { SubScreen } from "./teacher/TInner";
 
 /** اختيار من شرائح أفقية (الأبناء، الفئات…). */
 export function Chips<T extends string>({ items, value, onChange, label }: { items: { key: T; label: string }[]; value: T; onChange: (v: T) => void; label: string }) {

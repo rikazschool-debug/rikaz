@@ -86,17 +86,17 @@ export const StudentMore: React.FC<{ onOpen: (s: StudentSub) => void; onTab: (t:
 
       <Pressable onPress={() => void Linking.openURL(CONFIG.platformUrl)} accessibilityRole="link" accessibilityLabel="منصة ركاز على الويب" accessibilityHint={WEB_HINT}>
         {({ pressed }) => (
-          <LinearGradient colors={["#14614F", S.primary]} start={{ x: 1, y: 0 }} end={{ x: 0, y: 1 }} style={[st.web, pressed && { opacity: 0.92 }]}>
+          <LinearGradient colors={["#EEF8F4", "#E4F3EC"]} start={{ x: 1, y: 0 }} end={{ x: 0, y: 1 }} style={[st.web, pressed && { opacity: 0.92 }]}>
             <View style={st.webTop}>
               <View style={st.webIcon}><Globe size={22} color={S.onPrimary} /></View>
               <View style={sStyles.flex}>
-                <AppText variant="micro" color={S.onPrimaryMuted}>بوابة المتصفح الموحدة</AppText>
-                <AppText variant="headline" weight="bold" color={S.onPrimary}>منصة ركاز على الويب</AppText>
+                <AppText variant="micro" color={S.text2}>بوابة المتصفح الموحدة</AppText>
+                <AppText variant="headline" weight="bold" color={S.ink}>منصة ركاز على الويب</AppText>
               </View>
-              <ExternalLink size={20} color={S.onPrimary} />
+              <ExternalLink size={20} color={S.primary} />
             </View>
-            <AppText variant="caption" color={S.onPrimaryMuted}>لبقية الأقسام والتقارير وإدارة بياناتك من حاسوبك.</AppText>
-            <View style={st.webCta}><AppText variant="label" weight="bold" color="#6AD9C4">زيارة المنصة</AppText><ArrowLeft size={16} color="#6AD9C4" /></View>
+            <AppText variant="caption" color={S.text2}>لبقية الأقسام والتقارير وإدارة بياناتك من حاسوبك.</AppText>
+            <View style={st.webCta}><AppText variant="label" weight="bold" color={S.primary}>زيارة المنصة</AppText><ArrowLeft size={16} color={S.primary} /></View>
           </LinearGradient>
         )}
       </Pressable>
@@ -111,8 +111,8 @@ const st = StyleSheet.create({
   cardTop: { flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between", marginBottom: SPACING.sm },
   well: { width: 56, height: 56, borderRadius: 28, backgroundColor: S.mint, alignItems: "center", justifyContent: "center" },
   empty: { paddingVertical: SPACING.xxl, gap: 4 },
-  web: { borderRadius: R.card, padding: SPACING.xl, gap: SPACING.md, overflow: "hidden", ...SHADOW.l2 },
+  web: { borderRadius: R.card, padding: SPACING.xl, gap: SPACING.md, overflow: "hidden", borderWidth: 1, borderColor: "#D3EBE2", ...SHADOW.l1 },
   webTop: { flexDirection: "row", alignItems: "center", gap: SPACING.md },
-  webIcon: { width: 44, height: 44, borderRadius: 22, backgroundColor: S.onPrimarySubtle, alignItems: "center", justifyContent: "center" },
+  webIcon: { width: 44, height: 44, borderRadius: 22, backgroundColor: S.primary, alignItems: "center", justifyContent: "center" },
   webCta: { flexDirection: "row", alignItems: "center", gap: 6, alignSelf: "flex-end" },
 });
