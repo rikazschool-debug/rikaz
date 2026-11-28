@@ -2,9 +2,9 @@ import React, { forwardRef } from "react";
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, View, type StyleProp, type TextInput, type ViewStyle } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
-import { ChevronRight } from "lucide-react-native";
+import { ChevronRight, Inbox, WifiOff } from "lucide-react-native";
 import { AppText, Button as BaseButton, TextField as BaseTextField } from "../ui";
-import { SBadge, SChips, SPillTabs } from "../student/SKit";
+import { SBadge, SChips, SPillTabs, SWell } from "../student/SKit";
 import { T, TR, TSHADOW } from "../../theme/teacher";
 import { SPACING, TOUCH } from "../../theme/tokens";
 
@@ -52,6 +52,7 @@ export const DataState: React.FC<{ loading?: boolean; error?: boolean; missing?:
     const hint = error ? "تحقق من اتصالك بالإنترنت ثم أعد المحاولة." : missing ? "تواصل مع إدارة المدرسة." : emptyHint;
     return (
       <Panel style={s.state}>
+        <SWell icon={error ? WifiOff : Inbox} tone={error ? "amber" : "mint"} size={56} />
         <AppText variant="bodyStrong" weight="bold" color={T.ink} align="center" accessibilityRole={error ? "alert" : undefined}>{title}</AppText>
         {hint ? <AppText variant="caption" color={T.text2} align="center">{hint}</AppText> : null}
         {error && onRetry ? (
