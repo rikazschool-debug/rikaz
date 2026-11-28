@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "564167330221",
+    "project_id": "rikazschool-b50ff",
+    "storage_bucket": "rikazschool-b50ff.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:564167330221:android:8440fa34e1d9928730f924",
+        "android_client_info": {
+          "package_name": "com.rikazschool.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD4iEzzmWc0vRBfCPbhhyAyLXaMWyZS-cY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
