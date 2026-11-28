@@ -11,7 +11,8 @@
     },
     "preview": {
       "distribution": "internal",
-      "android": { "buildType": "apk" }
+      "android": { "buildType": "apk" },
+      "env": { "EXPO_PUBLIC_MOBILE_ID_LOGIN": "1" }
     },
     "production": {
       "autoIncrement": true
