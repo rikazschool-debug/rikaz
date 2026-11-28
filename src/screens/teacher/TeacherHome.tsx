@@ -38,20 +38,20 @@ export function TeacherHome({ name, revision, onLesson, onSec, onAll, onSchedule
 
   return (
     <SScreen refresh={<RefreshControl refreshing={q.loading} onRefresh={() => { q.reload(); d.reload(); }} tintColor={T.primary} />}>
-      <View style={tStyles.hero}>
-        <SBadge label={schoolDate(today)} icon={CalendarDays} />
+      <View style={tStyles.heroLight}>
+        <View style={st.dateRow}><SBadge label={schoolDate(today)} icon={CalendarDays} tone="primary" /></View>
         <View style={tStyles.row}>
           <View style={tStyles.flex}>
-            <AppText variant="title" weight="bold" color={T.onPrimary}>{`أهلاً بك، ${first}`}</AppText>
-            <AppText variant="caption" color={T.onPrimaryMuted} numberOfLines={1}>{active?.schoolName || "مدرستك"}</AppText>
+            <AppText variant="title" weight="bold" color={T.ink}>{`أهلاً بك، ${first}`}</AppText>
+            <AppText variant="caption" color={T.text2} numberOfLines={1}>{active?.schoolName || "مدرستك"}</AppText>
           </View>
           <View style={st.heroIcon}><GraduationCap size={28} color={T.onPrimary} /></View>
         </View>
         <View style={[tStyles.row, tStyles.between, st.progRow]}>
-          <AppText variant="caption" color={T.onPrimaryMuted} numberOfLines={1} style={st.shrink}>{compact ? "تحضير اليوم" : "إنجاز تحضير حصص اليوم"}</AppText>
-          <AppText variant="label" weight="bold" color={T.onPrimary}>{q.loading ? "…" : `${prog.done} من ${prog.total} حصص`}</AppText>
+          <AppText variant="caption" color={T.text2} numberOfLines={1} style={st.shrink}>{compact ? "تحضير اليوم" : "إنجاز تحضير حصص اليوم"}</AppText>
+          <AppText variant="label" weight="bold" color={T.ink}>{q.loading ? "…" : `${prog.done} من ${prog.total} حصص`}</AppText>
         </View>
-        <TProgress ratio={prog.ratio} onDark label="إنجاز تحضير حصص اليوم" />
+        <TProgress ratio={prog.ratio} label="إنجاز تحضير حصص اليوم" />
       </View>
 
       {duty ? (
@@ -120,7 +120,8 @@ export function TeacherHome({ name, revision, onLesson, onSec, onAll, onSchedule
 const st = StyleSheet.create({
   progRow: { flexWrap: "nowrap" },
   shrink: { flexShrink: 1 },
-  heroIcon: { width: 56, height: 56, borderRadius: TR.tile, backgroundColor: T.onPrimarySubtle, alignItems: "center", justifyContent: "center" },
+  dateRow: { flexDirection: "row", justifyContent: "flex-end" },
+  heroIcon: { width: 56, height: 56, borderRadius: TR.tile, backgroundColor: T.primary, alignItems: "center", justifyContent: "center" },
   duty: { flexDirection: "row", alignItems: "center", gap: SPACING.md, backgroundColor: T.amberWash, borderRadius: TR.tile + 4, padding: SPACING.lg },
   dutyIcon: { width: 44, height: 44, borderRadius: 22, backgroundColor: T.amberText, alignItems: "center", justifyContent: "center" },
   next: { gap: SPACING.lg, borderStartWidth: 5, borderStartColor: T.primary },

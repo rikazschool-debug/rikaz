@@ -79,6 +79,7 @@ export const TStat: React.FC<{ label: string; value: string; tone?: "mint" | "am
 };
 
 export const tStyles = StyleSheet.create({
+  heroLight: { backgroundColor: "#E9F5F0", borderWidth: 1, borderColor: "#D3EBE2", borderRadius: TR.card + 4, padding: SPACING.xl, gap: SPACING.md, ...TSHADOW.l1 },
   hero: { backgroundColor: T.primary, borderRadius: TR.card, padding: SPACING.xl, gap: SPACING.md, ...TSHADOW.l2 },
   row: { flexDirection: "row", alignItems: "center", gap: SPACING.md },
   between: { justifyContent: "space-between" },

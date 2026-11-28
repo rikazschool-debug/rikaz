@@ -102,36 +102,36 @@ export const StudentHome: React.FC<{ onTab: (t: StudentTab) => void; onOpen: (s:
       </View>
 
       <FadeIn>
-        <LinearGradient colors={["#14614F", S.primary, "#0A3A31"]} start={{ x: 1, y: 0 }} end={{ x: 0, y: 1 }} style={st.hero}>
+        <LinearGradient colors={["#EEF8F4", "#E4F3EC"]} start={{ x: 1, y: 0 }} end={{ x: 0, y: 1 }} style={st.hero}>
           <View style={st.glow} />
           <View style={st.heroTop}>
             <View style={st.heroChip}>
-              <Clock size={14} color={S.mintStrong} />
-              <AppText variant="micro" weight="semibold" color={S.mintStrong} numberOfLines={1}>
+              <Clock size={14} color={S.onPrimary} />
+              <AppText variant="micro" weight="semibold" color={S.onPrimary} numberOfLines={1}>
                 {cur ? (cur.live ? "تجري الآن" : `الحصة القادمة • ${until(cur.startsIn)}`) : today.length ? "انتهت حصص اليوم" : "يومك الدراسي"}
               </AppText>
             </View>
-            <AppText variant="micro" color={S.onPrimaryMuted} numberOfLines={1} style={st.heroDate}>{todayLabel()}</AppText>
+            <AppText variant="micro" color={S.text2} numberOfLines={1} style={st.heroDate}>{todayLabel()}</AppText>
           </View>
           {ov.loading ? (
-            <AppText variant="title" weight="bold" color={S.onPrimary}>جارٍ تحميل يومك…</AppText>
+            <AppText variant="title" weight="bold" color={S.ink}>جارٍ تحميل يومك…</AppText>
           ) : cur ? (
             <>
-              <AppText variant="caption" color={S.onPrimaryMuted}>{cur.live ? "الحصة الحالية" : "مادتك التالية"}</AppText>
-              <AppText weight="bold" color={S.onPrimary} style={st.heroTitle} numberOfLines={2}>{cur.slot.subject}</AppText>
-              <AppText variant="caption" color={S.onPrimaryMuted} numberOfLines={2}>
+              <AppText variant="caption" color={S.text2}>{cur.live ? "الحصة الحالية" : "مادتك التالية"}</AppText>
+              <AppText weight="bold" color={S.ink} style={st.heroTitle} numberOfLines={2}>{cur.slot.subject}</AppText>
+              <AppText variant="caption" color={S.text2} numberOfLines={2}>
                 {[cur.slot.period, cur.slot.start ? `${hm(cur.slot.start)} - ${hm(cur.slot.end)}` : null, cur.slot.teacher].filter(Boolean).join(" • ")}
               </AppText>
             </>
           ) : (
             <>
-              <AppText weight="bold" color={S.onPrimary} style={st.heroTitle} numberOfLines={2}>{today.length ? "أحسنت، أنهيت يومك" : active?.schoolName || "مدرستك"}</AppText>
-              <AppText variant="caption" color={S.onPrimaryMuted}>{today.length ? "راجع واجباتك واستعد للغد." : "لا توجد حصص منشورة لهذا اليوم."}</AppText>
+              <AppText weight="bold" color={S.ink} style={st.heroTitle} numberOfLines={2}>{today.length ? "أحسنت، أنهيت يومك" : active?.schoolName || "مدرستك"}</AppText>
+              <AppText variant="caption" color={S.text2}>{today.length ? "راجع واجباتك واستعد للغد." : "لا توجد حصص منشورة لهذا اليوم."}</AppText>
             </>
           )}
           <View style={st.heroBottom}>
-            {section ? <View style={st.sectionChip}><AppText variant="micro" weight="semibold" color={S.onPrimary} numberOfLines={1}>{section}</AppText></View> : <View />}
-            {today.length ? <AppText variant="micro" color={S.onPrimaryMuted}>{`أنهيت ${sum.done} من ${sum.total} حصص اليوم`}</AppText> : null}
+            {section ? <View style={st.sectionChip}><AppText variant="micro" weight="semibold" color={S.ink} numberOfLines={1}>{section}</AppText></View> : <View />}
+            {today.length ? <AppText variant="micro" color={S.text2}>{`أنهيت ${sum.done} من ${sum.total} حصص اليوم`}</AppText> : null}
           </View>
           {today.length ? (
             <View style={st.track} accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: sum.total, now: sum.done }}>
@@ -182,14 +182,14 @@ const st = StyleSheet.create({
   avatarText: { fontSize: 28, lineHeight: 40 },
   online: { position: "absolute", bottom: 2, start: 2, width: 14, height: 14, borderRadius: 7, backgroundColor: S.secondary, borderWidth: 2, borderColor: S.surface },
   round: { width: 52, height: 52, borderRadius: 26, backgroundColor: S.mint, alignItems: "center", justifyContent: "center" },
-  hero: { borderRadius: R.card + 8, padding: SPACING.xl, gap: SPACING.xs, overflow: "hidden", ...SHADOW.l2 },
-  glow: { position: "absolute", start: -60, top: -80, width: 220, height: 220, borderRadius: 110, backgroundColor: "rgba(255,255,255,0.06)" },
+  hero: { borderRadius: R.card + 8, padding: SPACING.xl, gap: SPACING.xs, overflow: "hidden", borderWidth: 1, borderColor: "#D3EBE2", ...SHADOW.l1 },
+  glow: { position: "absolute", start: -60, top: -80, width: 220, height: 220, borderRadius: 110, backgroundColor: "rgba(15,81,69,0.06)" },
   heroTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: SPACING.sm, marginBottom: SPACING.sm },
-  heroChip: { flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: S.onPrimarySubtle, borderRadius: R.chip, paddingHorizontal: SPACING.md, paddingVertical: 4, flexShrink: 1 },
+  heroChip: { flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: S.primary, borderRadius: R.chip, paddingHorizontal: SPACING.md, paddingVertical: 4, flexShrink: 1 },
   heroDate: { flexShrink: 1 },
   heroTitle: { fontSize: 34, lineHeight: 50 },
   heroBottom: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: SPACING.sm, marginTop: SPACING.md },
-  sectionChip: { backgroundColor: S.onPrimarySubtle, borderRadius: R.chip, paddingHorizontal: SPACING.md, paddingVertical: 2, borderWidth: 1, borderColor: "rgba(255,255,255,0.18)" },
+  sectionChip: { backgroundColor: S.primary, borderRadius: R.chip, paddingHorizontal: SPACING.md, paddingVertical: 2 },
   track: { height: 6, borderRadius: 3, backgroundColor: S.onPrimarySubtle, overflow: "hidden", marginTop: SPACING.sm },
   fill: { height: 6, borderRadius: 3, backgroundColor: "#6AD9C4" },
   grid: { flexDirection: "row", flexWrap: "wrap", gap: SPACING.md },
