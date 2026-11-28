@@ -35,6 +35,8 @@ export const sendMessage = (conv: string, body: string, clientId: string, files:
 /* ---------- مرفقات المحادثة (نفس مسار المنصة: سجل الملف ثم الرفع إلى rikaz-files) ---------- */
 const BUCKET = "rikaz-files";
 export type ChatLimits = { voice: boolean; voice_max_sec: number; voice_max_bytes: number; attachments: boolean };
+/** إبلاغ عن رسالة واردة: يصل البلاغ إلى مراجعي المدرسة (دالة الخادم report_message). */
+export const reportMessage = (message: string, reason: string) => rpc<unknown>("report_message", { _message: message, _reason: reason });
 export const fetchChatLimits = (conv: string) => rpc<ChatLimits | null>("cs_conv_limits", { _conv: conv });
 export async function putFile(rec: { id: string; storage_path: string }, uri: string, mime: string) {
   const buf = await (await fetch(uri)).arrayBuffer();
