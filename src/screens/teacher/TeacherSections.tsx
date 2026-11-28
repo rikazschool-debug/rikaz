@@ -17,6 +17,7 @@ import { SPACING } from "../../theme/tokens";
 import { HomeworkDetail } from "../shared/HomeworkDetail";
 import { NewHomework } from "./NewHomework";
 import { NewTest } from "./NewTest";
+import { MeetingRoom } from "./MeetingRoom";
 import { fetchVisits, VISIT_REASON, VISIT_SOURCE, VISIT_STATUS } from "../../api/family";
 
 const addDays = (d: string, n: number) => new Date(Date.parse(d + "T00:00:00Z") + n * 864e5).toISOString().slice(0, 10);
@@ -249,6 +250,8 @@ export const TeacherDuties: React.FC<{ onBack: () => void }> = ({ onBack }) => {
 export const TeacherMeetings: React.FC<{ onBack: () => void }> = ({ onBack }) => {
   const { active } = useAuth();
   const q = useLoad(() => fetchMyMeetings(active?.schoolId ?? ""), [active?.schoolId]);
+  const [room, setRoom] = useState<{ id: string; title: string } | null>(null);
+  if (room) return <MeetingRoom meetingId={room.id} title={room.title} onBack={() => { setRoom(null); q.reload(); }} />;
   return (
     <SubScreen title="الاجتماعات" eyebrow="اجتماعاتي" onBack={onBack} refreshing={q.loading} onRefresh={q.reload}>
       <DataState loading={q.loading} error={q.error} empty={!q.data?.length} emptyTitle="لا توجد اجتماعات" onRetry={q.reload}>
@@ -258,6 +261,13 @@ export const TeacherMeetings: React.FC<{ onBack: () => void }> = ({ onBack }) =>
               <View style={styles.head}><AppText variant="bodyStrong" weight="extrabold" style={styles.flex} numberOfLines={2}>{m.title}</AppText><Pill label={MEETING_STATUS[m.status] ?? m.status} tone={m.status === "scheduled" ? "primary" : m.status === "cancelled" ? "danger" : "muted"} /></View>
               <AppText variant="micro" color={COLORS.mutedForeground}>{[schoolTime(m.starts_at), m.duration_min ? `${m.duration_min} د` : null, m.mode === "virtual" ? "افتراضي" : m.location || "حضوري"].filter(Boolean).join(" · ")}</AppText>
               {m.organizer_name ? <AppText variant="caption">{`المنظم: ${m.organizer_name}`}</AppText> : null}
+              {m.mode === "virtual" && m.status === "scheduled" ? (
+                <Button
+                  title={m.live_status === "live" ? "انضمام" : m.am_organizer ? "فتح الغرفة للبدء" : "فتح الغرفة"}
+                  variant={m.live_status === "live" ? "primary" : "secondary"}
+                  onPress={() => setRoom({ id: m.id, title: m.title })}
+                />
+              ) : null}
             </Panel>
           ))}
         </View>
