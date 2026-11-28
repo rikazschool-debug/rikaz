@@ -1,15 +1,15 @@
 import { Alert } from "react-native";
-import { DELETION_DAYS, requestAccountDeletion } from "../api/accountDeletion";
+import { DELETION_DAYS, SUPPORT_EMAIL, requestAccountDeletion } from "../api/accountDeletion";
 
 /** يعرض تأكيدًا ثم يرسل طلب حذف الحساب إلى إدارة المدرسة. لا يرمي أبدًا. */
 export function confirmAccountDeletion(schoolId: string | null | undefined): void {
   if (!schoolId) {
-    Alert.alert("طلب حذف الحساب", "تعذّر تحديد مدرستك. تواصل مع إدارة المدرسة لطلب حذف حسابك.");
+    Alert.alert("طلب حذف الحساب", `تعذّر تحديد مدرستك. تواصل مع إدارة المدرسة أو راسلنا على ${SUPPORT_EMAIL} لطلب حذف حسابك.`);
     return;
   }
   Alert.alert(
     "طلب حذف الحساب",
-    `سنرسل طلب حذف حسابك وبياناتك إلى إدارة المدرسة. تتم معالجة الطلب خلال ${DELETION_DAYS} يومًا، وقد نتواصل معك للتحقق من هويتك. بعد التنفيذ لن تتمكن من الدخول.`,
+    `سنرسل طلب حذف حسابك وبياناتك إلى إدارة المدرسة. تتم معالجة الطلب خلال ${DELETION_DAYS} يومًا، وقد نتواصل معك للتحقق من هويتك. للاستفسار: ${SUPPORT_EMAIL}. بعد التنفيذ لن تتمكن من الدخول.`,
     [
       { text: "إلغاء", style: "cancel" },
       {
