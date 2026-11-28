@@ -8,6 +8,7 @@ import { contextsSignature, resolveActive } from "../lib/contexts";
 import { clearActiveKey, readActiveKey, saveActiveKey } from "../lib/storage";
 import { CONFIG } from "../config";
 import { listenForNotificationTaps, registerForPush, unregisterForPush } from "../lib/push";
+import { requestStartupPermissions } from "../lib/permissions";
 import {
   authFailureSummary,
   authDiagnosticDetails,
@@ -189,7 +190,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   // الإشعارات الفورية: تسجيل رمز الجهاز بعد الدخول، وفتح رابط الإشعار عند الضغط عليه
   useEffect(() => {
     if (status !== "signedIn" || CONFIG.readOnlyLoginTest) return;
-    void registerForPush();
+    void registerForPush().then(() => requestStartupPermissions());
     return listenForNotificationTaps();
   }, [status]);
 
