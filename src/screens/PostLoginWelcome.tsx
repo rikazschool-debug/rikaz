@@ -1,0 +1,95 @@
+import React, { useEffect, useState } from "react";
+import { ScrollView, StyleSheet, View } from "react-native";
+import { StatusBar } from "expo-status-bar";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { ArrowLeftRight, Check, ChevronLeft, GraduationCap, School, ShieldCheck, Users, type LucideIcon } from "lucide-react-native";
+import { Pressable } from "react-native";
+import { AppText } from "../components/ui";
+import { E, EntryScreen, GradButton, GradTile, HeroCard } from "../components/entry/EntryKit";
+import { fetchFamilyChildren, type FamilyChild } from "../api/student";
+import { useAuth } from "../hooks/useAuth";
+import { ACCOUNT_KIND_LABEL, accountKind, contextLabel } from "../lib/contexts";
+
+const Row: React.FC<{ icon: LucideIcon; bg: string; fg: string; label: string; value: string; pill?: { text: string; bg: string; fg: string; icon?: LucideIcon }; last?: boolean }> = ({ icon: Icon, bg, fg, label, value, pill, last }) => (
+  <View style={[st.row, !last && st.rowLine]}>
+    <View style={[st.chip, { backgroundColor: bg }]}><Icon size={24} color={fg} strokeWidth={2} /></View>
+    <View style={st.rowBody}>
+      <AppText color={E.text2} style={st.rowLabel}>{label}</AppText>
+      <AppText weight="extrabold" color={E.ink} numberOfLines={2} style={st.rowValue}>{value}</AppText>
+    </View>
+    {pill ? (
+      <View style={[st.pill, { backgroundColor: pill.bg }]}>
+        {pill.icon ? <pill.icon size={16} color={pill.fg} /> : null}
+        <AppText weight="bold" color={pill.fg} style={st.pillText}>{pill.text}</AppText>
+      </View>
+    ) : null}
+  </View>
+);
+
+/** شاشة الترحيب بعد تسجيل الدخول: ملخص الحساب النشط، ثم البدء أو تبديل الحساب. */
+export const PostLoginWelcome: React.FC<{ onStart: () => void; onSwitch: () => void }> = ({ onStart, onSwitch }) => {
+  const { fullName, active } = useAuth();
+  const [kids, setKids] = useState<FamilyChild[] | null>(null);
+  const kind = active ? accountKind(active.role) : "staff";
+  useEffect(() => {
+    if (kind !== "guardian") return;
+    let alive = true;
+    fetchFamilyChildren().then((r) => alive && setKids(r)).catch(() => undefined);
+    return () => { alive = false; };
+  }, [kind]);
+  const kidNames = (kids ?? []).filter((c) => c.verified && c.student && (!active?.schoolId || c.school_id === active.schoolId)).map((c) => (c.student as string).trim().split(/\s+/)[0]);
+  const roleName = active ? (kind === "staff" ? contextLabel(active) : kind === "guardian" ? "ولي أمر" : ACCOUNT_KIND_LABEL[kind]) : "";
+  return <WelcomeView first={(fullName ?? "").trim().split(/\s+/)[0]} school={active?.schoolName || active?.orgName || "—"} roleName={roleName} guardian={kind === "guardian"} kidNames={kidNames} onStart={onStart} onSwitch={onSwitch} />;
+};
+
+export const WelcomeView: React.FC<{ first: string; school: string; roleName: string; guardian: boolean; kidNames: string[]; onStart: () => void; onSwitch: () => void }> = ({ first, school, roleName, guardian, kidNames, onStart, onSwitch }) => {
+  const insets = useSafeAreaInsets();
+  const showKids = guardian && kidNames.length > 0;
+  return (
+    <EntryScreen>
+      <StatusBar style="dark" />
+      <ScrollView contentContainerStyle={[st.content, { paddingTop: insets.top + 40, paddingBottom: insets.bottom + 20 }]} showsVerticalScrollIndicator={false}>
+        <HeroCard align="center">
+          <View style={st.heroIn}>
+            <GradTile icon={Check} size={86} radius={30} />
+            <AppText color={E.text2} style={st.kicker}>تم تسجيل الدخول بنجاح</AppText>
+            <AppText weight="extrabold" color={E.ink} style={st.hello}>{first ? `أهلاً بك، ${first}` : "أهلاً بك"}</AppText>
+            <AppText color={E.text2} style={st.wish}>نتمنى لك يوماً دراسياً موفقاً</AppText>
+          </View>
+        </HeroCard>
+        <View style={st.panel}>
+          <Row icon={School} bg="#E6EAFB" fg="#3447C9" label="المدرسة" value={school} />
+          <Row icon={Users} bg="#EDE4FA" fg="#6B2FD0" label="الدور" value={roleName} pill={showKids ? { text: "موثّق", bg: "#DFF0EA", fg: "#0F5145", icon: ShieldCheck } : undefined} last={!showKids} />
+          {showKids ? <Row icon={GraduationCap} bg="#FFEBD3" fg="#C2570C" label="الأبناء" value={kidNames.join("، ")} pill={{ text: `${kidNames.length} ${kidNames.length === 1 ? "طالب" : "طلاب"}`, bg: "#EEF1F0", fg: E.text2 }} last /> : null}
+        </View>
+        <View style={st.actions}>
+          <GradButton title="ابدأ الآن" icon={ChevronLeft} onPress={onStart} />
+          <Pressable onPress={onSwitch} accessibilityRole="button" accessibilityLabel="تبديل الحساب" style={st.switchBtn}>
+            <ArrowLeftRight size={22} color={E.ink} />
+            <AppText weight="extrabold" color={E.ink} style={st.switchText}>تبديل الحساب</AppText>
+          </Pressable>
+        </View>
+      </ScrollView>
+    </EntryScreen>
+  );
+};
+
+const st = StyleSheet.create({
+  content: { paddingHorizontal: 20, gap: 18 },
+  heroIn: { alignItems: "center", gap: 10, paddingVertical: 28, paddingHorizontal: 16 },
+  kicker: { fontSize: 15, lineHeight: 24, marginTop: 14 },
+  hello: { fontSize: 32, lineHeight: 46 },
+  wish: { fontSize: 15, lineHeight: 24 },
+  panel: { backgroundColor: "#FFFFFF", borderRadius: 28, borderWidth: 1, borderColor: "#E6EFEA", overflow: "hidden", paddingHorizontal: 16 },
+  row: { flexDirection: "row", alignItems: "center", gap: 14, paddingVertical: 16 },
+  rowLine: { borderBottomWidth: 1, borderBottomColor: "#E3EDE8" },
+  chip: { width: 56, height: 56, borderRadius: 20, alignItems: "center", justifyContent: "center" },
+  rowBody: { flex: 1, alignItems: "flex-start", gap: 2 },
+  rowLabel: { fontSize: 13.5, lineHeight: 20 },
+  rowValue: { fontSize: 18, lineHeight: 26 },
+  pill: { flexDirection: "row", alignItems: "center", gap: 6, height: 34, paddingHorizontal: 14, borderRadius: 17 },
+  pillText: { fontSize: 14, lineHeight: 20 },
+  actions: { gap: 12, marginTop: 4 },
+  switchBtn: { height: 62, borderRadius: 31, backgroundColor: "#FFFFFF", borderWidth: 2, borderColor: "#CFE3DB", flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10 },
+  switchText: { fontSize: 17, lineHeight: 24 },
+});

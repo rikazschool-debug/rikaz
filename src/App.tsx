@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, BackHandler, I18nManager, Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import { SafeAreaProvider, useSafeAreaInsets } from "react-native-safe-area-context";
@@ -26,7 +26,10 @@ import { ReadexPro_400Regular, ReadexPro_500Medium, ReadexPro_600SemiBold, Reade
 import { FontSetContext, READEX } from "./theme/fontSet";
 import { S } from "./theme/student";
 import type { Conversation } from "./api/family";
+import { PostLoginWelcome } from "./screens/PostLoginWelcome";
 import { AuthProvider, useAuth } from "./hooks/useAuth";
+import { useStudentProfile } from "./screens/student/useStudentProfile";
+import { fetchNotifications } from "./api/notifications";
 import { LoginScreen } from "./screens/LoginScreen";
 import { ChooseContextScreen } from "./screens/ChooseContextScreen";
 import { HomeScreen } from "./screens/HomeScreen";
@@ -94,6 +97,14 @@ const STUDENT_TABS: BottomItem<StudentTab>[] = [
   { key: "account", label: "حسابي", icon: UserRound },
 ];
 const STUDENT_TITLES: Record<StudentTab, string> = { home: "الرئيسية", schedule: "الجدول", comm: "التواصل", more: "المزيد", account: "حسابي" };
+function weekRangeLabel(): string {
+  const f = (d: Date, o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("ar-SA-u-nu-latn", { timeZone: "Asia/Riyadh", ...o }).format(d);
+  const now = new Date();
+  const dow = new Date(now.getTime() + 3 * 3600_000).getUTCDay();
+  const start = new Date(now.getTime() - dow * 86400000);
+  const end = new Date(start.getTime() + 4 * 86400000);
+  return `الأسبوع الدراسي · ${f(start, { day: "numeric", month: "long" })} - ${f(end, { day: "numeric", month: "long" })}`;
+}
 const STUDENT_BAR = { active: "#0F5145", inactive: "#7C908A", surface: "#FFFFFF" };
 
 const StudentShell: React.FC<{ onSwitch: () => void }> = ({ onSwitch }) => {
@@ -121,10 +132,25 @@ const StudentShell: React.FC<{ onSwitch: () => void }> = ({ onSwitch }) => {
     setConv(c);
     setSub("thread");
   };
+  const { profile } = useStudentProfile();
+  const { fullName: authName, active: activeCtx } = useAuth();
+  const person = (profile?.full_name || authName || "").trim();
+  const firstName = person.split(/\s+/)[0] || "طالب ركاز";
+  const [unread, setUnread] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    fetchNotifications().then((r) => alive && setUnread(r.some((n) => !n.read_at))).catch(() => undefined);
+    return () => { alive = false; };
+  }, [sub]);
+  const subtitleFor = tab === "home" ? [profile?.section, activeCtx?.schoolName].filter(Boolean).join(" · ") || undefined
+    : tab === "schedule" ? weekRangeLabel()
+    : tab === "more" ? "كل خدماتك في مكان واحد"
+    : tab === "account" ? person || undefined
+    : undefined;
   return (
     <FontSetContext.Provider value={READEX}>
     <View style={[styles.flex, { backgroundColor: S.canvas }]}>
-      {!sub ? <STopBar title={STUDENT_TITLES[tab]} onBell={() => setSub("notifications")} onAccount={() => setTab("account")} accountActive={tab === "account"} /> : null}
+      {!sub ? <STopBar title={tab === "home" ? `أهلاً، ${firstName}` : STUDENT_TITLES[tab]} subtitle={subtitleFor} unread={unread} onBell={() => setSub("notifications")} onAccount={() => setTab("account")} accountActive={tab === "account"} /> : null}
       <View style={styles.flex}>
         {sub === "thread" && conv ? <Thread conv={conv} onBack={back} />
           : sub === "newchat" ? <NewChat role="student" onBack={back} onCreated={(id) => openConv({ id, title: "محادثة جديدة", kind: "student" })} />
@@ -151,6 +177,14 @@ const Root: React.FC = () => {
   const { status, mustChoose, active, contextsLoading, contextsError, contexts } = useAuth();
   const [tab, setTab] = useState<Tab>("home");
   const [picker, setPicker] = useState(false);
+  // الترحيب يظهر مرة بعد كل تسجيل دخول جديد في هذه الجلسة، لا عند استئناف جلسة محفوظة
+  const [welcome, setWelcome] = useState(false);
+  const prevStatus = useRef(status);
+  useEffect(() => {
+    if (prevStatus.current === "signedOut" && status === "signedIn") setWelcome(true);
+    if (status === "signedOut") setWelcome(false);
+    prevStatus.current = status;
+  }, [status]);
 
   // زر الرجوع في أندرويد يغلق شاشة التبديل أولًا
   useEffect(() => {
@@ -174,6 +208,7 @@ const Root: React.FC = () => {
   if (status === "signedOut") return <LoginScreen />;
   if (contextsLoading && contexts.length === 0) return <Splash />;
   if (mustChoose || !active || contextsError) return <ChooseContextScreen />;
+  if (welcome && !picker) return <PostLoginWelcome onStart={() => setWelcome(false)} onSwitch={() => setPicker(true)} />;
   if (picker) return <ChooseContextScreen onClose={() => setPicker(false)} />;
 
   if (active.role === "student") return <StudentShell onSwitch={() => setPicker(true)} />;

@@ -2,6 +2,7 @@ import React from "react";
 import { Pressable, ScrollView, StyleSheet, TextInput, View, type StyleProp, type ViewStyle } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
+import { LinearGradient } from "expo-linear-gradient";
 import { Bell, GraduationCap, Search, UserRound, X, type LucideIcon } from "lucide-react-native";
 import { AppText } from "../ui";
 import { useReducedMotion } from "../../hooks/useReducedMotion";
@@ -22,23 +23,24 @@ export const SScreen: React.FC<{ children: React.ReactNode; topInset?: boolean; 
   );
 };
 
-/** الشريط العلوي الثابت لتبويبات الطالب: اسم القسم يمينًا، والإشعارات والحساب يسارًا. */
-export const STopBar: React.FC<{ title: string; onBell: () => void; onAccount: () => void; accountActive?: boolean }> = ({ title, onBell, onAccount, accountActive }) => {
+/** الشريط العلوي الثابت: دائرة الحساب يمينًا، العنوان وسطره الفرعي، وزر الإشعارات يسارًا (نقطة حمراء عند وجود غير مقروء). */
+export const STopBar: React.FC<{ title: string; subtitle?: string; unread?: boolean; onBell: () => void; onAccount: () => void; accountActive?: boolean }> = ({ title, subtitle, unread, onBell, onAccount, accountActive }) => {
   const insets = useSafeAreaInsets();
   return (
     <View style={[s.topbar, { paddingTop: insets.top + SPACING.sm }]}>
-      <View style={s.topStart}>
-        <View style={s.capWell}><GraduationCap size={20} color={S.primary} /></View>
-        <AppText variant="headline" weight="bold" color={S.ink} numberOfLines={1} accessibilityRole="header">{title}</AppText>
+      <Pressable onPress={onAccount} accessibilityRole="button" accessibilityLabel="حسابي" hitSlop={TOUCH.hitSlop} style={({ pressed }) => [pressed && { opacity: 0.85 }]}>
+        <LinearGradient colors={["#176B5D", "#0F5145"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[s.me, accountActive && s.meOn]}>
+          <UserRound size={22} color={S.onPrimary} />
+        </LinearGradient>
+      </Pressable>
+      <View style={s.topTitles}>
+        <AppText weight="extrabold" color="#0F2A25" numberOfLines={1} accessibilityRole="header" style={s.topTitle}>{title}</AppText>
+        {subtitle ? <AppText color="#6B7F79" numberOfLines={1} style={s.topSub}>{subtitle}</AppText> : null}
       </View>
-      <View style={s.topEnd}>
-        <Pressable onPress={onBell} accessibilityRole="button" accessibilityLabel="الإشعارات" hitSlop={TOUCH.hitSlop} style={({ pressed }) => [s.bell, pressed && s.pressed]}>
-          <Bell size={22} color={S.ink} />
-        </Pressable>
-        <Pressable onPress={onAccount} accessibilityRole="button" accessibilityLabel="حسابي" hitSlop={TOUCH.hitSlop} style={({ pressed }) => [s.me, accountActive && s.meOn, pressed && { opacity: 0.85 }]}>
-          <UserRound size={20} color={S.onPrimary} />
-        </Pressable>
-      </View>
+      <Pressable onPress={onBell} accessibilityRole="button" accessibilityLabel={unread ? "الإشعارات، يوجد غير مقروء" : "الإشعارات"} hitSlop={TOUCH.hitSlop} style={({ pressed }) => [s.bell, pressed && s.pressed]}>
+        <Bell size={22} color="#0F5145" />
+        {unread ? <View style={s.bellDot} /> : null}
+      </Pressable>
     </View>
   );
 };
@@ -181,13 +183,17 @@ const s = StyleSheet.create({
   flex: { flex: 1 },
   screen: { flex: 1, backgroundColor: S.canvas },
   content: { paddingHorizontal: SPACING.lg, gap: SPACING.xl, width: "100%", maxWidth: 600, alignSelf: "center" },
-  topbar: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: SPACING.lg, paddingBottom: SPACING.sm, backgroundColor: S.surface, borderBottomWidth: 1, borderBottomColor: S.hairline, ...SHADOW.l1 },
+  topbar: { flexDirection: "row", alignItems: "center", gap: 14, paddingHorizontal: 16, paddingBottom: 10, backgroundColor: "transparent" },
   topStart: { flexDirection: "row", alignItems: "center", gap: SPACING.sm, flexShrink: 1 },
   topEnd: { flexDirection: "row", alignItems: "center", gap: SPACING.md },
   capWell: { width: 40, height: 40, borderRadius: 20, backgroundColor: S.mint, alignItems: "center", justifyContent: "center" },
-  bell: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center" },
-  me: { width: 42, height: 42, borderRadius: 21, backgroundColor: S.primary, alignItems: "center", justifyContent: "center" },
-  meOn: { borderWidth: 3, borderColor: S.mintStrong },
+  bell: { width: 46, height: 46, borderRadius: 17, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center", shadowColor: "#0F5145", shadowOpacity: 0.1, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 3 },
+  bellDot: { position: "absolute", top: 10, end: 12, width: 8, height: 8, borderRadius: 5, backgroundColor: "#E5483E", borderWidth: 1.5, borderColor: "#FFFFFF" },
+  topTitles: { flex: 1, alignItems: "flex-start" },
+  topTitle: { fontSize: 20, lineHeight: 28 },
+  topSub: { fontSize: 11.5, lineHeight: 17 },
+  me: { width: 48, height: 48, borderRadius: 24, alignItems: "center", justifyContent: "center" },
+  meOn: { borderWidth: 3, borderColor: "#BFE3D8" },
   pressed: { backgroundColor: S.well },
   header: { flexDirection: "row", alignItems: "center", gap: SPACING.md },
   eyebrow: { flexDirection: "row", alignItems: "center", gap: SPACING.sm },

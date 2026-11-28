@@ -1,31 +1,24 @@
-import React, { useMemo, useState } from "react";
+import React, { useMemo } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
-import {
-  BookOpen, CalendarDays, Clock, ClipboardList, DoorOpen, FileQuestion, Laptop, MessagesSquare, PartyPopper, Search, Sparkles, type LucideIcon,
-} from "lucide-react-native";
+import { Award, ChevronLeft, ClipboardCheck, ClipboardList, Clock, type LucideIcon } from "lucide-react-native";
 import { AppText } from "../../components/ui";
 import { FadeIn } from "../../components/FadeIn";
-import { DataState } from "../../components/StudentKit";
-import { SBadge, SCard, SPillTabs, SScreen, SSection, SWell, sStyles } from "../../components/student/SKit";
-import { NotificationsList } from "../shared/Notifications";
+import { SScreen } from "../../components/student/SKit";
+import { LessonCard } from "../../components/student/LessonCard";
 import { useAuth } from "../../hooks/useAuth";
 import { useReducedMotion } from "../../hooks/useReducedMotion";
 import { pressScale } from "../../lib/motion";
 import { fetchHomework, fetchOverview } from "../../api/student";
-import { hm, lessonsOn, riyadhWeekday, type HomeworkRow } from "../../lib/studentData";
-import { currentOrNext, dueLabel, riyadhMinutes, summarize, upcomingWork } from "../../lib/studentDay";
-import { useStudentProfile } from "./useStudentProfile";
+import { hm, lessonsOn, riyadhWeekday, type Slot } from "../../lib/studentData";
+import { currentOrNext, planDay, riyadhMinutes, toMinutes, upcomingWork } from "../../lib/studentDay";
+import { subjectStyle } from "../../lib/subjectStyle";
 import { useStudentQuery } from "./useStudentData";
-import { R, S, SHADOW } from "../../theme/student";
-import { SPACING } from "../../theme/tokens";
 
-type Tab = "today" | "homework" | "notices";
 export type StudentTab = "account" | "comm" | "home" | "schedule" | "more";
 /** شاشات بيانات الطالب داخل التطبيق. */
 export type StudentSub = "homework" | "results" | "attendance" | "classrooms" | "pickup" | "events" | "notifications";
 
-const greeting = () => (new Date().getHours() < 12 ? "صباح الخير" : "مساء الخير");
 function todayLabel(): string {
   try {
     return new Intl.DateTimeFormat("ar-SA-u-nu-latn", { timeZone: "Asia/Riyadh", weekday: "long", day: "numeric", month: "long" }).format(new Date());
@@ -33,170 +26,165 @@ function todayLabel(): string {
     return "";
   }
 }
-const until = (min: number) => (min <= 1 ? "تبدأ الآن" : min < 60 ? `بعد ${min} دقيقة` : `بعد ${Math.floor(min / 60)} س ${min % 60 ? `${min % 60} د` : ""}`.trim());
+const clock = (t: string | null | undefined) => (t ? hm(t).replace(/^0/, "") : "");
 
-const Tile: React.FC<{ icon: LucideIcon; label: string; hint: string; hintTone?: "amber" | "mint"; onPress: () => void }> = ({ icon: Icon, label, hint, hintTone, onPress }) => {
+const Tile: React.FC<{ icon: LucideIcon; label: string; hint: string; bg: string; fg: string; badge?: number; onPress: () => void }> = ({ icon: Icon, label, hint, bg, fg, badge, onPress }) => {
   const reduced = useReducedMotion();
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`${label}، ${hint}`}
-      style={({ pressed }) => [st.tile, pressed && st.tilePressed, { transform: [{ scale: pressScale(pressed, reduced) }] }]}>
-      <View style={st.tileWell}><Icon size={26} color={S.primary} /></View>
-      <AppText variant="bodyStrong" weight="bold" color={S.ink} align="center" numberOfLines={2}>{label}</AppText>
-      <AppText variant="micro" weight={hintTone ? "semibold" : "regular"} color={hintTone === "amber" ? S.amber : hintTone === "mint" ? S.secondary : S.text2} align="center" numberOfLines={1}>{hint}</AppText>
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`${label}، ${hint}${badge ? `، ${badge}` : ""}`}
+      style={({ pressed }) => [st.tile, { transform: [{ scale: pressScale(pressed, reduced) }] }]}>
+      <View style={[st.tileWell, { backgroundColor: bg }]}>
+        <Icon size={24} color={fg} strokeWidth={2} />
+        {badge ? <View style={st.badge}><AppText weight="bold" color="#FFFFFF" style={st.badgeText}>{String(badge)}</AppText></View> : null}
+      </View>
+      <AppText weight="extrabold" color="#0F2A25" align="center" numberOfLines={2} style={st.tileLabel}>{label}</AppText>
+      <AppText color="#6B7F79" align="center" numberOfLines={2} style={st.tileHint}>{hint}</AppText>
     </Pressable>
   );
 };
 
-const WorkRow: React.FC<{ r: HomeworkRow; now: number; onPress: () => void }> = ({ r, now, onPress }) => {
-  const test = r.kind === "test";
-  const due = dueLabel(r.effective_due, now);
-  return (
-    <SCard onPress={onPress} label={`${r.title}، ${r.subject}، ${due.label}`} style={st.work}>
-      <SWell icon={test ? FileQuestion : BookOpen} tone={test ? "mint" : "amber"} round />
-      <View style={sStyles.flex}>
-        <AppText variant="bodyStrong" weight="bold" color={S.ink} numberOfLines={2}>{r.title}</AppText>
-        <AppText variant="caption" color={S.text2} numberOfLines={1}>{`${r.subject} • ${test ? "الاختبار" : "التسليم"} ${due.label}`}</AppText>
-      </View>
-      <SBadge label={due.label} tone={due.tone === "accent" ? "amber" : due.tone === "danger" ? "danger" : "muted"} />
-    </SCard>
-  );
-};
-
 export const StudentHome: React.FC<{ onTab: (t: StudentTab) => void; onOpen: (s: StudentSub) => void }> = ({ onTab, onOpen }) => {
-  const { fullName, active } = useAuth();
-  const { profile } = useStudentProfile();
+  const { active } = useAuth();
   const ov = useStudentQuery((_, id) => fetchOverview(id));
   const hw = useStudentQuery((_, id) => fetchHomework(id));
-  const [tab, setTab] = useState<Tab>("today");
-  const now = Date.now();
-  const nowMin = riyadhMinutes();
   const weekday = riyadhWeekday(new Date());
   const today = useMemo(() => lessonsOn(ov.data?.timetable ?? [], weekday), [ov.data, weekday]);
-  const sum = summarize(today, nowMin);
-  const cur = currentOrNext(today, nowMin);
-  const work = upcomingWork(hw.data ?? [], now);
-  const dueToday = upcomingWork(hw.data ?? [], now, 0);
-  const homeworkOnly = work.filter((r) => (r.kind ?? "homework") === "homework");
-  const name = profile?.full_name || fullName;
-  const parts = name?.trim().split(/\s+/).filter(Boolean) ?? [];
-  const display = parts.length > 1 ? `${parts[0]} ${parts[parts.length - 1]}` : name || "طالب ركاز";
-  const section = ov.data?.student.section || profile?.section;
-  const classes = ov.data?.classrooms?.length ?? 0;
+  const homeworkCount = upcomingWork(hw.data ?? [], Date.now()).filter((r) => (r.kind ?? "homework") === "homework").length;
+  return <StudentHomeView today={today} nowMin={riyadhMinutes()} loading={ov.loading} error={ov.error} homeworkCount={homeworkCount} schoolName={active?.schoolName} onTab={onTab} onOpen={onOpen} />;
+};
 
-  const list = tab === "today" ? dueToday : homeworkOnly.slice(0, 5);
+/** عرض الصفحة الرئيسية للطالب (بيانات جاهزة)، ويُستعمل أيضًا للمعاينة. */
+export const StudentHomeView: React.FC<{ today: Slot[]; nowMin: number; loading?: boolean; error?: boolean; homeworkCount: number; schoolName?: string; dateLabel?: string; onTab: (t: StudentTab) => void; onOpen: (s: StudentSub) => void }> = ({ today, nowMin, loading, error, homeworkCount, schoolName, dateLabel, onTab, onOpen }) => {
+  const ov = { loading: !!loading, error: !!error };
+  const active = { schoolName };
+  const cur = currentOrNext(today, nowMin);
+  const items = useMemo(() => planDay(today, nowMin), [today, nowMin]);
+  const lessons = items.flatMap((i) => (i.kind === "lesson" ? [i] : []));
+  const a = cur ? toMinutes(cur.slot.start) : null;
+  const b = cur ? toMinutes(cur.slot.end) : null;
+  const live = !!cur?.live;
+  const progress = live && a !== null && b !== null && b > a ? Math.min(1, Math.max(0, (nowMin - a) / (b - a))) : 0;
+  const left = live && b !== null ? b - nowMin : null;
+  const idx = cur ? today.findIndex((s) => s === cur.slot) : -1;
+  const next = idx >= 0 ? today[idx + 1] : undefined;
+  const heroSty = subjectStyle(cur?.slot.subject ?? "");
+  const HeroIcon = heroSty.icon;
+  const NextIcon = subjectStyle(next?.subject ?? "").icon;
 
   return (
     <SScreen>
-      <View style={sStyles.row}>
-        <View style={st.avatar}>
-          <AppText weight="bold" color={S.onPrimary} style={st.avatarText}>{name?.trim().charAt(0) || "ر"}</AppText>
-          <View style={st.online} />
-        </View>
-        <View style={sStyles.flex}>
-          <AppText variant="caption" color={S.text2}>{`${greeting()} 👋`}</AppText>
-          <AppText variant="headline" weight="bold" color={S.ink} numberOfLines={1}>{display}</AppText>
-        </View>
-        <Pressable onPress={() => onTab("more")} accessibilityRole="button" accessibilityLabel="البحث في الأقسام" style={({ pressed }) => [st.round, pressed && { backgroundColor: S.mintStrong }]}>
-          <Search size={22} color={S.ink} />
-        </Pressable>
-      </View>
-
       <FadeIn>
-        <LinearGradient colors={["#EEF8F4", "#E4F3EC"]} start={{ x: 1, y: 0 }} end={{ x: 0, y: 1 }} style={st.hero}>
-          <View style={st.glow} />
+        <LinearGradient colors={["#176B5D", "#0F5145", "#0B3F36"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={st.hero}>
+          <View pointerEvents="none" style={st.circA} />
+          <View pointerEvents="none" style={st.circB} />
           <View style={st.heroTop}>
-            <View style={st.heroChip}>
-              <Clock size={14} color={S.onPrimary} />
-              <AppText variant="micro" weight="semibold" color={S.onPrimary} numberOfLines={1}>
-                {cur ? (cur.live ? "تجري الآن" : `الحصة القادمة • ${until(cur.startsIn)}`) : today.length ? "انتهت حصص اليوم" : "يومك الدراسي"}
+            <View style={st.chipGlass}>
+              <Clock size={15} color="#FFFFFF" />
+              <AppText weight="bold" color="#FFFFFF" numberOfLines={1} style={st.chipText}>
+                {cur ? (live ? `الحصة الحالية${cur.slot.period ? ` · ${cur.slot.period}` : ""}` : `الحصة القادمة${cur.slot.period ? ` · ${cur.slot.period}` : ""}`) : today.length ? "انتهت حصص اليوم" : "يومك الدراسي"}
               </AppText>
             </View>
-            <AppText variant="micro" color={S.text2} numberOfLines={1} style={st.heroDate}>{todayLabel()}</AppText>
+            <AppText color="rgba(255,255,255,0.85)" numberOfLines={1} style={st.heroDate}>{dateLabel ?? todayLabel()}</AppText>
           </View>
           {ov.loading ? (
-            <AppText variant="title" weight="bold" color={S.ink}>جارٍ تحميل يومك…</AppText>
+            <AppText weight="extrabold" color="#FFFFFF" style={st.heroTitle}>جارٍ تحميل يومك…</AppText>
           ) : cur ? (
             <>
-              <AppText variant="caption" color={S.text2}>{cur.live ? "الحصة الحالية" : "مادتك التالية"}</AppText>
-              <AppText weight="bold" color={S.ink} style={st.heroTitle} numberOfLines={2}>{cur.slot.subject}</AppText>
-              <AppText variant="caption" color={S.text2} numberOfLines={2}>
-                {[cur.slot.period, cur.slot.start ? `${hm(cur.slot.start)} - ${hm(cur.slot.end)}` : null, cur.slot.teacher].filter(Boolean).join(" • ")}
-              </AppText>
+              <View style={st.subjectRow}>
+                <View style={st.subjectTile}><HeroIcon size={26} color="#FFFFFF" /></View>
+                <View style={st.flex}>
+                  <AppText weight="extrabold" color="#FFFFFF" numberOfLines={2} style={st.heroTitle}>{cur.slot.subject}</AppText>
+                  {cur.slot.teacher ? <AppText color="rgba(255,255,255,0.8)" numberOfLines={1} style={st.heroSub}>{cur.slot.teacher.startsWith("أ.") ? cur.slot.teacher : `أ. ${cur.slot.teacher}`}</AppText> : null}
+                </View>
+              </View>
+              <View style={st.timeRow}>
+                <AppText weight="bold" color="#FFFFFF" style={st.timeText}>{`${clock(cur.slot.start)} - ${clock(cur.slot.end)}`}</AppText>
+                {live && left !== null ? <AppText weight="bold" color="rgba(255,255,255,0.9)" style={st.timeText}>{`متبقي ${left} دقيقة`}</AppText> : <AppText weight="bold" color="rgba(255,255,255,0.9)" style={st.timeText}>{`بعد ${Math.max(cur.startsIn, 1)} دقيقة`}</AppText>}
+              </View>
+              <View style={st.track} accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: Math.round(progress * 100) }}>
+                <View style={[st.fill, { width: `${Math.round(progress * 100)}%` }]} />
+              </View>
+              {next ? (
+                <View style={st.nextBox}>
+                  <View style={st.nextTile}><NextIcon size={22} color="#FFFFFF" /></View>
+                  <AppText weight="bold" color="#FFFFFF" numberOfLines={1} style={[st.flex, st.nextText]}>{`التالية: ${next.subject}`}</AppText>
+                  <AppText color="rgba(255,255,255,0.85)" style={st.nextTime}>{clock(next.start)}</AppText>
+                </View>
+              ) : null}
             </>
           ) : (
-            <>
-              <AppText weight="bold" color={S.ink} style={st.heroTitle} numberOfLines={2}>{today.length ? "أحسنت، أنهيت يومك" : active?.schoolName || "مدرستك"}</AppText>
-              <AppText variant="caption" color={S.text2}>{today.length ? "راجع واجباتك واستعد للغد." : "لا توجد حصص منشورة لهذا اليوم."}</AppText>
-            </>
-          )}
-          <View style={st.heroBottom}>
-            {section ? <View style={st.sectionChip}><AppText variant="micro" weight="semibold" color={S.ink} numberOfLines={1}>{section}</AppText></View> : <View />}
-            {today.length ? <AppText variant="micro" color={S.text2}>{`أنهيت ${sum.done} من ${sum.total} حصص اليوم`}</AppText> : null}
-          </View>
-          {today.length ? (
-            <View style={st.track} accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: sum.total, now: sum.done }}>
-              <View style={[st.fill, { width: `${Math.round((sum.done / sum.total) * 100)}%` }]} />
+            <View style={st.subjectRow}>
+              <View style={st.flex}>
+                <AppText weight="extrabold" color="#FFFFFF" numberOfLines={2} style={st.heroTitle}>{today.length ? "أحسنت، أنهيت يومك" : active?.schoolName || "مدرستك"}</AppText>
+                <AppText color="rgba(255,255,255,0.8)" style={st.heroSub}>{today.length ? "راجع واجباتك واستعد للغد." : "لا توجد حصص منشورة لهذا اليوم."}</AppText>
+              </View>
             </View>
-          ) : null}
+          )}
           <Pressable onPress={() => onTab("schedule")} accessibilityRole="button" accessibilityLabel="فتح الجدول" style={StyleSheet.absoluteFill} />
         </LinearGradient>
       </FadeIn>
 
-      <SSection title="مهام سريعة" />
+      <View style={st.secRow}><View style={st.secBar} /><AppText weight="extrabold" color="#0F2A25" style={st.secTitle}>وصول سريع</AppText></View>
       <View style={st.grid}>
-        <Tile icon={ClipboardList} label="الواجبات" hint={homeworkOnly.length ? `${homeworkOnly.length} مطلوبة` : "مذكرة الواجبات"} hintTone={homeworkOnly.length ? "amber" : undefined} onPress={() => onOpen("homework")} />
-        <Tile icon={CalendarDays} label="جدولي" hint="اليوم" onPress={() => onTab("schedule")} />
-        <Tile icon={Laptop} label="الفصول الرقمية" hint={classes ? `${classes} مقررات` : "مقرراتك"} onPress={() => onOpen("classrooms")} />
-        <Tile icon={DoorOpen} label="الاستئذان" hint="طلب خروج" onPress={() => onOpen("pickup")} />
-        <Tile icon={MessagesSquare} label="المحادثات" hint="رسائلك" hintTone="mint" onPress={() => onTab("comm")} />
-        <Tile icon={PartyPopper} label="الفعاليات" hint="أنشطة المدرسة" onPress={() => onOpen("events")} />
+        <Tile icon={ClipboardList} label="الواجبات" hint="المطلوبة والمسلّمة" bg="#FFEBD3" fg="#C2570C" badge={homeworkCount} onPress={() => onOpen("homework")} />
+        <Tile icon={Award} label="النتائج" hint="الدرجات والتقييم" bg="#EDE4FA" fg="#6B2FD0" onPress={() => onOpen("results")} />
+        <Tile icon={ClipboardCheck} label="الاختبارات" hint="القادمة والسابقة" bg="#DDF1EF" fg="#0F8B7A" onPress={() => onOpen("homework")} />
       </View>
 
-      <SPillTabs label="يومك" value={tab} onChange={setTab} items={[{ key: "today", label: "اليوم" }, { key: "homework", label: "الواجبات" }, { key: "notices", label: "الإشعارات" }]} />
-      <FadeIn key={tab}>
-        {tab === "notices" ? (
-          <NotificationsList />
-        ) : (
-          <DataState loading={hw.loading} error={hw.error} missing={hw.missing} empty={!list.length}
-            emptyTitle={tab === "today" ? "لا يوجد ما يستحق اليوم" : "لا توجد واجبات مطلوبة"} emptyHint={tab === "today" ? "سيظهر هنا ما يُسلَّم أو يُختبر اليوم." : undefined} onRetry={hw.reload}>
-            <View style={st.list}>{list.map((r) => <WorkRow key={r.id} r={r} now={now} onPress={() => onOpen("homework")} />)}</View>
-          </DataState>
-        )}
-      </FadeIn>
-
-      {sum.total > 0 && sum.done === sum.total ? (
-        <View style={st.cheer}>
-          <SWell icon={Sparkles} tone="mint" round size={44} />
-          <View style={sStyles.flex}>
-            <AppText variant="bodyStrong" weight="bold" color={S.ink}>{`استمر في تألقك، ${parts[0] ?? ""}!`}</AppText>
-            <AppText variant="caption" color={S.text2}>أنهيت كل حصص اليوم.</AppText>
-          </View>
+      <View style={st.secHead}>
+        <View style={st.secRow}><View style={st.secBar} /><AppText weight="extrabold" color="#0F2A25" style={st.secTitle}>حصص اليوم</AppText></View>
+        <Pressable onPress={() => onTab("schedule")} accessibilityRole="button" accessibilityLabel="الجدول كامل" style={st.fullLink}>
+          <AppText weight="bold" color="#0F5145" style={st.fullText}>الجدول كامل</AppText>
+          <ChevronLeft size={16} color="#0F5145" />
+        </Pressable>
+      </View>
+      {lessons.length ? (
+        <View style={st.list}>
+          {lessons.map((l) => (
+            <LessonCard key={`${l.slot.sort}-${l.slot.subject}`} subject={l.slot.subject} teacher={l.slot.teacher} time={`${clock(l.slot.start)} - ${clock(l.slot.end)}`} state={l.state} />
+          ))}
         </View>
-      ) : null}
+      ) : (
+        <View style={st.empty}><AppText color="#6B7F79" align="center" style={st.fullText}>{ov.loading ? "جارٍ التحميل…" : ov.error ? "تعذر تحميل الجدول" : "لا توجد حصص منشورة لهذا اليوم"}</AppText></View>
+      )}
     </SScreen>
   );
 };
 
 const st = StyleSheet.create({
-  avatar: { width: 64, height: 64, borderRadius: 32, backgroundColor: S.primary, alignItems: "center", justifyContent: "center" },
-  avatarText: { fontSize: 28, lineHeight: 40 },
-  online: { position: "absolute", bottom: 2, start: 2, width: 14, height: 14, borderRadius: 7, backgroundColor: S.secondary, borderWidth: 2, borderColor: S.surface },
-  round: { width: 52, height: 52, borderRadius: 26, backgroundColor: S.mint, alignItems: "center", justifyContent: "center" },
-  hero: { borderRadius: R.card + 8, padding: SPACING.xl, gap: SPACING.xs, overflow: "hidden", borderWidth: 1, borderColor: "#D3EBE2", ...SHADOW.l1 },
-  glow: { position: "absolute", start: -60, top: -80, width: 220, height: 220, borderRadius: 110, backgroundColor: "rgba(15,81,69,0.06)" },
-  heroTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: SPACING.sm, marginBottom: SPACING.sm },
-  heroChip: { flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: S.primary, borderRadius: R.chip, paddingHorizontal: SPACING.md, paddingVertical: 4, flexShrink: 1 },
-  heroDate: { flexShrink: 1 },
-  heroTitle: { fontSize: 34, lineHeight: 50 },
-  heroBottom: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: SPACING.sm, marginTop: SPACING.md },
-  sectionChip: { backgroundColor: S.primary, borderRadius: R.chip, paddingHorizontal: SPACING.md, paddingVertical: 2 },
-  track: { height: 6, borderRadius: 3, backgroundColor: S.onPrimarySubtle, overflow: "hidden", marginTop: SPACING.sm },
-  fill: { height: 6, borderRadius: 3, backgroundColor: "#6AD9C4" },
-  grid: { flexDirection: "row", flexWrap: "wrap", gap: SPACING.md },
-  tile: { flexBasis: "30%", flexGrow: 1, minHeight: 150, backgroundColor: S.surface, borderRadius: R.tile, borderWidth: 1, borderColor: S.hairline, padding: SPACING.md, alignItems: "center", justifyContent: "center", gap: 4, ...SHADOW.l1 },
-  tilePressed: { backgroundColor: S.mint, borderColor: S.mintStrong },
-  tileWell: { width: 64, height: 64, borderRadius: 12, backgroundColor: S.mint, alignItems: "center", justifyContent: "center", marginBottom: SPACING.xs },
-  list: { gap: SPACING.md },
-  work: { flexDirection: "row", alignItems: "center", gap: SPACING.md },
-  cheer: { flexDirection: "row", alignItems: "center", gap: SPACING.md, backgroundColor: S.mint, borderRadius: R.tile, padding: SPACING.lg },
+  flex: { flex: 1 },
+  hero: { borderRadius: 26, padding: 18, gap: 10, overflow: "hidden", shadowColor: "#0F5145", shadowOpacity: 0.25, shadowRadius: 22, shadowOffset: { width: 0, height: 12 }, elevation: 8 },
+  circA: { position: "absolute", end: -70, top: -60, width: 230, height: 230, borderRadius: 115, backgroundColor: "rgba(255,255,255,0.07)" },
+  circB: { position: "absolute", start: 20, bottom: -90, width: 220, height: 220, borderRadius: 110, backgroundColor: "rgba(255,255,255,0.06)" },
+  heroTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
+  chipGlass: { flexDirection: "row", alignItems: "center", gap: 5, backgroundColor: "rgba(255,255,255,0.16)", borderRadius: 16, paddingHorizontal: 11, height: 30, flexShrink: 1 },
+  chipText: { fontSize: 11.5, lineHeight: 17 },
+  heroDate: { fontSize: 11.5, lineHeight: 17, flexShrink: 1 },
+  subjectRow: { flexDirection: "row", alignItems: "center", gap: 14 },
+  subjectTile: { width: 62, height: 62, borderRadius: 20, backgroundColor: "rgba(255,255,255,0.16)", alignItems: "center", justifyContent: "center" },
+  heroTitle: { fontSize: 26, lineHeight: 36 },
+  heroSub: { fontSize: 12, lineHeight: 18 },
+  timeRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  timeText: { fontSize: 12, lineHeight: 18 },
+  track: { height: 9, borderRadius: 5, backgroundColor: "rgba(255,255,255,0.22)", overflow: "hidden" },
+  fill: { height: 9, borderRadius: 5, backgroundColor: "#FFFFFF" },
+  nextBox: { flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: "rgba(255,255,255,0.14)", borderRadius: 20, paddingHorizontal: 10, height: 54 },
+  nextTile: { width: 36, height: 36, borderRadius: 13, backgroundColor: "rgba(255,255,255,0.16)", alignItems: "center", justifyContent: "center" },
+  nextText: { fontSize: 13, lineHeight: 19 },
+  nextTime: { fontSize: 12, lineHeight: 18 },
+  secRow: { flexDirection: "row", alignItems: "center", gap: 10 },
+  secHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  secBar: { width: 4, height: 20, borderRadius: 3, backgroundColor: "#176B5D" },
+  secTitle: { fontSize: 17, lineHeight: 24 },
+  fullLink: { flexDirection: "row", alignItems: "center", gap: 2, minHeight: 44 },
+  fullText: { fontSize: 12, lineHeight: 18 },
+  grid: { flexDirection: "row", gap: 10 },
+  tile: { flex: 1, minHeight: 140, backgroundColor: "#FFFFFF", borderRadius: 24, borderWidth: 1, borderColor: "#E6EFEA", paddingVertical: 16, paddingHorizontal: 8, alignItems: "center", gap: 6, shadowColor: "#0F5145", shadowOpacity: 0.06, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 1 },
+  tileWell: { width: 54, height: 54, borderRadius: 20, alignItems: "center", justifyContent: "center", marginBottom: 6 },
+  tileLabel: { fontSize: 13.5, lineHeight: 20 },
+  tileHint: { fontSize: 10.5, lineHeight: 16 },
+  badge: { position: "absolute", top: -8, start: -8, minWidth: 26, height: 26, borderRadius: 13, backgroundColor: "#E5483E", alignItems: "center", justifyContent: "center", paddingHorizontal: 6, borderWidth: 2, borderColor: "#FFFFFF" },
+  badgeText: { fontSize: 13, lineHeight: 18 },
+  list: { gap: 10 },
+  empty: { backgroundColor: "#FFFFFF", borderRadius: 26, padding: 24, borderWidth: 1, borderColor: "#E6EFEA" },
 });
