@@ -48,12 +48,12 @@ export const TTopBar: React.FC<{ name: string; school?: string; title?: string; 
 };
 
 /** بطاقة خدمة: أيقونة في بئر هادئ، عنوان، ووصف قصير، وشارة اختيارية. */
-export const TTile: React.FC<{ icon: LucideIcon; title: string; hint?: string; onPress: () => void; compact?: boolean }> = ({ icon, title, hint, onPress, compact }) => {
+export const TTile: React.FC<{ icon: LucideIcon; title: string; hint?: string; onPress: () => void; compact?: boolean; tone?: "mint" | "amber" | "blue" | "violet" | "danger" | "muted" }> = ({ icon, title, hint, onPress, compact, tone }) => {
   const reduced = useReducedMotion();
   return (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={title}
       style={({ pressed }) => [s.tile, compact ? s.tileCompact : s.tileWide, pressed && s.pressed, { transform: [{ scale: pressScale(pressed, reduced) }] }]}>
-      <SWell icon={icon} round size={compact ? 46 : 50} />
+      <SWell icon={icon} tone={tone} round size={compact ? 52 : 50} />
       <AppText variant={compact ? "label" : "bodyStrong"} weight="bold" color={T.ink} align={compact ? "center" : undefined} numberOfLines={2}>{title}</AppText>
       {hint ? <AppText variant="micro" color={T.text2} align={compact ? "center" : undefined} numberOfLines={2}>{hint}</AppText> : null}
     </Pressable>
@@ -63,7 +63,7 @@ export const TTile: React.FC<{ icon: LucideIcon; title: string; hint?: string; o
 /** مؤشر تقدم أفقي داخل البطاقات الزمردية أو البيضاء. */
 export const TProgress: React.FC<{ ratio: number; onDark?: boolean; label: string }> = ({ ratio, onDark, label }) => (
   <View style={[s.track, onDark && s.trackDark]} accessibilityRole="progressbar" accessibilityLabel={label} accessibilityValue={{ min: 0, max: 100, now: Math.round(ratio * 100) }}>
-    <View style={[s.fill, onDark && s.fillDark, { width: `${Math.max(0, Math.min(1, ratio)) * 100}%` }]} />
+    <View style={[s.fill, onDark && s.fillDark, { width: `${Math.max(0, Math.min(1, ratio)) * 100}%`, minWidth: 14 }]} />
   </View>
 );
 
@@ -79,7 +79,10 @@ export const TStat: React.FC<{ label: string; value: string; tone?: "mint" | "am
 };
 
 export const tStyles = StyleSheet.create({
-  heroLight: { backgroundColor: "#E9F5F0", borderWidth: 1, borderColor: "#D3EBE2", borderRadius: TR.card + 4, padding: SPACING.xl, gap: SPACING.md, ...TSHADOW.l1 },
+  heroLight: { backgroundColor: "#EAF6F1", borderWidth: 1, borderColor: "#D6ECE3", borderRadius: 28, padding: SPACING.xl, gap: SPACING.md, overflow: "hidden", ...TSHADOW.l1 },
+  heroCircleA: { position: "absolute", top: -50, start: -40, width: 150, height: 150, borderRadius: 75, backgroundColor: "#DDF0E8", opacity: 0.8 },
+  heroCircleB: { position: "absolute", bottom: -60, end: 60, width: 130, height: 130, borderRadius: 65, backgroundColor: "#DDF0E8", opacity: 0.6 },
+  heroDivider: { height: 1, backgroundColor: "#CFE6DC" },
   hero: { backgroundColor: T.primary, borderRadius: TR.card, padding: SPACING.xl, gap: SPACING.md, ...TSHADOW.l2 },
   row: { flexDirection: "row", alignItems: "center", gap: SPACING.md },
   between: { justifyContent: "space-between" },
@@ -92,19 +95,19 @@ export const tStyles = StyleSheet.create({
 const s = StyleSheet.create({
   flex: { flex: 1 },
   shrink: { flexShrink: 1 },
-  top: { backgroundColor: T.surface, borderBottomWidth: 1, borderBottomColor: T.hairline, ...TSHADOW.l1 },
+  top: { backgroundColor: T.canvas },
   topRow: { flexDirection: "row", alignItems: "center", gap: SPACING.md, paddingHorizontal: SPACING.lg, paddingBottom: SPACING.sm, width: "100%", maxWidth: 600, alignSelf: "center" },
   nameRow: { flexDirection: "row", alignItems: "center", gap: SPACING.sm },
   role: { backgroundColor: T.mintStrong, borderRadius: TR.chip, paddingHorizontal: SPACING.sm, paddingVertical: 1 },
-  me: { width: 44, height: 44, borderRadius: 22, backgroundColor: T.primary, alignItems: "center", justifyContent: "center" },
-  bell: { width: 46, height: 46, borderRadius: 23, borderWidth: 1, borderColor: T.border, backgroundColor: T.surface, alignItems: "center", justifyContent: "center" },
+  me: { width: 52, height: 52, borderRadius: 26, backgroundColor: T.primary, alignItems: "center", justifyContent: "center" },
+  bell: { width: 48, height: 48, borderRadius: 18, borderWidth: 1, borderColor: T.border, backgroundColor: T.surface, alignItems: "center", justifyContent: "center", ...TSHADOW.l1 },
   tile: { backgroundColor: T.surface, borderRadius: TR.tile + 4, borderWidth: 1, borderColor: T.hairline, padding: SPACING.lg, gap: SPACING.xs, ...TSHADOW.l1 },
   tileWide: { flexBasis: "46%", flexGrow: 1, minHeight: 148 },
   tileCompact: { flexBasis: "30%", flexGrow: 1, minHeight: 132, alignItems: "center", paddingHorizontal: SPACING.sm },
   pressed: { backgroundColor: T.mint, borderColor: T.mintStrong },
-  track: { height: 8, borderRadius: 4, backgroundColor: T.well, overflow: "hidden" },
+  track: { height: 14, borderRadius: 7, backgroundColor: T.well, overflow: "hidden" },
   trackDark: { backgroundColor: T.onPrimarySubtle },
-  fill: { height: 8, borderRadius: 4, backgroundColor: T.primary },
+  fill: { height: 14, borderRadius: 7, backgroundColor: T.primary },
   fillDark: { backgroundColor: T.mintStrong },
   stat: { flex: 1, borderRadius: TR.tile, padding: SPACING.sm + 2, gap: 2, minWidth: 0 },
 });

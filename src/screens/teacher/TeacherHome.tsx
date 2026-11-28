@@ -16,6 +16,8 @@ import { T, TR } from "../../theme/teacher";
 import { SPACING } from "../../theme/tokens";
 import { QUICK, SEC, type Sec } from "./teacherMenu";
 
+const TONES: Partial<Record<Sec, "mint" | "amber" | "blue" | "violet" | "danger">> = { classrooms: "mint", lessons: "mint", homework: "amber", duties: "blue", meetings: "violet", tasks: "danger" };
+
 const BTN = { primary: T.primary, primaryPressed: T.primaryPressed, primaryForeground: T.onPrimary };
 const range = (l: Lesson) => [hm(l.start), hm(l.end ?? null)].filter(Boolean).join(" – ");
 const title = (l: Lesson) => (l.kind === "daily" ? "التحضير اليومي" : l.subject);
@@ -39,14 +41,16 @@ export function TeacherHome({ name, revision, onLesson, onSec, onAll, onSchedule
   return (
     <SScreen refresh={<RefreshControl refreshing={q.loading} onRefresh={() => { q.reload(); d.reload(); }} tintColor={T.primary} />}>
       <View style={tStyles.heroLight}>
+        <View pointerEvents="none" style={tStyles.heroCircleA} /><View pointerEvents="none" style={tStyles.heroCircleB} />
         <View style={st.dateRow}><SBadge label={schoolDate(today)} icon={CalendarDays} tone="primary" /></View>
         <View style={tStyles.row}>
           <View style={tStyles.flex}>
             <AppText variant="title" weight="bold" color={T.ink}>{`أهلاً بك، ${first}`}</AppText>
-            <AppText variant="caption" color={T.text2} numberOfLines={1}>{active?.schoolName || "مدرستك"}</AppText>
+            <AppText variant="caption" color={T.text2} numberOfLines={1}>نتمنى لك يوماً دراسياً موفقاً</AppText>
           </View>
           <View style={st.heroIcon}><GraduationCap size={28} color={T.onPrimary} /></View>
         </View>
+        <View style={tStyles.heroDivider} />
         <View style={[tStyles.row, tStyles.between, st.progRow]}>
           <AppText variant="caption" color={T.text2} numberOfLines={1} style={st.shrink}>{compact ? "تحضير اليوم" : "إنجاز تحضير حصص اليوم"}</AppText>
           <AppText variant="label" weight="bold" color={T.ink}>{q.loading ? "…" : `${prog.done} من ${prog.total} حصص`}</AppText>
@@ -83,7 +87,7 @@ export function TeacherHome({ name, revision, onLesson, onSec, onAll, onSchedule
       ) : null}
 
       <SSection title="وصول سريع" end={<Pressable onPress={onAll} accessibilityRole="button" hitSlop={8}><AppText variant="caption" weight="semibold" color={T.secondary}>جميع الخدمات</AppText></Pressable>} />
-      <View style={tStyles.grid}>{QUICK.map((k) => <TTile key={k} compact icon={SEC[k].icon} title={SEC[k].label} hint={SEC[k].hint} onPress={() => onSec(k)} />)}</View>
+      <View style={tStyles.grid}>{QUICK.map((k) => <TTile key={k} compact icon={SEC[k].icon} tone={TONES[k]} title={SEC[k].label} hint={SEC[k].hint} onPress={() => onSec(k)} />)}</View>
 
       <SSection title={lessons.length ? `حصص اليوم · ${lessons.length}` : "حصص اليوم"} end={<Pressable onPress={onSchedule} accessibilityRole="button" hitSlop={8}><AppText variant="caption" weight="semibold" color={T.secondary}>الجدول الكامل</AppText></Pressable>} />
       <DataState loading={q.loading && !q.data} error={q.error} empty={!lessons.length} emptyTitle="لا توجد حصص لك اليوم" onRetry={q.reload}>

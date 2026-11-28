@@ -77,7 +77,7 @@ export const SSection: React.FC<{ title: string; icon?: LucideIcon; end?: React.
   </View>
 );
 
-type Tone = "mint" | "amber" | "muted" | "danger" | "primary" | "blue";
+type Tone = "mint" | "amber" | "muted" | "danger" | "primary" | "blue" | "violet";
 const TONE: Record<Tone, { bg: string; fg: string }> = {
   mint: { bg: S.mint, fg: S.primary },
   amber: { bg: S.amberWash, fg: S.amberText },
@@ -85,6 +85,7 @@ const TONE: Record<Tone, { bg: string; fg: string }> = {
   danger: { bg: S.dangerWash, fg: S.danger },
   primary: { bg: S.primary, fg: S.onPrimary },
   blue: { bg: S.blueWash, fg: S.blue },
+  violet: { bg: "#F1EAFE", fg: "#6D3FD1" },
 };
 export const SBadge: React.FC<{ label: string; tone?: Tone; icon?: LucideIcon }> = ({ label, tone = "mint", icon: Icon }) => {
   const t = TONE[tone];

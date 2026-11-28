@@ -33,6 +33,7 @@ const TABS: BottomItem<TeacherTab>[] = [
   { key: "more", label: "الخدمات", icon: LayoutGrid },
   { key: "account", label: "حسابي", icon: UserRound },
 ];
+const TONES: Partial<Record<Sec, "mint" | "amber" | "blue" | "violet" | "danger">> = { classrooms: "mint", lessons: "mint", homework: "amber", duties: "blue", meetings: "violet", tasks: "danger" };
 const BAR = { active: T.primary, inactive: T.muted, pill: T.mintStrong, surface: T.surface, border: T.border };
 
 export function TeacherShell({ onSwitch }: { onSwitch: () => void }) {
@@ -94,7 +95,7 @@ export function TeacherShell({ onSwitch }: { onSwitch: () => void }) {
       {groups.map((g) => (
         <View key={g.title} style={st.group}>
           <SSection title={g.title} end={<SBadge label={`${g.keys.length} خدمات`} tone="muted" />} />
-          <View style={tStyles.grid}>{g.keys.map((k) => <TTile key={k} icon={SEC[k].icon} title={SEC[k].label} hint={SEC[k].hint} onPress={() => setSec(k)} />)}</View>
+          <View style={tStyles.grid}>{g.keys.map((k) => <TTile key={k} icon={SEC[k].icon} tone={TONES[k]} title={SEC[k].label} hint={SEC[k].hint} onPress={() => setSec(k)} />)}</View>
           {g.title === GROUPS[1]?.title && !term ? (
             <View style={tStyles.heroLight}>
               <SBadge label="بوابة المعلم المتكاملة" icon={MonitorSmartphone} tone="primary" />

@@ -70,6 +70,6 @@ const styles = StyleSheet.create({
     elevation: 12,
   },
   item: { flex: 1, alignItems: "center", gap: 2, minHeight: 56, justifyContent: "center" },
-  iconWrap: { minWidth: 56, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center" },
+  iconWrap: { width: 64, height: 36, borderRadius: 18, overflow: "hidden", alignItems: "center", justifyContent: "center" },
   label: { fontSize: 11.5, lineHeight: 17 },
 });

@@ -14,7 +14,7 @@ export const S = {
   amber: "#F59E0B",
   amberWash: "#FEF3C7",
   amberText: "#B45309",
-  canvas: "#F8FAFC",
+  canvas: "#F3F9F6",
   surface: "#FFFFFF",
   well: "#F1F5F9",
   ink: "#0F172A",
