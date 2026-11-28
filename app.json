@@ -58,6 +58,12 @@
         }
       ]
     ],
-    "owner": "rikazschools-team"
+    "owner": "rikazschools-team",
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/a60ada6d-f8b3-4b78-a368-6c2687f5c40f"
+    }
   }
 }
