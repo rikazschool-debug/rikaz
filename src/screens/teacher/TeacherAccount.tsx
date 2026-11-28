@@ -70,6 +70,7 @@ export function TeacherAccount({ onSwitch, onNotifications }: { onSwitch: () => 
       <View style={tStyles.list}>
         {contexts.length > 1 ? <GRow first icon={Repeat} title="تبديل الصفة" subtitle={`${contexts.length} صفات مرتبطة بحسابك`} onPress={onSwitch} /> : null}
         <GRow first={contexts.length <= 1} icon={ExternalLink} title="منصة ركاز على الويب" subtitle="الأقسام المتقدمة والتقارير" onPress={() => void Linking.openURL(CONFIG.platformUrl)} />
+        <GRow icon={ShieldCheck} title="سياسة الخصوصية" onPress={() => void Linking.openURL(`${CONFIG.platformUrl}/privacy`)} />
         <GRow icon={BellRing} title="الإشعارات والتنبيهات" onPress={onNotifications} />
         <GRow icon={LifeBuoy} title="الدعم الفني والمساعدة" onPress={() => openSection("support")} />
       </View>
