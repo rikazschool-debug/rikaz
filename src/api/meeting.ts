@@ -24,33 +24,39 @@ export type LiveRoster = {
 export type LiveToken = { appId: string; channel: string; uid: number; token: string; ttl: number; host: boolean; publishAudio: boolean };
 
 export const fetchRoster = (id: string) => rpc<LiveRoster>("adm_live_roster", { _id: id });
-export const liveStart = (id: string) => rpc<unknown>("adm_live_start", { _id: id });
-export const liveLeave = (id: string) => rpc<unknown>("adm_live_leave", { _id: id });
-export const liveBeat = (id: string) => rpc<{ ok: boolean; reason?: string }>("adm_live_beat", { _id: id });
-/** إجراءات المشارك على نفسه: hand | lower | ack_mic */
-export const liveSelf = (id: string, action: "hand" | "lower" | "ack_mic") => rpc<unknown>("adm_live_self", { _id: id, _action: action });
-
 export class LiveError extends Error {}
 
-/** رمز Agora قصير العمر (10 دقائق): تجديده يعيد فحص العضوية والدعوة والحالة في قاعدة البيانات. */
-export async function fetchLiveToken(id: string, kind: "join" | "renew"): Promise<LiveToken> {
+const LIVE_URL = () => `${CONFIG.supabaseUrl}/functions/v1/meeting-live`;
+/** كل الطلبات تمر بدالة meeting-live: قاعدة البيانات تقرر الصلاحية بهوية المستخدم، والدالة تطبّق قواعد Agora (طرد/كتم) بعدها. */
+async function callLive<T>(body: Record<string, unknown>): Promise<T> {
   const { data } = await supabase.auth.getSession();
   const jwt = data.session?.access_token;
   if (!jwt) throw new LiveError("انتهت الجلسة. سجّل الدخول من جديد.");
   let res: Response;
   try {
-    res = await fetch(`${CONFIG.supabaseUrl}/functions/v1/meeting-live`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${jwt}`, apikey: CONFIG.supabaseKey },
-      body: JSON.stringify({ id, kind }),
-    });
+    res = await fetch(LIVE_URL(), { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${jwt}`, apikey: CONFIG.supabaseKey }, body: JSON.stringify(body) });
   } catch {
     throw new LiveError("تعذّر الاتصال بالخادم. تحقق من الإنترنت.");
   }
-  const j = (await res.json().catch(() => ({}))) as Partial<LiveToken> & { error?: string; message?: string };
-  if (!res.ok || !j.token) {
-    const m = j.message ?? "";
-    throw new LiveError(/[\u0600-\u06FF]/.test(m) ? m : "لا يمكنك الانضمام إلى هذا الاجتماع الآن.");
+  const j = (await res.json().catch(() => ({}))) as T & { error?: string; message?: string };
+  if (!res.ok) {
+    const m = (j as { message?: string }).message ?? "";
+    throw new LiveError(/[\u0600-\u06FF]/.test(m) ? m : "تعذّر تنفيذ الطلب. حاول مرة أخرى.");
   }
-  return j as LiveToken;
+  return j;
 }
+
+export const liveStart = (id: string) => callLive<{ ok: boolean }>({ id, op: "action", action: "start" });
+export const liveLeave = (id: string) => callLive<{ ok: boolean }>({ id, op: "action", action: "leave" });
+export const liveBeat = (id: string) => callLive<{ ok: boolean; reason?: string }>({ id, op: "beat" });
+/** إجراءات المشارك على نفسه: hand | lower | ack_mic */
+export const liveSelf = (id: string, action: "hand" | "lower" | "ack_mic") => callLive<{ ok: boolean }>({ id, op: "action", action });
+/** إجراءات المضيف (منظم الاجتماع فقط؛ ترفضها قاعدة البيانات لغيره): mute | ask_unmute | remove | allow_back */
+export const liveHost = (id: string, action: "mute" | "ask_unmute" | "remove" | "allow_back", user: string) => callLive<{ ok: boolean }>({ id, op: "action", action, user });
+export const liveEnd = (id: string) => callLive<{ ok: boolean }>({ id, op: "action", action: "end" });
+
+/** رمز Agora قصير العمر (10 دقائق): تجديده يعيد فحص العضوية والدعوة والحالة في قاعدة البيانات. */
+export const fetchLiveToken = (id: string, kind: "join" | "renew") => callLive<LiveToken>({ id, kind }).then((t) => {
+  if (!t.token) throw new LiveError("لا يمكنك الانضمام إلى هذا الاجتماع الآن.");
+  return t;
+});
