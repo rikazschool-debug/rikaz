@@ -5,6 +5,7 @@ import { AppText } from "../../components/ui";
 import { FadeIn } from "../../components/FadeIn";
 import { DataState } from "../../components/StudentKit";
 import { SBadge, SChips, SCircleButton, SHeader, SScreen, SSearch, sStyles } from "../../components/student/SKit";
+import { kindFilterItems, matchKind } from "../../lib/convKinds";
 import { fetchConversations, inbox, KIND_LABEL, type Conversation } from "../../api/family";
 import { NotificationsList } from "../shared/Notifications";
 import { Events } from "../shared/Events";
@@ -63,18 +64,21 @@ export const StudentComm: React.FC<{ onOpen: (c: Conversation) => void; onNew: (
   const { active } = useAuth();
   const [tab, setTab] = useState<Tab>(initial);
   const [q, setQ] = useState("");
+  const [kind, setKind] = useState("all");
   const conv = useLoad(() => fetchConversations(active?.schoolId ?? ""), [active?.schoolId]);
   const all = conv.data ?? [];
   const unread = inbox(all, "student", false).reduce((s, c) => s + (c.unread ?? 0), 0);
-  const rows = tab === "chats" || tab === "archive" ? inbox(all, "student", tab === "archive").filter((c) => matchConversation(c, q)) : [];
+  const rows = tab === "chats" || tab === "archive" ? inbox(all, "student", tab === "archive").filter((c) => matchKind(c, kind) && matchConversation(c, q)) : [];
   const chats = tab === "chats" || tab === "archive";
+  const kinds = chats ? kindFilterItems(inbox(all, "student", tab === "archive")) : [];
 
   return (
     <SScreen>
-      <SHeader eyebrow="التواصل والمحادثات المدرسية" title="رسائلك" action={<SCircleButton icon={PenSquare} label="محادثة جديدة" onPress={onNew} />} />
+      <SHeader eyebrow="التواصل والمحادثات المدرسية" title={unread ? `رسائلك (${unread})` : "رسائلك"} action={<SCircleButton icon={PenSquare} label="محادثة جديدة" onPress={onNew} />} />
       {chats ? <SSearch value={q} onChange={setQ} placeholder="ابحث في المحادثات والمعلمين…" label="البحث في المحادثات" /> : null}
       <SChips label="التواصل" value={tab} onChange={setTab}
         items={[{ key: "chats", label: "المحادثات", count: unread || undefined }, { key: "notifications", label: "الإشعارات" }, { key: "events", label: "الأنشطة والفعاليات" }, { key: "archive", label: "الأرشيف" }]} />
+      {kinds.length ? <SChips label="تصفية حسب النوع" value={kind} onChange={setKind} items={kinds} /> : null}
       <FadeIn key={tab}>
         {chats ? (
           <DataState loading={conv.loading} error={conv.error} empty={!rows.length} onRetry={conv.reload}

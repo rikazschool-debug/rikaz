@@ -6,6 +6,7 @@ import { DataState } from "../../components/StudentKit";
 import { SBadge, SCard, SChips, SSearch } from "../../components/student/SKit";
 import { tStyles, useCompact } from "../../components/teacher/TKit";
 import { GRow } from "../../components/guardian/GKit";
+import { kindFilterItems, matchKind } from "../../lib/convKinds";
 import { fetchConversations, inbox, KIND_LABEL, type Conversation } from "../../api/family";
 import { useAuth } from "../../hooks/useAuth";
 import { useLoad } from "../../hooks/useLoad";
@@ -20,12 +21,14 @@ export type TeacherCommTab = "chats" | "notifications" | "archive";
 export function TeacherComm({ tab, onTab, onOpen, onNew }: { tab: TeacherCommTab; onTab: (t: TeacherCommTab) => void; onOpen: (c: Conversation) => void; onNew: () => void }) {
   const { active } = useAuth();
   const [search, setSearch] = useState("");
+  const [kind, setKind] = useState("all");
   const q = useLoad(() => fetchConversations(active?.schoolId ?? ""), [active?.schoolId]);
   const live = inbox(q.data ?? [], "teacher", false);
   const unread = live.reduce((n, c) => n + (c.unread ?? 0), 0);
   const unreadChats = live.filter((c) => c.unread).length;
   const term = search.trim();
-  const rows = inbox(q.data ?? [], "teacher", tab === "archive").filter((c) => !term || [c.title, c.student_name, c.last_body].some((v) => (v ?? "").includes(term)));
+  const rows = inbox(q.data ?? [], "teacher", tab === "archive").filter((c) => matchKind(c, kind) && (!term || [c.title, c.student_name, c.last_body].some((v) => (v ?? "").includes(term))));
+  const kinds = kindFilterItems(inbox(q.data ?? [], "teacher", tab === "archive"));
   const chats = tab !== "notifications";
   const compact = useCompact();
   const newBtn = (
@@ -35,24 +38,25 @@ export function TeacherComm({ tab, onTab, onOpen, onNew }: { tab: TeacherCommTab
   );
   return (
     <>
-      <View style={tStyles.hero}>
+      <View style={tStyles.heroLight}>
         <View style={tStyles.row}>
           <View style={st.icon}><MessagesSquare size={24} color={T.onPrimary} /></View>
           <View style={tStyles.flex}>
-            <AppText variant="headline" weight="bold" color={T.onPrimary} numberOfLines={1}>مركز التواصل</AppText>
-            <AppText variant="caption" color={T.onPrimaryMuted} numberOfLines={1}>{active?.schoolName || "مدرستك"}</AppText>
+            <AppText variant="headline" weight="bold" color={T.ink} numberOfLines={1}>{unread ? `مركز التواصل (${unread})` : "مركز التواصل"}</AppText>
+            <AppText variant="caption" color={T.text2} numberOfLines={1}>{active?.schoolName || "مدرستك"}</AppText>
           </View>
           {compact ? null : newBtn}
         </View>
         {compact ? newBtn : null}
         <View style={tStyles.row}>
-          <View style={st.stat}><AppText variant="headline" weight="bold" color={T.onPrimary}>{q.loading ? "…" : String(unread)}</AppText><AppText variant="micro" color={T.onPrimaryMuted}>{compact ? "غير مقروءة" : "رسائل غير مقروءة"}</AppText></View>
-          <View style={st.stat}><AppText variant="headline" weight="bold" color={T.onPrimary}>{q.loading ? "…" : String(unreadChats)}</AppText><AppText variant="micro" color={T.onPrimaryMuted}>بانتظار الرد</AppText></View>
-          <View style={st.stat}><AppText variant="headline" weight="bold" color={T.onPrimary}>{q.loading ? "…" : String(live.length)}</AppText><AppText variant="micro" color={T.onPrimaryMuted}>المحادثات</AppText></View>
+          <View style={st.stat}><AppText variant="headline" weight="bold" color={T.ink}>{q.loading ? "…" : String(unread)}</AppText><AppText variant="micro" color={T.text2}>{compact ? "غير مقروءة" : "رسائل غير مقروءة"}</AppText></View>
+          <View style={st.stat}><AppText variant="headline" weight="bold" color={T.ink}>{q.loading ? "…" : String(unreadChats)}</AppText><AppText variant="micro" color={T.text2}>بانتظار الرد</AppText></View>
+          <View style={st.stat}><AppText variant="headline" weight="bold" color={T.ink}>{q.loading ? "…" : String(live.length)}</AppText><AppText variant="micro" color={T.text2}>المحادثات</AppText></View>
         </View>
       </View>
       <SChips label="التواصل" value={tab} onChange={onTab} items={[{ key: "chats", label: "المحادثات", count: unread || undefined }, { key: "notifications", label: "الإشعارات" }, { key: "archive", label: "الأرشيف" }]} />
       {chats ? <SSearch value={search} onChange={setSearch} placeholder="ابحث بالاسم، الطالب، أو محتوى الرسالة…" label="البحث في المحادثات" /> : null}
+      {chats && kinds.length ? <SChips label="تصفية حسب النوع" value={kind} onChange={setKind} items={kinds} /> : null}
       {chats ? (
         <DataState loading={q.loading && !q.data} error={q.error} empty={!rows.length} emptyTitle={term ? "لا توجد نتائج مطابقة" : tab === "archive" ? "الأرشيف فارغ" : "لا توجد محادثات"} onRetry={q.reload}>
           <View style={st.list}>{rows.map((c) => (
@@ -81,10 +85,10 @@ export function TeacherComm({ tab, onTab, onOpen, onNew }: { tab: TeacherCommTab
 }
 
 const st = StyleSheet.create({
-  icon: { width: 48, height: 48, borderRadius: TR.tile, backgroundColor: T.onPrimarySubtle, alignItems: "center", justifyContent: "center" },
-  new: { flexDirection: "row", alignItems: "center", gap: SPACING.xs, backgroundColor: T.mintStrong, borderRadius: TR.chip, paddingHorizontal: SPACING.md, minHeight: 44 },
+  icon: { width: 48, height: 48, borderRadius: TR.tile, backgroundColor: T.primary, alignItems: "center", justifyContent: "center" },
+  new: { flexDirection: "row", alignItems: "center", gap: SPACING.xs, backgroundColor: T.surface, borderWidth: 1, borderColor: T.mintStrong, borderRadius: TR.chip, paddingHorizontal: SPACING.md, minHeight: 44 },
   newFull: { justifyContent: "center", alignSelf: "stretch" },
-  stat: { flex: 1, alignItems: "center", backgroundColor: T.onPrimarySubtle, borderRadius: TR.tile, paddingVertical: SPACING.sm, minWidth: 0 },
+  stat: { flex: 1, alignItems: "center", backgroundColor: T.surface, borderRadius: TR.tile, paddingVertical: SPACING.sm, minWidth: 0 },
   list: { gap: SPACING.md },
   avatar: { width: 52, height: 52, borderRadius: 26, backgroundColor: T.mintStrong, alignItems: "center", justifyContent: "center", alignSelf: "flex-start" },
   initial: { fontSize: 22, lineHeight: 32 },
