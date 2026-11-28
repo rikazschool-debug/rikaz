@@ -8,6 +8,7 @@ import { useAuth } from "../hooks/useAuth";
 import { ACCOUNT_KIND_LABEL, accountKind, contextLabel } from "../lib/contexts";
 import { displayableEmail } from "../lib/identity";
 import { CONFIG } from "../config";
+import { confirmAccountDeletion } from "../lib/deletionPrompt";
 import { COLORS, RADIUS, SHADOWS, SPACING } from "../theme/tokens";
 import type { LucideIcon } from "lucide-react-native";
 
@@ -98,6 +99,8 @@ export const AccountScreen: React.FC<{ onSwitch: () => void }> = ({ onSwitch }) 
         <Row icon={ExternalLink} title="منصة ركاز على الويب" subtitle="لإدارة بياناتك وبقية الأقسام" onPress={() => void Linking.openURL(`${CONFIG.platformUrl}/app/profile`)} />
         <Divider />
         <Row icon={ExternalLink} title="سياسة الخصوصية" onPress={() => void Linking.openURL(`${CONFIG.platformUrl}/privacy`)} />
+        <Divider />
+        <Row icon={UserRound} title="طلب حذف الحساب" subtitle="يُرسل الطلب إلى إدارة المدرسة" onPress={() => confirmAccountDeletion(active?.schoolId)} />
       </View>
 
       {signOutFailed ? (
