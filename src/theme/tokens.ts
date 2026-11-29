@@ -105,10 +105,10 @@ export const TYPE = {
 export type TypeVariant = keyof typeof TYPE;
 
 /** أقصى تكبير للنص حتى لا تنكسر العناوين والأزرار مع إعدادات الخط الكبير */
-export const FONT_SCALE = { body: 1.6, heading: 1.35, control: 1.3 };
+export const FONT_SCALE = { body: 1.1, heading: 1.1, control: 1.1 };
 
 export const TOUCH = {
-  min: 48,
+  min: 44,
   hitSlop: { top: 8, bottom: 8, left: 8, right: 8 },
 };
 

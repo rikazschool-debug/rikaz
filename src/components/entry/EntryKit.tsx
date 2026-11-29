@@ -1,3 +1,4 @@
+import { ScaledTextInput } from "../Scaled";
 import React, { forwardRef, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, TextInput, View, type TextInputProps } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
@@ -89,7 +90,7 @@ export const EntryField = forwardRef<TextInput, TextInputProps & { label: string
         <View style={[s.halo, focus && s.haloOn]}>
           <View style={[s.input, focus && s.inputOn]}>
             <Icon size={22} color={E.primary} strokeWidth={2} />
-            <TextInput
+            <ScaledTextInput
               ref={ref}
               {...rest}
               onFocus={(e) => { setFocus(true); rest.onFocus?.(e); }}

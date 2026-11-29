@@ -1,3 +1,4 @@
+import { ScaledTextInput } from "../../components/Scaled";
 import React, { useEffect, useState } from "react";
 import { Alert, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
 import { Car, Check, ChevronDown, Clock, DoorOpen, Send, ShieldCheck } from "lucide-react-native";
@@ -140,7 +141,7 @@ export const StudentPickup: React.FC<{ onBack: () => void }> = ({ onBack }) => {
           <AppText weight="bold" color="#0F2A25" style={styles.selectText}>{reason}</AppText>
         </Pressable>
         <AppText weight="bold" color="#0F2A25" style={styles.fieldLabel}>ملاحظات للإدارة</AppText>
-        <TextInput value={notes} onChangeText={setNotes} placeholder="اكتب أي تفاصيل إضافية…" placeholderTextColor="#8A9C96" multiline maxLength={500} accessibilityLabel="ملاحظات للإدارة" style={styles.textarea} />
+        <ScaledTextInput value={notes} onChangeText={setNotes} placeholder="اكتب أي تفاصيل إضافية…" placeholderTextColor="#8A9C96" multiline maxLength={500} accessibilityLabel="ملاحظات للإدارة" style={styles.textarea} />
         {msg ? <Notice tone={msg.tone}>{msg.text}</Notice> : null}
         <Button title="إرسال الطلب" icon={Send} onPress={() => void submit()} loading={busy} disabled={!me.data} />
       </View>

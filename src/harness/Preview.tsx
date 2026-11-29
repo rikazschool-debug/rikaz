@@ -1,3 +1,4 @@
+import "../theme/installScale";
 import React from "react";
 import { TeacherShell } from "../screens/teacher/TeacherShell";
 import { HomeworkDetail } from "../screens/shared/HomeworkDetail";

@@ -18,6 +18,8 @@ import { AlertCircle, CheckCircle2, Info, type LucideIcon } from "lucide-react-n
 import { useReducedMotion } from "../hooks/useReducedMotion";
 import { pressScale } from "../lib/motion";
 import { useFontSet } from "../theme/fontSet";
+import { MAX_FONT_MULT, scaleText } from "../theme/uiScale";
+import { ScaledText, ScaledTextInput } from "./Scaled";
 import { COLORS, FONTS, FontWeightName, RADIUS, SHADOWS, SPACING, TOUCH, TYPE, TypeVariant } from "../theme/tokens";
 
 /* ------------------------------------------------------------------ النص */
@@ -34,8 +36,9 @@ export const AppText: React.FC<AppTextProps> = ({ variant = "body", weight, colo
   const F = useFontSet();
   return (
     <Text
-      style={[{ fontFamily: F[weight ?? t.weight], fontSize: t.fontSize, lineHeight: t.lineHeight, color, textAlign: align, writingDirection: "rtl" }, style]}
+      maxFontSizeMultiplier={MAX_FONT_MULT}
       {...rest}
+      style={scaleText([{ fontFamily: F[weight ?? t.weight], fontSize: t.fontSize, lineHeight: t.lineHeight, color, textAlign: align, writingDirection: "rtl" }, style])}
     />
   );
 };
@@ -99,9 +102,9 @@ export const Button: React.FC<ButtonProps> = ({ title, onPress, variant = "prima
       ) : (
         <View style={styles.btnInner}>
           {Icon ? <Icon size={20} color={v.fg} strokeWidth={2} /> : null}
-          <Text style={[styles.btnText, { color: v.fg, fontFamily: F.bold }]}>
+          <ScaledText style={[styles.btnText, { color: v.fg, fontFamily: F.bold }]}>
             {title}
-          </Text>
+          </ScaledText>
         </View>
       )}
     </Pressable>
@@ -141,7 +144,7 @@ export const TextField = forwardRef<TextInput, FieldProps>(({ label, hint, error
       <AppText variant="label" color={colors?.foreground ?? COLORS.foreground}>
         {label}
       </AppText>
-      <TextInput
+      <ScaledTextInput
         ref={ref}
         editable={editable}
         accessibilityLabel={label}
@@ -264,11 +267,11 @@ export function Segmented<T extends string>({ options, value, onChange, label, c
             ]}
           >
             <Icon size={22} color={on ? COLORS.primaryForeground : COLORS.mutedForeground} strokeWidth={on ? 2.2 : 1.8} />
-            <Text
+            <ScaledText
               style={[styles.segmentText, { color: on ? COLORS.primaryForeground : COLORS.foreground, fontFamily: on ? FONTS.bold : FONTS.medium }]}
             >
               {o.label}
-            </Text>
+            </ScaledText>
           </Pressable>
         );
       })}

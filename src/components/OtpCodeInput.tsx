@@ -1,3 +1,4 @@
+import { ScaledTextInput } from "./Scaled";
 import React, { forwardRef, useState } from "react";
 import { Platform, StyleSheet, TextInput, View } from "react-native";
 import { AppText } from "./ui";
@@ -47,7 +48,7 @@ export const OtpCodeInput = forwardRef<TextInput, OtpCodeInputProps>(({ value, o
             );
           })}
         </View>
-        <TextInput
+        <ScaledTextInput
           ref={ref}
           value={value}
           onChangeText={onChangeText}

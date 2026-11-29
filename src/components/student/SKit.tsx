@@ -1,3 +1,4 @@
+import { ScaledTextInput } from "../Scaled";
 import React from "react";
 import { Pressable, RefreshControl, ScrollView, StyleSheet, TextInput, View, type StyleProp, type ViewStyle } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -182,7 +183,7 @@ export const SSearch: React.FC<{ value: string; onChange: (v: string) => void; p
   return (
     <View style={s.search}>
       <Search size={20} color={S.text2} />
-      <TextInput value={value} onChangeText={onChange} placeholder={placeholder} placeholderTextColor={S.muted} accessibilityLabel={label}
+      <ScaledTextInput value={value} onChangeText={onChange} placeholder={placeholder} placeholderTextColor={S.muted} accessibilityLabel={label}
         maxFontSizeMultiplier={FONT_SCALE.control} returnKeyType="search" style={[s.searchInput, { fontFamily: F.regular }]} />
       {value ? (
         <Pressable onPress={() => onChange("")} accessibilityRole="button" accessibilityLabel="مسح البحث" hitSlop={TOUCH.hitSlop}>

@@ -1,3 +1,4 @@
+import { ScaledTextInput } from "../../components/Scaled";
 import React, { useMemo, useState } from "react";
 import { Linking, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
 import { CalendarDays, Check, ChevronDown, ChevronRight, ClipboardList, Clock3, Download, FileText, MessageCircle, MoreVertical, Paperclip, Send, UserRound, X } from "lucide-react-native";
@@ -588,12 +589,12 @@ const QuickGrader: React.FC<{ h: HwDetail; r: TargetRow & { files: { submission_
           <AppText weight="bold" color="#0F2A25" style={th.fieldLbl}>الدرجة</AppText>
           <View style={th.scoreBox}>
             <AppText weight="extrabold" color="#0F2A25" numberOfLines={1} style={{ fontSize: 13.5, lineHeight: 20, flexShrink: 0 }}>{`\u200E/ ${h.max_score ?? "—"}`}</AppText>
-            <TextInput value={score} onChangeText={setScore} keyboardType="decimal-pad" accessibilityLabel="الدرجة" style={th.scoreIn} />
+            <ScaledTextInput value={score} onChangeText={setScore} keyboardType="decimal-pad" accessibilityLabel="الدرجة" style={th.scoreIn} />
           </View>
         </View>
         <View style={[th.field, { flex: 1.6 }]}>
           <AppText weight="bold" color="#0F2A25" style={th.fieldLbl}>ملاحظة للطالب</AppText>
-          <TextInput value={fb} onChangeText={setFb} accessibilityLabel="ملاحظة للطالب" style={th.noteIn} />
+          <ScaledTextInput value={fb} onChangeText={setFb} accessibilityLabel="ملاحظة للطالب" style={th.noteIn} />
         </View>
       </View>
       <Pressable onPress={() => void save()} disabled={busy || !sub} accessibilityRole="button" style={({ pressed }) => [th.saveBtn, (pressed || busy || !sub) && { backgroundColor: "#0B4036" }]}>

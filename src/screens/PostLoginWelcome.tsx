@@ -14,8 +14,8 @@ const Row: React.FC<{ icon: LucideIcon; bg: string; fg: string; label: string; v
   <View style={[st.row, !last && st.rowLine]}>
     <View style={[st.chip, { backgroundColor: bg }]}><Icon size={24} color={fg} strokeWidth={2} /></View>
     <View style={st.rowBody}>
-      <AppText color={E.text2} style={st.rowLabel}>{label}</AppText>
-      <AppText weight="extrabold" color={E.ink} numberOfLines={2} style={st.rowValue}>{value}</AppText>
+      <AppText color={E.text2} style={[st.rowLabel, st.rowText]}>{label}</AppText>
+      <AppText weight="extrabold" color={E.ink} numberOfLines={2} style={[st.rowValue, st.rowText]}>{value}</AppText>
     </View>
     {pill ? (
       <View style={[st.pill, { backgroundColor: pill.bg }]}>
@@ -28,7 +28,7 @@ const Row: React.FC<{ icon: LucideIcon; bg: string; fg: string; label: string; v
 
 /** شاشة الترحيب بعد تسجيل الدخول: ملخص الحساب النشط، ثم البدء أو تبديل الحساب. */
 export const PostLoginWelcome: React.FC<{ onStart: () => void; onSwitch: () => void }> = ({ onStart, onSwitch }) => {
-  const { fullName, active } = useAuth();
+  const { fullName, active, contexts } = useAuth();
   const [kids, setKids] = useState<FamilyChild[] | null>(null);
   const kind = active ? accountKind(active.role) : "staff";
   useEffect(() => {
@@ -39,10 +39,10 @@ export const PostLoginWelcome: React.FC<{ onStart: () => void; onSwitch: () => v
   }, [kind]);
   const kidNames = (kids ?? []).filter((c) => c.verified && c.student && (!active?.schoolId || c.school_id === active.schoolId)).map((c) => (c.student as string).trim().split(/\s+/)[0]);
   const roleName = active ? (kind === "staff" ? contextLabel(active) : kind === "guardian" ? "ولي أمر" : ACCOUNT_KIND_LABEL[kind]) : "";
-  return <WelcomeView first={(fullName ?? "").trim().split(/\s+/)[0]} school={active?.schoolName || active?.orgName || "—"} roleName={roleName} guardian={kind === "guardian"} kidNames={kidNames} onStart={onStart} onSwitch={onSwitch} />;
+  return <WelcomeView first={(fullName ?? "").trim().split(/\s+/)[0]} school={active?.schoolName || active?.orgName || "—"} roleName={roleName} guardian={kind === "guardian"} kidNames={kidNames} canSwitch={contexts.length > 1} onStart={onStart} onSwitch={onSwitch} />;
 };
 
-export const WelcomeView: React.FC<{ first: string; school: string; roleName: string; guardian: boolean; kidNames: string[]; onStart: () => void; onSwitch: () => void }> = ({ first, school, roleName, guardian, kidNames, onStart, onSwitch }) => {
+export const WelcomeView: React.FC<{ first: string; school: string; roleName: string; guardian: boolean; kidNames: string[]; canSwitch?: boolean; onStart: () => void; onSwitch: () => void }> = ({ first, school, roleName, guardian, kidNames, canSwitch = true, onStart, onSwitch }) => {
   const insets = useSafeAreaInsets();
   const showKids = guardian && kidNames.length > 0;
   return (
@@ -64,10 +64,10 @@ export const WelcomeView: React.FC<{ first: string; school: string; roleName: st
         </View>
         <View style={st.actions}>
           <GradButton title="ابدأ الآن" icon={ChevronLeft} onPress={onStart} />
-          <Pressable onPress={onSwitch} accessibilityRole="button" accessibilityLabel="تبديل الحساب" style={st.switchBtn}>
+          {canSwitch ? <Pressable onPress={onSwitch} accessibilityRole="button" accessibilityLabel="تبديل الحساب" style={st.switchBtn}>
             <ArrowLeftRight size={22} color={E.ink} />
             <AppText weight="extrabold" color={E.ink} style={st.switchText}>تبديل الحساب</AppText>
-          </Pressable>
+          </Pressable> : null}
         </View>
       </ScrollView>
     </EntryScreen>
@@ -84,7 +84,8 @@ const st = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", gap: 14, paddingVertical: 16 },
   rowLine: { borderBottomWidth: 1, borderBottomColor: "#E3EDE8" },
   chip: { width: 56, height: 56, borderRadius: 20, alignItems: "center", justifyContent: "center" },
-  rowBody: { flex: 1, alignItems: "flex-start", gap: 2 },
+  rowBody: { flex: 1, minWidth: 0, gap: 2 },
+  rowText: { alignSelf: "stretch" },
   rowLabel: { fontSize: 13.5, lineHeight: 20 },
   rowValue: { fontSize: 18, lineHeight: 26 },
   pill: { flexDirection: "row", alignItems: "center", gap: 6, height: 34, paddingHorizontal: 14, borderRadius: 17 },

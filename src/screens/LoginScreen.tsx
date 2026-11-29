@@ -15,7 +15,7 @@ type AccountEntry = "student" | "guardian" | "staff";
 const TABS: { key: AccountEntry; label: string; icon: typeof Users }[] = [
   { key: "student", label: "طالب", icon: GraduationCap },
   { key: "guardian", label: "ولي أمر", icon: Users },
-  { key: "staff", label: "معلم", icon: Briefcase },
+  { key: "staff", label: "الكادر", icon: Briefcase },
 ];
 
 export const LoginScreen: React.FC = () => {

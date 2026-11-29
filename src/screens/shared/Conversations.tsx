@@ -1,3 +1,4 @@
+import { ScaledTextInput } from "../../components/Scaled";
 import React, { useEffect, useRef, useState } from "react";
 import { Alert, Pressable, StyleSheet, TextInput, View } from "react-native";
 import { Briefcase, Check, Home, MessageCircle, MoreVertical, Plus, Search, Send, Users, X } from "lucide-react-native"
@@ -136,7 +137,7 @@ export const Thread: React.FC<{ conv: Conversation; onBack: () => void; preview?
         {allowFiles ? <AttachBar disabled={busy} onPick={(f) => setPending((x) => [...x, ...f])} onError={setSendErr} /> : null}
         {limits?.voice ? <VoiceRecorder limits={limits} disabled={busy} onSend={sendVoice} onError={setSendErr} /> : null}
       </View>
-      <TextInput value={body} onChangeText={setBody} placeholder="اكتب رسالة…" placeholderTextColor="#8A9C96" multiline maxLength={4000} accessibilityLabel="نص الرسالة" style={styles.input} />
+      <ScaledTextInput value={body} onChangeText={setBody} placeholder="اكتب رسالة…" placeholderTextColor="#8A9C96" multiline maxLength={4000} accessibilityLabel="نص الرسالة" style={styles.input} />
       <Pressable onPress={() => void send()} disabled={busy || (!body.trim() && !pending.length)} accessibilityRole="button" accessibilityLabel="إرسال" style={[styles.plus, busy && { opacity: 0.5 }]}><Send size={22} color={COLORS.primaryForeground} /></Pressable>
     </View>
     </View>
@@ -250,7 +251,7 @@ export const NewChat: React.FC<{ role: Role; onBack: () => void; onCreated: (id:
       ) : null}
       {role === "student" || kid ? (
         <DataState loading={contacts.loading} error={contacts.error} empty={!all.length} emptyTitle={q ? "لا نتائج مطابقة" : "لا توجد جهة إدارية متاحة حاليًا"} onRetry={contacts.reload}>
-          {showPicker ? <SSearch value={term} onChange={setTerm} placeholder="ابحث عن معلم أو إداري" label="البحث عن جهة" /> : showQ ? <TextInput value={term} onChangeText={setTerm} placeholder="ابحث عن جهة…" placeholderTextColor="#8A9C96" accessibilityLabel="بحث في الجهات" style={styles.searchField} /> : null}
+          {showPicker ? <SSearch value={term} onChange={setTerm} placeholder="ابحث عن معلم أو إداري" label="البحث عن جهة" /> : showQ ? <ScaledTextInput value={term} onChangeText={setTerm} placeholder="ابحث عن جهة…" placeholderTextColor="#8A9C96" accessibilityLabel="بحث في الجهات" style={styles.searchField} /> : null}
           {showPicker ? (
             <View style={{ gap: 10 }}>
               {admins.length ? <AppText weight="bold" color="#6B7F79" style={{ fontSize: 13, lineHeight: 19 }}>الإدارة</AppText> : null}
@@ -282,7 +283,7 @@ export const NewChat: React.FC<{ role: Role; onBack: () => void; onCreated: (id:
       ) : (
         <>
           <SSection title="رسالتك" />
-          <TextInput value={body} onChangeText={setBody} multiline maxLength={4000} placeholder={to ? `اكتب رسالتك ل${(contacts.data ?? []).find((c) => c.user_id === to)?.label ?? ""}…` : "اكتب رسالتك…"} placeholderTextColor="#8A9C96" accessibilityLabel="الرسالة الأولى (اختياري)" style={styles.area} />
+          <ScaledTextInput value={body} onChangeText={setBody} multiline maxLength={4000} placeholder={to ? `اكتب رسالتك ل${(contacts.data ?? []).find((c) => c.user_id === to)?.label ?? ""}…` : "اكتب رسالتك…"} placeholderTextColor="#8A9C96" accessibilityLabel="الرسالة الأولى (اختياري)" style={styles.area} />
           {err ? <Notice tone="error">{err}</Notice> : null}
           <GradButton title="بدء المحادثة" icon={Send} onPress={() => void start()} loading={busy} disabled={!to} />
         </>
@@ -349,7 +350,7 @@ export const TeacherNewChat: React.FC<{ onBack: () => void; onCreated: (id: stri
       <Pressable onPress={() => void start()} accessibilityRole="button" accessibilityLabel="بدء المحادثة" disabled={busy || (mode === "staff" ? !to : !picked.length)} style={({ pressed }) => [styles.newSend, (busy || (mode === "staff" ? !to : !picked.length)) && { opacity: 0.5 }, pressed && { opacity: 0.85 }]}>
         <View style={{ transform: [{ scaleX: -1 }] }}><Send size={22} color="#FFFFFF" /></View>
       </Pressable>
-      <TextInput value={body} onChangeText={setBody} placeholder="اكتب رسالتك الأولى..." placeholderTextColor="#8A9B96" style={styles.newInput} multiline maxLength={4000} />
+      <ScaledTextInput value={body} onChangeText={setBody} placeholder="اكتب رسالتك الأولى..." placeholderTextColor="#8A9B96" style={styles.newInput} multiline maxLength={4000} />
     </View>
   );
   return (

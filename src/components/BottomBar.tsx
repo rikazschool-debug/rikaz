@@ -1,12 +1,13 @@
 import React from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { LucideIcon } from "lucide-react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { useReducedMotion } from "../hooks/useReducedMotion";
 import { pressScale } from "../lib/motion";
 import { useFontSet } from "../theme/fontSet";
-import { COLORS, FONT_SCALE, SPACING } from "../theme/tokens";
+import { ScaledText } from "./Scaled";
+import { COLORS, SPACING } from "../theme/tokens";
 
 export interface BottomItem<K extends string> {
   key: K;
@@ -36,7 +37,7 @@ export function BottomBar<K extends string>({ items, value, onChange, palette }:
           const inner = (
             <>
               <Icon size={24} color={color} strokeWidth={on ? 2.2 : 1.9} />
-              <Text maxFontSizeMultiplier={FONT_SCALE.control} numberOfLines={1} style={[styles.label, { color, fontFamily: on ? F.bold : F.medium }]}>{it.label}</Text>
+              <ScaledText numberOfLines={1} style={[styles.label, { color, fontFamily: on ? F.bold : F.medium }]}>{it.label}</ScaledText>
             </>
           );
           return (

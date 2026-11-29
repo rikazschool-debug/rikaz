@@ -34,7 +34,8 @@ import { ChooseContextScreen } from "./screens/ChooseContextScreen";
 import { HomeScreen } from "./screens/HomeScreen";
 import { AccountScreen } from "./screens/AccountScreen";
 import { RikazLogo } from "./components/RikazLogo";
-import { COLORS, FONT_SCALE, FONTS, SPACING } from "./theme/tokens";
+import { COLORS, FONTS, SPACING } from "./theme/tokens";
+import { ScaledText } from "./components/Scaled";
 
 // نسخة المتصفح تتبع اتجاه التطبيق نفسه حتى تطابق المعاينة الجوال
 if (Platform.OS === "web" && typeof document !== "undefined") {
@@ -73,9 +74,9 @@ const TabBar: React.FC<{ tab: Tab; onChange: (t: Tab) => void }> = ({ tab, onCha
             <View style={[styles.tabIndicator, on && styles.tabIndicatorOn]}>
               <Icon size={22} color={on ? COLORS.primary : COLORS.mutedForeground} strokeWidth={on ? 2.2 : 1.8} />
             </View>
-            <Text maxFontSizeMultiplier={FONT_SCALE.control} style={[styles.tabLabel, { color: on ? COLORS.primary : COLORS.mutedForeground, fontFamily: on ? FONTS.bold : FONTS.medium }]}>
+            <ScaledText style={[styles.tabLabel, { color: on ? COLORS.primary : COLORS.mutedForeground, fontFamily: on ? FONTS.bold : FONTS.medium }]}>
               {it.label}
-            </Text>
+            </ScaledText>
           </Pressable>
         );
       })}
@@ -203,9 +204,15 @@ const Root: React.FC = () => {
     }
   }, [status]);
 
-  if (status === "loading") return <Splash />;
+  // شاشة بداية واحدة (نفسها) حتى تتحدد الجلسة والصفة والمدرسة، فلا تظهر شاشات وسيطة تومض.
+  // شاشة "جاري تحميل بياناتك" بخطواتها تظهر فقط بعد تسجيل دخول جديد.
+  // أقل مدة لعرض شاشة البداية عند فتح التطبيق حتى لا تومض
+  const [minSplash, setMinSplash] = useState(true);
+  useEffect(() => { const t = setTimeout(() => setMinSplash(false), 900); return () => clearTimeout(t); }, []);
+  const justSignedIn = welcome || (prevStatus.current === "signedOut" && status === "signedIn");
+  if (status === "loading" || minSplash) return <Splash />;
   if (status === "signedOut") return <LoginScreen />;
-  if (contextsLoading && contexts.length === 0) return <Splash loading />;
+  if (contextsLoading && contexts.length === 0) return justSignedIn ? <Splash loading /> : <Splash />;
   if (mustChoose || !active || contextsError) return <ChooseContextScreen />;
   if (welcome && !picker) return <PostLoginWelcome onStart={() => setWelcome(false)} onSwitch={() => setPicker(true)} />;
   if (picker) return <ChooseContextScreen onClose={() => setPicker(false)} />;
@@ -233,9 +240,7 @@ export default function App() {
           <Root />
         </AuthProvider>
       ) : (
-        <View style={styles.center}>
-          <ActivityIndicator color={COLORS.primary} />
-        </View>
+        <Splash />
       )}
     </SafeAreaProvider>
   );

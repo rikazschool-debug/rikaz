@@ -1,3 +1,4 @@
+import { ScaledTextInput } from "../../components/Scaled";
 import React, { useEffect, useMemo, useState } from "react";
 import { dayMonth } from "../../lib/teacherDay";
 import { Pressable, RefreshControl, ScrollView, StyleSheet, TextInput, View } from "react-native";
@@ -200,7 +201,7 @@ export const LessonAttendance: React.FC<{ lesson: Lesson; onBack: () => void }> 
             </View>
             <View style={styles.secRow}><View style={styles.secBar} /><AppText weight="extrabold" color="#0F2A25" style={{ fontSize: 17, lineHeight: 24 }}>ملاحظات الحصة</AppText></View>
             <View style={styles.notesCard}>
-              <TextInput multiline value={lessonNote} onChangeText={setLessonNote} placeholder="أضف ملاحظة عامة عن الحصة (اختياري)" placeholderTextColor="#8A9B96" accessibilityLabel="ملاحظات الحصة" style={styles.notesInput} />
+              <ScaledTextInput multiline value={lessonNote} onChangeText={setLessonNote} placeholder="أضف ملاحظة عامة عن الحصة (اختياري)" placeholderTextColor="#8A9B96" accessibilityLabel="ملاحظات الحصة" style={styles.notesInput} />
             </View>
             {approved && changes.length ? <TextField label="سبب التعديل" value={reason} onChangeText={setReason} /> : null}
             {msg ? <Notice tone={msg.tone}>{msg.text}</Notice> : null}
