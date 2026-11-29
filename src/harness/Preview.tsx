@@ -65,6 +65,9 @@ const G1CONTACTS = [
 ] as never;
 const KIDS = [{ student_id: "k1", student: "سارة أحمد", school_id: "s", school: "مدرسة", verified: true, can_follow: true, relationship: "أب", grade: "الثالث", section: "أ" }, { student_id: "k2", student: "يوسف أحمد", school_id: "s", school: "مدرسة", verified: true, can_follow: true, relationship: "أب", grade: "الخامس", section: "ب" }] as never;
 const CONTACTS = [{ user_id: "a", full_name: "شؤون الطلاب", label: "الإدارة" }, { user_id: "b", full_name: "وكيل الشؤون التعليمية", label: "الإدارة" }] as never;
+import { StaffShell } from "../screens/staff/StaffShell";
+import { StaffAttendance } from "../screens/staff/StaffAttendance";
+import { StaffPickup } from "../screens/staff/StaffPickup";
 import { LoadingScreen, SplashScreen } from "../components/Splash";
 import { supabase } from "../api/client";
 import { TodayLessons, LessonAttendance, TeacherHomework, TeacherTasks, TeacherMeetings, TeacherDuties, EduRecords } from "../screens/teacher/TeacherSections";
@@ -88,6 +91,18 @@ class HarnessDate extends RealDate {
 
 // Harness-only: per-case data overrides (keyed by case name) so each screen gets the mockup's exact sample data.
 const CASE_DATA: Record<string, { NOW?: number | null; MOCKS?: Record<string, unknown>; TBL?: Record<string, unknown> }> = {
+  "s-att": { NOW: null, MOCKS: {
+    attendance_board: { expected: 412, not_yet: 6, present: 371, late: 14, pending_review: 3, absent: 5, excused: 2, in_school_absent: 1, inside: 388, early_out: 2, open_requests: 4, pending_corrections: 1 },
+    att_day_rows: [{ id: "d1", student_name: "فهد عبدالله الزهراني", section: "الخامس / ب", escalated_at: null }, { id: "d2", student_name: "ريان سعد القحطاني", section: "الثالث / أ", escalated_at: "2026-11-29T05:00:00Z", escalation_note: "تكرر الغياب" }],
+  }, TBL: { attendance_corrections: [{ id: "c1", old_status: "absent", new_status: "late", new_late: 20, reason: "تأخر بسبب الحافلة", requested_at: "2026-11-29T05:00:00Z", attendance_days: { date: "2026-11-29", students: { full_name: "ماجد خالد العتيبي" } } }] } },
+  "s-pk": { MOCKS: {
+    pickup_queue: [
+      { id: "q1", student_name: "سارة أحمد", section: "الثالث / أ", kind: "permission", status: "approved", pickup_name: "أحمد السيد", relationship: "الأب", delegate_mode: null, delegate_status: null },
+      { id: "q2", student_name: "يوسف أحمد", section: "الخامس / ب", kind: "quick", status: "approved", pickup_name: "محمد العلي", relationship: "العم", delegate_mode: "one_time", delegate_status: "pending", phone_hint: "0555" },
+      { id: "q3", student_name: "نورة خالد", section: "الأول / ج", kind: "quick", status: "ready", pickup_name: "خالد الحربي", relationship: "الأب", delegate_mode: "authorized", pickup_national_id: "١٢٣٤" },
+    ],
+    delegate_reviews: [{ id: "dl1", student_name: "يوسف أحمد", section: "الخامس / ب", kind: "quick", status: "approved", guardian_name: "أحمد السيد", pickup_name: "محمد العلي", relationship: "العم", phone: "0555123456", id_last4: "4821", valid_until: "2026-11-29T12:00:00Z" }],
+  }, TBL: { pickup_requests: [{ id: "p1", kind: "permission", reason: "موعد طبي", pickup_name: "أحمد السيد", planned_at: "2026-11-29T08:30:00Z", created_at: "2026-11-29T05:00:00Z", students: { full_name: "سارة أحمد", enrollments: [{ status: "active", sections: { name: "أ", grades: { name: "الثالث" } } }] }, guardians: { full_name: "أحمد السيد" } }] } },
   "g-hwd": {
     TBL: {
       homework_grades: [{ id: "gr1", status: "graded", score: null, feedback: "سارة متميزة، أرجو التركيز على كتابة خطوات الحل بشكل مرتب.", published_at: "2026-11-29T05:20:00Z" }],
@@ -436,6 +451,12 @@ const srows = [
 const Screen: React.FC<{ name: string }> = ({ name }) => {
   CURRENT_CASE = name;
   FAKE_NOW = CASE_DATA[name]?.NOW ?? null;
+const sctx = { key: "s", role: "principal", personName: "عبدالله الراشد", orgId: "o", orgName: "مدرسة الاختبار", schoolId: "1", schoolName: "مدرسة الاختبار", departmentId: null, title: "مدير المدرسة" }; const sauth = (n: React.ReactNode) => <FontSetContext.Provider value={READEX}><AuthPreviewContext.Provider value={{ fullName: "عبدالله الراشد", contexts: [sctx], active: sctx, perms: null, chooseContext: async () => {}, contextsLoading: false, contextsError: false, reloadContexts: async () => {}, signOut: async () => true } as never}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}>{n}</View></AuthPreviewContext.Provider></FontSetContext.Provider>;
+  if (name === "s-att") return sauth(<StaffAttendance onBack={noop} canApprove />);
+  if (name === "s-att-view") return sauth(<StaffAttendance onBack={noop} canApprove={false} />);
+  if (name === "s-pk") return sauth(<StaffPickup onBack={noop} canApprove gate />);
+  if (name === "s-pk-nogate") return sauth(<StaffPickup onBack={noop} canApprove={false} gate={false} />);
+  if (name === "s-shell") return sauth(<StaffShell onSwitch={noop} />);
   if (name === "g-att") return <FontSetContext.Provider value={READEX}><SubChromeContext.Provider value={{ unread: true, onBell: noop }}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><StudentScope studentId="1" schoolId="1"><GuardianAttendance onBack={noop} childName="سارة · الثالث أ" kids={KIDS} kid="k1" onKid={noop} /></StudentScope></View></SubChromeContext.Provider></FontSetContext.Provider>;
   if (name === "g-fin") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><ChildFinance studentId="1" name="سارة" onBack={noop} /></View></FontSetContext.Provider>;
   if (name === "t-tt") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><View style={{ paddingTop: 10 }}><STopBar hideAvatar title="جدولي" subtitle="29 نوفمبر - 3 ديسمبر" unread onBell={noop} onAccount={noop} /></View><View style={{ flex: 1 }}><TeacherTimetable onLesson={noop} onDuties={noop} /></View><BottomBar items={bar as never} value="schedule" onChange={noop} palette={BAR} /></View></FontSetContext.Provider>;
