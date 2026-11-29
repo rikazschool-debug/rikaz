@@ -436,5 +436,5 @@ export default function Preview() {
   const [ok, err] = useFonts({ Cairo_400Regular, Cairo_500Medium, Cairo_600SemiBold, Cairo_700Bold, Cairo_800ExtraBold, ReadexPro_400Regular, ReadexPro_500Medium, ReadexPro_600SemiBold, ReadexPro_700Bold });
   const name = typeof window !== "undefined" ? window.location.hash.replace("#", "").split(":")[0] : "";
   const inset = typeof window !== "undefined" && window.location.hash.split(":")[1] === "i";
-  return <SafeAreaProvider initialMetrics={inset ? { frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 38, left: 0, right: 0, bottom: 0 } } : undefined}><View style={{ flex: 1 }} {...({ dir: "rtl" } as object)}>{ok || err ? <AuthProvider><Screen name={name} /></AuthProvider> : <View />}</View></SafeAreaProvider>;
+  return <SafeAreaProvider><View style={{ flex: 1, paddingTop: inset ? 38 : 0 }} {...({ dir: "rtl" } as object)}>{ok || err ? <AuthProvider><Screen name={name} /></AuthProvider> : <View />}</View></SafeAreaProvider>;
 }
