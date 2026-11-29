@@ -19,7 +19,7 @@ import { GuardianHomework } from "./GuardianHomework";
 import { Classrooms } from "../shared/Classrooms";
 import { NewChat, Thread } from "../shared/Conversations";
 import { Events } from "../shared/Events";
-import { GuardianPickup } from "../shared/Pickup";
+import { GuardianPickupHub } from "../shared/Pickup";
 import { GuardianGrades } from "./GuardianEvaluation";
 import { EduRecords } from "../teacher/TeacherSections";
 import { ChildFinance, Circulars, FamilyRequests, Visits } from "./GuardianExtras";
@@ -59,7 +59,7 @@ const SUB: Record<Exclude<Sub, "thread" | "newchat">, { label: string; hint: str
   homework: { label: "الواجبات", hint: "المهام والتسليم", icon: ClipboardList, child: true },
   classrooms: { label: "الفصول الرقمية", hint: "الدروس والمنشورات", icon: School },
   finance: { label: "الرسوم والمدفوعات", hint: "الرصيد والمدفوعات", icon: Wallet, child: true },
-  pickup: { label: "الاستلام", hint: "طلب وتتبع حالة", icon: Car },
+  pickup: { label: "الاستلام والاستئذان", hint: "استلام وانصراف مبكر", icon: Car },
   visits: { label: "الزيارات", hint: "احجز موعداً مع المعلم", icon: Users },
   requests: { label: "الطلبات الأسرية", hint: "إجازة واستئذان", icon: ClipboardList },
   events: { label: "الأنشطة والفعاليات", hint: "الرحلات والموافقات", icon: PartyPopper },
@@ -68,7 +68,7 @@ const SUB: Record<Exclude<Sub, "thread" | "newchat">, { label: string; hint: str
   remedial: { label: "الخطط العلاجية", hint: "خطط دعم أبنائك", icon: BookOpen },
 };
 const QUICK: (keyof typeof SUB)[] = ["attendance", "evaluation", "homework", "pickup", "visits", "requests"];
-const QUICK_TXT: Partial<Record<keyof typeof SUB, [string, string]>> = { attendance: ["الحضور والغياب", "سجل الأيام"], evaluation: ["الدرجات", "التقييم والنتائج"], homework: ["الواجبات", "المهام والتسليم"], requests: ["الطلبات", "إجازة واستئذان"], visits: ["الزيارات", "احجز مع المعلم"], pickup: ["الاستلام", "طلب وتتبع"] };
+const QUICK_TXT: Partial<Record<keyof typeof SUB, [string, string]>> = { attendance: ["الحضور والغياب", "سجل الأيام"], evaluation: ["الدرجات", "التقييم والنتائج"], homework: ["الواجبات", "المهام والتسليم"], requests: ["الطلبات", "إجازة واستئذان"], visits: ["الزيارات", "احجز مع المعلم"], pickup: ["الاستلام والاستئذان", "استلام وانصراف"] };
 const MORE: { title: string; keys: (keyof typeof SUB)[] }[] = [
   { title: "اليوم الدراسي", keys: ["attendance", "schedule", "homework", "classrooms", "pickup"] },
   { title: "المتابعة والطلبات", keys: ["visits", "requests", "finance", "events", "evaluation", "remedial"] },
@@ -145,7 +145,7 @@ export function GuardianShell({ onSwitch, initialTab, previewName, previewSchool
   else if (sub === "homework") screen = scoped(<GuardianHomework onBack={back} onMessageTeacher={() => { setTab("comm"); setSub("newchat"); }} />);
   else if (sub === "finance" && child) screen = <ChildFinance studentId={child.student_id} name={child.student ?? ""} onBack={back} kids={kids.map((k) => ({ id: k.student_id, name: k.student ?? "" }))} onSwitch={setSelected} />;
   else if (sub === "classrooms") screen = <Classrooms onBack={back} canComment={false} />;
-  else if (sub === "pickup") screen = <GuardianPickup onBack={back} initialChild={child?.student_id} />;
+  else if (sub === "pickup") screen = <GuardianPickupHub onBack={back} initialChild={child?.student_id} />;
   else if (sub === "visits") screen = <Visits kids={kids} onBack={back} />;
   else if (sub === "requests") screen = <FamilyRequests kids={kids} onBack={back} />;
   else if (sub === "events") screen = <Events onBack={back} />;

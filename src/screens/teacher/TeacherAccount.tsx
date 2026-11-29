@@ -24,7 +24,7 @@ import { SPACING } from "../../theme/tokens";
 export function TeacherAccount({ onSwitch, onNotifications, onHr }: { onSwitch: () => void; onNotifications: () => void; onHr?: () => void }) {
   const { active, contexts, fullName, session, signOut } = useAuth();
   const p = useLoad(() => fetchMyProfile(active?.schoolId), [active?.schoolId]);
-  const hr = useLoad(() => (active?.schoolId ? fetchMyEmployment(active.schoolId) : Promise.resolve(null)), [active?.schoolId]);
+  const hr = useLoad(() => (active?.orgId ? fetchMyEmployment(active.orgId) : Promise.resolve(null)), [active?.orgId]);
   const tt = useLoad(() => fetchMyTimetable(active?.schoolId ?? "", riyadhToday()), [active?.schoolId]);
   const [confirm, setConfirm] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -32,6 +32,8 @@ export function TeacherAccount({ onSwitch, onNotifications, onHr }: { onSwitch: 
   const name = p.data?.full_name || fullName || "المعلم";
   const load = weekLoad(tt.data ?? []);
   const email = displayableEmail(p.data?.email ?? session?.user?.email);
+  const emp = hr.data && "employee" in hr.data ? hr.data.employee : null;
+  const nid = maskNationalId(p.data?.national_id || emp?.national_id);
   const compact = useCompact();
   const value = (v: string | null | undefined) => v ? <AppText color={T.ink} weight="semibold" style={st.value}>{v}</AppText> : <View style={st.missing}><AppText variant="caption" weight="bold" color="#B45309">غير مسجل</AppText></View>;
 
@@ -49,9 +51,11 @@ export function TeacherAccount({ onSwitch, onNotifications, onHr }: { onSwitch: 
       {p.error ? <Notice tone="warning">تعذر تحميل بياناتك الآن. اسحب للتحديث.</Notice> : null}
       <SSection title="البيانات المهنية والوظيفية" end={<AppText variant="micro" color={T.text2}>من منصة</AppText>} />
       <View style={tStyles.list}>
-        {maskNationalId(p.data?.national_id) ? <GRow first icon={IdCard} title="رقم الهوية الوطنية">{value(maskNationalId(p.data?.national_id))}</GRow> : null}
-        <GRow first={!maskNationalId(p.data?.national_id)} tone="blue" icon={School} title="المدرسة التابع لها" subtitle={active?.schoolName || "غير مسجلة"} />
+        {nid ? <GRow first icon={IdCard} title="رقم الهوية الوطنية">{value(nid)}</GRow> : null}
+        <GRow first={!nid} tone="blue" icon={School} title="المدرسة التابع لها" subtitle={active?.schoolName || "غير مسجلة"} />
         <GRow tone="violet" icon={UsersRound} title="الشعب والفصول المسندة" subtitle={load.sections.length ? load.sections.join("، ") : tt.loading ? "جارٍ التحميل…" : "لا توجد شعب في الجدول المنشور"} />
+        {emp?.employee_no ? <GRow icon={Briefcase} tone="mint" title="الرقم الوظيفي">{value(emp.employee_no)}</GRow> : null}
+        {emp?.job_title ? <GRow icon={Briefcase} tone="mint" title="المسمى الوظيفي">{value(emp.job_title)}</GRow> : null}
         {email ? <GRow icon={Mail} title="البريد الإلكتروني">{value(email)}</GRow> : null}
         {p.data?.phone ? <GRow icon={Smartphone} title="رقم الجوال المسجل">{value(maskPhone(p.data?.phone))}</GRow> : null}
       </View>

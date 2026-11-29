@@ -31,7 +31,7 @@ export type HrPage =
 
 export function TeacherHr({ onBack }: { onBack: () => void }) {
   const { active } = useAuth();
-  const org = active?.schoolId ?? "";
+  const org = active?.orgId ?? "";
   const emp = useLoad(() => fetchMyEmployment(org), [org]);
   const [page, setPage] = useState<HrPage>({ k: "home" });
   const home = () => setPage({ k: "home" });

@@ -30,6 +30,7 @@ export type HrEmployee = {
   full_name?: string | null;
   display_name?: string | null;
   job_title?: string | null;
+  national_id?: string | null;
   hire_date?: string | null;
   status?: string | null;
   end_date?: string | null;

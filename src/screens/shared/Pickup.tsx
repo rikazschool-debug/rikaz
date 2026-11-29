@@ -162,7 +162,70 @@ const pickTime = (v: string) => { const d = new Date(v); return pickHm && !Numbe
 export type PickupPreview = { kids?: PickupChild[]; last?: PickupRequest | null; timeLabel?: string };
 
 /** ولي الأمر: طلب استلام جديد ثم حالة آخر طلب، كما في التصميم (55). */
-export const GuardianPickup: React.FC<{ onBack: () => void; initialChild?: string; preview?: PickupPreview }> = ({ onBack, initialChild, preview }) => {
+/** ولي الأمر: «الاستئذان» (انصراف مبكر) لابن مختار، بنفس نموذج الطالب (kind=permission). */
+export const GuardianPermission: React.FC<{ onBack: () => void; initialChild?: string; tabs?: React.ReactNode }> = ({ onBack, initialChild, tabs }) => {
+  const { active } = useAuth();
+  const kids = useLoad(() => fetchPickupChildren(active?.schoolId ?? ""), [active?.schoolId]);
+  const kidRows = kids.data ?? [];
+  const today = riyadhToday();
+  const [child, setChild] = useState(initialChild ?? "");
+  useEffect(() => { if (kidRows.length && !kidRows.some((k) => k.student_id === child)) setChild(kidRows[0]!.student_id); }, [kidRows, child]);
+  const [time, setTime] = useState("11:30");
+  const [reason, setReason] = useState(EARLY_REASONS[0]!);
+  const [notes, setNotes] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<{ tone: "error" | "success"; text: string } | null>(null);
+  const choose = (title: string, opts: string[], set: (v: string) => void, fmt?: (v: string) => string) =>
+    Alert.alert(title, undefined, [...opts.map((o) => ({ text: fmt ? fmt(o) : o, onPress: () => set(o) })), { text: "إلغاء", style: "cancel" as const }]);
+  const submit = async () => {
+    if (!child) return;
+    setMsg(null);
+    setBusy(true);
+    try {
+      await submitPickup({ student: child, kind: "permission", reason: notes ? `${reason} — ${notes}` : reason, planned: plannedAt(time, today), recipient: EMPTY });
+      setMsg({ tone: "success", text: "أُرسل طلب الاستئذان إلى الإدارة" });
+      setNotes("");
+    } catch (e) { setMsg({ tone: "error", text: errorText(e) }); } finally { setBusy(false); }
+  };
+  return (
+    <View style={styles.screen}>
+      <GHeader title="الاستئذان" subtitle="طلب انصراف مبكر لابنك" onBack={onBack} />
+      {tabs}
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
+      <DataState loading={kids.loading} error={kids.error} empty={!kids.loading && !kidRows.length} emptyTitle="لا يوجد أبناء مرتبطون" onRetry={kids.reload}>
+        <View style={styles.reqCard}>
+          {kidRows.length > 1 ? (
+            <>
+              <AppText weight="bold" color="#0F2A25" style={styles.fieldLabel}>الابن</AppText>
+              <Pressable accessibilityRole="button" onPress={() => choose("الابن", kidRows.map((k) => k.student_id), setChild, (v) => kidRows.find((k) => k.student_id === v)?.name ?? v)} style={styles.select}>
+                <ChevronDown size={18} color="#6B7F79" />
+                <AppText weight="bold" color="#0F2A25" style={styles.selectText}>{kidRows.find((k) => k.student_id === child)?.name ?? ""}</AppText>
+              </Pressable>
+            </>
+          ) : null}
+          <AppText weight="bold" color="#0F2A25" style={styles.fieldLabel}>وقت الانصراف</AppText>
+          <Pressable accessibilityRole="button" onPress={() => choose("وقت الانصراف", EARLY_TIMES, setTime, (v) => timeOf(plannedAt(v, today) ?? v))} style={styles.select}>
+            <Clock size={20} color="#0F5145" />
+            <AppText weight="bold" color="#0F2A25" style={styles.selectText}>{timeOf(plannedAt(time, today) ?? time)}</AppText>
+            <ChevronDown size={18} color="#6B7F79" />
+          </Pressable>
+          <AppText weight="bold" color="#0F2A25" style={styles.fieldLabel}>السبب</AppText>
+          <Pressable accessibilityRole="button" onPress={() => choose("السبب", EARLY_REASONS, setReason)} style={styles.select}>
+            <ChevronDown size={18} color="#6B7F79" />
+            <AppText weight="bold" color="#0F2A25" style={styles.selectText}>{reason}</AppText>
+          </Pressable>
+          <AppText weight="bold" color="#0F2A25" style={styles.fieldLabel}>ملاحظات للإدارة</AppText>
+          <ScaledTextInput value={notes} onChangeText={setNotes} placeholder="اكتب أي تفاصيل إضافية…" placeholderTextColor="#8A9C96" multiline maxLength={500} accessibilityLabel="ملاحظات للإدارة" style={styles.textarea} />
+          {msg ? <Notice tone={msg.tone}>{msg.text}</Notice> : null}
+          <Button title="إرسال الطلب" icon={Send} onPress={() => void submit()} loading={busy} disabled={!child} />
+        </View>
+      </DataState>
+      </ScrollView>
+    </View>
+  );
+};
+
+export const GuardianPickup: React.FC<{ onBack: () => void; initialChild?: string; preview?: PickupPreview; tabs?: React.ReactNode }> = ({ onBack, initialChild, preview, tabs }) => {
   const { active } = useAuth();
   const kids = useLoad(() => fetchPickupChildren(active?.schoolId ?? ""), [active?.schoolId]);
   const kidRows = preview?.kids ?? kids.data ?? [];
@@ -212,6 +275,7 @@ export const GuardianPickup: React.FC<{ onBack: () => void; initialChild?: strin
   return (
     <View style={styles.screen}>
       <GHeader title="الاستلام" subtitle="طلب استلام وتتبع الحالة" onBack={onBack} />
+      {tabs}
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
         <DataState loading={kids.loading && !preview} error={preview ? false : kids.error} empty={!kidRows.length} emptyTitle="لا يوجد أبناء موثّقون في حسابك بهذه المدرسة" onRetry={kids.reload}>
           <GSection title="طلب استلام جديد" />
@@ -346,3 +410,14 @@ const styles = StyleSheet.create({
   box: { width: 20, height: 20, borderRadius: 5, borderWidth: 2, borderColor: COLORS.border },
   radioOn: { borderColor: COLORS.primary, backgroundColor: COLORS.primary },
 });
+
+/** شاشة واحدة لولي الأمر: «الاستلام» و«الاستئذان» كتبويبين. */
+export const GuardianPickupHub: React.FC<{ onBack: () => void; initialChild?: string }> = ({ onBack, initialChild }) => {
+  const [tab, setTab] = useState<"pickup" | "permission">("pickup");
+  const tabs = (
+    <View style={{ paddingHorizontal: SPACING.lg, paddingBottom: SPACING.sm }}>
+      <SegmentTabs label="الاستلام والاستئذان" value={tab} onChange={setTab} items={[{ key: "pickup", label: "الاستلام" }, { key: "permission", label: "الاستئذان" }]} />
+    </View>
+  );
+  return tab === "pickup" ? <GuardianPickup onBack={onBack} initialChild={initialChild} tabs={tabs} /> : <GuardianPermission onBack={onBack} initialChild={initialChild} tabs={tabs} />;
+};
