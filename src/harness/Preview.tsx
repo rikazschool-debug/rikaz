@@ -229,8 +229,8 @@ let CURRENT_CASE = "";
 const MOCKS: Record<string, unknown> = {
   my_profile: { full_name: "أحمد السيد", national_id: null, phone: "0512345678", email: null, section: null },
   family_children: [
-    { student_id: "1", student: "سارة أحمد السيد", school_id: "1", grade: "الصف الثالث", section: "شعبة أ", verified: true, can_follow: true },
-    { student_id: "2", student: "يوسف أحمد السيد", school_id: "1", grade: "الصف الخامس", section: "شعبة ب", verified: true, can_follow: true }
+    { student_id: "1", student: "سارة أحمد السيد", school_id: "1", grade: "الثالث", section: "أ", verified: true, can_follow: true },
+    { student_id: "2", student: "يوسف أحمد السيد", school_id: "1", grade: "الخامس", section: "ب", verified: true, can_follow: true }
   ],
   edu_find: { total: 3, rows: [
     { id: "e1", person: "نورة العتيبي", course: "3/أ", title: "برنامج إثراء الرياضيات", description: "", record_date: "2026-11-24", goals: [], status: "active", priority: "normal", due_date: null, goals_done: 0, actions: "", rating: null },

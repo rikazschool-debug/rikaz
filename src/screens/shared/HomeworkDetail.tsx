@@ -173,7 +173,7 @@ const GuardianHw: React.FC<{ id: string; onBack: () => void; childName?: string;
   const h = q.data;
   const d = useStudentQuery((_, sid) => fetchMySubmission(id, sid), [id]);
   const subj = h?.courses?.subjects?.name ?? "";
-  const sty = subjectStyle(subj);
+  const sty = subjectStyle(subj, "homework");
   const Icon = sty.icon;
   const pill = gPill(d.data?.sub?.status ?? "none");
   const feedback = d.data?.grade?.feedback ?? null;
