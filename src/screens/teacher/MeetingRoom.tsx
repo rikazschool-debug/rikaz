@@ -22,7 +22,7 @@ const CONN_LABEL: Record<string, string> = { connected: "متصل", connecting: 
 
 /* ---------- عرض الاجتماع المباشر (نموذج 24) ---------- */
 const PERSON_TONES = [["#E0E8FB", "#2F55C8"], ["#E0F1EB", "#0F5145"], ["#FBEBD3", "#C2570C"], ["#EAE4FB", "#6D3FD1"], ["#DDF1EF", "#0F8B7A"], ["#FBDCE6", "#C2285C"]] as const;
-const WAVE = [14, 24, 34, 44, 32, 22, 36, 50, 36, 24, 16, 28, 42, 28, 16];
+const WAVE = [18, 30, 42, 54, 40, 28, 44, 62, 44, 30, 20, 35, 52, 35, 20];
 
 export const MeetingLiveView: React.FC<{
   title: string; roster: LiveRoster; speaking: Set<number>; micOn: boolean; elapsed: string;
@@ -115,11 +115,11 @@ const lv = StyleSheet.create({
   head: { flexDirection: "row", alignItems: "center", gap: 12, padding: 12, borderRadius: 36, backgroundColor: "#FFFFFF", shadowColor: "#0F5145", shadowOpacity: 0.1, shadowRadius: 14, shadowOffset: { width: 0, height: 5 }, elevation: 4 },
   headBtn: { width: 52, height: 52, borderRadius: 18, backgroundColor: "#E8F3EE", alignItems: "center", justifyContent: "center" },
   content: { paddingHorizontal: 16, paddingTop: 14, paddingBottom: 20, gap: 14, width: "100%", maxWidth: 600, alignSelf: "center" },
-  hero: { backgroundColor: "#E9F4EF", borderRadius: 28, padding: 18, borderWidth: 1, borderColor: "#D5E8E0", gap: 16 },
+  hero: { backgroundColor: "#E9F4EF", borderRadius: 28, padding: 22, borderWidth: 1, borderColor: "#D5E8E0", gap: 16 },
   heroRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   liveBadge: { flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: "#FDE8E8", borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 },
-  wave: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, minHeight: 52 },
-  bar: { width: 6, borderRadius: 3, backgroundColor: "#12A594" },
+  wave: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7, minHeight: 66 },
+  bar: { width: 7, borderRadius: 4, backgroundColor: "#12A594" },
   secRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 2 },
   secStart: { flexDirection: "row", alignItems: "center", gap: 8 },
   secBar: { width: 4, height: 20, borderRadius: 2, backgroundColor: "#0F5145" },

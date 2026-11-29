@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { Linking, Pressable, ScrollView, StyleSheet, View } from "react-native";
-import { ChevronLeft, MessageCircle, Paperclip, Pin, School } from "lucide-react-native";
+import { Calculator, ChevronLeft, MessageCircle, Paperclip, Pin, School } from "lucide-react-native";
 import { SCard, SSearch, SSection, SSubPage } from "../../components/student/SKit";
 import type { SectionRoom } from "../../api/family";
 import { subjectStyle } from "../../lib/subjectStyle";
@@ -52,9 +52,9 @@ const TeacherRooms: React.FC<{ rooms: SectionRoom[]; onOpen: (id: string) => voi
         return (
           <Pressable key={r.id} onPress={() => onOpen(r.id)} accessibilityRole="button" accessibilityLabel={r.title} style={({ pressed }) => [styles.tCard, pressed && { backgroundColor: "#F4FAF7" }]}>
             <View style={[styles.tChip, { backgroundColor: tint[0] }]}><Icon size={26} color={tint[1]} /></View>
-            <AppText weight="extrabold" color="#0F2A25" numberOfLines={1} style={{ fontSize: 16.5, lineHeight: 23 }}>{subject}</AppText>
-            {section ? <AppText color="#6B7F79" style={{ fontSize: 12.5, lineHeight: 18 }}>{section}</AppText> : null}
-            {r.posts != null ? <AppText color="#8A9C96" style={{ fontSize: 12, lineHeight: 17 }}>{`${r.posts} منشور`}</AppText> : null}
+            <AppText weight="extrabold" color="#0F2A25" numberOfLines={1} style={{ fontSize: 20, lineHeight: 27 }}>{subject}</AppText>
+            {section ? <AppText weight="semibold" color="#34544C" style={{ fontSize: 15, lineHeight: 21 }}>{section}</AppText> : null}
+            {r.posts != null ? <AppText color="#8A9C96" style={{ fontSize: 13, lineHeight: 18 }}>{`${r.posts} منشور`}</AppText> : null}
           </Pressable>
         );
       })}
@@ -253,6 +253,6 @@ const styles = StyleSheet.create({
   tContent: { paddingHorizontal: 16, paddingTop: 18, paddingBottom: 40, gap: 16, width: "100%", maxWidth: 600, alignSelf: "center" },
   tHead: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 4, paddingTop: 10 },
   tGrid: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
-  tCard: { flexBasis: "47%", flexGrow: 1, backgroundColor: "#FFFFFF", borderRadius: 22, padding: 14, gap: 5, shadowColor: "#0F5145", shadowOpacity: 0.06, shadowRadius: 10, shadowOffset: { width: 0, height: 3 }, elevation: 2 },
-  tChip: { width: 54, height: 54, borderRadius: 18, alignItems: "center", justifyContent: "center", marginBottom: 6 },
+  tCard: { flexBasis: "47%", flexGrow: 1, backgroundColor: "#FFFFFF", borderRadius: 24, padding: 16, paddingTop: 78, gap: 6, minHeight: 170, shadowColor: "#0F5145", shadowOpacity: 0.06, shadowRadius: 10, shadowOffset: { width: 0, height: 3 }, elevation: 2 },
+  tChip: { position: "absolute", top: 14, right: 14, width: 54, height: 54, borderRadius: 18, alignItems: "center", justifyContent: "center" },
 });

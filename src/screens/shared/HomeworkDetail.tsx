@@ -464,8 +464,8 @@ const TeacherSubRow: React.FC<{ h: HwDetail; r: TargetRow & { files: { submissio
         <View style={[th.av, { backgroundColor: tone[0] }]}><AppText weight="extrabold" color={tone[1]} style={{ fontSize: 18, lineHeight: 26 }}>{(r.name.trim() || "؟").charAt(0)}</AppText></View>
         <View style={styles.flex}>
           <View style={th.nameRow}>
-            <View style={[th.badge, { backgroundColor: badge.bg }]}><AppText weight="bold" color={badge.fg} style={{ fontSize: 11, lineHeight: 16 }}>{badge.label}</AppText></View>
             <AppText weight="extrabold" color="#0F2A25" numberOfLines={1} style={{ fontSize: 15.5, lineHeight: 22 }}>{r.name}</AppText>
+            <View style={[th.badge, { backgroundColor: badge.bg }]}><AppText weight="bold" color={badge.fg} style={{ fontSize: 11, lineHeight: 16 }}>{badge.label}</AppText></View>
           </View>
           <View style={th.fileRow}>
             {fname ? <FileText size={14} color={isPdf ? "#D6453D" : "#64748B"} /> : null}
@@ -504,8 +504,8 @@ const QuickGrader: React.FC<{ h: HwDetail; r: TargetRow & { files: { submission_
         <View style={th.field}>
           <AppText weight="bold" color="#0F2A25" style={th.fieldLbl}>الدرجة</AppText>
           <View style={th.scoreBox}>
+            <AppText weight="extrabold" color="#0F2A25" numberOfLines={1} style={{ fontSize: 13.5, lineHeight: 20, flexShrink: 0 }}>{`\u200E/ ${h.max_score ?? "—"}`}</AppText>
             <TextInput value={score} onChangeText={setScore} keyboardType="decimal-pad" accessibilityLabel="الدرجة" style={th.scoreIn} />
-            <AppText weight="extrabold" color="#0F2A25" numberOfLines={1} style={{ fontSize: 13.5, lineHeight: 20, flexShrink: 0 }}>{`\u200E / ${h.max_score ?? "—"}`}</AppText>
           </View>
         </View>
         <View style={[th.field, { flex: 1.6 }]}>
@@ -642,7 +642,7 @@ const th = StyleSheet.create({
   secRow: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 4 },
   secBar: { width: 4, height: 20, borderRadius: 2, backgroundColor: T.primary },
   list: { backgroundColor: "#FFFFFF", borderRadius: 24, paddingHorizontal: 14, paddingVertical: 4, shadowColor: "#0F5145", shadowOpacity: 0.07, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 2 },
-  row: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 16 },
+  row: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 12 },
   rowBorder: { borderBottomWidth: 1, borderBottomColor: "#F1F5F3" },
   rowOpen: { backgroundColor: "#E9F4EF", borderRadius: 20, paddingHorizontal: 10, marginVertical: 6, borderWidth: 1, borderColor: "#D5E8E0" },
   chev: { width: 26, height: 26, borderRadius: 13, backgroundColor: "#D9EDE4", alignItems: "center", justifyContent: "center" },
