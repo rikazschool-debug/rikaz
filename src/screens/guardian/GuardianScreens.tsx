@@ -151,7 +151,7 @@ export function GuardianShell({ onSwitch, initialTab, previewName, previewSchool
   else if (sub === "events") screen = <Events onBack={back} />;
   else if (sub === "circulars") screen = <SSubPage card title="التعاميم" subtitle="إعلانات إدارة المدرسة" onBack={back}><Circulars /></SSubPage>;
   else if (sub === "evaluation") screen = scoped(<GuardianGrades onBack={back} childName={child?.student ?? undefined} kids={kids} kid={selected} onKid={setSelected} />);
-  else if (sub === "remedial") screen = <EduRecords kind="student_plan" eyebrow="الخطط المشاركة معك" onBack={back} />;
+  else if (sub === "remedial") screen = <EduRecords kind="student_plan" eyebrow="الخطط المشاركة معك" readOnly onBack={back} />;
 
   const go = (k: keyof typeof SUB) => setSub(k);
   const tile = (k: keyof typeof SUB, badge?: number, hint?: string) => {

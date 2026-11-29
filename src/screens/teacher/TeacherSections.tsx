@@ -566,7 +566,7 @@ export const TeacherMeetings: React.FC<{ onBack: () => void }> = ({ onBack }) =>
 /* ---------- التوجيه/الموهوبين/الخطط/الإشراف ---------- */
 const EDU_TABS: EduKind[] = ["talent", "student_plan", "supervision"];
 const eduTint = (s: string) => TINTS[[...s].reduce((x, c) => (x + c.charCodeAt(0)) % 997, 0) % TINTS.length]!;
-export const EduRecords: React.FC<{ kind: EduKind; onBack: () => void; eyebrow?: string }> = ({ kind, onBack, eyebrow }) => {
+export const EduRecords: React.FC<{ kind: EduKind; onBack: () => void; eyebrow?: string; readOnly?: boolean }> = ({ kind, onBack, eyebrow, readOnly }) => {
   const { active } = useAuth();
   const [k, setK] = useState<EduKind>(EDU_TABS.includes(kind) ? kind : "talent");
   const q = useLoad(() => fetchEdu(active?.schoolId ?? "", k), [active?.schoolId, k]);
@@ -574,17 +574,17 @@ export const EduRecords: React.FC<{ kind: EduKind; onBack: () => void; eyebrow?:
   const [note, setNote] = useState("");
   return (
     <SubScreen title="سجلات التوجيه" eyebrow={eyebrow ?? EDU_TITLE[k]} onBack={onBack} refreshing={q.loading} onRefresh={q.reload}
-      action={<Pressable accessibilityRole="button" accessibilityLabel="خيارات" style={estyles.menu}><MoreVertical size={20} color="#0F2A25" /></Pressable>}>
-      <View style={estyles.tabs}>
+      action={readOnly ? undefined : <Pressable accessibilityRole="button" accessibilityLabel="خيارات" style={estyles.menu}><MoreVertical size={20} color="#0F2A25" /></Pressable>}>
+      {!readOnly ? <View style={estyles.tabs}>
         {EDU_TABS.map((t) => { const on = t === k; return (
           <Pressable key={t} onPress={() => setK(t)} accessibilityRole="tab" accessibilityState={{ selected: on }} style={[estyles.tab, on && estyles.tabOn]}>
             <AppText weight={on ? "extrabold" : "medium"} color={on ? "#FFFFFF" : "#40524C"} style={{ fontSize: 13.5, lineHeight: 20 }}>{EDU_TITLE[t]}</AppText>
           </Pressable> ); })}
-      </View>
+      </View> : null}
       <View style={styles.secRow}>
         <View style={styles.secBar} />
         <AppText weight="extrabold" color="#0F2A25" style={[styles.flex, { fontSize: 17, lineHeight: 24 }]}>السجلات الأخيرة</AppText>
-        <Pressable accessibilityRole="button"><AppText weight="bold" color="#0F5145" style={{ fontSize: 12.5, lineHeight: 18 }}>عرض الكل</AppText></Pressable>
+        {!readOnly ? <Pressable accessibilityRole="button"><AppText weight="bold" color="#0F5145" style={{ fontSize: 12.5, lineHeight: 18 }}>عرض الكل</AppText></Pressable> : null}
       </View>
       <DataState loading={q.loading} error={q.error} empty={!q.data?.length} emptyTitle="لا توجد سجلات" onRetry={q.reload}>
         <View style={styles.list}>
@@ -616,6 +616,7 @@ export const EduRecords: React.FC<{ kind: EduKind; onBack: () => void; eyebrow?:
           })}
         </View>
       </DataState>
+      {!readOnly ? <>
       <View style={styles.secRow}>
         <View style={styles.secBar} />
         <AppText weight="extrabold" color="#0F2A25" style={{ fontSize: 17, lineHeight: 24 }}>سجل جديد</AppText>
@@ -654,6 +655,7 @@ export const EduRecords: React.FC<{ kind: EduKind; onBack: () => void; eyebrow?:
           </Pressable>
         </View>
       </Panel>
+      </> : null}
     </SubScreen>
   );
 };

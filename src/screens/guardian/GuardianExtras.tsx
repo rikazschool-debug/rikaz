@@ -324,7 +324,7 @@ export const Visits: React.FC<{ kids: FamilyChild[]; onBack: () => void; preview
 const VisitForm: React.FC<{ kids: FamilyChild[]; preview?: VisitPreview; onDone: () => void }> = ({ kids, preview, onDone }) => {
   const [kid] = useState(kids[0]?.student_id ?? "");
   const school = kids.find((k) => k.student_id === kid)?.school_id ?? "";
-  const slots = useLoad(() => (school ? fetchSlots(school, riyadhToday(), daysAgo(-21)) : Promise.resolve([])), [school]);
+  const slots = useLoad(() => (school ? fetchSlots(school, riyadhToday(), daysAgo(-42)) : Promise.resolve([])), [school]);
   const [teacher, setTeacher] = useState(preview?.teacher ?? preview?.teachers?.[0]?.id ?? "");
   const [day, setDay] = useState(preview?.day ?? "");
   const [time, setTime] = useState(preview?.time ?? "");
