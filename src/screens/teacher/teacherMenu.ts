@@ -7,7 +7,7 @@ import type { EduKind } from "../../lib/teacherData";
 /** أقسام المعلم كما في قائمة المنصة (NAV_BY_ROLE.teacher + الأقسام الإضافية للمعلم). */
 export type Sec = "lessons" | "homework" | "classrooms" | "tasks" | "duties" | "meetings" | "events" | "visits" | "collab" | EduKind;
 export const SEC: Record<Sec, { label: string; hint: string; icon: LucideIcon }> = {
-  lessons: { label: "تحضير الحصص", hint: "رصد حضور حصص اليوم", icon: ClipboardCheck },
+  lessons: { label: "تحضير الحصص", hint: "رصد حضور الطلاب", icon: ClipboardCheck },
   homework: { label: "الواجبات والاختبارات", hint: "التقييمات والتصحيح", icon: ClipboardList },
   classrooms: { label: "الفصول الرقمية", hint: "شعب المواد والمنشورات", icon: School },
   tasks: { label: "التكليفات", hint: "مهام ولجان مدرسية", icon: Briefcase },
@@ -23,7 +23,8 @@ export const SEC: Record<Sec, { label: string; hint: string; icon: LucideIcon }>
 };
 export const QUICK: Sec[] = ["classrooms", "lessons", "homework", "duties", "meetings", "tasks"];
 export const GROUPS: { title: string; keys: Sec[] }[] = [
-  { title: "اليوم الدراسي والتعليمي", keys: ["classrooms", "lessons", "homework"] },
-  { title: "العمل المدرسي والإشراف", keys: ["duties", "meetings", "tasks", "visits", "events", "collab"] },
+  { title: "التدريس والحصص", keys: ["classrooms", "lessons", "homework"] },
+  { title: "المهام المدرسية", keys: ["duties", "meetings", "tasks"] },
+  { title: "الأنشطة والمجتمع", keys: ["visits", "events", "collab"] },
   { title: "المتابعة والرعاية الطلابية", keys: ["referral", "talent", "student_plan", "supervision"] },
 ];

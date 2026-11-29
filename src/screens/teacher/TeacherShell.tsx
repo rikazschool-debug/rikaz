@@ -92,7 +92,7 @@ export function TeacherShell({ onSwitch }: { onSwitch: () => void }) {
   else if (tab === "comm") body = <SScreen><TeacherComm tab={commTab} onTab={setCommTab} onOpen={setConv} onNew={() => setNewChat(true)} /></SScreen>;
   else body = (
     <SScreen>
-      <SSearch value={search} onChange={setSearch} placeholder="ابحث عن خدمة، سجل، أو قسم…" label="البحث في الخدمات" />
+      <SSearch value={search} onChange={setSearch} placeholder="ابحث عن خدمة" label="البحث في الخدمات" />
       {groups.map((g) => (
         <View key={g.title} style={st.group}>
           <SSection title={g.title} />
