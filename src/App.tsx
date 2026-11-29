@@ -157,6 +157,7 @@ const StudentShell: React.FC<{ onSwitch: () => void }> = ({ onSwitch }) => {
           : sub === "classrooms" ? <Classrooms onBack={back} canComment />
           : sub === "pickup" ? <StudentPickup onBack={back} />
           : sub === "events" ? <Events onBack={back} />
+          : sub === "activities" ? <Events onBack={back} initialChip="activity" />
           : sub === "notifications" ? <SSubPage title="الإشعارات" subtitle={nCount != null ? `${nCount} غير مقروءة` : "تنبيهاتك"} onBack={back}><NotificationsList cards onUnread={setNCount} /></SSubPage>
           : tab === "home" ? <StudentHome onTab={setTab} onOpen={setSub} />
           : tab === "comm" ? <StudentComm onOpen={openConv} onNew={() => setSub("newchat")} onAccount={() => setTab("account")} />

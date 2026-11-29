@@ -28,10 +28,10 @@ const CHIPS: { key: Chip; label: string }[] = [
 ];
 
 /** الفعاليات والرحلات والدورات؛ موافقة الرحلات لولي الأمر فقط. */
-export const Events: React.FC<{ onBack?: () => void; embedded?: boolean }> = ({ onBack, embedded }) => {
+export const Events: React.FC<{ onBack?: () => void; embedded?: boolean; initialChip?: Chip }> = ({ onBack, embedded, initialChip }) => {
   const q = useLoad(fetchEvents, []);
   const [tab, setTab] = useState<"events" | "courses" | "apps">("events");
-  const [chip, setChip] = useState<Chip>("all");
+  const [chip, setChip] = useState<Chip>(initialChip ?? "all");
   const events = q.data?.events ?? [];
   const shown = events.filter((e) => chip === "all" || chipOf(e.kind) === chip);
   const hero = shown[0];

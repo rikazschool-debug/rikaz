@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { StyleSheet, View } from "react-native";
-import { Award, CalendarCheck, ClipboardCheck, ClipboardList, DoorOpen, Building2, PartyPopper, SlidersHorizontal, type LucideIcon } from "lucide-react-native";
+import { Award, CalendarCheck, ClipboardCheck, ClipboardList, DoorOpen, Building2, PartyPopper, SlidersHorizontal, Trophy, type LucideIcon } from "lucide-react-native";
 import { AppText } from "../../components/ui";
 import { SScreen, SSearch } from "../../components/student/SKit";
 import { ServiceTile } from "../../components/student/ServiceTile";
@@ -16,6 +16,7 @@ const GROUPS: { id: string; title: string; items: Item[] }[] = [
     { id: "attendance", label: "الحضور", hint: "الغياب والتأخر", icon: CalendarCheck, bg: "#E6EAFB", fg: "#3447C9", go: { sub: "attendance" } },
   ] },
   { id: "life", title: "الحياة المدرسية", items: [
+    { id: "activities", label: "الأنشطة", hint: "الأنشطة والمسابقات", icon: Trophy, bg: "#E3F1D5", fg: "#3F7D14", go: { sub: "activities" } },
     { id: "events", label: "الفعاليات", hint: "الأحداث القادمة", icon: PartyPopper, bg: "#FCE4F0", fg: "#BE185D", go: { sub: "events" } },
   ] },
   { id: "support", title: "الدعم والخدمات", items: [

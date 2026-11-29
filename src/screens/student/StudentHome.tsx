@@ -17,7 +17,7 @@ import { useStudentQuery } from "./useStudentData";
 const mer = (t: string | null) => (Number.parseInt(t ?? "0", 10) < 12 ? "ص" : "م");
 export type StudentTab = "account" | "comm" | "home" | "schedule" | "more";
 /** شاشات بيانات الطالب داخل التطبيق. */
-export type StudentSub = "homework" | "results" | "attendance" | "classrooms" | "pickup" | "events" | "notifications";
+export type StudentSub = "homework" | "results" | "attendance" | "classrooms" | "pickup" | "events" | "activities" | "notifications";
 
 function todayLabel(): string {
   try {
