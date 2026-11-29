@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
-import { CalendarDays, Check, ChevronDown } from "lucide-react-native";
+import { CalendarDays, Check, ChevronDown, Star } from "lucide-react-native";
 import { AppText, Notice } from "../../components/ui";
 import { Button, TextField, Chips, DataState, Panel, SubScreen, TC as COLORS } from "../../components/teacher/TInner";
 import { createHomework, fetchMyCourses, fetchRoster, type MyCourse } from "../../api/teacher";
@@ -28,8 +28,8 @@ export const When: React.FC<{ label: string; value: { d: string; t: string } | n
   );
 };
 
-export const Toggle: React.FC<{ on: boolean; label: string; onPress: () => void }> = ({ on, label, onPress }) => (
-  <Pressable accessibilityRole="switch" accessibilityState={{ checked: on }} onPress={onPress} style={[styles.toggle, on && styles.toggleOn]}>
+export const Toggle: React.FC<{ on: boolean; label: string; onPress: () => void; plain?: boolean }> = ({ on, label, onPress, plain }) => (
+  <Pressable accessibilityRole="switch" accessibilityState={{ checked: on }} onPress={onPress} style={[styles.toggle, on && styles.toggleOn, plain && styles.togglePlain]}>
     <AppText weight="extrabold" color="#0F2A25" style={[styles.flex, { fontSize: 15, lineHeight: 22 }]}>{label}</AppText>
     <View style={[styles.sw, on && styles.swOn]}><View style={[styles.knob, on && styles.knobOn]} /></View>
   </Pressable>
@@ -77,11 +77,19 @@ export const Select: React.FC<{ label: string; value: string; options: { key: st
 
 const METHODS: [string, string, string[]][] = [["file", "رفع ملف", ["file"]], ["text", "إجابة نصية", ["text"]], ["both", "كلاهما", ["text", "file"]]];
 
-export const NewHomework: React.FC<{ onBack: () => void; onCreated: (id: string, msg: string) => void }> = ({ onBack, onCreated }) => {
+/** حقل بأيقونة داخلية عند الطرف الأيسر كما في التصميم (الدرجة/المدة). */
+export const IconField: React.FC<React.ComponentProps<typeof TextField> & { icon: React.ReactNode }> = ({ icon, inputStyle, ...p }) => (
+  <View>
+    <TextField {...p} inputStyle={[inputStyle as never, { paddingLeft: 48 }]} />
+    <View style={styles.fieldIcon} pointerEvents="none">{icon}</View>
+  </View>
+);
+
+export const NewHomework: React.FC<{ onBack: () => void; onCreated: (id: string, msg: string) => void; preview?: Partial<HwForm> }> = ({ onBack, onCreated, preview }) => {
   const { active } = useAuth();
   const courses = useLoad(() => fetchMyCourses(active?.schoolId ?? ""), [active?.schoolId]);
   const days = React.useMemo(() => nextDays(riyadhToday(), 21), []);
-  const [f, setF] = useState<HwForm>({ course_id: "", title: "", instructions: "", types: ["file"], from: null, due: { d: days[1] ?? days[0]!, t: "23:59" }, late_policy: "none", late_until: null, graded: true, max_score: "10", allow_resubmit: false, max_attempts: "2", audience: "all", students: [], criteria: [] });
+  const [f, setF] = useState<HwForm>({ course_id: "", title: "", instructions: "", types: ["file"], from: null, due: { d: days[1] ?? days[0]!, t: "23:59" }, late_policy: "none", late_until: null, graded: true, max_score: "10", allow_resubmit: false, max_attempts: "2", audience: "all", students: [], criteria: [], ...preview });
   const set = <K extends keyof HwForm>(k: K, v: HwForm[K]) => setF((p) => ({ ...p, [k]: v }));
   const [method, setMethod] = useState("file");
   const [subject, setSubject] = useState("");
@@ -111,11 +119,11 @@ export const NewHomework: React.FC<{ onBack: () => void; onCreated: (id: string,
         <TextField label="عنوان الواجب" value={f.title} onChangeText={(v) => set("title", v)} maxLength={200} />
         <View style={styles.pair}>
           <View style={styles.flex}><Select label="المادة" value={subj} options={subjects.map((x) => ({ key: x, label: x }))} onChange={(k) => { setSubject(k); setF((p) => ({ ...p, course_id: list.find((c) => c.subject === k)?.id ?? "" })); }} /></View>
-          <View style={styles.flex}><Select label="الشعبة" value={f.course_id} options={sections.map((c) => ({ key: c.id, label: c.section }))} onChange={(k) => set("course_id", k)} /></View>
+          <View style={styles.flex}><Select label="الشعبة" value={f.course_id} options={sections.map((c) => ({ key: c.id, label: `الصف ${c.section}` }))} onChange={(k) => set("course_id", k)} /></View>
         </View>
         <View style={styles.pair}>
           <View style={styles.flex}><Select label="تاريخ التسليم" value={f.due?.d ?? ""} icon={<CalendarDays size={18} color="#0F5145" />} options={days.map((d) => ({ key: d, label: d.replace(/-/g, "/") }))} onChange={(k) => set("due", { d: k, t: "23:59" })} /></View>
-          <View style={styles.flex}><TextField label="الدرجة" value={f.max_score} onChangeText={(v) => set("max_score", v)} keyboardType="decimal-pad" ltr /></View>
+          <View style={styles.flex}><IconField label="الدرجة" icon={<Star size={18} color="#0F5145" />} value={f.max_score} onChangeText={(v) => set("max_score", v)} keyboardType="decimal-pad" /></View>
         </View>
         <TextField label="وصف الواجب" value={f.instructions} onChangeText={(v) => set("instructions", v)} multiline maxLength={8000} />
         <AppText weight="bold" color="#0F2A25" style={{ fontSize: 13, lineHeight: 20 }}>طريقة التسليم</AppText>
@@ -124,7 +132,9 @@ export const NewHomework: React.FC<{ onBack: () => void; onCreated: (id: string,
             <AppText weight="extrabold" color={method === k ? "#FFFFFF" : "#0F2A25"} style={{ fontSize: 14 }}>{l}</AppText>
           </Pressable>
         ))}</View>
-        <Toggle on={f.late_policy === "allow"} label="السماح بالتسليم المتأخر" onPress={() => set("late_policy", f.late_policy === "allow" ? "none" : "allow")} />
+        <Panel style={styles.switchCard}>
+          <Toggle on={f.late_policy === "allow"} label="السماح بالتسليم المتأخر" onPress={() => set("late_policy", f.late_policy === "allow" ? "none" : "allow")} plain />
+        </Panel>
         {err ? <Notice tone="error">{err}</Notice> : null}
         <View style={styles.pair}>
           <View style={styles.flex}><Button title="نشر الواجب" icon={Check} loading={busy === "pub"} disabled={!!busy || !f.course_id} onPress={() => void save(true)} /></View>
@@ -156,6 +166,9 @@ const styles = StyleSheet.create({
   wrap: { flexDirection: "row", flexWrap: "wrap", gap: SPACING.sm },
   toggle: { flexDirection: "row", alignItems: "center", gap: SPACING.sm, minHeight: 52, borderWidth: 1, borderColor: "#DCEBE4", borderRadius: 20, paddingHorizontal: SPACING.md, flexGrow: 1 },
   toggleOn: { borderColor: COLORS.primary, backgroundColor: COLORS.primaryTint },
+  togglePlain: { borderWidth: 0, backgroundColor: "transparent", paddingHorizontal: 0, minHeight: 44 },
+  switchCard: { paddingVertical: SPACING.sm, paddingHorizontal: SPACING.md, backgroundColor: "#FFFFFF" },
+  fieldIcon: { position: "absolute", left: 17, bottom: 17 },
   box: { width: 20, height: 20, borderRadius: 5, borderWidth: 2, borderColor: COLORS.border },
   boxOn: { borderColor: COLORS.primary, backgroundColor: COLORS.primary },
 });

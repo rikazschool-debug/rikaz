@@ -14,7 +14,7 @@ import {
   changedMarks, countMarks, DUTY_STATUS, dutyActions, EDU_STATUS, EDU_TITLE, EXEC_STATUS, HW_STATUS, LESSON_STATUS, MARK_LABEL, MARK_ORDER,
   MEETING_STATUS, nextMark, PRIORITY, slotsByDay, TASK_STATUS, type EduKind, type MarkStatus,
 } from "../../lib/teacherData";
-import { BookOpen, Check, ClipboardList, Clock3, FileText, Mic, Plus, Users, X } from "lucide-react-native";
+import { BookOpen, Check, ClipboardList, Clock3, FileText, Flag, Mic, Plus, ShieldCheck, Users, X } from "lucide-react-native";
 import { SPACING } from "../../theme/tokens";
 const TINTS = [{ bg: "#E3F2EC", fg: "#0F5145" }, { bg: "#FFEBD3", fg: "#B45309" }, { bg: "#EFE7FD", fg: "#6D3FD1" }, { bg: "#E4ECFD", fg: "#2F55C8" }, { bg: "#FCE4E6", fg: "#C0283A" }];
 import { HomeworkDetail } from "../shared/HomeworkDetail";
@@ -288,7 +288,7 @@ export const TeacherTasks: React.FC<{ onBack: () => void }> = ({ onBack }) => {
     <SubScreen title="التكليفات" eyebrow="مهام ولجان مدرسية" onBack={onBack} refreshing={q.loading} onRefresh={q.reload}>
       <View style={styles.hero}>
         <View style={styles.statRow}>
-          {([[nLate, "متأخرة", "#C0283A"], [nDo, "قيد التنفيذ", "#2F55C8"], [all.length, "إجمالي التكليفات", "#0F5145"]] as const).map(([n, l, c]) => (
+          {([[all.length, "إجمالي التكليفات", "#0F5145"], [nDo, "قيد التنفيذ", "#2F55C8"], [nLate, "متأخرة", "#C0283A"]] as const).map(([n, l, c]) => (
             <View key={l} style={[styles.statTile, { paddingVertical: 18, backgroundColor: "#F5FAF8" }]}><AppText weight="extrabold" color={c} style={{ fontSize: 30, lineHeight: 38 }}>{n}</AppText><AppText color="#6B7F79" style={{ fontSize: 12, lineHeight: 18 }}>{l}</AppText></View>
           ))}
         </View>
@@ -303,19 +303,20 @@ export const TeacherTasks: React.FC<{ onBack: () => void }> = ({ onBack }) => {
         <View style={{ gap: 12 }}>
           {rows.map((t) => {
             const l2 = isLate(t); const pr = Math.max(0, Math.min(100, t.progress ?? 0));
-            const badge = l2 ? { t: "متأخرة", bg: "#FCE4E6", fg: "#C0283A" } : t.status === "done" ? { t: TASK_STATUS[t.status] ?? "مكتملة", bg: "#E3F2EC", fg: "#0F5145" } : { t: TASK_STATUS[t.status] ?? t.status, bg: "#E4ECFD", fg: "#2F55C8" };
+            const badge = l2 ? { t: "متأخرة", bg: "#FCE4E6", fg: "#C0283A" } : t.status === "done" ? { t: "مكتملة", bg: "#E3F2EC", fg: "#0F5145" } : t.status === "new" ? { t: "جديدة", bg: "#FFF4DE", fg: "#B45309" } : { t: TASK_STATUS[t.status] ?? t.status, bg: "#E4ECFD", fg: "#2F55C8" };
+            const when = t.due_date ? `${l2 ? "انتهى الموعد" : t.status === "done" ? "مكتملة" : t.status === "new" ? "تبدأ" : "آخر موعد"} ${dayMonth(t.due_date)}` : "بلا موعد";
             return (
               <View key={t.id} style={styles.lcard}>
                 <View style={styles.lrow}>
-                  <View style={[styles.sicon, { width: 52, height: 52, borderRadius: 18, backgroundColor: l2 ? "#FCE4E6" : "#FFEBD3" }]}><ClipboardList size={24} color={l2 ? "#C0283A" : "#B45309"} /></View>
+                  <View style={[styles.sicon, { width: 52, height: 52, borderRadius: 18, backgroundColor: l2 ? "#FCE4E6" : t.status === "done" ? "#E3F2EC" : "#FFEBD3" }]}>{l2 ? <FileText size={24} color="#C0283A" /> : t.status === "done" ? <ShieldCheck size={24} color="#0F5145" /> : t.status === "new" ? <Flag size={24} color="#B45309" /> : <ClipboardList size={24} color="#B45309" />}</View>
                   <View style={styles.flex}>
                     <AppText weight="extrabold" color="#0F2A25" numberOfLines={2} style={{ fontSize: 17, lineHeight: 24 }}>{t.title}</AppText>
-                    <AppText color="#6B7F79" numberOfLines={1} style={{ fontSize: 13, lineHeight: 19 }}>{[t.assigner_name ? `من ${t.assigner_name}` : null, `الأولوية ${PRIORITY[t.priority] ?? t.priority}`].filter(Boolean).join(" · ")}</AppText>
+                    <AppText color="#6B7F79" numberOfLines={1} style={{ fontSize: 13, lineHeight: 19 }}>{t.assigner_name ? `مهمة · ${t.assigner_name}` : "مهمة"}</AppText>
                   </View>
                   <View style={[styles.badge, { backgroundColor: badge.bg }]}><AppText weight="bold" color={badge.fg} style={{ fontSize: 12, lineHeight: 18 }}>{badge.t}</AppText></View>
                 </View>
                 <View style={styles.heroMid}>
-                  <AppText color="#6B7F79" style={{ fontSize: 14, lineHeight: 20 }}>{t.due_date ? `آخر موعد ${dayMonth(t.due_date)}` : "بلا موعد"}</AppText>
+                  <View style={styles.whenRow}><AppText color="#6B7F79" style={{ fontSize: 14, lineHeight: 20 }}>{when}</AppText><Clock3 size={15} color="#6B7F79" /></View>
                   <AppText weight="extrabold" color="#0F5145" style={{ fontSize: 13, lineHeight: 18 }}>{`${pr}%`}</AppText>
                 </View>
                 <View style={styles.hTrack}><View style={[styles.hFill, { width: `${Math.max(pr, 3)}%`, backgroundColor: l2 ? "#E5483D" : "#0F5145" }]} /></View>
@@ -329,44 +330,92 @@ export const TeacherTasks: React.FC<{ onBack: () => void }> = ({ onBack }) => {
 };
 
 /* ---------- المناوبات ---------- */
+const dClock = (t: string | null, suf = true) => { if (!t) return ""; const h = Number(t.slice(0, 2)); return `${(h % 12) || 12}:${t.slice(3, 5)}${suf ? ` ${h < 12 ? "ص" : "م"}` : ""}`; };
+const dRange = (d: Duty) => (d.start_time && d.end_time ? `${dClock(d.start_time, false)} - ${dClock(d.end_time)}` : dClock(d.start_time));
+const dDay = (d: string) => DAY_NAMES[new Date(d + "T00:00:00Z").getUTCDay()];
+
 export const TeacherDuties: React.FC<{ onBack: () => void }> = ({ onBack }) => {
   const { active } = useAuth();
   const today = riyadhToday();
   const q = useLoad(() => fetchMyDuties(active?.schoolId ?? "", addDays(today, -7), addDays(today, 30)), [active?.schoolId, today]);
   const [busy, setBusy] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
-  const [note, setNote] = useState<Record<string, string>>({});
+  const [note, setNote] = useState("");
+  const [pick, setPick] = useState<string | null>(null);
+  const duties = q.data ?? [];
+  const documented = (d: Duty) => d.exec_status === "done";
+  const todayDuty = duties.find((d) => d.date === today) ?? null;
+  const week = duties.filter((d) => d.date >= today && d.date <= addDays(today, 7));
+  const targets = duties.filter((d) => d.status === "assigned" && d.date <= today && !documented(d));
+  const sel = targets.find((d) => d.id === pick) ?? targets[0] ?? null;
   async function act(d: Duty, fn: () => Promise<unknown>) {
     setBusy(d.id); setErr(null);
-    try { await fn(); q.reload(); } catch (e) { setErr(errorText(e)); } finally { setBusy(null); }
+    try { await fn(); setNote(""); q.reload(); } catch (e) { setErr(errorText(e)); } finally { setBusy(null); }
   }
+  const chip = (d: Duty) => documented(d)
+    ? { t: "تم التوثيق", bg: "#E3F2EC", fg: "#0F5145" }
+    : { t: "لم تبدأ", bg: "#EEF1F0", fg: "#6B7F79" };
   return (
-    <SubScreen title="المناوبات" eyebrow="مناوباتي" onBack={onBack} refreshing={q.loading} onRefresh={q.reload}>
+    <SubScreen title="المناوبات" eyebrow="جدول المناوبة والتوثيق" onBack={onBack} refreshing={q.loading} onRefresh={q.reload}>
       {err ? <Notice tone="error">{err}</Notice> : null}
-      <DataState loading={q.loading} error={q.error} empty={!q.data?.length} emptyTitle="لا توجد مناوبات" emptyHint="ستظهر مناوباتك هنا بعد نشر الجدول." onRetry={q.reload}>
-        <View style={styles.list}>
-          {(q.data ?? []).map((d) => {
-            const a = dutyActions(d, today);
-            return (
-              <Panel key={d.id} style={styles.card}>
-                <View style={styles.head}><View style={[styles.sicon, { width: 52, height: 52, borderRadius: 18 }]}><Clock3 size={24} color="#0F5145" /></View><AppText weight="extrabold" color="#0F2A25" style={[styles.flex, { fontSize: 17, lineHeight: 24 }]}>{d.post}</AppText><Pill label={DUTY_STATUS[d.status] ?? d.status} tone={d.status === "assigned" ? "success" : "muted"} /></View>
-                <AppText variant="micro" color={COLORS.mutedForeground}>{`${schoolDate(d.date)} · ${hm(d.start_time)}–${hm(d.end_time)}${d.substitute ? " · بديل" : ""}`}</AppText>
-                {d.status === "assigned" ? <AppText variant="caption">{`${EXEC_STATUS[d.exec_status] ?? d.exec_status} · ${d.ack_at ? "اطّلعت" : "لم تطّلع بعد"}`}</AppText> : null}
-                {d.cancel_reason ? <AppText variant="caption" color={COLORS.mutedForeground}>{`السبب: ${d.cancel_reason}`}</AppText> : null}
-                {a.ack ? <Button title="إقرار الاستلام" loading={busy === d.id} onPress={() => void act(d, () => ackDuty(d.id))} /> : null}
-                {a.exec ? (
-                  <>
-                    <TextField label="ملاحظة التنفيذ" value={note[d.id] ?? ""} onChangeText={(v) => setNote((x) => ({ ...x, [d.id]: v }))} />
-                    <View style={styles.actions}>
-                      <Button title="نُفذت" variant="secondary" disabled={busy === d.id} onPress={() => void act(d, () => execDuty(d, true, note[d.id] ?? ""))} />
-                      <Button title="تعذر التنفيذ" variant="secondary" disabled={busy === d.id || !(note[d.id] ?? "").trim()} onPress={() => void act(d, () => execDuty(d, false, note[d.id] ?? ""))} />
+      <View style={styles.dayStrip}>
+        {[0, 1, 2, 3, 4].map((i) => { const d = addDays(today, i); const on = i === 0; return (
+          <View key={d} style={[styles.dayTile, on && styles.dayTileOn]}>
+            <AppText weight="bold" color={on ? "#FFFFFF" : "#0F2A25"} style={{ fontSize: 12, lineHeight: 18 }}>{dDay(d)}</AppText>
+            <AppText weight="extrabold" color={on ? "#FFFFFF" : "#0F2A25"} style={{ fontSize: 20, lineHeight: 28 }}>{Number(d.slice(8))}</AppText>
+          </View> ); })}
+      </View>
+      <DataState loading={q.loading} error={q.error} empty={!duties.length} emptyTitle="لا توجد مناوبات" emptyHint="ستظهر مناوباتك هنا بعد نشر الجدول." onRetry={q.reload}>
+        {todayDuty ? (
+          <View style={styles.hero}>
+            <View style={styles.lrow}>
+              <View style={[styles.badge, { backgroundColor: chip(todayDuty).bg }]}><AppText weight="bold" color={chip(todayDuty).fg} style={{ fontSize: 12, lineHeight: 18 }}>{chip(todayDuty).t}</AppText></View>
+              <AppText color="#6B7F79" style={[styles.flex, { fontSize: 13, lineHeight: 19, textAlign: "right" }]}>{`مناوبة اليوم · ${dDay(todayDuty.date)} ${dayMonth(todayDuty.date)}`}</AppText>
+            </View>
+            <AppText weight="extrabold" color="#0F2A25" style={{ fontSize: 24, lineHeight: 32 }}>{todayDuty.post}</AppText>
+            <View style={styles.whenRow}><AppText color="#0F2A25" style={{ fontSize: 15, lineHeight: 22 }}>{dRange(todayDuty)}</AppText><Clock3 size={17} color="#0F5145" /></View>
+          </View>
+        ) : null}
+        {week.length ? (
+          <>
+            <View style={styles.secRow}><View style={styles.secBar} /><AppText weight="extrabold" color="#0F2A25" style={{ fontSize: 17, lineHeight: 24 }}>جدول الأسبوع</AppText></View>
+            <View style={{ gap: 12 }}>
+              {week.map((d) => { const a = dutyActions(d, today); const c = chip(d); return (
+                <View key={d.id} style={styles.lcard}>
+                  <View style={styles.lrow}>
+                    <View style={[styles.sicon, { width: 52, height: 52, borderRadius: 18 }]}><Clock3 size={24} color="#0F5145" /></View>
+                    <View style={styles.flex}>
+                      <AppText weight="extrabold" color="#0F2A25" numberOfLines={2} style={{ fontSize: 17, lineHeight: 24 }}>{d.post}</AppText>
+                      <AppText color="#6B7F79" numberOfLines={1} style={{ fontSize: 13, lineHeight: 19 }}>{`${dDay(d.date)} · ${dRange(d)}${d.substitute ? " · بديل" : ""}`}</AppText>
                     </View>
-                  </>
-                ) : null}
-              </Panel>
-            );
-          })}
-        </View>
+                    <View style={[styles.badge, { backgroundColor: c.bg }]}><AppText weight="bold" color={c.fg} style={{ fontSize: 12, lineHeight: 18 }}>{c.t}</AppText></View>
+                  </View>
+                  {d.cancel_reason ? <AppText variant="caption" color={COLORS.mutedForeground}>{`السبب: ${d.cancel_reason}`}</AppText> : null}
+                  {a.ack ? <Button title="إقرار الاستلام" variant="secondary" loading={busy === d.id} onPress={() => void act(d, () => ackDuty(d.id))} /> : null}
+                </View> ); })}
+            </View>
+          </>
+        ) : null}
+        {sel ? (
+          <>
+            <View style={styles.secRow}><View style={styles.secBar} /><AppText weight="extrabold" color="#0F2A25" style={{ fontSize: 17, lineHeight: 24 }}>توثيق المناوبة</AppText></View>
+            <Panel style={styles.card}>
+              <AppText weight="bold" color="#0F2A25" style={{ fontSize: 13, lineHeight: 20 }}>المناوبة</AppText>
+              <View style={styles.pillsWrap}>
+                {targets.map((d) => (
+                  <Pressable key={d.id} accessibilityRole="button" accessibilityState={{ selected: sel.id === d.id }} onPress={() => setPick(d.id)} style={[styles.pill, { height: 40, paddingHorizontal: 14 }, sel.id === d.id && styles.pillOn]}>
+                    <AppText weight="extrabold" color={sel.id === d.id ? "#0F5145" : "#0F2A25"} style={{ fontSize: 13, lineHeight: 18 }}>{`${d.post} · ${dDay(d.date)} ${dayMonth(d.date)}`}</AppText>
+                  </Pressable>
+                ))}
+              </View>
+              <TextField label="ملاحظات المناوبة" value={note} onChangeText={setNote} multiline placeholder="اكتب ملاحظاتك عن سير المناوبة…" />
+              <View style={styles.pairRow}>
+                <View style={styles.flex}><Button title="حفظ التوثيق" loading={busy === sel.id} onPress={() => void act(sel, () => execDuty(sel, true, note))} /></View>
+                <Button title="تعذر التنفيذ" variant="ghost" disabled={busy === sel.id || !note.trim()} onPress={() => void act(sel, () => execDuty(sel, false, note))} />
+              </View>
+            </Panel>
+          </>
+        ) : null}
       </DataState>
     </SubScreen>
   );
@@ -377,15 +426,23 @@ export const TeacherMeetings: React.FC<{ onBack: () => void }> = ({ onBack }) =>
   const { active } = useAuth();
   const q = useLoad(() => fetchMyMeetings(active?.schoolId ?? ""), [active?.schoolId]);
   const [room, setRoom] = useState<{ id: string; title: string } | null>(null);
-  const [f, setF] = useState<"all" | "today" | "next" | "past">("all");
+  const [f, setF] = useState<"all" | "today" | "next" | "past">("today");
   if (room) return <MeetingRoom meetingId={room.id} title={room.title} onBack={() => { setRoom(null); q.reload(); }} />;
   const today = riyadhToday();
   const day = (m: { starts_at: string }) => new Date(new Date(m.starts_at).getTime() + 3 * 3600_000).toISOString().slice(0, 10);
   const all = q.data ?? [];
-  const rows = all.filter((m) => f === "all" || (f === "today" ? day(m) === today : f === "next" ? day(m) > today : day(m) < today));
+  const rows = all.filter((m) => f === "all" || (f === "today" ? day(m) >= today : f === "next" ? day(m) > today : day(m) < today));
   const todayRows = rows.filter((m) => day(m) === today);
   const nextRows = rows.filter((m) => day(m) > today);
   const pastRows = rows.filter((m) => day(m) < today);
+  const clock = (iso: string, suf = true) => { const d = new Date(new Date(iso).getTime() + 3 * 3600_000); const h = d.getUTCHours(); return `${(h % 12) || 12}:${String(d.getUTCMinutes()).padStart(2, "0")}${suf ? ` ${h < 12 ? "ص" : "م"}` : ""}`; };
+  const whenLine = (m: (typeof all)[number]) => {
+    if (day(m) === today) {
+      const end = m.duration_min ? new Date(new Date(m.starts_at).getTime() + m.duration_min * 60000).toISOString() : null;
+      return end ? `${clock(m.starts_at, false)} - ${clock(end)}` : clock(m.starts_at);
+    }
+    return `${DAY_NAMES[new Date(new Date(m.starts_at).getTime() + 3 * 3600_000).getUTCDay()]} ${dayMonth(day(m))} · ${clock(m.starts_at)}`;
+  };
   const card = (m: (typeof all)[number]) => {
     const live = m.live_status === "live";
     const virtual = m.mode === "virtual";
@@ -399,13 +456,13 @@ export const TeacherMeetings: React.FC<{ onBack: () => void }> = ({ onBack }) =>
           </View>
           {live ? <View style={[styles.badge, { backgroundColor: "#FCE4E6" }]}><AppText weight="bold" color="#C0283A" style={{ fontSize: 12, lineHeight: 18 }}>مباشر الآن</AppText></View> : m.status !== "scheduled" ? <View style={[styles.badge, { backgroundColor: "#EEF1F0" }]}><AppText weight="bold" color="#6B7F79" style={{ fontSize: 12, lineHeight: 18 }}>{MEETING_STATUS[m.status] ?? m.status}</AppText></View> : null}
         </View>
-        <View style={styles.lfoot}>
-          <AppText color="#6B7F79" style={[styles.flex, { fontSize: 13, lineHeight: 19 }]}>{[`${dueLabel(m.starts_at).replace(/^[^ ]+ /, (w) => w)} · ${hourLabel(m.starts_at)}`, m.duration_min ? `${m.duration_min} د` : null].filter(Boolean).join(" · ")}</AppText>
-          {virtual && m.status === "scheduled" ? (
+        <View style={styles.mfoot}>
+          {virtual && m.status === "scheduled" && (live || m.am_organizer) ? (
             <Pressable onPress={() => setRoom({ id: m.id, title: m.title })} accessibilityRole="button" style={[styles.lbtn, !live && styles.lbtnSoft]}>
-              <AppText weight="extrabold" color={live ? "#FFFFFF" : "#0F5145"} style={{ fontSize: 14, lineHeight: 20 }}>{live ? "انضمام" : m.am_organizer ? "فتح الغرفة للبدء" : "فتح الغرفة"}</AppText>
+              <AppText weight="extrabold" color={live ? "#FFFFFF" : "#0F5145"} style={{ fontSize: 14, lineHeight: 20 }}>{live ? "انضمام" : "فتح الغرفة للبدء"}</AppText>
             </Pressable>
           ) : null}
+          <View style={styles.whenRow}><AppText color="#6B7F79" style={{ fontSize: 13, lineHeight: 19 }}>{whenLine(m)}</AppText><Clock3 size={15} color="#6B7F79" /></View>
         </View>
       </View>
     );
@@ -475,6 +532,11 @@ const styles = StyleSheet.create({
   newRow: { flexDirection: "row", gap: 12 },
   newBtn: { flex: 1, height: 56, borderRadius: 22, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 },
   pills: { flexDirection: "row", gap: 10 },
+  pillsWrap: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  pairRow: { flexDirection: "row", alignItems: "center", gap: SPACING.sm },
+  dayStrip: { flexDirection: "row", gap: 8 },
+  dayTile: { flex: 1, backgroundColor: "#FFFFFF", borderRadius: 18, paddingVertical: 10, alignItems: "center", gap: 2 },
+  dayTileOn: { backgroundColor: "#0F5145" },
   pill: { height: 44, paddingHorizontal: 22, borderRadius: 22, backgroundColor: "#FFFFFF", borderWidth: 2, borderColor: "transparent", alignItems: "center", justifyContent: "center" },
   pillOn: { borderColor: "#0F5145" },
   hero: { backgroundColor: "#EAF6F1", borderWidth: 1, borderColor: "#D6ECE3", borderRadius: 28, padding: 20, gap: 14 },
@@ -482,6 +544,7 @@ const styles = StyleSheet.create({
   heroTitle: { flexDirection: "row", alignItems: "center", gap: 8 },
   dateChip: { backgroundColor: "#0F5145", borderRadius: 22, paddingHorizontal: 18, paddingVertical: 8 },
   heroMid: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  whenRow: { flexDirection: "row", alignItems: "center", gap: 6 },
   hTrack: { height: 10, borderRadius: 5, backgroundColor: "#D7E6DF", overflow: "hidden", flexDirection: "row" },
   hFill: { height: 10, borderRadius: 5, backgroundColor: "#0F5145" },
   secRow: { flexDirection: "row", alignItems: "center", gap: 10, marginTop: 6 },
@@ -492,6 +555,7 @@ const styles = StyleSheet.create({
   pdot: { width: 42, height: 42, borderRadius: 21, backgroundColor: "#0F5145", alignItems: "center", justifyContent: "center" },
   sicon: { width: 46, height: 46, borderRadius: 16, backgroundColor: "#E3F2EC", alignItems: "center", justifyContent: "center" },
   badge: { borderRadius: 16, paddingHorizontal: 12, paddingVertical: 6 },
+  mfoot: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10 },
   lfoot: { flexDirection: "row", alignItems: "center", gap: 10, borderTopWidth: 1, borderTopColor: "#E8EFEC", paddingTop: 12 },
   lbtn: { backgroundColor: "#0F5145", borderRadius: 18, paddingHorizontal: 20, paddingVertical: 10 },
   lbtnSoft: { backgroundColor: "#E3F2EC" },

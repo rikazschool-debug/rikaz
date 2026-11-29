@@ -42,7 +42,8 @@ const KIDS = [{ student_id: "k1", student: "سارة أحمد", school_id: "s", 
 const CONTACTS = [{ user_id: "a", full_name: "شؤون الطلاب", label: "الإدارة" }, { user_id: "b", full_name: "وكيل الشؤون التعليمية", label: "الإدارة" }] as never;
 import { LoadingScreen, SplashScreen } from "../components/Splash";
 import { supabase } from "../api/client";
-import { TodayLessons, LessonAttendance, TeacherHomework, TeacherTasks, TeacherMeetings, EduRecords } from "../screens/teacher/TeacherSections";
+import { TodayLessons, LessonAttendance, TeacherHomework, TeacherTasks, TeacherMeetings, TeacherDuties, EduRecords } from "../screens/teacher/TeacherSections";
+import { blankQuestion } from "../lib/examRules";
 import { AuthProvider, AuthPreviewContext } from "../hooks/useAuth";
 import { SScreen } from "../components/student/SKit";
 import { StudentHomeView } from "../screens/student/StudentHome";
@@ -62,13 +63,22 @@ const MOCKS: Record<string, unknown> = {
     { id: "e2", person: "خالد المطيري", course: "العلوم", title: "متابعة ضعف التحصيل", description: "ملاحظات حول المشاركة الصفية.", record_date: "2026-11-20", goals: ["رفع المشاركة"], status: "open", priority: "normal", due_date: null, goals_done: 0, actions: "", rating: null },
   ] },
   adm_task_list: [
-    { id: "k1", title: "إعداد تقرير مستوى الصف الثالث", assigner_name: "وكيل الشؤون التعليمية", status: "in_progress", priority: "high", due_date: "2026-12-02", progress: 60 },
-    { id: "k2", title: "مراجعة اختبارات الوحدة الثانية", assigner_name: "رئيس القسم", status: "pending", priority: "normal", due_date: "2026-12-05", progress: 0 },
-    { id: "k3", title: "تسليم خطة العلاج الأسبوعية", assigner_name: "مدير المدرسة", status: "done", priority: "low", due_date: "2026-11-25", progress: 100 },
+    { id: "k1", title: "إعداد جدول الاختبارات النهائية", assigner_name: "قسم الرياضيات", status: "in_progress", priority: "high", due_date: "2026-12-03", progress: 65 },
+    { id: "k2", title: "لجنة الأنشطة الطلابية", assigner_name: "رئيس اللجنة: أ. خالد", status: "in_progress", priority: "normal", due_date: "2026-12-01", progress: 40 },
+    { id: "k3", title: "لجنة التوجيه والإرشاد", assigner_name: "عضو", status: "done", priority: "normal", due_date: "2026-11-24", progress: 100 },
+    { id: "k4", title: "تقرير الأداء الفصلي للقسم", assigner_name: "وكيل الشؤون التعليمية", status: "in_progress", priority: "high", due_date: "2026-11-26", progress: 80 },
+    { id: "k5", title: "لجنة اليوم الوطني", assigner_name: "عضو", status: "new", priority: "normal", due_date: "2026-12-05", progress: 0 },
+  ],
+  adm_duty_list: [
+    { id: "d1", post: "الطابور الصباحي", date: "2026-11-29", start_time: "06:45:00", end_time: "07:00:00", status: "assigned", exec_status: "done", ack_at: "2026-11-29T03:50:00Z", rev: 1 },
+    { id: "d2", post: "مناوبة الفسحة", date: "2026-12-01", start_time: "09:15:00", end_time: "09:35:00", status: "assigned", exec_status: "pending", ack_at: null, rev: 1 },
+    { id: "d3", post: "مناوبة الانصراف", date: "2026-12-03", start_time: "12:45:00", end_time: "13:15:00", status: "assigned", exec_status: "pending", ack_at: null, rev: 1 },
   ],
   adm_meeting_list: [
-    { id: "m1", title: "اجتماع قسم الرياضيات", mode: "in_person", starts_at: "2026-12-01T07:00:00Z", duration_min: 45, location: "قاعة الاجتماعات", organizer_name: "رئيس القسم", status: "scheduled", live_status: null, am_organizer: false },
-    { id: "m2", title: "لقاء أولياء الأمور", mode: "online", starts_at: "2026-12-03T10:00:00Z", duration_min: 60, location: null, organizer_name: "وكيل الشؤون التعليمية", status: "scheduled", live_status: null, am_organizer: false },
+    { id: "m1", title: "اجتماع قسم الرياضيات", mode: "virtual", starts_at: "2026-11-29T06:30:00Z", duration_min: 45, location: null, organizer_name: "أ. خالد", status: "scheduled", live_status: "live", am_organizer: false },
+    { id: "m2", title: "مجلس المعلمين الشهري", mode: "in_person", starts_at: "2026-11-29T09:00:00Z", duration_min: 60, location: "قاعة الاجتماعات", organizer_name: "وكيل الشؤون التعليمية", status: "scheduled", live_status: null, am_organizer: false },
+    { id: "m3", title: "اجتماع الإدارة المدرسية", mode: "virtual", starts_at: "2026-11-30T08:00:00Z", duration_min: 60, location: null, organizer_name: "مدير المدرسة", status: "scheduled", live_status: null, am_organizer: false },
+    { id: "m4", title: "لجنة التوجيه والإرشاد", mode: "in_person", starts_at: "2026-12-01T07:30:00Z", duration_min: 60, location: "قاعة الإرشاد", organizer_name: "رئيس اللجنة", status: "scheduled", live_status: null, am_organizer: false },
   ],
   homework_list: [
     { id: "h1", title: "حل تمارين صفحة 45", kind: "homework", subject: "الرياضيات", section: "3/أ", status: "published", due_at: "2026-11-30T20:00:00Z", targets: 28, submitted: 18, late: 2, to_grade: 6 },
@@ -112,7 +122,7 @@ const TBL: Record<string, unknown> = {
   authorized_pickups: [{ id: "a1", full_name: "محمد السيد", relationship: "عم" }],
   pickup_requests: [{ id: "p1", student_id: "k1", kind: "quick", status: "approved", reason: null, pickup_name: null, planned_at: null, created_at: "2026-11-29T06:20:00Z", decision_note: null, handed_at: null, students: { full_name: "سارة" } }],
   family_requests: [{ id: "r1", kind: "data_change", status: "review", body: null, response: null, rejection_reason: null, created_at: "2026-11-29T05:05:00Z", students: { full_name: "سارة" } }, { id: "r2", kind: "withdrawal", status: "accepted", body: null, response: null, rejection_reason: null, created_at: "2026-11-14T05:05:00Z", students: { full_name: "يوسف" } }, { id: "r3", kind: "other", status: "rejected", body: null, response: null, rejection_reason: null, created_at: "2026-11-08T05:05:00Z", students: { full_name: "يوسف" } }],
-  courses: [{ id: "c1", section_id: "se1", year_id: "y1", subjects: { name: "الرياضيات" }, sections: { name: "3/أ" } }, { id: "c2", section_id: "se2", year_id: "y1", subjects: { name: "العلوم" }, sections: { name: "2/ب" } }],
+  courses: [{ id: "c1", section_id: "se1", year_id: "y1", subjects: { name: "الرياضيات" }, sections: { name: "3/أ" } }, { id: "c3", section_id: "se3", year_id: "y1", subjects: { name: "الرياضيات" }, sections: { name: "3/ب" } }, { id: "c2", section_id: "se2", year_id: "y1", subjects: { name: "العلوم" }, sections: { name: "2/ب" } }],
 };
 const realFetch = globalThis.fetch;
 globalThis.fetch = ((input: RequestInfo | URL, init?: RequestInit) => {
@@ -130,6 +140,7 @@ globalThis.fetch = ((input: RequestInfo | URL, init?: RequestInit) => {
   return realFetch(input as never, init);
 }) as typeof fetch;
 const noop = () => undefined;
+if (typeof document !== "undefined") { const st = document.createElement("style"); st.textContent = "::-webkit-scrollbar{width:0!important;height:0!important} html,body{scrollbar-width:none!important}"; document.head.appendChild(st); }
 const slots = [
   { day: 0, period: "الأولى", sort: 1, start: "07:00:00", end: "07:45:00", subject: "اللغة العربية", teacher: "ريم القحطاني" },
   { day: 0, period: "الثانية", sort: 2, start: "07:45:00", end: "08:30:00", subject: "التربية الإسلامية", teacher: "فيصل الحربي" },
@@ -201,8 +212,9 @@ const Screen: React.FC<{ name: string }> = ({ name }) => {
   if (name === "g-pickup") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><GuardianPickup onBack={noop} /></View></FontSetContext.Provider>;
   if (name === "splash") return <SplashScreen />;
   if (name === "loading") return <LoadingScreen />;
-  if (name === "t-nhw") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><NewHomework onBack={noop} onCreated={noop} /></View></FontSetContext.Provider>;
-  if (name === "t-ntest") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><NewTest onBack={noop} onCreated={noop} /></View></FontSetContext.Provider>;
+  if (name === "t-nhw") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><NewHomework onBack={noop} onCreated={noop} preview={{ course_id: "c1", title: "حل تمارين الفصل الثالث", instructions: "حل التمارين من 1 إلى 12 في صفحة 64، مع كتابة خطوات الحل كاملة وإرفاق صورة واضحة من الدفتر.", due: { d: "2026-12-01", t: "23:59" }, max_score: "10", late_policy: "allow" }} /></View></FontSetContext.Provider>;
+  if (name === "t-ntest") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><NewTest onBack={noop} onCreated={noop} preview={{ course_id: "c3", title: "اختبار قصير: المعادلات", instructions: "أحضروا أدوات الرياضيات. لا يسمح باستخدام الآلة الحاسبة. اكتبوا خطوات الحل في ورقة الإجابة.", from: { d: "2026-12-06", t: "08:20" }, due: { d: "2026-12-06", t: "23:59" }, duration: "30" }} previewQs={[{ ...blankQuestion(), points: 20 }]} /></View></FontSetContext.Provider>;
+  if (name === "t-dut") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><TeacherDuties onBack={noop} /></View></FontSetContext.Provider>;
   if (name === "t-vis") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><TeacherVisits onBack={noop} /></View></FontSetContext.Provider>;
   if (name === "g-vis") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><ScrollView><Visits kids={KIDS} onBack={noop} /></ScrollView></View></FontSetContext.Provider>;
   if (name === "g-fam") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><ScrollView><FamilyRequests kids={KIDS} onBack={noop} /></ScrollView></View></FontSetContext.Provider>;

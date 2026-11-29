@@ -7,11 +7,14 @@ import { useAuth } from "../../hooks/useAuth";
 import { errorText, useLoad } from "../../hooks/useLoad";
 import { riyadhIso } from "../../lib/homeworkRules";
 import { blankQuestion, CHOICE_Q, EXAM_DELIVERY, examArgs, examFormError, examTotal, QUESTION_TYPES, withType, type ExamDelivery, type ExamForm, type ExamQuestion } from "../../lib/examRules";
-import { Select } from "./NewHomework";
-import { CalendarCheck, CalendarDays, Clock } from "lucide-react-native";
+import { Select, IconField } from "./NewHomework";
+import { CalendarCheck, CalendarDays, Clock, Star, Timer } from "lucide-react-native";
 import { nextDays } from "../../lib/homeworkRules";
 import { riyadhToday } from "../../lib/studentData";
 import { SPACING } from "../../theme/tokens";
+
+/** «8:20 ص» — تنسيق الساعة كما في التصميم. */
+const h12 = (t: string) => { const [h, m] = t.split(":").map(Number); return `${(h % 12) || 12}:${String(m).padStart(2, "0")} ${(h ?? 0) < 12 ? "ص" : "م"}`; };
 
 /** محرر سؤال واحد: النوع، النص، الدرجة، ثم البدائل والإجابة الصحيحة أو الإجابة النموذجية. */
 const QuestionEditor: React.FC<{ q: ExamQuestion; i: number; delivery: ExamDelivery; onChange: (q: ExamQuestion) => void; onRemove?: () => void; onMove?: (d: -1 | 1) => void }> = ({ q, i, delivery, onChange, onRemove, onMove }) => {
@@ -51,11 +54,11 @@ const QuestionEditor: React.FC<{ q: ExamQuestion; i: number; delivery: ExamDeliv
 };
 
 /** إنشاء اختبار كما في المنصة: البيانات، الاستهداف، الأسئلة، ثم حفظ مسودة أو نشر. النماذج تُولَّد في الخادم. */
-export const NewTest: React.FC<{ onBack: () => void; onCreated: (id: string, msg: string) => void }> = ({ onBack, onCreated }) => {
+export const NewTest: React.FC<{ onBack: () => void; onCreated: (id: string, msg: string) => void; preview?: Partial<ExamForm>; previewQs?: ExamQuestion[] }> = ({ onBack, onCreated, preview, previewQs }) => {
   const { active } = useAuth();
   const courses = useLoad(() => fetchMyCourses(active?.schoolId ?? ""), [active?.schoolId]);
-  const [f, setF] = useState<ExamForm>({ course_id: "", title: "", instructions: "", delivery: "online", from: { d: nextDays(riyadhToday(), 21)[1] ?? riyadhToday(), t: "08:00" }, due: { d: nextDays(riyadhToday(), 21)[1] ?? riyadhToday(), t: "23:59" }, duration: "45", count: "1", audience: "all", students: [] });
-  const [qs, setQs] = useState<ExamQuestion[]>([blankQuestion()]);
+  const [f, setF] = useState<ExamForm>({ course_id: "", title: "", instructions: "", delivery: "online", from: { d: nextDays(riyadhToday(), 21)[1] ?? riyadhToday(), t: "08:00" }, due: { d: nextDays(riyadhToday(), 21)[1] ?? riyadhToday(), t: "23:59" }, duration: "45", count: "1", audience: "all", students: [], ...preview });
+  const [qs, setQs] = useState<ExamQuestion[]>(previewQs ?? [blankQuestion()]);
   const [busy, setBusy] = useState<"draft" | "pub" | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const set = <K extends keyof ExamForm>(k: K, v: ExamForm[K]) => setF((p) => ({ ...p, [k]: v }));
@@ -87,15 +90,15 @@ export const NewTest: React.FC<{ onBack: () => void; onCreated: (id: string, msg
         <TextField label="عنوان الاختبار" value={f.title} onChangeText={(v) => set("title", v)} maxLength={200} />
         <View style={styles.pair}>
           <View style={styles.flex}><Select label="المادة" value={subj} options={subjects.map((x) => ({ key: x, label: x }))} onChange={(k) => { setSubject(k); setF((p) => ({ ...p, course_id: list.find((c) => c.subject === k)?.id ?? "", students: [] })); }} /></View>
-          <View style={styles.flex}><Select label="الشعبة" value={f.course_id} options={sections.map((c) => ({ key: c.id, label: c.section }))} onChange={(k) => setF((p) => ({ ...p, course_id: k, students: [] }))} /></View>
+          <View style={styles.flex}><Select label="الشعبة" value={f.course_id} options={sections.map((c) => ({ key: c.id, label: `الصف ${c.section}` }))} onChange={(k) => setF((p) => ({ ...p, course_id: k, students: [] }))} /></View>
         </View>
         <View style={styles.pair}>
           <View style={styles.flex}><Select label="التاريخ" value={f.from?.d ?? ""} icon={<CalendarDays size={18} color="#0F5145" />} options={days.map((d) => ({ key: d, label: d.replace(/-/g, "/") }))} onChange={(k) => setF((p) => ({ ...p, from: { d: k, t: p.from?.t ?? "08:00" }, due: { d: k, t: "23:59" } }))} /></View>
-          <View style={styles.flex}><Select label="وقت البدء" value={f.from?.t ?? ""} icon={<Clock size={18} color="#0F5145" />} options={["07:00", "08:00", "09:00", "10:00", "11:00", "12:00"].map((t) => ({ key: t, label: t }))} onChange={(k) => setF((p) => ({ ...p, from: { d: p.from?.d ?? days[1] ?? days[0]!, t: k } }))} /></View>
+          <View style={styles.flex}><Select label="وقت البدء" value={f.from?.t ?? ""} icon={<Clock size={18} color="#0F5145" />} options={[...new Set(["07:00", "07:30", "08:00", "08:20", "08:40", "09:00", "09:30", "10:00", "11:00", "12:00", f.from?.t ?? ""])].filter(Boolean).sort().map((t) => ({ key: t, label: h12(t) }))} onChange={(k) => setF((p) => ({ ...p, from: { d: p.from?.d ?? days[1] ?? days[0]!, t: k } }))} /></View>
         </View>
         <View style={styles.pair}>
-          <View style={styles.flex}><TextField label="المدة (دقيقة)" value={f.duration} onChangeText={(v) => set("duration", v)} keyboardType="number-pad" ltr /></View>
-          <View style={styles.flex}><TextField label="الدرجة العظمى" value={String(examTotal(qs))} editable={false} ltr /></View>
+          <View style={styles.flex}><IconField label="المدة (دقيقة)" icon={<Timer size={18} color="#0F5145" />} value={f.duration} onChangeText={(v) => set("duration", v)} keyboardType="number-pad" /></View>
+          <View style={styles.flex}><IconField label="الدرجة العظمى" icon={<Star size={18} color="#0F5145" />} value={String(examTotal(qs))} editable={false} /></View>
         </View>
         <TextField label="تعليمات الاختبار" value={f.instructions} onChangeText={(v) => set("instructions", v)} multiline maxLength={8000} />
         <View style={styles.head}>
