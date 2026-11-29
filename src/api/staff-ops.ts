@@ -162,3 +162,55 @@ export async function orgSchools(org: string, activeOnly = false): Promise<Row[]
   if (error) throw error;
   return (data ?? []) as unknown as Row[];
 }
+
+// ---------------------------------------------------------------- calls (mq_*) — Maqsam call center
+// Web source: smart-school-management/src/components/support/calls.tsx + calls-caps.ts.
+// Permission keys: calls(view,own,link,listen,download,export) عبر mq_caps RPC.
+// ملاحظة: mqSync/mqTest/mqSaveCreds/mqPreparation دوال خادم في الويب (TanStack server functions) وغير متاحة للتطبيق.
+export type MqSchool = { id: string; name: string };
+export type MqCaps = {
+  enabled: boolean; owner?: boolean; manage?: boolean; own?: boolean; link?: boolean; listen?: boolean; download?: boolean; export?: boolean;
+  schools?: MqSchool[]; link_schools?: MqSchool[]; agents?: { id: string; name: string }[];
+  sync?: { at: string | null; ok: boolean | null }; dialer_url?: string | null;
+};
+export type MqSection = "live" | "calls" | "followups" | "reports" | "settings";
+export const MQ_LABEL: Record<MqSection, string> = { live: "لوحة الاتصال", calls: "المكالمات", followups: "المتابعات", reports: "تقارير الاتصال", settings: "إعدادات Maqsam" };
+/** mqSections من الويب (calls-caps.ts). */
+export function mqSections(c: MqCaps): MqSection[] {
+  if (!c.enabled) return c.owner ? ["settings"] : [];
+  return ["live", "calls", "followups", ...(c.export ? (["reports"] as MqSection[]) : []), ...(c.owner ? (["settings"] as MqSection[]) : [])];
+}
+export const mqCaps = (org: string) => rpc<MqCaps>("mq_caps", { _org: org });
+export const mqCallsList = (org: string, f: Record<string, unknown>, limit: number, offset: number) =>
+  rpc<{ total: number; rows: Row[] }>("mq_calls_list", {
+    _org: org, _school: f.school || null, _agent: f.agent || null, _dir: f.dir || null, _kind: f.kind || null,
+    _from: f.from || null, _to: f.to || null, _q: String(f.q ?? "").trim() || null, _review: !!f.review, _limit: limit, _offset: offset,
+  });
+export const mqCallGet = (id: string) => rpc<Row>("mq_call_get", { _id: id });
+export const mqCallSetSchool = (id: string, school: string) => rpc<unknown>("mq_call_set_school", { _id: id, _school: school });
+export const mqCallSetContact = (id: string, kind: string, cid: string) => rpc<unknown>("mq_call_set_contact", { _id: id, _kind: kind, _cid: cid });
+export const mqContactSave = (id: string, name: string, note: string) => rpc<unknown>("mq_contact_save", { _id: id, _name: name, _note: note });
+export const mqRecTicket = (call: string, mode: "listen" | "download") => rpc<string>("mq_rec_ticket", { _call: call, _mode: mode });
+export const mqCallOpenTicket = (id: string, title: string, body: string, priority: string, key: string) =>
+  rpc<unknown>("mq_call_open_ticket", { _id: id, _title: title, _body: body, _priority: priority, _client_key: key });
+export const mqCallLinkTicket = (id: string, ticket: string) => rpc<unknown>("mq_call_link_ticket", { _id: id, _ticket: ticket });
+export const mqTicketSearch = (id: string, q: string) => rpc<Row[]>("mq_ticket_search", { _id: id, _q: q });
+export const mqFollowupAdd = (call: string, outcome: string, note: string, due: string | null, assignee: string | null) =>
+  rpc<unknown>("mq_followup_add", { _call: call, _outcome: outcome, _note: note, _due: due, _assignee: assignee });
+export const mqFollowupDone = (id: string) => rpc<unknown>("mq_followup_done", { _id: id });
+export const mqFollowupsList = (org: string, status: string, mine: boolean) => rpc<Row[]>("mq_followups_list", { _org: org, _school: null, _status: status, _mine: mine });
+export const mqReport = (org: string, school: string | null, agent: string | null, from: string | null, to: string | null) =>
+  rpc<Row>("mq_report", { _org: org, _school: school, _agent: agent, _from: from, _to: to });
+export const mqExportLog = (org: string, what: string, rows: number) => rpc<unknown>("mq_export_log", { _org: org, _what: what, _rows: rows });
+export const mqLinkInfo = (org: string) => rpc<Row>("mq_link_info", { _org: org });
+export const mqSetDialer = (org: string, url: string) => rpc<unknown>("mq_set_dialer", { _org: org, _url: url });
+export const mqSettings = (org: string) => rpc<Row>("mq_settings", { _org: org });
+export const mqAgentMap = (org: string, identifier: string, user: string | null) => rpc<unknown>("mq_agent_map", { _org: org, _identifier: identifier, _user: user });
+export const mqNumberMap = (org: string, number: string, school: string | null) => rpc<unknown>("mq_number_map", { _org: org, _number: number, _school: school, _label: null });
+export const mqNumberRegister = (org: string, number: string, school: string | null) => rpc<unknown>("mq_number_register", { _org: org, _number: number, _school: school, _label: null });
+export const mqLiveTicket = (org: string, d: Record<string, unknown>) => rpc<{ ticket: string; pending: boolean }>("mq_live_ticket", {
+  _org: org, _school: d.school, _title: d.title, _body: d.body, _priority: d.priority, _category: d.category ?? null,
+  _assignee: d.assignee ?? null, _call: d.call ?? null, _phone: d.phone ?? null, _client_key: d.client_key,
+});
+export const mqRecentCalls = (org: string, minutes: number) => rpc<Row[]>("mq_recent_calls", { _org: org, _minutes: minutes });
+export const mqPendingTickets = (call: string) => rpc<Row[]>("mq_pending_tickets", { _org: null, _call: call });
