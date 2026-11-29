@@ -39,7 +39,7 @@ export const StaffHrEmployees: React.FC<{ onBack: () => void }> = ({ onBack }) =
   const title = mode.t === "add" ? "إضافة موظف" : mode.t === "print" ? "طباعة بيانات الموظفين" : mode.t === "import" ? "استيراد موظفين" : mode.t === "one" ? "ملف الموظف" : "الموارد البشرية";
   return (
     <SSubPage title={title} subtitle={mode.t === "list" ? "ملفات الموظفين وتعييناتهم" : undefined} onBack={mode.t === "list" ? onBack : () => setMode({ t: "list" })} refreshing={me.loading} onRefresh={me.reload}>
-      <HrGate loading={me.loading && !m} error={me.error} onRetry={me.reload} locked={!!m && !m.enabled} forbidden={!!mm && !!m?.enabled && !mm.caps.view}>
+      <HrGate loading={me.loading && !m} missing={!me.loading && !m} error={me.error} onRetry={me.reload} locked={!!m && !m.enabled} forbidden={!!mm && !!m?.enabled && !mm.caps.view}>
         {mm ? (
           mode.t === "add" ? <AddEmployee org={org} m={mm} onDone={(id) => setMode({ t: "one", id })} onClose={() => setMode({ t: "list" })} /> :
           mode.t === "import" ? <ImportEmployees org={org} m={mm} onClose={() => setMode({ t: "list" })} onDone={() => {}} /> :

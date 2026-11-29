@@ -39,7 +39,7 @@ export const StaffHrContracts: React.FC<{ onBack: () => void }> = ({ onBack }) =
   const home = () => setMode({ t: "list" });
   return (
     <SSubPage title={title} subtitle={mode.t === "list" ? "أي تعديل أو تجديد ينشئ إصدارًا جديدًا يقرّه الموظف" : undefined} onBack={mode.t === "list" ? onBack : home} refreshing={caps.loading} onRefresh={caps.reload}>
-      <HrGate loading={caps.loading && !k} error={caps.error} onRetry={caps.reload} locked={!!k && !k.enabled} forbidden={!!kk && !!k?.enabled && !kk.caps.view}>
+      <HrGate loading={caps.loading && !k} missing={!caps.loading && !k} error={caps.error} onRetry={caps.reload} locked={!!k && !k.enabled} forbidden={!!kk && !!k?.enabled && !kk.caps.view}>
         {kk ? (
           mode.t === "tpl" ? <Templates org={org} admin={kk.templates_admin} /> :
           mode.t === "new" ? <ContractForm org={org} k={kk} onDone={(id) => setMode({ t: "one", id })} onClose={home} /> :

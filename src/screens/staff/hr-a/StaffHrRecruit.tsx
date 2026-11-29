@@ -31,7 +31,7 @@ export const StaffHrRecruit: React.FC<{ onBack: () => void }> = ({ onBack }) => 
   const view = hrCan(d?.recruit.view, perms, "hr_recruit", "view");
   return (
     <SSubPage title="التوظيف" subtitle="من الاحتياج إلى التحويل لموظف" onBack={onBack} refreshing={q.loading} onRefresh={q.reload}>
-      <HrGate loading={q.loading && !d} error={q.error} onRetry={q.reload} locked={!!d && !d.hr}>
+      <HrGate loading={q.loading && !d} missing={!q.loading && !d} error={q.error} onRetry={q.reload} locked={!!d && !d.hr}>
         {d ? (
           <>
             {d.owner ? <Extensions org={org} d={d} only="recruit" onDone={q.reload} /> : null}
