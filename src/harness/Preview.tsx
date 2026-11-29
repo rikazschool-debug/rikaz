@@ -464,7 +464,7 @@ const Screen: React.FC<{ name: string }> = ({ name }) => {
   }
   if (name === "g-account") {
     const gbar = [
-      { key: "home", label: "أبنائي", icon: Users }, { key: "kids", label: "الجدول", icon: CalendarCheck }, { key: "comm", label: "التواصل", icon: MessagesSquare },
+      { key: "home", label: "الرئيسية", icon: Users }, { key: "kids", label: "الجدول", icon: CalendarCheck }, { key: "comm", label: "التواصل", icon: MessagesSquare },
       { key: "more", label: "الخدمات", icon: LayoutGrid }, { key: "account", label: "حسابي", icon: UserRound },
     ];
     const gprofile = { full_name: "أحمد السيد", phone: "+966501234821", email: "ahmed.alsayed@example.com" } as never;

@@ -78,7 +78,7 @@ export const TeacherServices: React.FC<{ onSec: (s: Sec) => void; onComm: () => 
 
 export type TeacherTab = "home" | "schedule" | "comm" | "more" | "account";
 const TABS: BottomItem<TeacherTab>[] = [
-  { key: "home", label: "الحصص", icon: GraduationCap },
+  { key: "home", label: "الرئيسية", icon: GraduationCap },
   { key: "schedule", label: "جدولي", icon: CalendarDays },
   { key: "comm", label: "التواصل", icon: MessagesSquare },
   { key: "more", label: "الخدمات", icon: LayoutGrid },

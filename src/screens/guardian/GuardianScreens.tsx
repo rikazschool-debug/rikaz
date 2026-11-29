@@ -41,7 +41,7 @@ import { TTile } from "../../components/teacher/TKit";
 
 export type GuardianTab = "account" | "comm" | "home" | "kids" | "more";
 const TABS: BottomItem<GuardianTab>[] = [
-  {key:"home",label:"أبنائي",icon:Users},
+  {key:"home",label:"الرئيسية",icon:Users},
   {key:"kids",label:"الجدول",icon:CalendarCheck},
   {key:"comm",label:"التواصل",icon:MessageCircle},
   {key:"more",label:"الخدمات",icon:LayoutGrid},
