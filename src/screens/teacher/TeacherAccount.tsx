@@ -31,7 +31,7 @@ export function TeacherAccount({ onSwitch, onNotifications }: { onSwitch: () => 
   const load = weekLoad(tt.data ?? []);
   const email = displayableEmail(p.data?.email ?? session?.user?.email);
   const compact = useCompact();
-  const value = (v: string | null | undefined) => <AppText color={T.ink} weight="semibold" style={st.value}>{v || "غير مسجل"}</AppText>;
+  const value = (v: string | null | undefined) => v ? <AppText color={T.ink} weight="semibold" style={st.value}>{v}</AppText> : <View style={st.missing}><AppText variant="caption" weight="bold" color="#B45309">غير مسجل</AppText></View>;
 
   async function leave() { setBusy(true); setFailed(!(await signOut())); setBusy(false); }
   function askLeave() {
@@ -51,16 +51,12 @@ export function TeacherAccount({ onSwitch, onNotifications }: { onSwitch: () => 
         <GRow icon={School} title="المدرسة التابع لها" subtitle={active?.schoolName || "غير مسجلة"} />
         <GRow icon={UsersRound} title="الشعب والفصول المسندة" subtitle={load.sections.length ? load.sections.join("، ") : tt.loading ? "جارٍ التحميل…" : "لا توجد شعب في الجدول المنشور"} />
         {email ? <GRow icon={Mail} title="البريد الإلكتروني">{value(email)}</GRow> : null}
-        <GRow icon={Smartphone} title="رقم الجوال المسجل">{value(maskPhone(p.data?.phone))}</GRow>
+        {p.data?.phone ? <GRow icon={Smartphone} title="رقم الجوال المسجل">{value(maskPhone(p.data?.phone))}</GRow> : null}
       </View>
 
-      <SSection title="الحساب والصفة" />
-      <View style={tStyles.list}>
-        {contexts.length > 1 ? <GRow first icon={Repeat} title="تبديل الصفة" subtitle={`${contexts.length} صفات مرتبطة بحسابك`} onPress={onSwitch} /> : null}
-        <GRow first={contexts.length <= 1} icon={ExternalLink} title="منصة ركاز على الويب" subtitle="الأقسام المتقدمة والتقارير" onPress={() => void Linking.openURL(CONFIG.platformUrl)} />
-        <GRow icon={BellRing} title="الإشعارات والتنبيهات" onPress={onNotifications} />
-        <GRow icon={LifeBuoy} title="الدعم الفني والمساعدة" onPress={() => openSection("support")} />
-      </View>
+      {contexts.length > 1 ? (
+        <View style={tStyles.list}><GRow first icon={Repeat} title="تبديل الصفة" subtitle={`${contexts.length} صفات مرتبطة بحسابك`} onPress={onSwitch} /></View>
+      ) : null}
 
       <PrivacyRows schoolId={active?.schoolId} />
 
@@ -79,6 +75,7 @@ const st = StyleSheet.create({
   avatar: { width: 72, height: 72, borderRadius: 36, backgroundColor: T.surface, borderWidth: 3, borderColor: T.mintStrong, alignItems: "center", justifyContent: "center" },
   initial: { fontSize: 30, lineHeight: 44 },
   stat: { flex: 1, flexDirection: "row", alignItems: "center", gap: SPACING.sm, backgroundColor: T.onPrimarySubtle, borderRadius: TR.tile, padding: SPACING.md, minWidth: 0 },
+  missing: { backgroundColor: "#FFF1DC", borderRadius: 16, paddingHorizontal: 14, paddingVertical: 6 },
   value: { writingDirection: "ltr", flexShrink: 1 },
   confirm: { gap: SPACING.md },
 });
