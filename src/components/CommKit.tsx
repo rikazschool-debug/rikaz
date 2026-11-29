@@ -21,17 +21,16 @@ export const CommHeader: React.FC<{ title: string; unread: number; onNew: () => 
 );
 
 const TINTS = [
-  { bg: "#E3F2EC", fg: S.primary }, { bg: "#FFEBD3", fg: "#B45309" }, { bg: "#EFE7FD", fg: "#6D3FD1" },
-  { bg: "#E4ECFD", fg: "#2F55C8" }, { bg: "#FCE4E6", fg: "#C0283A" },
+  { bg: "#E3F1EB", fg: "#0F5145" }, { bg: "#FDF0DC", fg: "#C2620C" }, { bg: "#EEE7FC", fg: "#7B3FE0" },
+  { bg: "#E6EEFD", fg: "#2B50D6" }, { bg: "#DDF1EE", fg: "#0E766E" }, { bg: "#FCE7F1", fg: "#C0307A" },
 ];
-const hash = (t: string) => [...t].reduce((a, c) => (a + c.charCodeAt(0)) % 997, 0);
 
 /** قائمة المحادثات: بطاقة بيضاء واحدة، صفوف بفواصل خفيفة، صورة حرفية ملونة، الوقت وعدّاد غير المقروء. */
 export const ConvRows: React.FC<{ rows: Conversation[]; onOpen: (c: Conversation) => void }> = ({ rows, onOpen }) => (
   <View style={k.card}>
     {rows.map((c, i) => {
       const title = c.title ?? "محادثة";
-      const a = TINTS[hash(title) % TINTS.length];
+      const a = TINTS[i % TINTS.length]!;
       const unread = c.unread ?? 0;
       const sub = c.student_name ? `${title} (${c.student_name})` : title;
       return (
@@ -41,8 +40,8 @@ export const ConvRows: React.FC<{ rows: Conversation[]; onOpen: (c: Conversation
             <AppText weight="bold" color={a.fg} style={k.initial}>{title.replace(/^أ\.\s*/, "").trim().charAt(0) || "؟"}</AppText>
           </View>
           <View style={k.flex}>
-            <AppText variant="bodyStrong" weight="bold" color={S.ink} numberOfLines={1}>{c.student_name ? sub : title}</AppText>
-            <AppText variant="caption" color={S.text2} numberOfLines={1}>{c.last_body ?? "لا رسائل بعد"}</AppText>
+            <AppText variant="bodyStrong" weight="bold" color="#0B3B33" numberOfLines={1}>{c.student_name ? sub : title}</AppText>
+            <AppText variant="caption" color="#7A8B85" numberOfLines={1}>{c.last_body ?? "لا رسائل بعد"}</AppText>
           </View>
           <View style={k.meta}>
             {c.last_at ? <AppText variant="micro" weight={unread ? "bold" : "regular"} color={unread ? S.primary : S.muted}>{shortWhen(c.last_at)}</AppText> : null}
@@ -59,8 +58,8 @@ const k = StyleSheet.create({
   header: { flexDirection: "row", alignItems: "center", gap: SPACING.md },
   title: { fontSize: 32, lineHeight: 46 },
   fab: { width: 60, height: 60, borderRadius: 20, backgroundColor: S.primary, alignItems: "center", justifyContent: "center", shadowColor: S.primary, shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.3, shadowRadius: 14, elevation: 8 },
-  card: { backgroundColor: "#FFFFFF", borderRadius: 28, paddingHorizontal: SPACING.lg, paddingVertical: SPACING.xs, overflow: "hidden", shadowColor: "#0F172A", shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.06, shadowRadius: 14, elevation: 3 },
-  row: { flexDirection: "row", alignItems: "center", gap: SPACING.md, paddingVertical: SPACING.md },
+  card: { backgroundColor: "#FFFFFF", borderRadius: 28, paddingHorizontal: SPACING.lg, paddingTop: 0, paddingBottom: SPACING.xs, overflow: "hidden", shadowColor: "#0F172A", shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.06, shadowRadius: 14, elevation: 3 },
+  row: { flexDirection: "row", alignItems: "center", gap: SPACING.md, paddingVertical: 19 },
   sep: { borderTopWidth: 1, borderTopColor: "#E8EEF0" },
   avatar: { width: 56, height: 56, borderRadius: 28, alignItems: "center", justifyContent: "center" },
   initial: { fontSize: 24, lineHeight: 34 },

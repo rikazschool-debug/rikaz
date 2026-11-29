@@ -1,28 +1,19 @@
 import React, { useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
-import { Archive, Plus } from "lucide-react-native";
+import { Check, FlaskConical, Globe, Music, Plus, Trophy, type LucideIcon } from "lucide-react-native";
 import { AppText } from "../../components/ui";
 import { FadeIn } from "../../components/FadeIn";
 import { ConvRows } from "../../components/CommKit";
 import { DataState } from "../../components/StudentKit";
-import { SBadge, SChips, SScreen, SSearch, STopBar, sStyles } from "../../components/student/SKit";
-import { kindFilterItems, matchKind } from "../../lib/convKinds";
-import { fetchConversations, inbox, KIND_LABEL, type Conversation } from "../../api/family";
-import { NotificationsList } from "../shared/Notifications";
-import { Events } from "../shared/Events";
+import { SChips, SScreen, SSearch, STopBar } from "../../components/student/SKit";
+import { matchKind } from "../../lib/convKinds";
+import { fetchConversations, fetchEvents, inbox, type Conversation, type FamilyEvent, type FamilyEvents } from "../../api/family";
 import { useAuth } from "../../hooks/useAuth";
 import { useLoad } from "../../hooks/useLoad";
-import { useReducedMotion } from "../../hooks/useReducedMotion";
-import { pressScale } from "../../lib/motion";
-import { shortWhen } from "../../lib/studentDay";
-import { R, S, SHADOW } from "../../theme/student";
+import { S, SHADOW } from "../../theme/student";
 import { SPACING } from "../../theme/tokens";
 
-type Tab = "chats" | "notifications" | "events" | "archive";
-const AVATAR = [
-  { bg: "#B8F0E3", fg: S.primary }, { bg: "#DCE8FF", fg: "#1E3A8A" }, { bg: "#FFE2C2", fg: "#9A3412" }, { bg: "#E2E8F0", fg: S.ink },
-];
-const hash = (t: string) => [...t].reduce((a, c) => (a + c.charCodeAt(0)) % 997, 0);
+type Tab = "chats" | "events";
 
 /** يطابق البحث العنوان وآخر رسالة واسم الطالب. */
 export function matchConversation(c: Conversation, q: string): boolean {
@@ -31,85 +22,125 @@ export function matchConversation(c: Conversation, q: string): boolean {
   return [c.title, c.last_body, c.student_name].some((v) => (v ?? "").includes(t));
 }
 
-const ConvCard: React.FC<{ c: Conversation; onPress: () => void }> = ({ c, onPress }) => {
-  const reduced = useReducedMotion();
-  const title = c.title ?? "محادثة";
-  const a = AVATAR[hash(title) % AVATAR.length];
-  const unread = c.unread ?? 0;
+/** تصفية التواصل كما في التصميم: المعلمون = المحادثات المباشرة، الإدارة = المجموعات. */
+const KINDS = [
+  { key: "all", label: "الكل" },
+  { key: "student", label: "المعلمون" },
+  { key: "group", label: "الإدارة" },
+];
+
+const rf = (o: Intl.DateTimeFormatOptions, v: string) => { try { return new Intl.DateTimeFormat("ar-SA-u-ca-gregory-nu-latn", { timeZone: "Asia/Riyadh", ...o }).format(new Date(v)); } catch { return ""; } };
+
+/** أيقونة النشاط ولونها حسب النوع؛ الأنواع غير المعروفة تدور على نفس اللوحة. */
+const ACT_STYLE: { icon: LucideIcon; bg: string; fg: string }[] = [
+  { icon: Trophy, bg: "#FBF3D5", fg: "#A07A06" },
+  { icon: Globe, bg: "#DDF1EE", fg: "#0E766E" },
+  { icon: FlaskConical, bg: "#E6EEFD", fg: "#2B50D6" },
+  { icon: Music, bg: "#EEE7FC", fg: "#7B3FE0" },
+];
+const ACT_BY_KIND: Record<string, number> = { competition: 0, sport: 1, club: 2, celebration: 3 };
+const REG_KINDS = new Set(["competition", "course", "sport", "club"]);
+
+const actMeta = (e: FamilyEvent): string => {
+  const first = e.sessions?.[0];
+  const parts: string[] = [];
+  if (e.description) parts.push(e.description);
+  if (first) parts.push(e.description ? rf({ hour: "numeric", minute: "2-digit" }, first.starts_at) : `${rf({ weekday: "long", day: "numeric", month: "long" }, first.starts_at)} · ${rf({ hour: "numeric", minute: "2-digit" }, first.starts_at)}`);
+  if (e.location) parts.push(e.location);
+  return parts.join(" · ");
+};
+
+const ActivityCard: React.FC<{ e: FamilyEvent; idx: number; registered: boolean }> = ({ e, idx, registered }) => {
+  const a = ACT_STYLE[ACT_BY_KIND[e.kind] ?? idx % ACT_STYLE.length]!;
+  const Icon = a.icon;
+  const canReg = !registered && REG_KINDS.has(e.kind);
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`${title}${unread ? `، ${unread} غير مقروءة` : ""}`}
-      style={({ pressed }) => [st.card, unread > 0 && st.cardUnread, pressed && { backgroundColor: S.mint }, { transform: [{ scale: pressScale(pressed, reduced) }] }]}>
-      <View style={[st.avatar, { backgroundColor: a.bg }]}>
-        <AppText weight="bold" color={a.fg} style={st.avatarText}>{title.replace(/^أ\.\s*/, "").trim().charAt(0) || "؟"}</AppText>
-      </View>
-      <View style={sStyles.flex}>
-        <View style={st.line}>
-          <AppText variant="bodyStrong" weight="bold" color={S.ink} numberOfLines={1} style={st.shrink}>{title}</AppText>
-          {c.last_at ? <AppText variant="micro" weight={unread ? "semibold" : "regular"} color={unread ? S.secondary : S.text2}>{shortWhen(c.last_at)}</AppText> : null}
-        </View>
-        <AppText variant="caption" color={unread ? S.ink : S.text2} weight={unread ? "medium" : "regular"} numberOfLines={1}>{c.last_body ?? "لا رسائل بعد"}</AppText>
-        <View style={st.line}>
-          <View style={st.titleWrap}>
-            {KIND_LABEL[c.kind] ? <SBadge label={c.kind === "group" ? "مجموعة" : KIND_LABEL[c.kind]} tone={c.kind === "group" ? "muted" : "mint"} /> : null}
-            <AppText variant="micro" color={S.muted} numberOfLines={1} style={st.shrink}>{c.student_name ?? (unread ? "رسائل جديدة" : "تمت القراءة")}</AppText>
-          </View>
-          {unread ? <View style={st.count}><AppText variant="micro" weight="bold" color={S.onPrimary}>{String(unread)}</AppText></View> : null}
+    <View style={st.actCard}>
+      <View style={st.actRow}>
+        <View style={[st.actTile, { backgroundColor: a.bg }]}><Icon size={28} color={a.fg} strokeWidth={2.2} /></View>
+        <View style={st.flex}>
+          <AppText weight="extrabold" color="#0B3B33" numberOfLines={1} style={st.actTitle}>{e.title}</AppText>
+          <AppText variant="caption" color="#7A8B85" numberOfLines={1} style={st.actMeta}>{actMeta(e)}</AppText>
         </View>
       </View>
-    </Pressable>
+      {registered ? (
+        <View style={[st.actBtn, st.actBtnLight]}>
+          <Check size={18} color={S.primary} strokeWidth={2.6} />
+          <AppText weight="bold" color={S.primary} style={st.actBtnText}>مسجّلة</AppText>
+        </View>
+      ) : (
+        <Pressable accessibilityRole="button" accessibilityLabel={canReg ? `سجّلي في ${e.title}` : `تفاصيل ${e.title}`}
+          style={({ pressed }) => [st.actBtn, canReg ? st.actBtnDark : st.actBtnLight, pressed && { opacity: 0.85 }]}>
+          <AppText weight="bold" color={canReg ? "#FFFFFF" : S.primary} style={st.actBtnText}>{canReg ? "سجّلي" : "التفاصيل"}</AppText>
+        </Pressable>
+      )}
+    </View>
   );
 };
 
-/** التواصل: الرسائل والأنشطة؛ الإشعارات من زر الجرس، والأرشيف من رابط أسفل القائمة. */
-export const StudentComm: React.FC<{ onOpen: (c: Conversation) => void; onNew: () => void; onAccount: () => void; initial?: Tab; previewRows?: Conversation[] }> = ({ onOpen, onNew, onAccount, initial = "chats", previewRows }) => {
+/** تبويب الأنشطة داخل التواصل كما في التصميم: بطاقات بأيقونة ملونة وزر إجراء. */
+const ActivityList: React.FC<{ data?: FamilyEvents; loading: boolean; error: boolean; onRetry: () => void; q: string }> = ({ data, loading, error, onRetry, q }) => {
+  const apps = data?.apps ?? [];
+  const events = (data?.events ?? []).filter((e) => !q.trim() || e.title.includes(q.trim()) || actMeta(e).includes(q.trim()));
+  return (
+    <>
+      <View style={st.secRow}><View style={st.secBar} /><AppText weight="extrabold" color="#0F2A25" style={st.secTitle}>أنشطة المدرسة</AppText></View>
+      <DataState loading={loading} error={error} empty={!events.length} onRetry={onRetry}
+        emptyTitle={q ? "لا توجد نتائج مطابقة" : "لا توجد أنشطة حاليًا"}>
+        <View style={st.actList}>
+          {events.map((e, i) => <ActivityCard key={`${e.id}-${e.student_id ?? ""}`} e={e} idx={i} registered={apps.some((a) => a.item === e.title)} />)}
+        </View>
+      </DataState>
+    </>
+  );
+};
+
+/** التواصل: الرسائل والأنشطة كما في تصميم الطالب. */
+export const StudentComm: React.FC<{ onOpen: (c: Conversation) => void; onNew: () => void; onAccount: () => void; initial?: Tab; previewRows?: Conversation[]; previewEvents?: FamilyEvents }> = ({ onOpen, onNew, onAccount, initial = "chats", previewRows, previewEvents }) => {
   const { active } = useAuth();
   const [tab, setTab] = useState<Tab>(initial);
   const [q, setQ] = useState("");
   const [kind, setKind] = useState("all");
   const conv = useLoad(() => fetchConversations(active?.schoolId ?? ""), [active?.schoolId]);
+  const ev = useLoad(fetchEvents, []);
   const all = previewRows ?? conv.data ?? [];
-  const unread = inbox(all, "student", false).reduce((s, c) => s + (c.unread ?? 0), 0);
-  const rows = tab === "chats" || tab === "archive" ? inbox(all, "student", tab === "archive").filter((c) => matchKind(c, kind) && matchConversation(c, q)) : [];
-  const chats = tab === "chats" || tab === "archive";
-  const kinds = chats ? kindFilterItems(inbox(all, "student", tab === "archive")) : [];
-  const top = (
-    <STopBar title="التواصل" subtitle={tab === "events" ? undefined : unread ? `${unread} رسائل غير مقروءة` : "لا رسائل غير مقروءة"} onBell={() => undefined} onAccount={onAccount}
-      action={<Pressable onPress={onNew} accessibilityRole="button" accessibilityLabel="محادثة جديدة" style={({ pressed }) => [st.plus, pressed && { opacity: 0.85 }]}><Plus size={26} color="#FFFFFF" strokeWidth={2.4} /></Pressable>} />
-  );
+  const unread = inbox(all, "student", false).filter((c) => (c.unread ?? 0) > 0).length;
+  const rows = tab === "chats" ? inbox(all, "student", false).filter((c) => matchKind(c, kind) && matchConversation(c, q)) : [];
+  const evCount = (previewEvents ?? ev.data)?.events.length ?? 0;
+  const subtitle = tab === "events"
+    ? (evCount ? `${evCount} أنشطة متاحة` : "لا أنشطة متاحة")
+    : unread ? `${unread} رسائل غير مقروءة` : "لا رسائل غير مقروءة";
   return (
     <View style={st.flex}>
-      {top}
+      <STopBar title="التواصل" subtitle={subtitle} onBell={() => undefined} onAccount={onAccount}
+        action={<Pressable onPress={onNew} accessibilityRole="button" accessibilityLabel="محادثة جديدة" style={({ pressed }) => [st.plus, pressed && { opacity: 0.85 }]}><Plus size={26} color="#FFFFFF" strokeWidth={2.4} /></Pressable>} />
       <SScreen>
-        {chats ? <SSearch value={q} onChange={setQ} placeholder="ابحث في المحادثات" label="البحث في المحادثات" /> : null}
+        <SSearch value={q} onChange={setQ} placeholder={tab === "events" ? "ابحث في الأنشطة" : "ابحث في المحادثات"} label={tab === "events" ? "البحث في الأنشطة" : "البحث في المحادثات"} />
         <View style={st.seg} accessibilityRole="tablist" accessibilityLabel="التواصل">
           {([["chats", "الرسائل"], ["events", "الأنشطة"]] as const).map(([key, label]) => {
-            const on = key === "events" ? tab === "events" : chats;
+            const on = tab === key;
             return (
-              <Pressable key={key} onPress={() => setTab(key)} accessibilityRole="tab" accessibilityState={{ selected: on }} style={[st.segItem, on && st.segOn]}>
+              <Pressable key={key} onPress={() => { setTab(key); setQ(""); }} accessibilityRole="tab" accessibilityState={{ selected: on }} style={[st.segItem, on && st.segOn]}>
                 <AppText weight="extrabold" color={on ? "#FFFFFF" : "#6B7F79"} style={st.segText}>{label}</AppText>
               </Pressable>
             );
           })}
         </View>
-        {kinds.length ? <SChips label="تصفية حسب النوع" value={kind} onChange={setKind} items={kinds} /> : null}
+        {tab === "chats" ? <SChips label="تصفية حسب النوع" value={kind} onChange={setKind} items={KINDS} /> : null}
         <FadeIn key={tab}>
-          {chats ? (
+          {tab === "chats" ? (
             <>
-              <View style={st.secRow}><View style={st.secBar} /><AppText weight="extrabold" color="#0F2A25" style={st.secTitle}>{tab === "archive" ? "الأرشيف" : "المحادثات"}</AppText></View>
+              <View style={st.secRow}><View style={st.secBar} /><AppText weight="extrabold" color="#0F2A25" style={st.secTitle}>المحادثات</AppText></View>
               <DataState loading={!previewRows && conv.loading} error={!previewRows && conv.error} empty={!rows.length} onRetry={conv.reload}
-                emptyTitle={q ? "لا توجد نتائج مطابقة" : tab === "archive" ? "الأرشيف فارغ" : "لا توجد محادثات"}
-                emptyHint={!q && tab === "chats" ? "ابدأ محادثة جديدة من زر + أعلى الصفحة." : undefined}>
+                emptyTitle={q ? "لا توجد نتائج مطابقة" : "لا توجد محادثات"}
+                emptyHint={!q ? "ابدأ محادثة جديدة من زر + أعلى الصفحة." : undefined}>
                 <ConvRows rows={rows} onOpen={onOpen} />
               </DataState>
             </>
-          ) : <Events embedded />}
+          ) : (
+            <ActivityList data={previewEvents ?? ev.data ?? undefined} loading={!previewEvents && ev.loading} error={!previewEvents && ev.error} onRetry={ev.reload} q={q} />
+          )}
         </FadeIn>
-        {tab === "archive" ? null : chats && rows.length ? (
-          <Pressable onPress={() => setTab("archive")} accessibilityRole="button" style={st.archive}>
-            <Archive size={16} color={S.text2} />
-            <AppText variant="caption" color={S.text2}>المحادثات المؤرشفة</AppText>
-          </Pressable>
-        ) : null}
       </SScreen>
     </View>
   );
@@ -125,14 +156,14 @@ const st = StyleSheet.create({
   secRow: { flexDirection: "row", alignItems: "center", gap: 10, marginBottom: 12 },
   secBar: { width: 4, height: 20, borderRadius: 3, backgroundColor: "#176B5D" },
   secTitle: { fontSize: 17, lineHeight: 24 },
-  shrink: { flexShrink: 1 },
-  list: { gap: SPACING.md },
-  card: { flexDirection: "row", alignItems: "center", gap: SPACING.md, backgroundColor: S.surface, borderRadius: R.tile + 4, padding: SPACING.lg, borderWidth: 1, borderColor: S.hairline, ...SHADOW.l1 },
-  cardUnread: { borderStartWidth: 5, borderStartColor: S.primary },
-  avatar: { width: 60, height: 60, borderRadius: 30, alignItems: "center", justifyContent: "center" },
-  avatarText: { fontSize: 24, lineHeight: 34 },
-  line: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: SPACING.sm },
-  titleWrap: { flexDirection: "row", alignItems: "center", gap: SPACING.sm, flexShrink: 1 },
-  count: { minWidth: 24, height: 24, borderRadius: 12, backgroundColor: S.primary, alignItems: "center", justifyContent: "center", paddingHorizontal: 4 },
-  archive: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, minHeight: 44 },
+  actList: { gap: SPACING.md },
+  actCard: { backgroundColor: S.surface, borderRadius: 24, padding: 14, ...SHADOW.l1 },
+  actRow: { flexDirection: "row", alignItems: "center", gap: SPACING.md },
+  actTile: { width: 56, height: 56, borderRadius: 16, alignItems: "center", justifyContent: "center" },
+  actTitle: { fontSize: 17, lineHeight: 25 },
+  actMeta: { marginTop: 2 },
+  actBtn: { marginTop: 10, alignSelf: "flex-end", flexDirection: "row", alignItems: "center", gap: 8, height: 38, paddingHorizontal: 20, borderRadius: 14 },
+  actBtnDark: { backgroundColor: S.primary },
+  actBtnLight: { backgroundColor: "#E3F1EB" },
+  actBtnText: { fontSize: 14, lineHeight: 20 },
 });

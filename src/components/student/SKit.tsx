@@ -16,7 +16,7 @@ export const SScreen: React.FC<{ children: React.ReactNode; topInset?: boolean; 
   const insets = useSafeAreaInsets();
   return (
     <ScrollView style={s.screen} keyboardShouldPersistTaps="handled" refreshControl={refresh as never}
-      contentContainerStyle={[s.content, { paddingTop: (topInset ? insets.top : 0) + SPACING.lg, paddingBottom: SPACING.xxxl + SPACING.lg }]}>
+      contentContainerStyle={[s.content, { paddingTop: (topInset ? insets.top : 0) + 10, paddingBottom: SPACING.xxxl + SPACING.lg }]}>
       <StatusBar style="dark" />
       {children}
     </ScrollView>
@@ -27,7 +27,7 @@ export const SScreen: React.FC<{ children: React.ReactNode; topInset?: boolean; 
 export const STopBar: React.FC<{ title: string; subtitle?: string; unread?: boolean; action?: React.ReactNode; onBell: () => void; onAccount: () => void; accountActive?: boolean; hideAvatar?: boolean }> = ({ title, subtitle, unread, action, onBell, onAccount, accountActive, hideAvatar }) => {
   const insets = useSafeAreaInsets();
   return (
-    <View style={[s.topbar, { paddingTop: insets.top + SPACING.sm }]}>
+    <View style={[s.topbar, { paddingTop: insets.top + 14 }]}>
       {hideAvatar ? null : <Pressable onPress={onAccount} accessibilityRole="button" accessibilityLabel="حسابي" hitSlop={TOUCH.hitSlop} style={({ pressed }) => [pressed && { opacity: 0.85 }]}>
         <LinearGradient colors={["#176B5D", "#0F5145"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[s.me, accountActive && s.meOn]}>
           <UserRound size={24} color={S.onPrimary} />
@@ -150,7 +150,7 @@ export function SChips<T extends string>({ items, value, onChange, label }: { it
             {it.count ? (
               <View style={s.chipCount}><AppText variant="micro" weight="bold" color="#FFFFFF">{String(it.count)}</AppText></View>
             ) : null}
-            <AppText variant="label" weight={on ? "bold" : "medium"} color={on ? S.primary : S.ink} numberOfLines={1}>{it.label}</AppText>
+            <AppText variant="label" weight={on ? "bold" : "medium"} color={on ? S.primary : "#6B7F79"} numberOfLines={1}>{it.label}</AppText>
           </Pressable>
         );
       })}
@@ -252,9 +252,9 @@ const s = StyleSheet.create({
   pillOn: { backgroundColor: "#0F5145" },
   pillDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: S.primary },
   chips: { gap: SPACING.sm, paddingVertical: 2 },
-  chip: { minHeight: 48, flexDirection: "row", alignItems: "center", gap: SPACING.sm, borderWidth: 2, borderColor: "transparent", backgroundColor: S.surface, borderRadius: 24, paddingHorizontal: SPACING.xl, ...SHADOW.l1 },
-  chipOn: { backgroundColor: "#E6F4EE", borderColor: S.primary },
+  chip: { minHeight: 38, flexDirection: "row", alignItems: "center", gap: SPACING.sm, borderWidth: 1.5, borderColor: "transparent", backgroundColor: S.surface, borderRadius: 19, paddingHorizontal: SPACING.lg, ...SHADOW.l1 },
+  chipOn: { backgroundColor: S.surface, borderColor: S.primary },
   chipCount: { minWidth: 24, height: 24, borderRadius: 12, backgroundColor: S.primary, alignItems: "center", justifyContent: "center", paddingHorizontal: 4 },
-  search: { flexDirection: "row", alignItems: "center", gap: SPACING.sm, minHeight: 56, borderRadius: R.chip, borderWidth: 1, borderColor: S.border, backgroundColor: S.surface, paddingHorizontal: SPACING.lg, ...SHADOW.l1 },
+  search: { flexDirection: "row", alignItems: "center", gap: SPACING.sm, minHeight: 52, borderRadius: R.chip, borderWidth: 1, borderColor: S.border, backgroundColor: S.surface, paddingHorizontal: SPACING.lg, ...SHADOW.l1 },
   searchInput: { flex: 1, fontSize: 15, color: S.ink, textAlign: "right", writingDirection: "rtl", paddingVertical: SPACING.sm },
 });
