@@ -20,7 +20,7 @@ import { Classrooms } from "../shared/Classrooms";
 import { NewChat, Thread } from "../shared/Conversations";
 import { Events } from "../shared/Events";
 import { GuardianPickup } from "../shared/Pickup";
-import { GuardianEvaluation } from "./GuardianEvaluation";
+import { GuardianGrades } from "./GuardianEvaluation";
 import { EduRecords } from "../teacher/TeacherSections";
 import { ChildFinance, FamilyRequests, Visits } from "./GuardianExtras";
 import { SPACING } from "../../theme/tokens";
@@ -58,7 +58,7 @@ const SUB: Record<Exclude<Sub, "thread" | "newchat">, { label: string; hint: str
   visits: { label: "الزيارات", hint: "احجز موعداً مع المعلم", icon: Users },
   requests: { label: "الطلبات الأسرية", hint: "إجازة واستئذان", icon: ClipboardList },
   events: { label: "الأنشطة والفعاليات", hint: "الرحلات والموافقات", icon: PartyPopper },
-  evaluation: { label: "تقييم المعلمين", hint: "قيّم معلمي ابنك", icon: Award },
+  evaluation: { label: "الدرجات والتقييم", hint: "نتائج الأبناء", icon: Award, child: true },
   remedial: { label: "الخطط العلاجية", hint: "خطط دعم أبنائك", icon: BookOpen },
 };
 const QUICK: (keyof typeof SUB)[] = ["attendance", "homework", "requests", "visits", "pickup", "schedule"];
@@ -125,7 +125,7 @@ export function GuardianShell({ onSwitch }: { onSwitch: () => void }) {
   let screen: React.ReactNode = null;
   if (sub === "thread" && conv) screen = <Thread conv={conv} onBack={back} />;
   else if (sub === "newchat") screen = <NewChat role="guardian" onBack={back} onCreated={(id) => { setConv({ id, title: "محادثة جديدة", kind: "family" }); setSub("thread"); }} />;
-  else if (sub === "attendance") screen = scoped(<GuardianAttendance onBack={back} />);
+  else if (sub === "attendance") screen = scoped(<GuardianAttendance onBack={back} childName={child ? [child.student, child.grade].filter(Boolean).join(" · ") : undefined} kids={kids} kid={selected} onKid={setSelected} />);
   else if (sub === "schedule") screen = scoped(<StudentSchedule onBack={back} />);
   else if (sub === "homework") screen = scoped(<GuardianHomework onBack={back} />);
   else if (sub === "finance" && child) screen = <ChildFinance studentId={child.student_id} name={child.student ?? ""} onBack={back} />;
@@ -134,7 +134,7 @@ export function GuardianShell({ onSwitch }: { onSwitch: () => void }) {
   else if (sub === "visits") screen = <Visits kids={kids} onBack={back} />;
   else if (sub === "requests") screen = <FamilyRequests kids={kids} onBack={back} />;
   else if (sub === "events") screen = <Events onBack={back} />;
-  else if (sub === "evaluation") screen = <GuardianEvaluation onBack={back} />;
+  else if (sub === "evaluation") screen = scoped(<GuardianGrades onBack={back} childName={child?.student ?? undefined} kids={kids} kid={selected} onKid={setSelected} />);
   else if (sub === "remedial") screen = <EduRecords kind="student_plan" eyebrow="الخطط المشاركة معك" onBack={back} />;
 
   const go = (k: keyof typeof SUB) => setSub(k);

@@ -96,7 +96,8 @@ import Svg, { Circle } from "react-native-svg";
 import { Award, BookOpen, Calculator, FlaskConical, Globe, Heart, MapPin, Pencil, Star as StarIcon, Trophy, TrendingUp } from "lucide-react-native";
 import { fetchResults, type FamilyChild } from "../../api/student";
 import { useAuth } from "../../hooks/useAuth";
-import { SCard, SChips, SSection, SSubBar, SScreen, SBadge, SWell } from "../../components/student/SKit";
+import { SCard, SSection, SSubBar, SScreen, SBadge, SWell } from "../../components/student/SKit";
+import { GKidChips } from "../../components/guardian/GKit";
 import { G } from "../../theme/guardian";
 import { useStudentQuery } from "../student/useStudentData";
 type ResultRow = { id: string; student_id: string; subject_name: string; period_name: string | null; section_name: string | null; total: number; max_total: number; published_at: string | null };
@@ -157,7 +158,7 @@ export const GuardianGrades: React.FC<{
   return (
     <SScreen topInset>
       <SSubBar title="التقييم والدرجات" subtitle={[childName, period].filter(Boolean).join(" · ")} onBack={onBack} />
-      {kids && kids.length > 1 && kid != null && onKid ? <SChips label="الأبناء" value={kid} onChange={onKid} items={kids.map((k) => ({ key: k.student_id, label: k.student ?? "" }))} /> : null}
+      {kids && kids.length > 1 && kid != null && onKid ? <GKidChips label="الأبناء" value={kid} onChange={onKid} items={kids.map((k) => ({ key: k.student_id, label: k.student ?? "" }))} /> : null}
       <DataState loading={q.loading && !previewRows} error={q.error} missing={q.missing} empty={!rows.length} emptyTitle="لا توجد درجات منشورة بعد" onRetry={q.reload}>
         <View style={{ backgroundColor: "#EAF6F1", borderWidth: 1, borderColor: "#D6ECE3", borderRadius: 28, padding: 20, overflow: "hidden", gap: 6 }}>
           <View pointerEvents="none" style={{ position: "absolute", top: -60, start: -50, width: 170, height: 170, borderRadius: 85, backgroundColor: "#DDF0E8", opacity: 0.7 }} />

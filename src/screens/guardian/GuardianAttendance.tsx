@@ -10,6 +10,8 @@ import { useStudentQuery } from "../student/useStudentData";
 import { SPACING } from "../../theme/tokens";
 import { G } from "../../theme/guardian";
 import { SCard, SSubBar, SScreen, SBadge } from "../../components/student/SKit";
+import { GKidChips } from "../../components/guardian/GKit";
+import type { FamilyChild } from "../../api/student";
 
 const WEEK = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
 const DAYN = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
@@ -24,7 +26,7 @@ const TONE: Record<string, { bg: string; fg: string; pill: "success" | "accent" 
 };
 
 /** تقويم الحضور الشهري؛ اليوم غير المرصود لا يُحسب غيابًا. */
-export const GuardianAttendance: React.FC<{ onBack: () => void }> = ({ onBack }) => {
+export const GuardianAttendance: React.FC<{ onBack: () => void; childName?: string; kids?: FamilyChild[]; kid?: string; onKid?: (id: string) => void }> = ({ onBack, childName, kids, kid, onKid }) => {
   const now = new Date();
   const [ym, setYm] = useState({ y: now.getFullYear(), m: now.getMonth() });
   const [pick, setPick] = useState<string | null>(null);
@@ -38,14 +40,15 @@ export const GuardianAttendance: React.FC<{ onBack: () => void }> = ({ onBack })
   return (
     <SScreen topInset>
       <StatusBar style="dark" />
-      <SSubBar title="الحضور والغياب" subtitle={`${MONTHS[ym.m]} ${ym.y}`} onBack={onBack} />
+      <SSubBar title="الحضور والغياب" subtitle={childName ?? `${MONTHS[ym.m]} ${ym.y}`} onBack={onBack} />
+      {kids && kids.length > 1 && kid != null && onKid ? <GKidChips label="الأبناء" value={kid} onChange={onKid} items={kids.map((k) => ({ key: k.student_id, label: k.student ?? "" }))} /> : null}
       {rows.length ? <View style={styles.tiles}>{([["present","أيام الحضور",Check,G.mint,G.primary],["absent","أيام الغياب",X,G.dangerWash,G.danger],["late","مرات التأخر",Clock3,G.amberWash,G.amberText]] as const).map(([k,l,I,bg,fg])=>(
-        <View key={k} style={styles.tile}><View style={[styles.tileIcon,{backgroundColor:bg}]}><I size={22} color={fg}/></View><AppText weight="extrabold" color={G.ink} style={{fontSize:28,lineHeight:36}}>{String((c[k]??0)+(k==="absent"?(c.in_school_absent??0):0))}</AppText><AppText variant="caption" weight="semibold" color={G.text2}>{l}</AppText></View>))}</View> : null}
+        <View key={k} style={styles.tile}><View style={[styles.tileIcon,{backgroundColor:bg}]}><I size={22} color={fg}/></View><AppText weight="extrabold" color={G.ink} style={{fontSize:28,lineHeight:36}}>{String((c[k]??0)+(k==="absent"?(c.in_school_absent??0):k==="present"?(c.late??0):0))}</AppText><AppText variant="caption" weight="semibold" color={G.text2}>{l}</AppText></View>))}</View> : null}
       <SCard style={[styles.panel, { borderRadius: 28 }]}>
         <View style={styles.monthRow}>
-          <Pressable onPress={() => move(-1)} accessibilityRole="button" accessibilityLabel="الشهر السابق" style={styles.nav}><ChevronRight size={18} color={G.ink} /></Pressable>
+          <Pressable onPress={() => move(-1)} accessibilityRole="button" accessibilityLabel="الشهر السابق" style={[styles.nav, { backgroundColor: "#DFF0E8", borderWidth: 0 }]}><ChevronRight size={18} color={G.ink} /></Pressable>
           <AppText variant="bodyStrong" weight="extrabold" accessibilityRole="header">{`${MONTHS[ym.m]} ${ym.y}`}</AppText>
-          <Pressable onPress={() => move(1)} accessibilityRole="button" accessibilityLabel="الشهر التالي" style={styles.nav}><ChevronLeft size={18} color={G.ink} /></Pressable>
+          <Pressable onPress={() => move(1)} accessibilityRole="button" accessibilityLabel="الشهر التالي" style={[styles.nav, { backgroundColor: "#DFF0E8", borderWidth: 0 }]}><ChevronLeft size={18} color={G.ink} /></Pressable>
         </View>
         <DataState loading={q.loading} error={q.error} missing={q.missing} onRetry={q.reload}>
           <View style={styles.grid}>
@@ -83,7 +86,7 @@ export const GuardianAttendance: React.FC<{ onBack: () => void }> = ({ onBack })
             <View key={r.date} style={[styles.logRow, i > 0 && { borderTopWidth: 1, borderTopColor: G.border }]}>
               <View style={[styles.tileIcon, { backgroundColor: t.bg, width: 52, height: 52, borderRadius: 16 }]}>{r.status === "late" ? <Clock3 size={22} color={t.fg} /> : <X size={22} color={t.fg} />}</View>
               <View style={{ flex: 1 }}><AppText weight="extrabold" color={G.ink} style={{ fontSize: 16, lineHeight: 24 }}>{dayLabel(r.date)}</AppText>{r.note ? <AppText variant="caption" color={G.text2}>{r.note}</AppText> : null}</View>
-              <SBadge label={ATT_LABEL[r.status] ?? r.status} tone={r.status === "late" ? "amber" : r.status.includes("absent") ? "danger" : "mint"} />
+              <SBadge label={r.status.includes("absent") && r.note?.includes("بعذر") ? "بعذر" : ATT_LABEL[r.status] ?? r.status} tone={r.status === "late" ? "amber" : r.status.includes("absent") ? (r.note?.includes("بعذر") ? "mint" : "danger") : "mint"} />
             </View>); })}
         </SCard></>) : null}
     </SScreen>

@@ -82,3 +82,22 @@ const k = StyleSheet.create({
   list: { backgroundColor: G.surface, paddingHorizontal: SPACING.lg, borderRadius: GR.card, ...GSHADOW.l1 },
   logout: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: SPACING.sm, minHeight: 60, borderRadius: GR.card, backgroundColor: G.dangerWash, borderWidth: 1, borderColor: G.dangerBorder },
 });
+
+/** شريط اختيار الابن بصورة الحرف الأول كما في موك أب ولي الأمر (49-56). */
+export const GKidChips: React.FC<{ label: string; value: string; onChange: (k: string) => void; items: { key: string; label: string }[] }> = ({ label, value, onChange, items }) => (
+  <View accessibilityLabel={label} style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
+    {items.map((it) => {
+      const on = it.key === value;
+      const first = (it.label.trim().split(/\s+/)[0]) || it.label;
+      return (
+        <Pressable key={it.key} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => onChange(it.key)}
+          style={{ flexDirection: "row", alignItems: "center", gap: 8, borderRadius: 999, paddingVertical: 8, paddingHorizontal: 14, backgroundColor: on ? G.primary : G.surface, borderWidth: on ? 0 : 1, borderColor: "#E1EDE8" }}>
+          <View style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: on ? "rgba(255,255,255,0.22)" : G.mint, alignItems: "center", justifyContent: "center" }}>
+            <AppText weight="extrabold" color={on ? "#FFFFFF" : G.primary} style={{ fontSize: 15, lineHeight: 20 }}>{first.charAt(0)}</AppText>
+          </View>
+          <AppText weight="bold" color={on ? "#FFFFFF" : G.ink} style={{ fontSize: 15, lineHeight: 22 }}>{first}</AppText>
+        </Pressable>
+      );
+    })}
+  </View>
+);
