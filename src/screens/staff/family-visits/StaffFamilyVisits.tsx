@@ -309,7 +309,7 @@ export const CallForm: React.FC<{ school: string; onClose: () => void; onDone: (
   const save = () => run(async () => onDone(await gvCreate({ source: "school", student_id: student?.id, guardian_id: guardian, reason_cat: cat, details, host_id: host[0], slot_date: slot?.d, slot_time: slot?.t })), "أُرسل الاستدعاء لولي الأمر");
   return (
     <Sheet visible title="استدعاء ولي أمر" onClose={onClose} footer={<><StaffBtn title={busy ? "جارٍ الإرسال…" : "إرسال الاستدعاء"} disabled={!student || !guardian || !host[0] || !slot || busy} onPress={() => void save()} /><StaffBtn title="إلغاء" variant="secondary" onPress={onClose} /></>}>
-      <AppText weight="bold" color={T.ink} style={s.cap}>1. الطالب</AppText>
+      <AppText weight="bold" color={T.ink} style={s.cap}>الطالب</AppText>
       {student ? (
         <StaffActions><AppText weight="bold" color={T.ink} style={s.cap}>{student.name}</AppText><StaffBtn title="تغيير" variant="ghost" onPress={() => { setStudent(null); setGuardian(""); }} /></StaffActions>
       ) : (
@@ -324,16 +324,16 @@ export const CallForm: React.FC<{ school: string; onClose: () => void; onDone: (
       )}
       {student ? (
         <>
-          <AppText weight="bold" color={T.ink} style={s.cap}>2. ولي الأمر المرتبط</AppText>
+          <AppText weight="bold" color={T.ink} style={s.cap}>ولي الأمر المرتبط</AppText>
           {guardians.loading && !guardians.data ? <DataState loading /> : !guardians.data?.length ? <AppText color={T.text2} style={s.cap}>لا يوجد ولي أمر موثّق مرتبط بهذا الطالب.</AppText> : guardians.data.map((g) => (
             <Toggle key={g.id} label={`${g.name}${g.relationship ? ` (${g.relationship})` : ""}${g.has_account ? "" : " — ليس له حساب في المنصة"}`} value={guardian === g.id} disabled={!g.has_account} onChange={(on) => setGuardian(on ? g.id : "")} />
           ))}
         </>
       ) : null}
-      <PickField label="3. تصنيف السبب" value={cat} options={Object.keys(GV_REASONS)} fmt={(k) => GV_REASONS[k] ?? k} onChange={setCat} />
+      <PickField label="تصنيف السبب" value={cat} options={Object.keys(GV_REASONS)} fmt={(k) => GV_REASONS[k] ?? k} onChange={setCat} />
       <TextField label="التفاصيل" value={details} onChangeText={setDetails} multiline maxLength={1000} />
-      <PersonPick purpose="visit_host" school={school} single value={host} onChange={setHost} label="4. المسؤول الذي سيقابله" />
-      <AppText weight="bold" color={T.ink} style={s.cap}>5. الموعد المقترح</AppText>
+      <PersonPick purpose="visit_host" school={school} single value={host} onChange={setHost} label="المسؤول الذي سيقابله" />
+      <AppText weight="bold" color={T.ink} style={s.cap}>الموعد المقترح</AppText>
       <SlotPicker school={school} value={slot} onChange={setSlot} />
       {node}
     </Sheet>
