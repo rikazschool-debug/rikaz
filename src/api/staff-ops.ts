@@ -277,3 +277,48 @@ export const auSettingsSave = (org: string, s: Record<string, unknown>) =>
     _org: org, _quiet_start: s.quiet_start ?? null, _quiet_end: s.quiet_end ?? null, _workdays: s.workdays,
     _max: s.max, _family_max: s.family_max, _cap_defer_days: s.cap_defer_days, _merge_rules: !!s.merge_rules,
   });
+
+// ---------------------------------------------------------------- whatsapp inbox (wa_*)
+// Web source: smart-school-management/src/components/support/{whatsapp,whatsapp-actions,whatsapp-extras,whatsapp-transfer}.tsx
+// RPCs مباشرة فقط. عمليات WATI التنفيذية (الإرسال، المزامنة، الوسائط، القوالب، البوتات، تنفيذ التحويل، خصائص جهة الاتصال)
+// تبقى TanStack server functions على الويب لأنها تحتاج رمز WATI على الخادم — التطبيق يعرض ما تتيحه RPCs وينوّه.
+/** بوابة تبويب واتساب (useWaOrgOk في الويب): مالك المؤسسة المربوطة أو حامل wa_inbox فيها. الخطأ = false كما في الويب. */
+export const waOrgOk = async (org: string | null): Promise<boolean> => {
+  if (!org) return false;
+  try {
+    return (await rpc<unknown>("wa_org_ok", { _org: org })) === true;
+  } catch {
+    return false;
+  }
+};
+export const waMe = () => rpc<Row>("wa_me", {});
+export const waConversationsList = (q: string, box: string) => rpc<Row[]>("wa_conversations_list", { _q: q || null, _box: box || null });
+export const waMessagesList = (conv: string) => rpc<Row>("wa_messages_list", { _conv: conv });
+export const waContactCard = (conv: string) => rpc<Row>("wa_contact_card", { _conv: conv });
+export const waNoteAdd = (conv: string, body: string) => rpc<string>("wa_note_add", { _conv: conv, _body: body });
+export const waTagSet = (conv: string, name: string, on: boolean) => rpc<unknown>("wa_tag_set", { _conv: conv, _name: name, _on: on });
+export const waTagDefsFor = (conv: string) => rpc<Row[]>("wa_tag_defs_for", { _conv: conv });
+export const waTagOrg = (conv: string) => rpc<string>("wa_tag_org", { _conv: conv });
+export const waTagCanManage = async (conv: string): Promise<boolean> => {
+  try {
+    return (await rpc<unknown>("wa_tag_can_manage", { _conv: conv })) === true;
+  } catch {
+    return false;
+  }
+};
+export const waTagDefSave = (org: string, id: string | null, name: string) => rpc<unknown>("wa_tag_def_save", { _org: org, _id: id, _name: name });
+export const waTagDefDelete = (org: string, id: string) => rpc<unknown>("wa_tag_def_delete", { _org: org, _id: id });
+export const waQuickList = () => rpc<Row[]>("wa_quick_list0", {});
+export const waQuickSave = (id: string | null, title: string, body: string, active: boolean) =>
+  rpc<string>("wa_quick_save0", { _id: id, _title: title, _body: body, _active: active });
+export const waActCaps = (conv: string) => rpc<Row>("wa_act_caps", { _conv: conv });
+export const waActLog = (conv: string) => rpc<Row[]>("wa_act_log", { _conv: conv });
+export const waTransferOptions = (conv: string) => rpc<Row>("wa_transfer_options", { _conv: conv });
+export const waTransferLog = (conv: string) => rpc<Row[]>("wa_transfer_log", { _conv: conv });
+export const waCodes = () => rpc<Row>("wa_codes", {});
+export const waLinkOperator = (code: string, user: string | null) => rpc<unknown>("wa_link_operator", { _code: code, _user: user });
+export const waLinkTeam = (code: string, school: string | null, label: string | null) => rpc<unknown>("wa_link_team", { _code: code, _school: school, _label: label });
+export const waLinkOperatorEmail = (code: string, email: string) => rpc<unknown>("wa_link_operator_email", { _code: code, _email: email });
+export const waLinkTeamName = (code: string, name: string) => rpc<unknown>("wa_link_team_name", { _code: code, _name: name });
+export const waBotChoices = () => rpc<Row>("wa_bot_choices", {});
+export const waBotLink = (id: string | null, title: string, school: string | null) => rpc<unknown>("wa_bot_link", { _id: id, _title: title, _school: school });
