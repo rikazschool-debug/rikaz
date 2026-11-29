@@ -12,10 +12,10 @@ import { useReducedMotion } from "../../hooks/useReducedMotion";
 import { pressScale } from "../../lib/motion";
 export function GRow({ icon, title, subtitle, onPress, first, danger, tone, children }: { icon: LucideIcon; title: string; subtitle?: string; onPress?: () => void; first?: boolean; danger?: boolean; tone?: "mint" | "amber" | "muted" | "danger" | "primary" | "blue" | "violet"; children?: React.ReactNode }) {
  const reduced = useReducedMotion();
- const body = <><SWell icon={icon} size={44} round tone={danger ? "danger" : tone ?? "mint"}/><View style={s.flex}><AppText variant="bodyStrong" weight="bold" color={danger ? G.danger : G.ink}>{title}</AppText>{subtitle ? <AppText variant="caption" color={G.text2}>{subtitle}</AppText> : null}</View>{children}{onPress ? <ChevronLeft size={18} color={G.muted}/> : null}</>;
+ const body = <><SWell icon={icon} size={52} tone={danger ? "danger" : tone ?? "mint"}/><View style={s.flex}><AppText variant="bodyStrong" weight="bold" color={danger ? G.danger : G.ink}>{title}</AppText>{subtitle ? <AppText variant="caption" color={G.text2}>{subtitle}</AppText> : null}</View>{children}{onPress ? <ChevronLeft size={18} color={G.muted}/> : null}</>;
  return onPress ? <Pressable accessibilityRole="button" accessibilityLabel={title} onPress={onPress} style={({pressed})=>[s.row,!first&&s.border,pressed&&s.pressed,{transform:[{scale:pressScale(pressed,reduced)}]}]}>{body}</Pressable> : <View style={[s.row,!first&&s.border]}>{body}</View>;
 }
-const s=StyleSheet.create({flex:{flex:1},row:{flexDirection:"row",alignItems:"center",gap:SPACING.md,paddingVertical:SPACING.lg,minHeight:72},border:{borderTopWidth:1,borderTopColor:G.border},pressed:{backgroundColor:G.mint}});
+const s=StyleSheet.create({flex:{flex:1},row:{flexDirection:"row",alignItems:"center",gap:SPACING.md,paddingVertical:SPACING.lg,minHeight:84},border:{borderTopWidth:1,borderTopColor:G.border},pressed:{backgroundColor:G.mint}});
 
 /** بطاقة الملف الزمردية في «حسابي»: صورة حرفية واسم ووصف وشارة اختيارية وبلاطات إحصاء. نفسها للمعلم والطالب وولي الأمر. */
 export const ProfileHero: React.FC<{ name: string; subtitle: string; badge?: React.ReactNode; stats?: { icon?: LucideIcon; label: string; value: string }[] }> = ({ name, subtitle, badge, stats }) => (
@@ -71,11 +71,11 @@ const k = StyleSheet.create({
   flex: { flex: 1 },
   hero: { backgroundColor: G.primary, borderRadius: GR.card + 4, padding: SPACING.xl, gap: SPACING.lg, ...GSHADOW.l2 },
   heroTop: { flexDirection: "row", alignItems: "center", gap: SPACING.lg },
-  avatar: { width: 76, height: 76, borderRadius: 38, backgroundColor: G.surface, borderWidth: 3, borderColor: G.mintStrong, alignItems: "center", justifyContent: "center" },
+  avatar: { width: 92, height: 92, borderRadius: 46, backgroundColor: G.surface, borderWidth: 4, borderColor: G.mintStrong, alignItems: "center", justifyContent: "center" },
   initial: { fontSize: 32, lineHeight: 46 },
   badge: { alignSelf: "flex-start", marginTop: SPACING.xs },
   stats: { flexDirection: "row", gap: SPACING.md },
-  stat: { flex: 1, minWidth: 0, gap: SPACING.xs, backgroundColor: G.onPrimarySubtle, borderRadius: GR.tile + 4, padding: SPACING.md, borderWidth: 1, borderColor: "rgba(255,255,255,0.14)" },
+  stat: { flex: 1, minWidth: 0, minHeight: 100, gap: SPACING.xs, backgroundColor: G.onPrimarySubtle, borderRadius: GR.tile + 4, padding: SPACING.md, borderWidth: 1, borderColor: "rgba(255,255,255,0.14)" },
   statCenter: { alignItems: "center", justifyContent: "center", gap: 4 },
   statValueBig: { fontSize: 20, lineHeight: 28 },
   statChip: { width: 40, height: 40, borderRadius: 14, backgroundColor: "rgba(255,255,255,0.14)", alignItems: "center", justifyContent: "center", marginBottom: SPACING.xs },

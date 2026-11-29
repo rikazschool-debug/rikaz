@@ -140,13 +140,13 @@ export function SPillTabs<T extends string>({ items, value, onChange, label }: {
 }
 
 /** شرائح أفقية: المختارة زمردية، وعدّاد كهرماني اختياري. */
-export function SChips<T extends string>({ items, value, onChange, label }: { items: { key: T; label: string; count?: number }[]; value: T; onChange: (v: T) => void; label: string }) {
+export function SChips<T extends string>({ items, value, onChange, label, lg }: { items: { key: T; label: string; count?: number }[]; value: T; onChange: (v: T) => void; label: string; lg?: boolean }) {
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.chips} accessibilityRole="tablist" accessibilityLabel={label}>
       {items.map((it) => {
         const on = it.key === value;
         return (
-          <Pressable key={it.key} onPress={() => onChange(it.key)} accessibilityRole="tab" accessibilityState={{ selected: on }} style={[s.chip, on && s.chipOn]}>
+          <Pressable key={it.key} onPress={() => onChange(it.key)} accessibilityRole="tab" accessibilityState={{ selected: on }} style={[s.chip, lg && s.chipLg, on && s.chipOn]}>
             {it.count ? (
               <View style={s.chipCount}><AppText variant="micro" weight="bold" color="#FFFFFF">{String(it.count)}</AppText></View>
             ) : null}
@@ -252,7 +252,8 @@ const s = StyleSheet.create({
   pillOn: { backgroundColor: "#0F5145" },
   pillDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: S.primary },
   chips: { gap: SPACING.sm, paddingVertical: 2 },
-  chip: { minHeight: 44, flexDirection: "row", alignItems: "center", gap: SPACING.sm, borderWidth: 1.5, borderColor: "transparent", backgroundColor: S.surface, borderRadius: 22, paddingHorizontal: SPACING.lg, ...SHADOW.l1 },
+  chip: { minHeight: 38, flexDirection: "row", alignItems: "center", gap: SPACING.sm, borderWidth: 1.5, borderColor: "transparent", backgroundColor: S.surface, borderRadius: 19, paddingHorizontal: SPACING.lg, ...SHADOW.l1 },
+  chipLg: { minHeight: 44, borderRadius: 22 },
   chipOn: { backgroundColor: S.surface, borderColor: S.primary },
   chipCount: { minWidth: 24, height: 24, borderRadius: 12, backgroundColor: S.primary, alignItems: "center", justifyContent: "center", paddingHorizontal: 4 },
   search: { flexDirection: "row", alignItems: "center", gap: SPACING.sm, minHeight: 52, borderRadius: R.chip, borderWidth: 1, borderColor: S.border, backgroundColor: S.surface, paddingHorizontal: SPACING.lg, ...SHADOW.l1 },

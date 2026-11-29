@@ -51,7 +51,7 @@ export const Circulars: React.FC<{ onOpen?: (c: Circular, me: string | null) => 
   return (
     <DataState loading={q.loading} error={q.error} empty={!rows.length} emptyTitle="لا توجد تعاميم" onRetry={q.reload}>
       {err ? <Notice tone="error">{err}</Notice> : null}
-      <SChips label="تصفية التعاميم" value={flt} onChange={setFlt} items={[
+      <SChips lg label="تصفية التعاميم" value={flt} onChange={setFlt} items={[
         { key: "all", label: "الكل", count: rows.length || undefined },
         { key: "unread", label: "غير مقروءة", count: rows.filter((c) => isUnreadCirc(c, me)).length || undefined },
         { key: "imp", label: "مهمة" }]} />
