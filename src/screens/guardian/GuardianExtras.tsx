@@ -10,7 +10,7 @@ import { fetchOverview, type FamilyChild } from "../../api/student";
 import { useAuth } from "../../hooks/useAuth";
 import { errorText, useLoad } from "../../hooks/useLoad";
 import { daysAgo, riyadhToday, schoolDate, schoolTime } from "../../lib/studentData";
-import { CalendarDays, DoorOpen, FileText } from "lucide-react-native";
+import { CalendarDays, DoorOpen, FileText, Megaphone } from "lucide-react-native";
 import { SWell } from "../../components/student/SKit";
 import { COLORS, SPACING } from "../../theme/tokens";
 
@@ -38,13 +38,18 @@ export const Circulars: React.FC = () => {
           const unread = !!c.circular_recipients?.find((x) => x.user_id === me && !x.opened_at);
           const need = needsAck(c, me);
           return (
-            <Panel key={c.id} style={[styles.card, unread && styles.unread]}>
+            <Panel key={c.id} style={[styles.card, { borderRadius: 28, gap: SPACING.sm }]}>
               <View style={styles.row}>
-                <AppText variant="bodyStrong" weight="extrabold" style={styles.flex}>{c.title}</AppText>
-                {need ? <Pill label="يتطلب إقرارًا" tone="accent" /> : null}
+                {unread ? <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: "#1FA67A" }} /> : null}
+                <View style={styles.flex} />
+                <View style={[styles.flex, { flex: 4 }]}>
+                  <AppText weight="extrabold" style={{ fontSize: 16, lineHeight: 24 }}>{c.title}</AppText>
+                  <AppText variant="caption" color={COLORS.mutedForeground}>{`إدارة المدرسة · ${schoolDate(c.published_at ?? c.created_at)}`}</AppText>
+                </View>
+                <SWell icon={Megaphone} tone={need ? "amber" : "mint"} size={52} />
               </View>
-              <AppText variant="micro" color={COLORS.mutedForeground}>{schoolTime(c.published_at ?? c.created_at)}</AppText>
-              {open === c.id ? <AppText variant="body">{c.body ?? ""}</AppText> : null}
+              {open === c.id ? <AppText variant="body">{c.body ?? ""}</AppText> : <AppText variant="body" color={COLORS.mutedForeground} numberOfLines={2}>{c.body ?? ""}</AppText>}
+              {need ? <View style={{ flexDirection: "row" }}><Pill label="يتطلب إقرارًا" tone="danger" /></View> : null}
               <Button title={open === c.id ? "إخفاء" : "قراءة التعميم"} variant="ghost" onPress={() => show(c)} />
               {open === c.id && need ? <Button title="أقرّ بالاطلاع" onPress={() => void ack(c)} /> : null}
             </Panel>
