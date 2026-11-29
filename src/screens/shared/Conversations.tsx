@@ -272,7 +272,7 @@ export const TeacherNewChat: React.FC<{ onBack: () => void; onCreated: (id: stri
   };
   const radio = (on: boolean) => <View style={[styles.radio, on && styles.radioOn]} />;
   return (
-    <SubScreen title="محادثة جديدة" eyebrow={mode === "family" ? "ولي أمر طالب" : "زميل في المدرسة"} onBack={onBack}>
+    <SubScreen title="محادثة جديدة" eyebrow="اختر المستلم ثم اكتب رسالتك" onBack={onBack}>
       <View style={{ flexDirection: "row", gap: 12 }}>{([["family", "ولي أمر طالب", "تواصل مع أسرة الطالب", Users, "#FDEFD9", "#C46A0A"], ["staff", "زميل", "معلم أو إداري", Briefcase, "#E6EEFF", "#2F5BD3"]] as const).map(([k, l, h, I, bg, fg]) => { const on = mode === k; return (
         <Pressable key={k} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={l} onPress={() => { setMode(k); setTo(""); setPicked([]); setStudent(""); setSearch(""); }} style={[styles.kidCard, { alignItems: "flex-start", paddingHorizontal: 16 }, on && { borderColor: "#0F5145", backgroundColor: "#EAF6F0" }]}>
           <View style={{ width: 52, height: 52, borderRadius: 16, backgroundColor: bg, alignItems: "center", justifyContent: "center" }}><I size={24} color={fg} /></View>
