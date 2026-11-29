@@ -27,6 +27,9 @@ import { StaffHrTraining } from "./hr-a/StaffHrTraining";
 import { StaffAdmin } from "./admin/StaffAdmin";
 import { StaffDuties } from "./admin/StaffDuties";
 import { StaffMeetings } from "./admin/StaffMeetings";
+import { StaffCollaboration } from "./collaboration/StaffCollaboration";
+import { StaffEvents } from "./events/StaffEvents";
+import { StaffFamilyVisits } from "./family-visits/StaffFamilyVisits";
 
 /** سجل الشاشات الأصلية للأقسام الإدارية: المفتاح ← شاشة تأخذ onBack فقط وتقرأ صلاحياتها بنفسها (useStaffCan). ما ليس هنا يفتح صفحته على الويب. */
 export const NATIVE_SCREENS: Partial<Record<StaffKey, React.ComponentType<{ onBack: () => void }>>> = {
@@ -58,4 +61,7 @@ export const NATIVE_SCREENS: Partial<Record<StaffKey, React.ComponentType<{ onBa
   admin: StaffAdmin,
   duties: StaffDuties,
   meetings: StaffMeetings,
+  collaboration: StaffCollaboration,
+  family_visits: StaffFamilyVisits,
+  events: StaffEvents,
 };
