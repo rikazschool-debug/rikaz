@@ -10,7 +10,7 @@ import { fetchOverview, type FamilyChild } from "../../api/student";
 import { useAuth } from "../../hooks/useAuth";
 import { errorText, useLoad } from "../../hooks/useLoad";
 import { daysAgo, riyadhToday, schoolDate, schoolTime } from "../../lib/studentData";
-import { CalendarDays, DoorOpen, FileText, Megaphone } from "lucide-react-native";
+import { CalendarDays, DoorOpen, FileText, Megaphone, Users } from "lucide-react-native";
 import { SWell } from "../../components/student/SKit";
 import { COLORS, SPACING } from "../../theme/tokens";
 
@@ -136,9 +136,10 @@ export const Visits: React.FC<{ kids: FamilyChild[]; onBack: () => void }> = ({ 
       <DataState loading={q.loading && !q.data} error={q.error} empty={!q.data?.length} emptyTitle="لا توجد زيارات" onRetry={q.reload}>
         <View style={styles.list}>
           {(q.data ?? []).map((v) => (
-            <Panel key={v.id} style={styles.card}>
+            <Panel key={v.id} style={[styles.card, { borderRadius: 28, gap: SPACING.sm }]}>
               <View style={styles.row}>
-                <AppText variant="bodyStrong" style={styles.flex}>{`زيارة ${v.student ?? ""}`}</AppText>
+                <SWell icon={Users} tone={v.status === "confirmed" || v.status === "completed" ? "mint" : "amber"} size={52} />
+                <AppText weight="extrabold" style={[styles.flex, { fontSize: 16, lineHeight: 24 }]}>{`زيارة ${v.student ?? ""}`}</AppText>
                 <Pill label={VISIT_STATUS[v.status] ?? v.status} tone={v.status === "confirmed" || v.status === "completed" ? "success" : ["rejected", "cancelled", "no_show", "expired"].includes(v.status) ? "muted" : "accent"} />
               </View>
               <AppText variant="caption">{`${v.status === "proposed" ? "الموعد المقترح" : "الموعد"}: ${v.slot_date} — ${String(v.slot_time).slice(0, 5)}`}</AppText>
