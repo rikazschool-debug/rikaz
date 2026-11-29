@@ -4,6 +4,8 @@
  */
 import "../theme/installScale";
 import React from "react";
+import { Block, DeptPicker } from "../screens/staff/comm/common";
+import { ROLE_AR } from "../api/staff-comm";
 import { View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { Tajawal_400Regular, Tajawal_500Medium, Tajawal_700Bold, Tajawal_800ExtraBold, useFonts } from "@expo-google-fonts/tajawal";
@@ -43,7 +45,7 @@ const D: Record<string, { rpc?: Record<string, unknown>; tbl?: Record<string, un
     { id: "c", kind: "group", group_type: "section", title: "شعبة 3/أ", unread: 1, last_at: "2026-11-28T06:12:00Z", last_body: "x", status: "active" },
     { id: "d", kind: "family", title: "ولي أمر", unread: 1, last_at: "2026-11-28T06:12:00Z", last_body: "x", status: "active" }] } },
   "c-manage": { tbl: { conversations: [GROUP, { ...GROUP, id: "g2", title: "فريق النشاط", group_type: "team", membership_mode: "derived", school_id: null, status: "archived" }], message_reports: [{ id: "m1", reason: "محتوى غير لائق", status: "open", created_at: "2026-11-29T05:00:00Z", decision: null }], comm_settings: { staff_direct_enabled: true, edit_window_minutes: 15, dept_head_groups: false, family_admin_roles: ["principal", "vice_principal"] } } },
-  "c-panel": { rpc: { conversation_people: [{ user_id: "u1", full_name: "عبدالله الراشد", role: "owner", source: "manual" }, { user_id: "p1", full_name: "نورة العتيبي", role: "moderator", source: "manual" }, { user_id: "p2", full_name: "فيصل الحربي", role: "member", source: "derived" }] }, tbl: { conversations: GROUP, comm_audit: [{ id: "x", action: "member_add", details: { user: "p1" }, created_at: "2026-11-20T08:00:00Z", actor: "u1" }] } },
+  "c-panel": { rpc: { presence_conv: [{ user_id: "u1", online: true, last_seen: null }, { user_id: "p1", online: false, last_seen: new Date(Date.now() - 12 * 60000).toISOString() }], conversation_people: [{ user_id: "u1", full_name: "عبدالله الراشد", role: "owner", source: "manual" }, { user_id: "p1", full_name: "نورة العتيبي", role: "moderator", source: "manual" }, { user_id: "p2", full_name: "فيصل الحربي", role: "member", source: "derived" }] }, tbl: { conversations: GROUP, comm_audit: [{ id: "x", action: "member_add", details: { user: "p1" }, created_at: "2026-11-20T08:00:00Z", actor: "u1" }] } },
   "c-wizard": { rpc: { people_pick: [P(1, "نورة العتيبي"), P(2, "فيصل الحربي")], people_pick_facets: [{ kind: "role", id: "teacher", label: "المعلم" }] }, tbl: { departments: [{ id: "d1", name: "الرياضيات" }], academic_years: [{ id: "y1", name: "1448" }] } },
   "c-cs": { rpc: { cs_admin: CS } },
   "c-hub": { rpc: { bc_scope: SCOPE, bc_list: BC_ITEMS } },
@@ -57,6 +59,7 @@ D["c-comp2"] = { rpc: { bc_scope: SCOPE, bc_people: BC_PEOPLE, bc_preview: { cou
 D["c-hub-d"] = { rpc: { bc_scope: SCOPE, bc_list: BC_ITEMS, bc_get: { id: "n1", ref: "BC-0012", title: "تنبيه: تعديل مواعيد الباصات", body: "تم تعديل مواعيد الخطوط اعتبارًا من الأحد.", status: "sent", rev: 2, target: { schools: ["1"], categories: ["guardian"], departments: [], mode: "all", users: [] }, sent_at: "2026-11-28T08:00:00Z", sender: "عبدالله الراشد", copied_from: null, can: { edit: false, send: false, copy: true }, recipients: [{ name: "نورة العتيبي", school: "مدرسة الاختبار", category_label: "ولي أمر", notified: true, read_at: "2026-11-28T09:00:00Z" }, { name: "فيصل الحربي", school: "مدرسة الاختبار", category_label: "ولي أمر", notified: true, read_at: null }], log: [{ action: "draft", at: "2026-11-28T07:00:00Z", by: "عبدالله الراشد" }, { action: "send", at: "2026-11-28T08:00:00Z", by: "عبدالله الراشد" }] }, bc_files: [] } }; D["c-cs-view"] = { rpc: { cs_admin: { ...CS, caps: { replies: false, autoreply: false, media: false } } } }; D["c-hub-forbid"] = { rpc: { bc_scope: { ...SCOPE, any: false, draft: [] } } };
 const KM = (id: string, seq: number, body: string, extra: Record<string, unknown> = {}) => ({ id, seq, body, mine: false, sender_name: "فيصل الحربي", sender_label: "معلم", created_at: "2026-11-29T06:00:00Z", ...extra });
 D["k-chat"] = { rpc: {
+  presence_conv: [{ user_id: "p1", online: true, last_seen: null }, { user_id: "p2", online: false, last_seen: new Date(Date.now() - 12 * 60000).toISOString() }],
   my_section_groups: [{ conversation_id: "cg1", section_id: "s1", section_label: "الثالث المتوسط / أ", students: 28, members: 41, post_policy: "moderators", can_manage: true, children: null, unread: 0 }],
   my_conversations: [{ id: "cg1", kind: "group", group_type: "section", title: "الثالث المتوسط / أ", status: "active", my_role: "moderator", allow_replies: true, allow_attachments: true, post_policy: "moderators", muted: true }],
   conv_messages: [KM("m1", 1, "مرحبًا بالجميع في مجموعة الشعبة", { pinned_at: "2026-11-29T06:05:00Z" }), KM("m2", 2, "تم تحديث الجدول", { mine: true, edited_at: "2026-11-29T06:10:00Z", reply_to: "m1" }), KM("m4", 4, "شكرًا", { reply_to: "m0" }), KM("m3", 3, "", { deleted_at: "2026-11-29T06:11:00Z" })],
@@ -100,6 +103,7 @@ const WZ: Record<string, { step?: number; title?: string; members?: string[]; mo
 const Screen: React.FC<{ name: string }> = ({ name }) => {
   CASE = name;
   switch (name) {
+    case "r-dept": return auth(<DeptDemo />);
     case "c-circ": case "c-pub": case "c-rev": case "c-circ-d": case "c-circ-mgr": case "c-circ-ed": return auth(<StaffCirculars onBack={noop} />);
     case "c-circ-view": return auth(<StaffCirculars onBack={noop} />, { "circulars.publish": false }, "vice_principal");
     case "c-groups": return auth(<StaffGroups onBack={noop} />);
@@ -148,3 +152,10 @@ export default function CommPreview() {
   useTaps(parts.slice(1));
   return <SafeAreaProvider><View style={{ flex: 1 }} {...({ dir: "rtl" } as object)}>{ok || err ? <Screen name={name} /> : <View />}</View></SafeAreaProvider>;
 }
+
+const DEPT_ROWS = [
+  { id: "d1", name: "الرياضيات", school_id: "1", school_name: "مدرسة الاختبار", people: [{ user_id: "a", name: "نورة العتيبي", role: "teacher" }, { user_id: "b", name: "فيصل الحربي", role: "dept_head" }] },
+  { id: "d2", name: "العلوم", school_id: "1", school_name: "مدرسة الاختبار", people: [] },
+  { id: "d3", name: "اللغة العربية", school_id: "2", school_name: "فرع البنات", people: [{ user_id: "c", name: "سارة القحطاني", role: "teacher" }] },
+];
+const DeptDemo = () => { const [v, setV] = React.useState<string[]>(["d3"]); return <SSubPage title="الأقسام" onBack={noop}><Block title="الأقسام والأشخاص المرتبطون بها (اختياري)"><DeptPicker rows={DEPT_ROWS} value={v} onChange={setV} roleLabel={(r) => ROLE_AR[r] ?? r} /></Block></SSubPage>; };

@@ -9,6 +9,7 @@ import { kindFilterItems, matchKind } from "../../lib/convKinds";
 import { fetchConversations, inbox, type Conversation } from "../../api/family";
 import { useAuth } from "../../hooks/useAuth";
 import { useLoad } from "../../hooks/useLoad";
+import { INBOX_SPECS, useRealtime } from "../../hooks/useRealtime";
 import { NotificationsList } from "../shared/Notifications";
 
 export type TeacherCommTab = "chats" | "notifications" | "archive";
@@ -22,6 +23,7 @@ export function TeacherComm({ tab, onTab, onOpen, onNew, previewRows }: { previe
   const [search, setSearch] = useState("");
   const [kind, setKind] = useState("all");
   const q = useLoad(() => fetchConversations(active?.schoolId ?? ""), [active?.schoolId]);
+  useRealtime("inbox", INBOX_SPECS, q.reload, !previewRows);
   const all = previewRows ?? q.data ?? [];
   const live = inbox(all, "teacher", false);
   const unread = live.reduce((n, c) => n + (c.unread ?? 0), 0);

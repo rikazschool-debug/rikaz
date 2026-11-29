@@ -185,3 +185,7 @@ export const classGroupSuccessor = async (conv: string): Promise<string | null> 
 export const setClassGroupSettings = (conv: Row, patch: { post?: string; replies?: boolean; files?: boolean }) => rpc<unknown>("set_class_group_settings", { _conv: conv["id"], _post_policy: patch.post ?? conv["post_policy"], _allow_replies: patch.replies ?? conv["allow_replies"], _allow_attachments: patch.files ?? conv["allow_attachments"] });
 export const courseRoster = (course: string) => rpc<Row[]>("course_roster", { _course: course }).then((r) => r ?? []);
 export const sectionCourse = async (section: string) => ((await tbl("courses").select("id").eq("section_id", section).limit(1)).data?.[0]?.id ?? "") as string;
+
+/* حضور أعضاء المحادثة (presence_conv) كما في group-panel.tsx / classes.tsx */
+export const fetchPresenceConv = (conv: string) =>
+  rpc<{ user_id: string; online: boolean; last_seen: string | null }[]>("presence_conv", { _conv: conv }).then((r) => new Map((r ?? []).map((x) => [x.user_id, { online: x.online, last_seen: x.last_seen }])));

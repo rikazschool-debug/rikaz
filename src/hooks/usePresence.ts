@@ -45,3 +45,17 @@ export function lastSeenText(iso: string | null, now = Date.now()): string {
   if (h < 24) return `آخر ظهور منذ ${h === 1 ? "ساعة" : h === 2 ? "ساعتين" : `${nf.format(h)} ${h <= 10 ? "ساعات" : "ساعة"}`}`;
   return "آخر ظهور " + d.toLocaleString("ar-SA-u-ca-gregory", { timeZone: "Asia/Riyadh", dateStyle: "medium", timeStyle: "short" });
 }
+
+/** حضور أعضاء محادثة (presence_conv، تحديث كل 30 ثانية). يبقى فارغًا إن لم تتوفر الدالة. */
+export function usePresenceConv(conv: string | null, load: (conv: string) => Promise<Map<string, PresenceInfo>>): Map<string, PresenceInfo> {
+  const [map, setMap] = useState<Map<string, PresenceInfo>>(new Map());
+  useEffect(() => {
+    if (!conv) return;
+    let alive = true;
+    const go = () => { void load(conv).then((m) => alive && setMap(m)).catch(() => undefined); };
+    go();
+    const t = setInterval(go, BEAT_MS);
+    return () => { alive = false; clearInterval(t); };
+  }, [conv]); // eslint-disable-line react-hooks/exhaustive-deps
+  return map;
+}
