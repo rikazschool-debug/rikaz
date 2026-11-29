@@ -30,6 +30,18 @@ async function call(action: "upload" | "read", id: string, body?: ArrayBuffer, m
   return out;
 }
 
+/** Pick a file (document picker), validate type/size locally (the edge function re-validates), create the pending row with `create`, then upload it. */
+export async function pickAndUploadEvidence(create: (f: { name: string; mime: string; size: number }) => Promise<{ id: string }>): Promise<boolean> {
+  const r = await DocumentPicker.getDocumentAsync({ type: OK, copyToCacheDirectory: true }); const a = r.assets?.[0]; if (r.canceled || !a) return false;
+  const mime = a.mimeType ?? ""; const size = a.size ?? 0;
+  if (!OK.includes(mime)) throw new Error("النوع غير مدعوم: JPEG وPNG وWebP وPDF وDOCX فقط");
+  if (size > LIMIT) throw new Error("الملف يتجاوز الحد المسموح: 10 ميغابايت");
+  const f = await create({ name: a.name, mime, size });
+  await call("upload", f.id, await (await fetch(a.uri)).arrayBuffer(), mime);
+  return true;
+}
+export async function openEvidence(id: string): Promise<void> { const r = await call("read", id); if (r["url"]) await Linking.openURL(r["url"]); }
+
 export function EvidencePanel({ plan, visit, canWork, recommendations = [] }: { plan?: string; visit?: string; canWork: boolean; recommendations?: RecLite[] }) {
   const q = useLoad(() => rpc<Ev[]>("sv3_file_list", { _plan: plan ?? null, _visit: visit ?? null }), [plan, visit]);
   const [rec, setRec] = useState(""); const [shared, setShared] = useState(false); const { busy, run, node } = useRunner();
