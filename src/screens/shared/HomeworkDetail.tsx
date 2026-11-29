@@ -180,7 +180,7 @@ const GuardianHw: React.FC<{ id: string; onBack: () => void; childName?: string;
   const gradedAt = d.data?.grade?.published_at ?? null;
   return (
     <View style={styles.flex}>
-      <SSubBar title={h?.kind === "test" ? "تفاصيل الاختبار" : "تفاصيل الواجب"} subtitle={[subj, childName].filter(Boolean).join(" · ") || undefined} onBack={onBack} />
+      <SSubBar card title={h?.kind === "test" ? "تفاصيل الاختبار" : "تفاصيل الواجب"} subtitle={[subj, childName].filter(Boolean).join(" · ") || undefined} onBack={onBack} />
       <ScrollView style={styles.flex} contentContainerStyle={[styles.sContent, { gap: 24 }]} keyboardShouldPersistTaps="handled">
         <DataState loading={q.loading && !h} error={q.error} onRetry={q.reload}>
           {h ? (

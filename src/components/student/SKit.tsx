@@ -179,16 +179,16 @@ export const SSearch: React.FC<{ value: string; onChange: (v: string) => void; p
 export const SubChromeContext = React.createContext<{ unread?: boolean; onBell?: () => void }>({});
 
 /** رأس الصفحات الفرعية للطالب: زر رجوع أبيض يمينًا، العنوان وسطره، وجرس الإشعارات يسارًا. */
-export const SSubBar: React.FC<{ title: string; subtitle?: string; onBack: () => void; end?: React.ReactNode; extraTop?: number; extraX?: number }> = ({ title, subtitle, onBack, end, extraTop = 0, extraX = 0 }) => {
+export const SSubBar: React.FC<{ title: string; subtitle?: string; onBack: () => void; end?: React.ReactNode; extraTop?: number; extraX?: number; card?: boolean }> = ({ title, subtitle, onBack, end, extraTop = 0, extraX = 0, card }) => {
   const insets = useSafeAreaInsets();
   const { unread, onBell } = React.useContext(SubChromeContext);
   return (
-    <View style={[s.topbar, { paddingTop: insets.top + SPACING.sm + extraTop, paddingHorizontal: 16 + extraX }]}>
+    <View style={[s.topbar, card && s.topbarCard, { paddingTop: insets.top + SPACING.sm + extraTop, paddingHorizontal: 16 + extraX }]}>
       <Pressable onPress={onBack} accessibilityRole="button" accessibilityLabel="رجوع" hitSlop={TOUCH.hitSlop} style={({ pressed }) => [s.bell, pressed && s.pressed]}>
         <ChevronRight size={24} color="#0F2A25" />
       </Pressable>
       <View style={s.topTitles}>
-        <AppText weight="extrabold" color="#0F2A25" numberOfLines={1} accessibilityRole="header" style={s.topTitle}>{title}</AppText>
+        <AppText weight="extrabold" color="#0F2A25" numberOfLines={1} accessibilityRole="header" style={[s.topTitle, card && s.topTitleCard]}>{title}</AppText>
         {subtitle ? <AppText color="#6B7F79" numberOfLines={1} style={s.topSub}>{subtitle}</AppText> : null}
       </View>
       {end ? end : onBell ? (
@@ -224,6 +224,7 @@ const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: S.canvas },
   content: { paddingHorizontal: SPACING.lg, gap: SPACING.xl, width: "100%", maxWidth: 600, alignSelf: "center" },
   topbar: { flexDirection: "row", alignItems: "center", gap: 14, paddingHorizontal: 16, paddingBottom: 10, backgroundColor: "transparent" },
+  topbarCard: { marginHorizontal: 16, marginTop: 6, marginBottom: 6, paddingHorizontal: 12, paddingBottom: 0, backgroundColor: "#FFFFFF", borderRadius: 24, paddingVertical: 8, shadowColor: "#0F5145", shadowOpacity: 0.08, shadowRadius: 14, shadowOffset: { width: 0, height: 4 }, elevation: 3 },
   topStart: { flexDirection: "row", alignItems: "center", gap: SPACING.sm, flexShrink: 1 },
   topEnd: { flexDirection: "row", alignItems: "center", gap: SPACING.md },
   capWell: { width: 40, height: 40, borderRadius: 20, backgroundColor: S.mint, alignItems: "center", justifyContent: "center" },
@@ -231,6 +232,7 @@ const s = StyleSheet.create({
   bellDot: { position: "absolute", top: 12, end: 14, width: 9, height: 9, borderRadius: 5, backgroundColor: "#E5483E", borderWidth: 1.5, borderColor: "#FFFFFF" },
   topTitles: { flex: 1, alignItems: "flex-start" },
   topTitle: { fontSize: 32, lineHeight: 44 },
+  topTitleCard: { fontSize: 20, lineHeight: 28 },
   topSub: { fontSize: 12.5, lineHeight: 18 },
   me: { width: 54, height: 54, borderRadius: 27, alignItems: "center", justifyContent: "center" },
   meOn: { borderWidth: 3, borderColor: "#BFE3D8" },

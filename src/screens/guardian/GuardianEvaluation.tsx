@@ -157,7 +157,7 @@ export const GuardianGrades: React.FC<{
   const period = rows[0]?.period_name ?? "الفصل الدراسي الأول";
   return (
     <SScreen topInset>
-      <SSubBar title="التقييم والدرجات" subtitle={[childName, period].filter(Boolean).join(" · ")} onBack={onBack} />
+      <SSubBar card title="التقييم والدرجات" subtitle={[childName, period].filter(Boolean).join(" · ")} onBack={onBack} />
       {kids && kids.length > 1 && kid != null && onKid ? <GKidChips label="الأبناء" value={kid} onChange={onKid} items={kids.map((k) => ({ key: k.student_id, label: k.student ?? "" }))} /> : null}
       <DataState loading={q.loading && !previewRows} error={q.error} missing={q.missing} empty={!rows.length} emptyTitle="لا توجد درجات منشورة بعد" onRetry={q.reload}>
         <View style={{ backgroundColor: "#EAF6F1", borderWidth: 1, borderColor: "#D6ECE3", borderRadius: 28, paddingHorizontal: 20, paddingVertical: 24, overflow: "hidden", gap: 6 }}>
