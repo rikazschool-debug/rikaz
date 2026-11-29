@@ -27,8 +27,8 @@ const mp = (m: Record<string, string>) => Object.entries(m).map(([value, label])
 const dayStr = (d: Date) => new Date(d.getTime() + 3 * 3600e3).toISOString().slice(0, 10);
 const ALL = (l: string, xs: string[]) => [{ value: "", label: l }, ...xs.map((x) => ({ value: x, label: x }))];
 
-export function ResourcesTab({ org, me, go, initialView }: { org: string; me: SvMe; go: Go; initialView?: R.ResView }) {
-  const [view, setView] = useState<R.ResView>(initialView ?? "library"); const [id, setId] = useState<string | undefined>();
+export function ResourcesTab({ org, me, go, initialView, initialId }: { org: string; me: SvMe; go: Go; initialView?: R.ResView; initialId?: string }) {
+  const [view, setView] = useState<R.ResView>(initialView ?? "library"); const [id, setId] = useState<string | undefined>(initialId);
   const list = useLoad(() => rpc<R.Resource[]>("sv5_res_list", { _org: org }), [org]);
   const scopes = useLoad(() => rpc<{ id: string | null; name: string }[]>("sv5_res_scopes", { _org: org }), [org]);
   const canWrite = (scopes.data ?? []).length > 0; const lead = me.owner || me.schools.some((s) => s.principal);

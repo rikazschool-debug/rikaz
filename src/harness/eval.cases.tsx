@@ -49,6 +49,28 @@ EVAL_DATA["sv-lo"] = { MOCKS: resMocks };
 EVAL_DATA["sv-pd"] = { MOCKS: resMocks };
 EVAL_DATA["sv-work"] = { MOCKS: resMocks };
 
+const V = (id: string, o: Record<string, unknown> = {}) => ({ id, school_id: "1", school: "مدرسة الاختبار", author_id: "u1", author: "منى الأحمد", teacher_id: "t1", teacher: "نورة العتيبي", course_id: "c1", course: "رياضيات 1/أ", period_id: null, plan_id: null, record_id: null, kind: "classroom", starts_at: "2026-11-29T05:00:00Z", ends_at: "2026-11-29T05:45:00Z", purpose: "زيارة صفية للكسور", focus: "التقويم التكويني", participant_ids: [], state: "executed", reason: null, timetable_verified: true, rev: 1, can_work: true, can_document: true, documentation_status: "approved", teacher_ack_at: null, ...o });
+const REC = (o: Record<string, unknown> = {}) => ({ id: "rc1", no: 1, action: "تنويع أسئلة التقويم الختامي", responsible_id: "u2", due: "2026-12-10", expected_evidence: "نموذج اختبار قصير", state: "ongoing", update_note: null, verification_note: null, reason: null, rev: 1, can_update: true, can_verify: true, overdue: false, ...o });
+const visitFull = (o: Record<string, unknown> = {}) => ({ ...V("v1", o), recommendations: [REC()], reflections: [], events: [{ action: "execute", actor: "منى الأحمد", at: "2026-11-29T05:50:00Z", details: {} }] });
+const FU = [{ id: "fu1", held_on: "2026-12-01", notes: "راجعنا الأسئلة", evidence: "ورقة عمل", impact: "partial", author: "منى الأحمد" }];
+const dashD = { scope: "مدرسة الاختبار", from: "2026-08-01", to: "2026-11-29", generated_at: "2026-11-29T08:00:00Z", schools: [{ id: "1", name: "مدرسة الاختبار", role: "principal" }], indicators: [
+  { key: "records", label: "السجلات الإشرافية المعتمدة", definition: "عدد السجلات المعتمدة في الفترة", denominator_def: "كل السجلات المنشأة", unit: "ratio", num: 8, den: 12, count: 2, state: "value", last_update: "2026-11-28T05:00:00Z", rows: [{ id: "r1", title: "ملاحظة صفية", school: "مدرسة الاختبار", date: "2026-11-20", status: "approved", hit: true, upd: null }, { id: "r2", title: "متابعة", school: "مدرسة الاختبار", date: "2026-11-22", status: "submitted", hit: false, upd: null }], truncated: false },
+  { key: "measures", label: "قياس نواتج التعلم", definition: "مقاييس منشورة", denominator_def: null, unit: "count", num: 0, den: null, count: 0, state: "not_measured", last_update: null, rows: [], truncated: false }] };
+const PFI = (id: string, st: string, o: Record<string, unknown> = {}) => ({ id, school_id: "1", school: "مدرسة الاختبار", teacher_id: "t1", teacher: "نورة العتيبي", source_kind: "record", source_id: "r1", source: { title: "ملاحظة صفية", date: "2026-11-20", detail: "زيارة صفية" }, source_date: "2026-11-20", year: "1448", term: "الفصل الأول", domain: "instruction", title: "تطبيق التعلم النشط", reflection: "طبقت استراتيجية التعاون", status: st, review_note: null, verifier: null, verified_at: null, rev: 1, updated_at: "2026-11-28T05:00:00Z", is_teacher: false, can_edit: false, can_review: false, can_open: true, ...o });
+const common = { sv_me: meFull, sv5_res_list: RES, sv5_res_scopes: [{ id: null, name: "المؤسسة" }], sv_form_list: forms, sv_rec_list: recs, sv_asg_list: asg, sv3_plan_list: [], sv3_visit_list: [V("v1"), V("v2", { starts_at: "2026-11-30T06:00:00Z", state: "scheduled", teacher: "فيصل الحربي", purpose: "زيارة تبادلية" })], sv3_indicators: { open: 3, overdue: 1, submitted: 1, verified: 2 }, sv3_my_actions: [], sv3_followup_list: FU, sv5_dash: dashD, sv5_pf_list: [PFI("p1", "proposed", { can_review: true }), PFI("p2", "verified", { verifier: "منى الأحمد", verified_at: "2026-11-28T06:00:00Z", domain: "planning" })], sv5_pf_candidates: [] };
+const viewOnly = { ...common, sv_me: meView, sv5_res_scopes: [], sv5_res_list: RES.map((r) => ({ ...r, can_edit: false, can_publish: false })), sv3_visit_list: [V("v1", { can_work: false, can_document: false })], sv5_pf_list: [PFI("p2", "verified", { verifier: "منى الأحمد", verified_at: "2026-11-28T06:00:00Z", can_open: false })] };
+const detailE = { ...common, sv3_visit_get: visitFull(), sv5_res_get: { ...RES[1], body: "نص الدليل كاملًا هنا للمعاينة", file_list: [{ id: "f1", name: "دليل.pdf", mime_type: "application/pdf", size_bytes: 20480, storage_path: "x" }], versions: [{ id: "r2", version: 1, status: "draft", published_at: null }], log: [{ action: "create", note: null, by: "منى الأحمد", at: "2026-11-28T05:00:00Z" }] }, sv_form_get: forms[0] };
+const draftForm = { ...forms[0], id: "fd", status: "draft", can_edit: true, is_template: false };
+const edMocks = { ...common, sv_form_list: [draftForm] };
+const detailV = { ...viewOnly, sv3_visit_get: { ...visitFull({ can_work: false, can_document: false }), recommendations: [REC({ can_update: false, can_verify: false })] }, sv5_res_get: { ...detailE.sv5_res_get, can_edit: false, can_publish: false, status: "published" } };
+Object.assign(EVAL_DATA, {
+  "sv-work-cal": { MOCKS: common }, "sv-work-visit": { MOCKS: detailE }, "sv-work-visit-view": { MOCKS: detailV }, "sv-work-view": { MOCKS: viewOnly },
+  "sv-dash": { MOCKS: common }, "sv-dash-view": { MOCKS: viewOnly }, "sv-pf": { MOCKS: common }, "sv-pf-view": { MOCKS: viewOnly },
+  "sv-res-manage": { MOCKS: common }, "sv-res-detail": { MOCKS: detailE }, "sv-res-view": { MOCKS: viewOnly }, "sv-res-detail-view": { MOCKS: detailV },
+  "sv-form-editor": { MOCKS: edMocks },
+  "sv-lo-view": { MOCKS: viewOnly }, "sv-pd-view": { MOCKS: viewOnly },
+});
+
 export function evalCase(name: string, wrap: (n: React.ReactNode, perms?: Record<string, boolean> | null) => React.ReactElement, noop: () => void): React.ReactElement | null {
   switch (name) {
     case "ev-edit": case "ev-view": return wrap(<StaffEvaluation onBack={noop} />);
@@ -60,6 +82,19 @@ export function evalCase(name: string, wrap: (n: React.ReactNode, perms?: Record
     case "sv-lo": return wrap(<StaffSupervision onBack={noop} initialTab="outcomes" />);
     case "sv-pd": return wrap(<StaffSupervision onBack={noop} initialTab="pd" />);
     case "sv-work": return wrap(<StaffSupervision onBack={noop} initialTab="work" />);
+    case "sv-work-cal": return wrap(<StaffSupervision onBack={noop} initialTab="work" sub={{ view: "visits", cal: "week" }} />);
+    case "sv-work-view": return wrap(<StaffSupervision onBack={noop} initialTab="work" sub={{ view: "visits" }} />);
+    case "sv-work-visit": return wrap(<StaffSupervision onBack={noop} initialTab="work" sub={{ view: "visits", open: "v1" }} />);
+    case "sv-work-visit-view": return wrap(<StaffSupervision onBack={noop} initialTab="work" sub={{ view: "visits", open: "v1" }} />);
+    case "sv-dash": case "sv-dash-view": return wrap(<StaffSupervision onBack={noop} initialTab="resources" sub={{ res: "dashboard" }} />);
+    case "sv-pf": case "sv-pf-view": return wrap(<StaffSupervision onBack={noop} initialTab="resources" sub={{ res: "portfolio" }} />);
+    case "sv-res-manage": return wrap(<StaffSupervision onBack={noop} initialTab="resources" sub={{ res: "manage" }} />);
+    case "sv-res-detail": return wrap(<StaffSupervision onBack={noop} initialTab="resources" sub={{ res: "manage", resId: "r2" }} />);
+    case "sv-res-detail-view": return wrap(<StaffSupervision onBack={noop} initialTab="resources" sub={{ res: "library", resId: "r2" }} />);
+    case "sv-form-editor": return wrap(<StaffSupervision onBack={noop} initialTab="forms" sub={{ formId: "fd" }} />);
+    case "sv-res-view": return wrap(<StaffSupervision onBack={noop} initialTab="resources" />);
+    case "sv-lo-view": return wrap(<StaffSupervision onBack={noop} initialTab="outcomes" />);
+    case "sv-pd-view": return wrap(<StaffSupervision onBack={noop} initialTab="pd" />);
     case "sv-deleg": return wrap(<StaffSupervision onBack={noop} initialTab="deleg" />);
     case "rpt-build": return wrap(<StaffReports onBack={noop} />);
     case "rpt-auto": return wrap(<StaffReports onBack={noop} initialMode="auto" />);

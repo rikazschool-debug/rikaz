@@ -1,6 +1,6 @@
 // الخطط والزيارات الإشرافية. مصدر الويب: src/components/supervision/{work,work-model,work-plan,work-progress,work-visit}.tsx
 // الصلاحيات: sv_me (owner / principal / supervisor لإنشاء خطة أو جدولة زيارة) + أعلام الصف (can_work, can_document, can_update, can_verify) من sv3_*.
-// غير مبني هنا: عرض التقويم أسبوع/شهر، جلسات المتابعة والأثر (sv3_followup_*), تسليم التوصيات، المرفقات (تحتاج server function للرفع)، تصدير تقرير الخطة/الزيارة الكامل.
+// المبني أيضًا: عرض التقويم (قائمة/أسبوع/شهر) وجلسات المتابعة والأثر (sv3_followup_*) وتسليم التوصيات. غير مبني هنا: المرفقات (تحتاج server function للرفع)، تصدير تقرير الخطة/الزيارة الكامل.
 import React, { useState } from "react";
 import { View } from "react-native";
 import { CalendarDays, ClipboardCheck } from "../../../../lib/icons";
@@ -16,7 +16,7 @@ import { useLoad } from "../../../../hooks/useLoad";
 import { T } from "../../../../theme/teacher";
 import { ltr } from "../kit";
 import { Filler } from "./Filler";
-import { fromRiyadh, missingFields, REC_STATUS, riyadhParts, riyadhText, type SvForm, type SvMe, type SvRecord, type SvRecordFull } from "./model";
+import { fromRiyadh, missingFields, REC_STATUS, riyadhParts, riyadhText, type SvAssignment, type SvForm, type SvMe, type SvRecord, type SvRecordFull } from "./model";
 
 type Pool = { teachers: { id: string; name: string; user_id: string | null }[]; courses: { id: string; name: string; section_id: string; subject_id: string; teacher_ids: string[] | null }[]; years: { id: string; name: string }[]; terms: { id: string; name: string; year_id: string }[]; periods: { id: string; name: string; start: string; end: string }[] };
 type Plan = SvRecord & { record_id: string; kind: "annual" | "term" | "weekly"; parent_id: string | null; year_id: string | null; term_id: string | null; execution: string; data: Record<string, unknown> };
@@ -31,13 +31,14 @@ const ACTION_STATE: Record<string, string> = { not_started: "لم يبدأ", ong
 const day = (iso: string) => new Date(new Date(iso).getTime() + 3 * 3600000).toISOString().slice(0, 10);
 const tone = (s: string): StaffTone => (s === "approved" || s === "executed" ? "mint" : s === "needs_info" || s === "cancelled" ? "danger" : s === "submitted" || s === "scheduled" ? "blue" : "muted");
 
-export function PlansVisits({ org, me, openRecord }: { org: string; me: SvMe; openRecord: (id: string) => void }) {
-  const [view, setView] = useState<"plans" | "visits">("plans");
+export function PlansVisits({ org, me, openRecord, initialView, initialCal, initialOpen }: { org: string; me: SvMe; openRecord: (id: string) => void; initialView?: "plans" | "visits"; initialCal?: "list" | "week" | "month"; initialOpen?: string }) {
+  const [view, setView] = useState<"plans" | "visits">(initialView ?? "plans");
   const plans = useLoad(() => rpc<Plan[]>("sv3_plan_list", { _org: org }), [org]);
   const visits = useLoad(() => rpc<Visit[]>("sv3_visit_list", { _org: org }), [org]);
   const ind = useLoad(() => rpc<{ open: number; overdue: number; submitted: number; verified: number }>("sv3_indicators", { _org: org }), [org]);
   const [school, setSchool] = useState(""); const [state, setState] = useState(""); const [kind, setKind] = useState(""); const [search, setSearch] = useState(""); const [from, setFrom] = useState(""); const [to, setTo] = useState("");
-  const [open, setOpen] = useState<string | "new" | null>(null);
+  const [open, setOpen] = useState<string | "new" | null>(initialOpen ?? null);
+  const [cal, setCal] = useState<"list" | "week" | "month">(initialCal ?? "list"); const [anchor, setAnchor] = useState(() => new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10));
   const canCreate = me.owner || me.schools.some((s) => s.supervisor || s.principal);
   const refresh = () => { plans.reload(); visits.reload(); ind.reload(); };
   const pl = (plans.data ?? []).filter((r) => (!school || r.school_id === school) && (!state || r.status === state) && (!kind || r.kind === kind) && (!from || String(r.data["period_to"] ?? r.data["period_from"] ?? "9") >= from) && (!to || String(r.data["period_from"] ?? "") <= to) && (!search || JSON.stringify([r.school, r.title, r.author]).includes(search)));
@@ -57,7 +58,17 @@ export function PlansVisits({ org, me, openRecord }: { org: string; me: SvMe; op
       <SelectField label="النوع" value={kind} options={[{ value: "", label: "كل الأنواع" }, ...Object.entries(view === "plans" ? PLAN_KIND : { classroom: "صفية", peer: "تبادلية" }).map(([value, label]) => ({ value, label }))]} onChange={setKind} />
       <DateField label="من تاريخ" value={from} onChange={setFrom} placeholder="اختياري" />
       <DateField label="إلى تاريخ" value={to} onChange={setTo} placeholder="اختياري" />
-      {view === "plans" ? (
+      {view === "visits" ? <SChips items={[{ key: "list", label: "قائمة" }, { key: "week", label: "أسبوع" }, { key: "month", label: "شهر" }]} value={cal} onChange={(v) => setCal(v as "list" | "week" | "month")} label="عرض الزيارات" /> : null}
+      {view === "visits" && cal !== "list" ? <DateField label="التاريخ المرجعي للتقويم" value={anchor} onChange={setAnchor} /> : null}
+      {view === "visits" && cal !== "list" ? (
+        <View style={{ gap: 6 }}>
+          {calendarDays(anchor, cal).map((d) => { const dv = vs.filter((v) => dayOf(v.starts_at) === d); return (
+            <View key={d} style={{ gap: 4, borderTopWidth: 1, borderColor: "#D6ECE3", paddingTop: 6 }}>
+              <AppText color={T.ink} style={{ fontWeight: "700", fontSize: 12.5 }}>{ltr(d)}</AppText>
+              {dv.map((v) => <StaffRow key={v.id} icon={CalendarDays} tone={tone(v.state)} title={v.teacher} lines={[v.purpose]} onPress={() => setOpen(v.id)} />)}
+            </View>); })}
+        </View>
+      ) : view === "plans" ? (
         <StaffList loading={plans.loading} error={plans.error} rows={pl} emptyTitle="لا خطط في هذا النطاق" onRetry={plans.reload} render={(r) => (
           <StaffRow key={r.id} icon={ClipboardCheck} tone={tone(r.status)} title={r.title} onPress={() => setOpen(r.id)} lines={[`${r.school} · ${PLAN_KIND[r.kind]}`, `التنفيذ: ${EXECUTION[r.execution] ?? r.execution}`]} chips={[{ label: REC_STATUS[r.status], tone: tone(r.status) }]} />
         )} />
@@ -71,6 +82,60 @@ export function PlansVisits({ org, me, openRecord }: { org: string; me: SvMe; op
 }
 
 type Mine = { record_id: string; index: number; action: string; due: string | null; evidence: string | null; state: string | null };
+const dayOf = (iso: string) => new Date(new Date(iso).getTime() + 3 * 3600e3).toISOString().slice(0, 10);
+function calendarDays(anchor: string, mode: "week" | "month"): string[] {
+  const date = new Date(anchor + "T12:00:00Z");
+  if (mode === "week") date.setUTCDate(date.getUTCDate() - date.getUTCDay()); else date.setUTCDate(1);
+  const count = mode === "week" ? 7 : new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, 0)).getUTCDate();
+  return Array.from({ length: count }, (_, i) => { const d = new Date(date); d.setUTCDate(d.getUTCDate() + i); return d.toISOString().slice(0, 10); });
+}
+const IMPACT_L: Record<string, string> = { not_measured: "لم يُقس الأثر بعد", not_met: "لم يتحقق الأثر", partial: "تحقق جزئيًا بدليل", met: "تحقق بدليل" };
+const impactLine = (impact: string, ev: string | null | undefined) => (impact === "not_measured" ? IMPACT_L.not_measured : `${IMPACT_L[impact] ?? impact} — الدليل: ${ev?.trim() || "—"}`);
+
+function Followups({ v, reload }: { v: VisitFull; reload: () => void }) {
+  const [rec, setRec] = useState(""); const [date, setDate] = useState(""); const [notes, setNotes] = useState(""); const [impact, setImpact] = useState("not_measured"); const [evidence, setEvidence] = useState(""); const [shared, setShared] = useState(false);
+  const q = useLoad(() => rpc<{ id: string; held_on: string; notes: string; evidence: string; impact: string; author: string }[]>("sv3_followup_list", { _visit: v.id }), [v.id, v.rev]);
+  const { busy, run, node } = useRunner();
+  const needEv = impact !== "not_measured" && evidence.trim().length < 3;
+  return (
+    <View style={{ gap: 8 }}>
+      <SSection title="جلسات المتابعة والأثر" />
+      {node}
+      {v.can_work ? (<>
+        <SelectField label="توصية جلسة المتابعة" value={rec} options={[{ value: "", label: "اختر التوصية" }, ...v.recommendations.map((r) => ({ value: r.id, label: `${r.no}. ${r.action}` }))]} onChange={setRec} />
+        <DateField label="موعد جلسة المتابعة" value={date} onChange={setDate} />
+        <TextField label="ملاحظة المتابعة" value={notes} onChangeText={setNotes} multiline />
+        <SelectField label="تحقق أثر التوصية" value={impact} options={Object.entries(IMPACT_L).map(([value, label]) => ({ value, label }))} onChange={setImpact} />
+        <TextField label="دليل الأثر" value={evidence} onChangeText={setEvidence} />
+        <SChips items={[{ key: "n", label: "الجلسة غير مشاركة" }, { key: "y", label: "مشاركة الجلسة مع المعني بالتوصية" }]} value={shared ? "y" : "n"} onChange={(x) => setShared(x === "y")} label="مشاركة الجلسة" />
+        {needEv ? <Notice tone="error">اختيار حالة أثر يحتاج دليلًا موثقًا؛ لا يُستنتج التحسن أو عدمه دون دليل. اختر «لم يُقس الأثر بعد» إن لم يتوفر.</Notice> : null}
+        <StaffActions><Button title="حفظ جلسة متابعة" disabled={busy || !rec || !date || notes.length < 3 || needEv} onPress={() => run(() => rpc("sv3_followup_save", { _recommendation: rec, _p: { held_on: date, notes, evidence, impact, teacher_visible: shared } }), "حُفظت جلسة المتابعة", () => { setNotes(""); setEvidence(""); setImpact("not_measured"); q.reload(); reload(); })} /></StaffActions>
+      </>) : null}
+      {q.error ? <Notice tone="error">تعذر تحميل جلسات المتابعة</Notice> : null}
+      {(q.data ?? []).map((x) => <AppText key={x.id} color={T.ink} style={{ fontSize: 13, lineHeight: 21 }}>{ltr(x.held_on)} · {x.author} — {x.notes} · {impactLine(x.impact, x.evidence)}</AppText>)}
+    </View>
+  );
+}
+
+function Handover({ v, me, org, reload }: { v: VisitFull; me: SvMe; org: string; reload: () => void }) {
+  const [to, setTo] = useState("me"); const ask = useStaffAsk(); const { busy, run, node } = useRunner();
+  const allowed = me.owner || me.schools.some((s) => s.id === v.school_id && s.principal);
+  const q = useLoad(() => (allowed ? rpc<SvAssignment[]>("sv_asg_list", { _org: org }) : Promise.resolve([] as SvAssignment[])), [org, allowed]);
+  if (!allowed || !v.recommendations.some((r) => r.state !== "completed")) return null;
+  const list = (q.data ?? []).filter((a) => a.state === "current" && a.school_id === v.school_id && a.teacher_ids.includes(v.teacher_id));
+  return (
+    <View style={{ gap: 8 }}>
+      {node}{ask.node}
+      <SelectField label="مستلم متابعة التوصيات" value={to} options={[{ value: "me", label: "أنا — متابعة إدارية" }, ...list.map((a) => ({ value: a.id, label: a.supervisor }))]} onChange={setTo} />
+      <StaffActions><Button title="تسليم التوصيات المفتوحة" variant="secondary" disabled={busy} onPress={async () => {
+        const reason = await ask.askText({ title: "سبب تسليم التوصيات المفتوحة", label: "السبب", required: true, text: true }); if (!reason) return;
+        const a = list.find((x) => x.id === to); const uid = a?.supervisor_id ?? (await supabase.auth.getUser()).data.user?.id; if (!uid) return;
+        await run(() => rpc("sv3_followup_handover", { _visit: v.id, _to: uid, _assignment: a?.id ?? null, _rev: v.rev, _reason: reason }), "سُلّمت المتابعة مع حفظ صاحب السجل", reload);
+      }} /></StaffActions>
+    </View>
+  );
+}
+
 function MyActions({ org }: { org: string }) {
   const q = useLoad(() => rpc<Mine[]>("sv3_my_actions", { _org: org }), [org]);
   const [edit, setEdit] = useState<{ key: string; state: string; note: string } | null>(null);
@@ -243,6 +308,8 @@ function VisitDetail({ id, org, me, plans, onBack, openRecord }: { id: string; o
       ) : null}
       {v.reflections.map((r) => <AppText key={r.teacher_id} color={T.ink} style={{ fontSize: 13 }}>{r.teacher}: {r.reflection}</AppText>)}
       <Recs v={v} reload={q.reload} org={org} />
+      <Followups v={v} reload={q.reload} />
+      <Handover v={v} me={me} org={org} reload={q.reload} />
       <SSection title={`سجل الإجراءات (${ltr(v.events.length)})`} />
       {v.events.map((e, i) => <AppText key={i} color={T.text2} style={{ fontSize: 12 }}>{({ schedule: "جدولة", reschedule: "إعادة جدولة", execute: "تنفيذ", cancel: "إلغاء", recommendation: "إضافة توصية", recommendation_state: "تحديث توصية", attachment: "إرفاق شاهد", followup: "جلسة متابعة", reflection: "تأمل مشارك" } as Record<string, string>)[e.action] ?? e.action} · {e.actor} · {riyadhText(e.at)}{typeof e.details?.["reason"] === "string" ? ` — ${e.details["reason"]}` : ""}</AppText>)}
       {ask.node}

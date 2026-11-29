@@ -25,13 +25,23 @@ import { FormEditor } from "./sv/FormEditor";
 import { APPROVAL, canUse, diffSpecs, DOMAINS, filterCards, formCards, formDomain, formPurpose, PURPOSES, type FormFilter } from "./sv/forms";
 import { ACTION_LABEL, ASG_STATE, canCreate, DELEG_KIND, FORM_STATUS, fromRiyadh, missingFields, REC_STATUS, recordNo, riyadhParts, riyadhText, sourceLine, type Named, type SvAssignment, type SvDelegation, type SvForm, type SvMe, type SvRecord, type SvRecordFull, type SvRecordStatus } from "./sv/model";
 
+/** Detail page inside the hub: the hub already owns the scroll view and top bar, so this is only a back row and a title. */
+const Nested: React.FC<{ title: string; subtitle?: string; onBack: () => void; children?: React.ReactNode }> = ({ title, subtitle, onBack, children }) => (
+  <View style={{ gap: 12 }}>
+    <StaffActions><Button title="رجوع" variant="ghost" onPress={onBack} /></StaffActions>
+    <AppText weight="extrabold" color={T.ink} style={{ fontSize: 18 }}>{title}</AppText>
+    {subtitle ? <AppText color={T.text2} style={{ fontSize: 12.5, lineHeight: 20 }}>{subtitle}</AppText> : null}
+    {children}
+  </View>
+);
+
 type Tab = "work" | "pd" | "outcomes" | "resources" | "records" | "assign" | "forms" | "deleg";
 const REC_TONE: Record<SvRecordStatus, StaffTone> = { draft: "muted", submitted: "blue", needs_info: "danger", approved: "mint" };
 type Pool = { supervisors: Named[]; teachers: (Named & { specialization?: string | null; course_ids?: string[] })[]; subjects: Named[]; courses: (Named & { teacher_id?: string })[] };
 type Staff = { user_id: string; school_id: string; role: string; name: string };
 const ROLE: Record<string, string> = { principal: "مدير", vice_principal: "وكيل", supervisor: "مشرف", dept_head: "رئيس قسم", org_owner: "مالك" };
 
-export const StaffSupervision: React.FC<{ onBack: () => void; initialTab?: Tab }> = ({ onBack, initialTab }) => {
+export const StaffSupervision: React.FC<{ onBack: () => void; initialTab?: Tab; sub?: { view?: "plans" | "visits"; cal?: "list" | "week" | "month"; open?: string; res?: "library" | "manage" | "portfolio" | "dashboard"; resId?: string; formId?: string } }> = ({ onBack, initialTab, sub }) => {
   const { active } = useAuth();
   const org = active?.orgId ?? "";
   const me = useLoad(() => (org ? rpc<SvMe>("sv_me", { _org: org }) : Promise.resolve(null)), [org]);
@@ -51,13 +61,13 @@ export const StaffSupervision: React.FC<{ onBack: () => void; initialTab?: Tab }
       {m ? (
         <>
           {tabs.length > 1 ? <SChips items={tabs} value={tab} onChange={setTab} label="أقسام الإشراف" /> : null}
-          {tab === "work" ? <PlansVisits org={org} me={m} openRecord={(id) => { setOpenRec(id); setTab("records"); }} /> : null}
+          {tab === "work" ? <PlansVisits initialView={sub?.view} initialCal={sub?.cal} initialOpen={sub?.open} org={org} me={m} openRecord={(id) => { setOpenRec(id); setTab("records"); }} /> : null}
           {tab === "pd" ? <TeachersDevelopment org={org} me={m} /> : null}
-          {tab === "resources" ? <ResourcesTab org={org} me={m} go={(t) => setTab(t as Tab)} /> : null}
+          {tab === "resources" ? <ResourcesTab initialView={sub?.res} initialId={sub?.resId} org={org} me={m} go={(t) => setTab(t as Tab)} /> : null}
           {tab === "outcomes" ? <LearningOutcomes org={org} me={m} /> : null}
           {tab === "records" ? <Records key={openRec ?? "r"} org={org} me={m} use={use} initialOpen={openRec} clearUse={() => { setUse(undefined); setOpenRec(undefined); }} /> : null}
           {tab === "assign" ? <Assignments org={org} me={m} /> : null}
-          {tab === "forms" ? <FormLibrary org={org} me={m} useForm={(k) => { setUse(k); setTab("records"); }} /> : null}
+          {tab === "forms" ? <FormLibrary initialOpen={sub?.formId} org={org} me={m} useForm={(k) => { setUse(k); setTab("records"); }} /> : null}
           {tab === "deleg" ? <Delegations org={org} me={m} /> : null}
         </>
       ) : null}
@@ -132,8 +142,8 @@ function RecordView({ id, org, onBack }: { id: string; org: string; onBack: () =
   const ask = useStaffAsk();
   const { busy, run, node, setMsg } = useRunner();
   const r = q.data;
-  if (q.loading && !r) return <SSubPage title="السجل" onBack={onBack}><Notice tone="info">جارٍ التحميل…</Notice></SSubPage>;
-  if (!r) return <SSubPage title="السجل" onBack={onBack}><Notice tone="error">تعذر فتح السجل (قد لا يكون ضمن نطاقك)</Notice></SSubPage>;
+  if (q.loading && !r) return <Nested title="السجل" onBack={onBack}><Notice tone="info">جارٍ التحميل…</Notice></Nested>;
+  if (!r) return <Nested title="السجل" onBack={onBack}><Notice tone="error">تعذر فتح السجل (قد لا يكون ضمن نطاقك)</Notice></Nested>;
   const spec = r.form_snapshot.spec; const cur = data ?? r.data; const miss = missingFields(spec, cur);
   const dirty = data !== null && JSON.stringify(data) !== JSON.stringify(r.data);
   const editing = r.can_work;
@@ -150,7 +160,7 @@ function RecordView({ id, org, onBack }: { id: string; org: string; onBack: () =
   const stages: [string, boolean][] = [["مسودة", true], ["أُرسل للمراجعة", !!r.submitted_at], ...(spec.approve === "none" ? [] : [[r.status === "needs_info" ? "مطلوب استكماله" : "اعتماد المدير", r.status === "approved"] as [string, boolean]]), ...(r.teacher_id ? [["اطلاع المعلم", !!r.teacher_ack_at] as [string, boolean]] : [])];
   const src = r.form_snapshot.source;
   return (
-    <SSubPage title={r.title} subtitle={`${REC_STATUS[r.status]} · الإصدار ${ltr(r.form_version)} · رقم السجل ${ltr(recordNo(r.id))}`} onBack={() => { if (dirty) { void ask.confirm("تغييرات غير محفوظة", "تجاهل التغييرات والرجوع؟", "تجاهل").then((ok) => ok && onBack()); } else onBack(); }}>
+    <Nested title={r.title} subtitle={`${REC_STATUS[r.status]} · الإصدار ${ltr(r.form_version)} · رقم السجل ${ltr(recordNo(r.id))}`} onBack={() => { if (dirty) { void ask.confirm("تغييرات غير محفوظة", "تجاهل التغييرات والرجوع؟", "تجاهل").then((ok) => ok && onBack()); } else onBack(); }}>
       {node}
       <View style={st.card}>
         <AppText color={T.text2} style={st.line}>{r.school}{r.teacher ? ` — المعلم: ${r.teacher}` : ""} · أعدّه {r.author}{r.handler ? ` · يتابعه ${r.handler}` : ""}{r.approver ? ` · اعتمده ${r.approver}` : ""}</AppText>
@@ -192,7 +202,7 @@ function RecordView({ id, org, onBack }: { id: string; org: string; onBack: () =
       <SSection title={`سجل الإجراءات (${ltr(r.events.length)})`} />
       {r.events.map((e, i) => <AppText key={i} color={T.text2} style={st.line}>{ACTION_LABEL[e.action] ?? e.action} · {e.actor} · {riyadhText(e.at)}{typeof e.details?.["text"] === "string" ? ` — ${e.details["text"]}` : ""}</AppText>)}
       {ask.node}
-    </SSubPage>
+    </Nested>
   );
 }
 
@@ -280,7 +290,7 @@ function AssignForm({ org: _org, me: _me, a, schools, onDone }: { org: string; m
   const { busy, run, node } = useRunner();
   const courses = (pool.data?.courses ?? []).filter((c) => !c.teacher_id || tch.includes(c.teacher_id));
   return (
-    <SSubPage title={a ? "تعديل الإسناد" : "إسناد جديد"} subtitle="الإسناد محدد بفرع واحد ومدة ومعلمين." onBack={() => onDone(false)}>
+    <Nested title={a ? "تعديل الإسناد" : "إسناد جديد"} subtitle="الإسناد محدد بفرع واحد ومدة ومعلمين." onBack={() => onDone(false)}>
       {node}
       <SelectField label="الفرع (فرع واحد)" value={school || null} options={schools.map((s) => ({ value: s.id, label: s.name }))} onChange={a ? () => undefined : (v) => { setSchool(v); setSup(""); setTch([]); setCrs([]); setSub([]); }} />
       <SelectField label="المشرف" value={sup || null} options={(pool.data?.supervisors ?? []).map((s) => ({ value: s.id, label: s.name }))} onChange={a ? () => undefined : setSup} placeholder="— اختر —" />
@@ -298,14 +308,14 @@ function AssignForm({ org: _org, me: _me, a, schools, onDone }: { org: string; m
         <Button title="حفظ الإسناد" disabled={busy || !sup || !tch.length || !en || why.trim().length < 3} onPress={() => run(() => rpc("sv_asg_save", { _id: a?.id ?? null, _rev: a?.rev ?? null, _p: { school_id: school, supervisor_id: sup, teacher_ids: tch, course_ids: crs.filter((c) => courses.some((x) => x.id === c)), subject_ids: sub, starts_at: started ? a!.starts_at : st0, ends_at: en, reason: why } }), "حُفظ الإسناد", () => onDone(true))} />
         <Button title="إلغاء" variant="ghost" onPress={() => onDone(false)} />
       </StaffActions>
-    </SSubPage>
+    </Nested>
   );
 }
 
 /* ---------------- مكتبة النماذج ---------------- */
-function FormLibrary({ org, me, useForm }: { org: string; me: SvMe; useForm: (key: string) => void }) {
+function FormLibrary({ org, me, useForm, initialOpen }: { org: string; me: SvMe; useForm: (key: string) => void; initialOpen?: string }) {
   const q = useLoad(() => rpc<SvForm[]>("sv_form_list", { _org: org }), [org]);
-  const [open, setOpen] = useState<string | null>(null);
+  const [open, setOpen] = useState<string | null>(initialOpen ?? null);
   const [flt, setFlt] = useState<FormFilter>({ q: "", domain: "", purpose: "", approval: "" });
   const cards = useMemo(() => formCards(q.data ?? []), [q.data]);
   const shown = filterCards(cards, flt);
@@ -343,7 +353,7 @@ function FormDetail({ f, all, me, org, useForm, onBack, onOpen, refresh }: { f: 
   const act = async (action: string, msg: string, reason: string | null = null) => { await run(() => rpc("sv_form_act", { _id: f.id, _rev: f.rev, _action: action, _reason: reason }), msg, refresh); };
   const draftFrom = (school: string | null, msg: string) => run(async () => { const id = await rpc<string>("sv_form_draft", { _org: org, _from: f.id, _school: school }); refresh(); if (id) onOpen(id); }, msg);
   return (
-    <SSubPage title={f.title} subtitle={`الإصدار ${f.version} — ${f.is_template ? "قالب عام" : FORM_STATUS[f.status]}${f.school ? ` · تخصيص فرع: ${f.school}` : ""}`} onBack={onBack}>
+    <Nested title={f.title} subtitle={`الإصدار ${f.version} — ${f.is_template ? "قالب عام" : FORM_STATUS[f.status]}${f.school ? ` · تخصيص فرع: ${f.school}` : ""}`} onBack={onBack}>
       {node}
       <View style={st.card}>
         <AppText color={T.ink} style={st.line}>{f.purpose}</AppText>
@@ -369,7 +379,7 @@ function FormDetail({ f, all, me, org, useForm, onBack, onOpen, refresh }: { f: 
       {tab === "versions" ? <Versions f={f} versions={versions} onOpen={onOpen} /> : null}
       {tab === "source" ? <SourcePanel f={f} /> : null}
       {ask.node}
-    </SSubPage>
+    </Nested>
   );
 }
 const REF_KIND: Record<string, string> = { saudi: "متطلب أو مرجع سعودي", intl: "ممارسة دولية استرشادية", internal: "اختيار داخلي" };
@@ -442,7 +452,7 @@ function DelegForm({ org, me, onDone }: { org: string; me: SvMe; onDone: (ok: bo
   const uniq = [...new Map(people.map((p) => [p.user_id, p])).values()];
   const keys = [...new Map((forms.data ?? []).map((x) => [x.key, x.title])).entries()];
   return (
-    <SSubPage title="تفويض جديد" onBack={() => onDone(false)}>
+    <Nested title="تفويض جديد" onBack={() => onDone(false)}>
       {node}
       <SelectField label="نوع التفويض" value={kind} options={Object.entries(DELEG_KIND).map(([value, label]) => ({ value, label }))} onChange={(v) => { setKind(v as SvDelegation["kind"]); setWho(""); }} />
       {kind !== "forms" ? <SelectField label="الفرع" value={school || null} options={me.schools.map((s) => ({ value: s.id, label: s.name }))} onChange={(v) => { setSchool(v); setWho(""); }} /> : null}
@@ -456,7 +466,7 @@ function DelegForm({ org, me, onDone }: { org: string; me: SvMe; onDone: (ok: bo
         <Button title="منح التفويض" disabled={busy || !who || !en || why.trim().length < 3 || (kind === "read" && !asgId)} onPress={() => run(() => rpc("sv_deleg_save", { _p: { org_id: org, school_id: kind === "forms" ? null : school, delegate_id: who, kind, form_key: kind === "approve" ? form || null : null, assignment_id: kind === "read" ? asgId : null, starts_at: st0, ends_at: en, reason: why } }), "مُنح التفويض", () => onDone(true))} />
         <Button title="إلغاء" variant="ghost" onPress={() => onDone(false)} />
       </StaffActions>
-    </SSubPage>
+    </Nested>
   );
 }
 
