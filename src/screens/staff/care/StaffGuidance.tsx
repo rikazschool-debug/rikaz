@@ -18,7 +18,7 @@ import { EDU_CATEGORIES, EDU_PRIORITY, type EduRecord } from "./model/edu";
 import { REF_CONTEXT, REF_EVENT, REF_FREQUENCY, REF_STATUS, refActions, refIssues, type RefPlan } from "./model/guidance";
 import { CaseAttach } from "./EvidenceAdd";
 import { CASE_OUTCOME, CASE_SOURCE, CASE_STATUS, CASE_TRACK, DOC_TYPE, PROGRAM_DOMAIN, PROGRAM_KIND, PROGRAM_STATUS, PROGRESS, SESSION_MODE, SESSION_STATUS, caseIssues, countLabel, followIssues, programIssues, schoolYear, sessionIssues, type CaseGoal, type CasePlan, type Program } from "./model/guidanceCase";
-import { DateField, Fld, FormBox, Kpi, KpiGrid, Note, Pick, Sheet, Sub, Toggle, VIEW_ONLY, fmtDateTime, ltr, openLink, shareTable } from "./careKit";
+import { DateField, Fld, FormBox, Kpi, KpiGrid, Note, Pick, Sheet, Sub, Toggle, VIEW_ONLY, fmtDateTime, ltr, openLink, useCareExport } from "./careKit";
 
 type Me = { counselor: boolean; can_refer: boolean; can_export: boolean; stats: boolean; stats_export: boolean };
 type Tab = "board" | "referrals" | "cases" | "sessions" | "plans" | "programs" | "reports";
@@ -670,7 +670,7 @@ const PROG_EVENT: Record<string, string> = { create: "إنشاء", update: "تع
 const Programs: React.FC<{ canExport: boolean; school: string; edit: (r?: Program) => void }> = ({ canExport, school, edit }) => {
   const [yr, setYr] = useState(() => schoolYear(schoolDay())); const [st, setSt] = useState("");
   const q = useLoad(() => rpc<{ can_edit: boolean; today: string; rows: Program[] }>("edu_prog_list", { _school: school, _from: yr.from, _to: yr.to }), [school, yr.from]);
-  const { busy, run, node } = useRunner(); const ask = useStaffAsk();
+  const { busy, run, node } = useRunner(); const ask = useStaffAsk(); const ex = useCareExport();
   const d = q.data;
   if (q.error || !d) return <StaffList loading={q.loading} error={q.error} rows={[]} emptyTitle="" onRetry={q.reload} render={() => null} />;
   const rows = d.rows.filter((r) => !st || r.status === st);
@@ -689,7 +689,7 @@ const Programs: React.FC<{ canExport: boolean; school: string; edit: (r?: Progra
   }
   return (
     <>
-      {ask.node}{node}
+      {ask.node}{node}{ex.node}
       <StaffActions><Button title="العام السابق" variant="secondary" onPress={() => shift(-1)} /><Button title="العام التالي" variant="secondary" onPress={() => shift(1)} /></StaffActions>
       <Note>العام الدراسي {ltr(yr.from.slice(0, 4))}/{ltr(yr.to.slice(0, 4))}</Note>
       <Pick label="حالة البرنامج" value={st} options={PROGRAM_STATUS} onChange={setSt} empty="كل الحالات" />
@@ -718,7 +718,7 @@ const Programs: React.FC<{ canExport: boolean; school: string; edit: (r?: Progra
       ))}
       {canExport && rows.length ? <Button title="مشاركة الخطة السنوية (نص CSV)" variant="secondary" disabled={busy} onPress={() => void run(async () => {
         await rpc("edu_guidance_export_log", { _school: school, _report: "programs", _rows: rows.length, _filters: { from: yr.from, to: yr.to, format: "csv" } });
-        await shareTable("الخطة السنوية للتوجيه الطلابي", [`${yr.from} ← ${yr.to}`, st ? PROGRAM_STATUS[st] ?? "" : "كل الحالات"], ["البرنامج", "النوع", "المجال", "الفئة المستهدفة", "البداية", "النهاية", "الحالة", "مؤشر النجاح", "ما تحقق", "المستفيدون"], rows.map((r) => [r.title, PROGRAM_KIND[r.kind], PROGRAM_DOMAIN[r.domain], r.target, r.start_date, r.end_date, PROGRAM_STATUS[r.status], r.indicator, r.outcome, r.participants]));
+        await ex.shareTable("الخطة السنوية للتوجيه الطلابي", [`${yr.from} ← ${yr.to}`, st ? PROGRAM_STATUS[st] ?? "" : "كل الحالات"], ["البرنامج", "النوع", "المجال", "الفئة المستهدفة", "البداية", "النهاية", "الحالة", "مؤشر النجاح", "ما تحقق", "المستفيدون"], rows.map((r) => [r.title, PROGRAM_KIND[r.kind], PROGRAM_DOMAIN[r.domain], r.target, r.start_date, r.end_date, PROGRAM_STATUS[r.status], r.indicator, r.outcome, r.participants]));
       }, "")} /> : null}
       <Note>التصدير هنا نص CSV عبر المشاركة (الويب يصدّر Excel وPDF).</Note>
     </>
@@ -767,16 +767,16 @@ const Reports: React.FC<{ school: string; counselor: boolean; canExport: boolean
   );
 };
 const Operational: React.FC<{ school: string; range: { from: string; to: string }; canExport: boolean }> = ({ school, range, canExport }) => {
-  const { busy, run, node } = useRunner();
+  const { busy, run, node } = useRunner(); const ex = useCareExport();
   const q = useLoad(() => rpc<OpReport>("edu_guidance_report", { _school: school, _from: range.from, _to: range.to }), [school, range.from, range.to]);
   const d = q.data;
   if (q.error || !d) return <StaffList loading={q.loading} error={q.error} rows={[]} emptyTitle="" onRetry={q.reload} render={() => null} />;
   return (
     <>
-      {node}
+      {node}{ex.node}
       {canExport && d.cases.length ? <Button title="مشاركة التقرير التشغيلي (نص CSV)" variant="secondary" disabled={busy} onPress={() => void run(async () => {
         await rpc("edu_guidance_export_log", { _school: school, _report: "operational", _rows: d.cases.length, _filters: { ...range, format: "csv" } });
-        await shareTable("التقرير التشغيلي للتوجيه الطلابي", [`${range.from} ← ${range.to}`], ["رقم الحالة", "الطالب", "الحالة", "المجال", "تاريخ الفتح", "موعد المراجعة", "متأخرة", "جلسات منفذة", "غياب عن جلسات", "آخر جلسة", "الموعد القادم", "أهداف تحققت"], d.cases.map((c) => [c.ref_no, c.person, CASE_STATUS[c.status] ?? c.status, EDU_CATEGORIES.case[c.category] ?? c.category, c.record_date, c.due_date, c.overdue ? "نعم" : "لا", c.sessions_done, c.sessions_missed, c.last_session, c.next_session, `${c.goals_achieved} من ${c.goals_total}`]), "سري — للاستخدام المهني داخل المدرسة");
+        await ex.shareTable("التقرير التشغيلي للتوجيه الطلابي", [`${range.from} ← ${range.to}`], ["رقم الحالة", "الطالب", "الحالة", "المجال", "تاريخ الفتح", "موعد المراجعة", "متأخرة", "جلسات منفذة", "غياب عن جلسات", "آخر جلسة", "الموعد القادم", "أهداف تحققت"], d.cases.map((c) => [c.ref_no, c.person, CASE_STATUS[c.status] ?? c.status, EDU_CATEGORIES.case[c.category] ?? c.category, c.record_date, c.due_date, c.overdue ? "نعم" : "لا", c.sessions_done, c.sessions_missed, c.last_session, c.next_session, `${c.goals_achieved} من ${c.goals_total}`]), "سري — للاستخدام المهني داخل المدرسة");
       }, "")} /> : null}
       <SSection title={`الحالات (${ltr(d.cases.length)})`} />
       {!d.cases.length ? <Note>لا توجد حالات في النطاق.</Note> : d.cases.map((c) => (
@@ -789,7 +789,7 @@ const Operational: React.FC<{ school: string; range: { from: string; to: string 
   );
 };
 const Statistical: React.FC<{ school: string; range: { from: string; to: string }; canExport: boolean }> = ({ school, range, canExport }) => {
-  const { busy, run, node } = useRunner();
+  const { busy, run, node } = useRunner(); const ex = useCareExport();
   const q = useLoad(() => rpc<Stats>("edu_guidance_stats", { _school: school, _from: range.from, _to: range.to }), [school, range.from, range.to]);
   const s = q.data;
   if (q.error || !s) return <StaffList loading={q.loading} error={q.error} rows={[]} emptyTitle="" onRetry={q.reload} render={() => null} />;
@@ -798,10 +798,10 @@ const Statistical: React.FC<{ school: string; range: { from: string; to: string 
   const exportRows = [...kpis.map(([l, n]) => ["المؤشرات", l, n]), ...groups.flatMap(([g, o, L]) => Object.entries(o).map(([k, n]) => [g, L[k] ?? k, countLabel(n)])), ...s.by_month.map((m) => ["حسب الشهر", m.month, `حالات ${m.cases} · جلسات ${m.sessions}`])];
   return (
     <>
-      {node}
+      {node}{ex.node}
       {canExport ? <Button title="مشاركة التقرير الإحصائي (نص CSV)" variant="secondary" disabled={busy} onPress={() => void run(async () => {
         await rpc("edu_guidance_export_log", { _school: school, _report: "statistical", _rows: exportRows.length, _filters: { ...range, format: "csv" } });
-        await shareTable("التقرير الإحصائي للتوجيه الطلابي", [`${range.from} ← ${range.to}`], ["القسم", "البند", "العدد"], exportRows, s.suppressed ? "الأعداد الأقل من 3 مخفية لحماية الخصوصية" : undefined);
+        await ex.shareTable("التقرير الإحصائي للتوجيه الطلابي", [`${range.from} ← ${range.to}`], ["القسم", "البند", "العدد"], exportRows, s.suppressed ? "الأعداد الأقل من 3 مخفية لحماية الخصوصية" : undefined);
       }, "")} /> : null}
       <KpiGrid>
         <Kpi icon={Inbox} label="إحالات مستلمة" value={s.referrals} tone="blue" /><Kpi icon={ClipboardList} label="حالات فُتحت" value={s.cases_opened} tone="mint" />

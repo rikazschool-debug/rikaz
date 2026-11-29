@@ -18,7 +18,7 @@ import {
   addHealthEvent, fetchHealthCalendar, fetchHealthFile, fetchHealthStudents, fetchHealthToday, removeHealthItem, saveHealthCondition, saveHealthMed, saveHealthProfile,
   type HCond, type HFile, type HMed, type HealthOccasion,
 } from "../../../api/staff-care";
-import { DateField, Facts, Fld, FormBox, Kpi, KpiGrid, Note, openLink, Pick, PickList, Sheet, Toggle, fmtDateTime, ltr, shareTable } from "./careKit";
+import { DateField, Facts, Fld, FormBox, Kpi, KpiGrid, Note, openLink, Pick, PickList, Sheet, Toggle, fmtDateTime, ltr, useCareExport } from "./careKit";
 
 const FLAGS: Record<string, string> = { "": "كل الطلاب", conditions: "لديهم أمراض/حالات", allergies: "لديهم حساسية", meds: "يتناولون أدوية", school_meds: "أدوية خلال الدوام", nofile: "بدون بطاقة صحية" };
 export const EVENT_KINDS: Record<string, string> = { visit: "زيارة للعيادة", med_given: "إعطاء دواء", injury: "إصابة", sent_home: "إرسال للمنزل", referral: "تحويل طبي", screening: "فحص دوري", vaccination: "تطعيم", guardian_call: "تواصل مع ولي الأمر", note: "ملاحظة صحية" };
@@ -52,14 +52,14 @@ const HealthDesk: React.FC<{ onBack: () => void; open: (id: string) => void }> =
   const [q, setQ] = useState(""); const [flag, setFlag] = useState("");
   const today = useLoad(() => fetchHealthToday(school), [school]);
   const list = useLoad(() => (today.error ? Promise.resolve([]) : fetchHealthStudents(school, q.trim() || null, flag || null)), [school, q, flag, today.error]);
-  const { busy, run, node } = useRunner();
+  const { busy, run, node } = useRunner(); const ex = useCareExport();
   const t = today.data;
   const forbidden = today.error;
   const pending = t ? t.doses.filter((d) => !d.given).length : 0;
   const refresh = () => { today.reload(); list.reload(); };
   return (
     <SSubPage title="الصحة المدرسية" subtitle="الملفات الصحية وجدول أدوية اليوم" onBack={onBack} refreshing={today.loading} onRefresh={refresh}>
-      {node}
+      {node}{ex.node}
       {nurse && school ? <SPillTabs label="أقسام الصحة" value={tab} onChange={setTab} items={[{ key: "files", label: "الملفات الصحية" }, { key: "calendar", label: "المناسبات الصحية" }]} /> : null}
       {tab === "calendar" && nurse && school ? <HealthCalendar school={school} /> : !school ? <Notice tone="info">اختر مدرسة أولاً</Notice> : forbidden ? (
         <StaffList loading={false} error rows={[]} emptyTitle="" onRetry={refresh} render={() => null} />
@@ -103,7 +103,7 @@ const HealthDesk: React.FC<{ onBack: () => void; open: (id: string) => void }> =
               {t.recent.map((e) => <StaffRow key={e.id} icon={Thermometer} tone="blue" title={e.student} onPress={() => open(e.student_id)} lines={[EVENT_KINDS[e.kind] ?? e.kind, e.summary]} />)}
             </View>
           )}
-          {t?.can_export && (list.data ?? []).length ? <Button title="مشاركة الكشف الصحي (نص CSV)" variant="secondary" disabled={busy} onPress={() => void run(() => shareTable("الكشف الصحي للطلاب", [active?.schoolName ?? "", FLAGS[flag] ?? "", q], ["الطالب", "الشعبة", "فصيلة الدم", "الحساسية", "الحالات", "عدد الأدوية", "أدوية بالمدرسة"], (list.data ?? []).map((x) => [x.name, x.section, x.blood, x.allergies, x.conditions.map((c) => c.name).join("، "), x.meds, x.school_meds])), "")} /> : null}
+          {t?.can_export && (list.data ?? []).length ? <Button title="مشاركة الكشف الصحي (نص CSV)" variant="secondary" disabled={busy} onPress={() => void run(() => ex.shareTable("الكشف الصحي للطلاب", [active?.schoolName ?? "", FLAGS[flag] ?? "", q], ["الطالب", "الشعبة", "فصيلة الدم", "الحساسية", "الحالات", "عدد الأدوية", "أدوية بالمدرسة"], (list.data ?? []).map((x) => [x.name, x.section, x.blood, x.allergies, x.conditions.map((c) => c.name).join("، "), x.meds, x.school_meds])), "")} /> : null}
           <Note>التصدير نص CSV عبر المشاركة (الويب يصدّر Excel وPDF).</Note>
         </>
       )}
