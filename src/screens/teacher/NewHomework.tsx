@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
-import { CalendarDays, Check, ChevronDown, Star, Upload } from "../../lib/icons";
+import { CalendarDays, Check, ChevronDown, Star } from "../../lib/icons";
 import { AppText, Notice } from "../../components/ui";
 import { Button, TextField, Chips, DataState, Panel, SubScreen, TC as COLORS } from "../../components/teacher/TInner";
 import { fetchHomeworkForEdit } from "../../api/homework";
@@ -40,7 +40,8 @@ export const Toggle: React.FC<{ on: boolean; label: string; onPress: () => void;
 );
 
 /** المستهدفون: كل الشعبة أو طلاب محددون من قائمة الشعبة النشطة. */
-export const AudiencePicker: React.FC<{ course: MyCourse | undefined; audience: "all" | "selected"; students: string[]; onChange: (a: "all" | "selected", s: string[]) => void }> = ({ course, audience, students, onChange }) => {
+export const AudiencePicker: React.FC<{ course: MyCourse | undefined; audience: "all" | "selected"; students: string[]; onChange: (a: "all" | "selected", s: string[]) => void; searchable?: boolean }> = ({ course, audience, students, onChange, searchable }) => {
+  const [q, setQ] = useState("");
   const roster = useLoad(() => (course && audience === "selected" ? fetchRoster(course) : Promise.resolve([])), [course?.id, audience]);
   return (
     <View style={styles.gapSm}>
@@ -50,8 +51,10 @@ export const AudiencePicker: React.FC<{ course: MyCourse | undefined; audience: 
         !course ? <AppText variant="micro" color={COLORS.mutedForeground}>اختر المقرر أولًا لعرض الطلاب.</AppText> : (
           <DataState loading={roster.loading} error={roster.error} empty={!roster.data?.length} emptyTitle="لا يوجد طلاب نشطون في الشعبة" onRetry={roster.reload}>
             <AppText variant="micro" color={COLORS.mutedForeground}>{`اختير ${students.length} من ${roster.data?.length ?? 0}`}</AppText>
+            {searchable ? <TextField label="بحث في الطلاب" placeholder="بحث بالاسم أو رقم C-Smart" value={q} onChangeText={setQ} /> : null}
+            {searchable && q.trim() && !(roster.data ?? []).some((r) => `${r.name} ${r.csmart_no ?? ""}`.includes(q.trim())) ? <AppText variant="micro" color={COLORS.mutedForeground}>لا يوجد طلاب مطابقون للبحث</AppText> : null}
             <View style={styles.wrap}>
-              {(roster.data ?? []).map((r) => <Toggle key={r.id} on={students.includes(r.id)} label={r.name} onPress={() => onChange("selected", students.includes(r.id) ? students.filter((x) => x !== r.id) : [...students, r.id])} />)}
+              {(roster.data ?? []).filter((r) => !searchable || `${r.name} ${r.csmart_no ?? ""}`.includes(q.trim())).map((r) => <Toggle key={r.id} on={students.includes(r.id)} label={r.name} onPress={() => onChange("selected", students.includes(r.id) ? students.filter((x) => x !== r.id) : [...students, r.id])} />)}
             </View>
           </DataState>
         )
@@ -110,7 +113,6 @@ export const NewHomework: React.FC<{ onBack: () => void; onCreated: (id: string,
     if (!existing.data || loaded.current) return;
     loaded.current = true; setKind(existing.data.kind ?? "homework"); setF(hwFormFromRow(existing.data));
   }, [existing.data]);
-  const [notify, setNotify] = useState(true);
   const [subject, setSubject] = useState("");
   const [busy, setBusy] = useState<"draft" | "pub" | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -204,22 +206,12 @@ export const NewHomework: React.FC<{ onBack: () => void; onCreated: (id: string,
           </View>
         ) : null}
         <TextField label="ملاحظات التصحيح (للمعلم فقط)" value={f.grading_notes ?? ""} onChangeText={(v) => set("grading_notes", v)} multiline />
-        <AppText weight="bold" color="#0F2A25" style={{ fontSize: 13, lineHeight: 20 }}>المرفقات (اختياري)</AppText>
-        <Pressable accessibilityRole="button" accessibilityLabel="إرفاق ورقة أو صورة" onPress={() => undefined} style={styles.attach}>
-          <View style={styles.attachIcon}><Upload size={22} color="#0F5145" /></View>
-          <View style={styles.flex}>
-            <AppText weight="extrabold" color="#0F2A25" style={{ fontSize: 15, lineHeight: 22 }}>إرفاق ورقة أو صورة</AppText>
-            <AppText color="#6B7F79" style={{ fontSize: 12, lineHeight: 18 }}>PDF أو صورة حتى 10 م.ب</AppText>
-          </View>
-        </Pressable>
-        <Panel style={styles.switchCard}>
-          <Toggle on={notify} label="إشعار أولياء الأمور عند النشر" onPress={() => setNotify(!notify)} plain />
-        </Panel>
+        <AppText color="#6B7F79" style={{ fontSize: 12.5, lineHeight: 19 }}>المرفقات تُضاف من صفحة الواجب بعد حفظ المسودة. النشر يُبلغ الطلاب وأولياء أمورهم تلقائيًا.</AppText>
         {err ? <Notice tone="error">{err}</Notice> : null}
+        <Button title={f.from && riyadhIso(f.from)! > new Date().toISOString() ? "جدولة النشر" : "نشر الآن"} icon={Check} loading={busy === "pub"} disabled={!!busy || !f.course_id} onPress={() => void save(true)} />
         <View style={styles.pair}>
-          <View style={styles.flex}><Button title={f.from && riyadhIso(f.from)! > new Date().toISOString() ? "جدولة النشر" : "نشر الواجب"} icon={Check} loading={busy === "pub"} disabled={!!busy || !f.course_id} onPress={() => void save(true)} /></View>
-          <Button title="معاينة كالطالب" variant="secondary" disabled={!!busy} onPress={() => setShowPreview(true)} />
-          <Button title="حفظ مسودة" variant="secondary" loading={busy === "draft"} disabled={!!busy || !f.course_id} onPress={() => void save(false)} />
+          <View style={styles.flex}><Button title="معاينة كالطالب" variant="secondary" disabled={!!busy} onPress={() => setShowPreview(true)} /></View>
+          <View style={styles.flex}><Button title="حفظ مسودة" variant="secondary" loading={busy === "draft"} disabled={!!busy || !f.course_id} onPress={() => void save(false)} /></View>
         </View>
       </DataState>
     </SubScreen>
@@ -251,8 +243,6 @@ const styles = StyleSheet.create({
   toggleOn: { borderColor: COLORS.primary, backgroundColor: COLORS.primaryTint },
   togglePlain: { borderWidth: 0, backgroundColor: "transparent", paddingHorizontal: 0, minHeight: 44 },
   switchCard: { paddingVertical: SPACING.sm, paddingHorizontal: SPACING.md, backgroundColor: "#FFFFFF" },
-  attach: { flexDirection: "row", alignItems: "center", gap: 12, borderWidth: 1.5, borderStyle: "dashed", borderColor: "#B9D8CD", backgroundColor: "#EDF6F2", borderRadius: 22, padding: 16 },
-  attachIcon: { width: 46, height: 46, borderRadius: 14, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center" },
   fieldIcon: { position: "absolute", left: 17, bottom: 17 },
   box: { width: 20, height: 20, borderRadius: 5, borderWidth: 2, borderColor: COLORS.border },
   boxOn: { borderColor: COLORS.primary, backgroundColor: COLORS.primary },

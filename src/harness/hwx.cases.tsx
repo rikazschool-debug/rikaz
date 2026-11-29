@@ -54,8 +54,8 @@ const MOCKS = {
   ],
 };
 export const HWX_DATA: Record<string, { NOW?: number | null; MOCKS?: Record<string, unknown>; TBL?: Record<string, unknown> }> = {};
-const cases = ["hwx-preview", "hwx-edit-test", "hwx-log", "hwx-edit", "hwx-edit2", "hwx-detail", "hwx-manage", "hwx-copy", "hwx-joiners", "hwx-draft", "hwx-feedback", "hwx-report"];
-for (const k of cases) HWX_DATA[k] = { NOW: Date.parse("2026-11-29T06:41:00.000Z"), MOCKS, TBL: k === "hwx-draft" ? { ...TBL, homework_events: events, homework: hw({ status: "draft" }) } : k === "hwx-edit-test" ? { ...TBL, homework: hw({ status: "draft", kind: "test", course_id: "c1", available_from: "2026-12-02T05:20:00Z", due_at: "2026-12-02T08:05:00Z", audience: "all", selected_students: null }) } : k.startsWith("hwx-edit") || k === "hwx-preview" ? { ...TBL, homework: hw({ status: "draft", course_id: "c1", late_policy: "until", late_until: "2026-12-03T20:00:00Z", available_from: "2026-11-30T05:00:00Z", allow_resubmit: true, audience: "all", selected_students: null, remind_hours: 24, file_max_bytes: 5242880, due_at: "2026-12-01T20:30:00Z" }) } : { ...TBL, homework_events: events } };
+const cases = ["hwx-test-preview", "hwx-test-aud", "hwx-preview", "hwx-edit-test", "hwx-log", "hwx-edit", "hwx-edit2", "hwx-detail", "hwx-manage", "hwx-copy", "hwx-joiners", "hwx-draft", "hwx-feedback", "hwx-report"];
+for (const k of cases) HWX_DATA[k] = { NOW: Date.parse("2026-11-29T06:41:00.000Z"), MOCKS, TBL: k === "hwx-draft" ? { ...TBL, homework_events: events, homework: hw({ status: "draft" }) } : k.startsWith("hwx-test") || k === "hwx-edit-test" ? { ...TBL, enrollments: [{ student_id: "s1", students: { full_name: "سارة أحمد", csmart_no: "C-1001" } }, { student_id: "s2", students: { full_name: "ماجد خالد", csmart_no: "C-1002" } }, { student_id: "s5", students: { full_name: "نورة العنزي", csmart_no: "C-1003" } }], courses: [{ id: "c1", section_id: "sc1", year_id: "y1", subjects: { name: "الرياضيات" }, sections: { name: "3/أ", grade_id: "g3", grades: { name: "الصف الثالث", stage_id: "st1", stages: { name: "المتوسط" } } }, academic_years: { name: "2026-2027" }, terms: { name: "الفصل الأول" } }], homework: hw({ status: "draft", kind: "test", course_id: "c1", available_from: "2026-12-02T05:20:00Z", due_at: "2026-12-02T08:05:00Z", audience: "all", selected_students: null }) } : k.startsWith("hwx-edit") || k === "hwx-preview" ? { ...TBL, homework: hw({ status: "draft", course_id: "c1", late_policy: "until", late_until: "2026-12-03T20:00:00Z", available_from: "2026-11-30T05:00:00Z", allow_resubmit: true, audience: "all", selected_students: null, remind_hours: 24, file_max_bytes: 5242880, due_at: "2026-12-01T20:30:00Z" }) } : { ...TBL, homework_events: events } };
 
 export function hwxCase(name: string, wrap: (n: React.ReactNode, perms?: Record<string, boolean> | null) => React.ReactElement, noop: () => void): React.ReactElement | null {
   const det = (steps: string[], expanded?: string) => wrap(<Tap steps={steps}><HomeworkDetail id="h1" role="teacher" onBack={noop} previewExpanded={expanded} /></Tap>);
@@ -63,6 +63,8 @@ export function hwxCase(name: string, wrap: (n: React.ReactNode, perms?: Record<
     case "hwx-detail": return det([]);
     case "hwx-log": return det([], undefined);
     case "hwx-preview": return wrap(<Tap steps={["معاينة كالطالب"]}><NewHomework editId="h1" onBack={noop} onCreated={noop} /></Tap>);
+    case "hwx-test-preview": return wrap(<Tap steps={["معاينة نسخة الطالب", "نموذج ب"]}><NewTest editId="h1" onBack={noop} onCreated={noop} /></Tap>);
+    case "hwx-test-aud": return wrap(<Tap steps={["طلاب محددون"]}><NewTest editId="h1" onBack={noop} onCreated={noop} /></Tap>);
     case "hwx-edit-test": return wrap(<NewTest editId="h1" onBack={noop} onCreated={noop} />);
     case "hwx-edit": case "hwx-edit2": return wrap(<NewHomework editId="h1" onBack={noop} onCreated={noop} />);
     case "hwx-draft": return det(["إدارة الواجب"]);

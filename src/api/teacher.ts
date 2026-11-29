@@ -103,14 +103,29 @@ export async function createHomework(payload: Record<string, unknown>, publish: 
   return { id, published: p.data as unknown as string };
 }
 
+/** مقررات الاختبار مع المرحلة والصف والسنة والفصل (نفس استعلام ExamCreate في المنصة). */
+export type ExamCourse = MyCourse & { stage_id: string; stage: string; grade_id: string; grade: string; year: string; term: string };
+export async function fetchExamCourses(schoolId: string): Promise<ExamCourse[]> {
+  const { data, error } = await supabase.from("courses").select("id, section_id, year_id, term_id, subjects(name), academic_years(name), terms(name), sections(name, grade_id, grades(name, stage_id, stages(name)))").eq("school_id", schoolId);
+  if (error) throw error;
+  type R = { id: string; section_id: string; year_id: string; subjects: { name: string } | null; academic_years: { name: string } | null; terms: { name: string } | null; sections: { name: string; grade_id: string | null; grades: { name: string; stage_id: string | null; stages: { name: string } | null } | null } | null };
+  const mine = await Promise.all(((data ?? []) as unknown as R[]).map(async (c) => {
+    const r = await supabase.rpc("is_course_teacher" as never, { _course: c.id } as never);
+    if (r.error) throw r.error;
+    const g = c.sections?.grades;
+    return r.data ? { id: c.id, subject: c.subjects?.name ?? "", section: c.sections?.name ?? "", section_id: c.section_id, year_id: c.year_id, stage_id: g?.stage_id ?? "", stage: g?.stages?.name ?? "", grade_id: c.sections?.grade_id ?? "", grade: g?.name ?? "", year: c.academic_years?.name ?? "", term: c.terms?.name ?? "" } : null;
+  }));
+  return mine.filter(Boolean) as ExamCourse[];
+}
+
 /** طلاب الشعبة النشطون للمقرر (لاختيار طلاب بعينهم)؛ RLS في المنصة تحدد ما يظهر. */
-export type RosterStudent = { id: string; name: string };
+export type RosterStudent = { id: string; name: string; csmart_no?: string | null };
 export async function fetchRoster(c: MyCourse): Promise<RosterStudent[]> {
   if (!c.section_id || !c.year_id) return [];
-  const { data, error } = await supabase.from("enrollments").select("student_id, students(full_name)").eq("section_id", c.section_id).eq("year_id", c.year_id).eq("status", "active");
+  const { data, error } = await supabase.from("enrollments").select("student_id, students(full_name, csmart_no)").eq("section_id", c.section_id).eq("year_id", c.year_id).eq("status", "active");
   if (error) throw error;
-  return ((data ?? []) as unknown as { student_id: string; students: { full_name: string } | null }[])
-    .map((r) => ({ id: r.student_id, name: r.students?.full_name ?? "" }))
+  return ((data ?? []) as unknown as { student_id: string; students: { full_name: string; csmart_no?: string | null } | null }[])
+    .map((r) => ({ id: r.student_id, name: r.students?.full_name ?? "", csmart_no: r.students?.csmart_no ?? null }))
     .sort((a, b) => a.name.localeCompare(b.name, "ar"));
 }
 
