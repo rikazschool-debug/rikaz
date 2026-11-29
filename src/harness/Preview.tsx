@@ -1,0 +1,279 @@
+import React from "react";
+import { TeacherShell } from "../screens/teacher/TeacherShell";
+import { HomeworkDetail } from "../screens/shared/HomeworkDetail";
+import { Classrooms } from "../screens/shared/Classrooms";
+import { Events } from "../screens/shared/Events";
+import { Circulars } from "../screens/guardian/GuardianExtras";
+import { LoginScreen } from "../screens/LoginScreen";
+import { GuardianShell } from "../screens/guardian/GuardianScreens";
+import { ChildFinance } from "../screens/guardian/GuardianExtras";
+import { StudentScope } from "../screens/student/useStudentData";
+import { GuardianAttendance } from "../screens/guardian/GuardianAttendance";
+import { ScrollView, View } from "react-native";
+import { SafeAreaProvider } from "react-native-safe-area-context";
+import { Cairo_400Regular, Cairo_500Medium, Cairo_600SemiBold, Cairo_700Bold, Cairo_800ExtraBold, useFonts } from "@expo-google-fonts/cairo";
+import { ReadexPro_400Regular, ReadexPro_500Medium, ReadexPro_600SemiBold, ReadexPro_700Bold } from "@expo-google-fonts/readex-pro";
+import { FontSetContext, READEX } from "../theme/fontSet";
+import { WelcomeView } from "../screens/PostLoginWelcome";
+import { ScheduleView } from "../screens/student/StudentSchedule";
+import { MoreView } from "../screens/student/StudentMore";
+import { StudentComm } from "../screens/student/StudentComm";
+import { Thread, NewChat, TeacherNewChat } from "../screens/shared/Conversations";
+import { ResultsView } from "../screens/student/StudentResults";
+import { SSubBar } from "../components/student/SKit";
+import { AttendanceView } from "../screens/student/StudentAttendance";
+import { HomeworkListView } from "../screens/student/StudentHomework";
+import { HeroS } from "../screens/shared/HomeworkDetail";
+import { NotificationsList } from "../screens/shared/Notifications";
+import { SSubPage } from "../components/student/SKit";
+import { StudentAccount } from "../screens/student/StudentAccount";
+import { TeacherHome } from "../screens/teacher/TeacherHome";
+import { TeacherComm } from "../screens/teacher/TeacherComm";
+import { TeacherAccount } from "../screens/teacher/TeacherAccount";
+import { TeacherTimetable } from "../screens/teacher/TeacherTimetable";
+import { StudentPickup, GuardianPickup } from "../screens/shared/Pickup";
+import { NewHomework } from "../screens/teacher/NewHomework";
+import { NewTest } from "../screens/teacher/NewTest";
+import { TeacherVisits } from "../screens/teacher/TeacherSections";
+import { Visits, FamilyRequests } from "../screens/guardian/GuardianExtras";
+import { GuardianEvaluation } from "../screens/guardian/GuardianEvaluation";
+const KIDS = [{ student_id: "k1", student: "سارة أحمد", school_id: "s", school: "مدرسة", verified: true, can_follow: true, relationship: "أب", grade: "الثالث", section: "أ" }, { student_id: "k2", student: "يوسف أحمد", school_id: "s", school: "مدرسة", verified: true, can_follow: true, relationship: "أب", grade: "الخامس", section: "ب" }] as never;
+const CONTACTS = [{ user_id: "a", full_name: "شؤون الطلاب", label: "الإدارة" }, { user_id: "b", full_name: "وكيل الشؤون التعليمية", label: "الإدارة" }] as never;
+import { LoadingScreen, SplashScreen } from "../components/Splash";
+import { supabase } from "../api/client";
+import { TodayLessons, LessonAttendance, TeacherHomework, TeacherTasks, TeacherMeetings, EduRecords } from "../screens/teacher/TeacherSections";
+import { AuthProvider } from "../hooks/useAuth";
+import { SScreen } from "../components/student/SKit";
+import { StudentHomeView } from "../screens/student/StudentHome";
+import { STopBar } from "../components/student/SKit";
+import { BottomBar } from "../components/BottomBar";
+import { GraduationCap, MessageCircle, Home, CalendarDays, MessagesSquare, LayoutGrid, UserRound } from "lucide-react-native";
+
+
+// Harness-only: canned REST answers so data-bound screens render without a session.
+const MOCKS: Record<string, unknown> = {
+  family_children: [
+    { student_id: "1", student: "سارة أحمد", grade: "الثالث", section: "أ", verified: true, can_follow: true },
+    { student_id: "2", student: "يوسف أحمد", grade: "الخامس", section: "ب", verified: true, can_follow: true },
+  ],
+  edu_find: { total: 2, rows: [
+    { id: "e1", person: "سارة أحمد السيد", course: "الرياضيات", title: "خطة علاجية للكسور", description: "تدريبات أسبوعية على الكسور والعمليات عليها.", record_date: "2026-11-24", goals: ["إتقان الجمع", "إتقان الطرح"], status: "active", priority: "high", due_date: "2026-12-10", goals_done: 1, actions: "حصتان إضافيتان", rating: null },
+    { id: "e2", person: "خالد المطيري", course: "العلوم", title: "متابعة ضعف التحصيل", description: "ملاحظات حول المشاركة الصفية.", record_date: "2026-11-20", goals: ["رفع المشاركة"], status: "open", priority: "normal", due_date: null, goals_done: 0, actions: "", rating: null },
+  ] },
+  adm_task_list: [
+    { id: "k1", title: "إعداد تقرير مستوى الصف الثالث", assigner_name: "وكيل الشؤون التعليمية", status: "in_progress", priority: "high", due_date: "2026-12-02", progress: 60 },
+    { id: "k2", title: "مراجعة اختبارات الوحدة الثانية", assigner_name: "رئيس القسم", status: "pending", priority: "normal", due_date: "2026-12-05", progress: 0 },
+    { id: "k3", title: "تسليم خطة العلاج الأسبوعية", assigner_name: "مدير المدرسة", status: "done", priority: "low", due_date: "2026-11-25", progress: 100 },
+  ],
+  adm_meeting_list: [
+    { id: "m1", title: "اجتماع قسم الرياضيات", mode: "in_person", starts_at: "2026-12-01T07:00:00Z", duration_min: 45, location: "قاعة الاجتماعات", organizer_name: "رئيس القسم", status: "scheduled", live_status: null, am_organizer: false },
+    { id: "m2", title: "لقاء أولياء الأمور", mode: "online", starts_at: "2026-12-03T10:00:00Z", duration_min: 60, location: null, organizer_name: "وكيل الشؤون التعليمية", status: "scheduled", live_status: null, am_organizer: false },
+  ],
+  homework_list: [
+    { id: "h1", title: "حل تمارين صفحة 45", kind: "homework", subject: "الرياضيات", section: "3/أ", status: "published", due_at: "2026-11-30T20:00:00Z", targets: 28, submitted: 18, late: 2, to_grade: 6 },
+    { id: "h2", title: "كتابة فقرة عن الأسرة", kind: "homework", subject: "اللغة العربية", section: "3/ب", status: "published", due_at: "2026-12-01T20:00:00Z", targets: 26, submitted: 9, late: 0, to_grade: 0 },
+    { id: "h3", title: "بحث عن دورة الماء", kind: "homework", subject: "العلوم", section: "3/أ", status: "draft", due_at: null, targets: null, submitted: null, late: null, to_grade: null },
+  ],
+  family_child: { finance: { linked: true, balance: 4500, currency: "ر.س", synced_at: "2026-11-29T05:00:00Z", payments: [{ amount: 5500, paid_at: "2026-10-01T09:00:00Z", ref: "2041" }, { amount: 5000, paid_at: "2026-09-01T09:00:00Z", ref: "1873" }], banks: [], links: [] } },
+  family_attendance_range: { today: "2026-11-29", rows: [1,2,3,4,5,8,9,11,12,15,16,17,19,22,23,25,26].map((d) => ({ date: `2026-11-${String(d).padStart(2, "0")}`, status: d === 10 ? "absent" : d === 24 ? "late" : "present", note: null as string | null })).concat([{ date: "2026-11-10", status: "absent", note: "غياب بدون عذر" }, { date: "2026-11-18", status: "absent", note: "غياب بعذر مرضي" }, { date: "2026-11-24", status: "late", note: "تأخر 12 دقيقة" }]) },
+  la_my_lessons: [
+    { slot_id: "s1", start: "07:30:00", end: "08:15:00", period: "الأولى", subject: "رياضيات", section: "3/أ", session_id: "x", status: "approved", absent: 2, late: 1 },
+    { slot_id: "s2", start: "08:20:00", end: "09:05:00", period: "الثانية", subject: "رياضيات", section: "3/ب", session_id: "y", status: "draft", absent: 0, late: 0 },
+    { slot_id: "s3", start: "09:25:00", end: "10:10:00", period: "الثالثة", subject: "رياضيات", section: "2/ح", session_id: null, status: "none", absent: 0, late: 0 },
+  ],
+  section_rooms_list: [
+    { id: "r1", title: "الرياضيات · الصف 3/أ", subjects: 1, posts: 3 }, { id: "r2", title: "العلوم · الصف 3/أ", subjects: 1, posts: 1 },
+    { id: "r3", title: "اللغة العربية · الصف 3/أ", subjects: 1, posts: 0 }, { id: "r4", title: "اللغة الإنجليزية · الصف 3/أ", subjects: 1, posts: 2 } ],
+  evt_family: { guardian: false, courses: [], apps: [], events: [
+    { id: "e1", kind: "exhibition", title: "معرض العلوم", description: null, status: "published", location: "قاعة الأنشطة", school: "مدرسة الاختبار", student_id: null, student: null, cancel_reason: null, conditions: null, consent_required: false, consent_deadline: null, need_emergency: false, need_medical: false, sessions: [{ starts_at: "2026-11-30T07:00:00Z", ends_at: null, title: null }], consent: null },
+    { id: "e2", kind: "competition", title: "مسابقة الإلقاء", description: null, status: "published", location: "المسرح المدرسي", school: "مدرسة الاختبار", student_id: null, student: null, cancel_reason: null, conditions: null, consent_required: false, consent_deadline: null, need_emergency: false, need_medical: false, sessions: [{ starts_at: "2026-12-02T08:00:00Z", ends_at: null, title: null }], consent: null },
+    { id: "e3", kind: "trip", title: "رحلة متحف العلوم", description: null, status: "published", location: "الرياض", school: "مدرسة الاختبار", student_id: null, student: null, cancel_reason: null, conditions: null, consent_required: false, consent_deadline: null, need_emergency: false, need_medical: false, sessions: [{ starts_at: "2026-12-10T04:30:00Z", ends_at: null, title: null }], consent: null } ] },
+  current_timetable: "tt1",
+  is_course_teacher: true,
+  gv_expire_due: null,
+  gv_list: [],
+  gv_slots: [{ day: "2026-11-29", at: "12:00:00", free: true },{ day: "2026-11-29", at: "12:30:00", free: true },{ day: "2026-11-29", at: "13:00:00", free: false },{ day: "2026-11-29", at: "13:30:00", free: true },{ day: "2026-11-29", at: "14:00:00", free: true },{ day: "2026-11-29", at: "14:30:00", free: true },{ day: "2026-11-30", at: "12:00:00", free: true },{ day: "2026-11-30", at: "12:30:00", free: true },{ day: "2026-11-30", at: "13:00:00", free: false },{ day: "2026-11-30", at: "13:30:00", free: true },{ day: "2026-11-30", at: "14:00:00", free: true },{ day: "2026-11-30", at: "14:30:00", free: true },{ day: "2026-12-01", at: "12:00:00", free: true },{ day: "2026-12-01", at: "12:30:00", free: true },{ day: "2026-12-01", at: "13:00:00", free: false },{ day: "2026-12-01", at: "13:30:00", free: true },{ day: "2026-12-01", at: "14:00:00", free: true },{ day: "2026-12-01", at: "14:30:00", free: true },{ day: "2026-12-02", at: "12:00:00", free: true },{ day: "2026-12-02", at: "12:30:00", free: true },{ day: "2026-12-02", at: "13:00:00", free: false },{ day: "2026-12-02", at: "13:30:00", free: true },{ day: "2026-12-02", at: "14:00:00", free: true },{ day: "2026-12-02", at: "14:30:00", free: true },{ day: "2026-12-03", at: "12:00:00", free: true },{ day: "2026-12-03", at: "12:30:00", free: true },{ day: "2026-12-03", at: "13:00:00", free: false },{ day: "2026-12-03", at: "13:30:00", free: true },{ day: "2026-12-03", at: "14:00:00", free: true },{ day: "2026-12-03", at: "14:30:00", free: true }],
+  hw_state: { can_submit: false, reason: "guardian", effective_due: "2026-11-30T09:00:00Z", attempts: 0, max_attempts: 2 },
+  la_get: { id: "x", date: "2026-11-29", status: "draft", rev: 1, can_edit: true, subject: "رياضيات", section: "3/أ", period: "الأولى", teacher: "م", approved_at: null, marks: [
+    { student_id: "1", name: "سارة أحمد", status: "present", note: null }, { student_id: "2", name: "خالد المطيري", status: "present", note: null },
+    { student_id: "3", name: "ريم القحطاني", status: "absent", note: null }, { student_id: "4", name: "يوسف العتيبي", status: "present", note: null },
+    { student_id: "5", name: "لينا الزهراني", status: "late", note: null } ] },
+};
+(supabase.auth as unknown as { getUser: unknown }).getUser = async () => ({ data: { user: { id: "u1" } }, error: null });
+const TBL: Record<string, unknown> = {
+  teachers: [{ id: "t1" }],
+  timetable_slots: [
+    { id: "s1", day: 0, periods: { name: "الأولى", sort_order: 1, start_time: "07:00:00", end_time: "07:45:00" }, courses: { subjects: { name: "الرياضيات" } }, sections: { name: "أ", grades: { name: "الثالث" } }, rooms: { name: "قاعة 3" } },
+    { id: "s2", day: 0, periods: { name: "الثالثة", sort_order: 3, start_time: "08:50:00", end_time: "09:35:00" }, courses: { subjects: { name: "الرياضيات" } }, sections: { name: "ب", grades: { name: "الخامس" } }, rooms: { name: "قاعة 5" } },
+    { id: "s3", day: 1, periods: { name: "الثانية", sort_order: 2, start_time: "07:45:00", end_time: "08:30:00" }, courses: { subjects: { name: "الرياضيات" } }, sections: { name: "أ", grades: { name: "الثالث" } }, rooms: { name: "قاعة 3" } },
+  ],
+  student_guardians: [{ student_id: "k1", can_pickup: true, verified: true, students: { full_name: "سارة أحمد" } }, { student_id: "k2", can_pickup: true, verified: true, students: { full_name: "يوسف أحمد" } }],
+  authorized_pickups: [{ id: "a1", full_name: "محمد السيد", relationship: "عم" }],
+  pickup_requests: [{ id: "p1", student_id: "k1", kind: "quick", status: "approved", reason: null, pickup_name: null, planned_at: null, created_at: "2026-11-29T06:20:00Z", decision_note: null, handed_at: null, students: { full_name: "سارة" } }],
+  family_requests: [{ id: "r1", kind: "data_change", status: "review", body: null, response: null, rejection_reason: null, created_at: "2026-11-29T05:05:00Z", students: { full_name: "سارة" } }, { id: "r2", kind: "withdrawal", status: "accepted", body: null, response: null, rejection_reason: null, created_at: "2026-11-14T05:05:00Z", students: { full_name: "يوسف" } }, { id: "r3", kind: "other", status: "rejected", body: null, response: null, rejection_reason: null, created_at: "2026-11-08T05:05:00Z", students: { full_name: "يوسف" } }],
+  courses: [{ id: "c1", section_id: "se1", year_id: "y1", subjects: { name: "الرياضيات" }, sections: { name: "3/أ" } }, { id: "c2", section_id: "se2", year_id: "y1", subjects: { name: "العلوم" }, sections: { name: "2/ب" } }],
+};
+const realFetch = globalThis.fetch;
+globalThis.fetch = ((input: RequestInfo | URL, init?: RequestInit) => {
+  const url = String(typeof input === "string" ? input : (input as Request).url ?? input);
+  const m = url.match(/\/rest\/v1\/rpc\/(\w+)/);
+  if (m) return Promise.resolve(new Response(JSON.stringify(MOCKS[m[1]!] ?? null), { status: 200, headers: { "content-type": "application/json" } }));
+  const tb = url.match(/\/rest\/v1\/(\w+)\?/);
+  if (tb && TBL[tb[1]!] !== undefined) return Promise.resolve(new Response(JSON.stringify(TBL[tb[1]!]), { status: 200, headers: { "content-type": "application/json" } }));
+  if (/\/rest\/v1\/circulars\?/.test(url)) return Promise.resolve(new Response(JSON.stringify([
+    { id: "c1", title: "اعتماد جدول الاختبارات النهائية", body: "نود إشعاركم باعتماد جدول الاختبارات النهائية للفصل الدراسي الأول، يرجى الاطلاع على التفاصيل.", status: "published", created_at: "2026-11-29T05:00:00Z", published_at: "2026-11-29T05:00:00Z", version: 1, ack_required: true, circular_recipients: [], circular_acks: [] },
+    { id: "c2", title: "تنبيه بشأن الإجازة الرسمية", body: "تعلن المدرسة عن إجازة رسمية يوم الخميس القادم.", status: "published", created_at: "2026-11-27T05:00:00Z", published_at: "2026-11-27T05:00:00Z", version: 1, ack_required: false, circular_recipients: [], circular_acks: [] } ]), { status: 200, headers: { "content-type": "application/json" } }));
+  if (/\/rest\/v1\/homework\?/.test(url)) return Promise.resolve(new Response(JSON.stringify({ id: "h1", title: "حل تمارين صفحة 45", kind: "homework", status: "published", instructions: "حل التمارين من 1 إلى 8 في صفحة 45 من كتاب الطالب، مع كتابة خطوات الحل كاملة في دفتر الواجبات. يرجى مراجعة ملخص الدرس قبل البدء.", submission_types: ["file"], max_score: 10, max_attempts: 2, due_at: "2026-11-30T09:00:00Z", late_until: null, criteria: null, school_id: "s", courses: { subjects: { name: "الرياضيات" } }, sections: { name: "3/أ" } }), { status: 200, headers: { "content-type": "application/json" } }));
+  if (/\/rest\/v1\/files\?/.test(url)) return Promise.resolve(new Response(JSON.stringify([{ id: "f1", name: "ملخص الدرس.pdf", storage_path: "x", size_bytes: 245760 }]), { status: 200, headers: { "content-type": "application/json" } }));
+  if (/\/rest\/v1\//.test(url)) return Promise.resolve(new Response("[]", { status: 200, headers: { "content-type": "application/json" } }));
+  return realFetch(input as never, init);
+}) as typeof fetch;
+const noop = () => undefined;
+const slots = [
+  { day: 0, period: "الأولى", sort: 1, start: "07:00:00", end: "07:45:00", subject: "اللغة العربية", teacher: "ريم القحطاني" },
+  { day: 0, period: "الثانية", sort: 2, start: "07:45:00", end: "08:30:00", subject: "التربية الإسلامية", teacher: "فيصل الحربي" },
+  { day: 0, period: "الثالثة", sort: 3, start: "08:50:00", end: "09:35:00", subject: "اللغة الإنجليزية", teacher: "هند الدوسري" },
+  { day: 0, period: "الرابعة", sort: 4, start: "09:35:00", end: "10:20:00", subject: "الرياضيات", teacher: "خالد العتيبي" },
+  { day: 0, period: "الخامسة", sort: 5, start: "10:25:00", end: "11:10:00", subject: "العلوم", teacher: "نورة العتيبي" },
+  { day: 0, period: "السادسة", sort: 6, start: "11:15:00", end: "12:00:00", subject: "الاجتماعيات", teacher: "سعد المطيري" },
+];
+const bar = [
+  { key: "home", label: "الرئيسية", icon: GraduationCap }, { key: "schedule", label: "جدولي", icon: CalendarDays }, { key: "comm", label: "التواصل", icon: MessageCircle },
+  { key: "more", label: "الخدمات", icon: LayoutGrid }, { key: "account", label: "حسابي", icon: UserRound },
+];
+const BAR = { active: "#0F5145", inactive: "#7C908A", surface: "#FFFFFF" };
+
+const msgs = [
+  { id: "1", seq: 1, body: "السلام عليكم سارة، تذكير بتسليم واجب الرياضيات قبل نهاية اليوم.", mine: false, sender_name: "خالد", created_at: "2026-11-29T06:02:00Z" },
+  { id: "2", seq: 2, body: "وعليكم السلام أستاذ، حليت الواجب بالكامل. هل أرفعه هنا؟", mine: true, created_at: "2026-11-29T06:05:00Z" },
+  { id: "3", seq: 3, body: "نعم، ارفعيه هنا وسأراجعه اليوم بإذن الله.", mine: false, created_at: "2026-11-29T06:06:00Z" },
+  { id: "4", seq: 4, body: "تفضل أستاذ، هذا ملف الواجب.", mine: true, created_at: "2026-11-29T06:08:00Z", files: [{ id: "f", name: "واجب الرياضيات.pdf", mime: "application/pdf", size_bytes: 317000 }] },
+  { id: "5", seq: 5, body: "وصلني الملف، عمل ممتاز. هل لديك أي سؤال عن اختبار الأحد؟", mine: false, created_at: "2026-11-29T06:12:00Z" },
+];
+const conv = { id: "c", kind: "student", title: "أ. خالد العتيبي", status: "active" } as never;
+const contacts = [["مدير المدرسة", "أ. عبدالله الراشد"], ["وكيل الشؤون الطلابية", "أ. سلطان الغامدي"], ["وكيلة الشؤون التعليمية", "أ. منيرة السبيعي"], ["المرشدة الطلابية", "أ. هدى الزهراني"], ["رائدة النشاط", "أ. لمى الحربي"], ["شؤون الطالبات", "سكرتارية المدرسة"]].map(([l, n], i) => ({ user_id: "u" + i, full_name: n!, label: l! }));
+const res = [["الرياضيات", 96], ["العلوم", 91], ["اللغة العربية", 94], ["اللغة الإنجليزية", 88], ["الدراسات الاجتماعية", 90], ["التربية الإسلامية", 98]].map(([n, t], i) => ({ id: "r" + i, student_id: "s", subject_name: n as string, period_name: "الفصل الأول", section_name: null, items: [], total: t as number, max_total: 100, version: 1, published_at: "2026-11-20T06:00:00Z", note: null, change_note: null }));
+const attRows = [[1,"present"],[2,"present"],[3,"present"],[4,"late"],[5,"present"],[8,"present"],[9,"present"],[10,"present"],[11,"absent"],[12,"present"],[15,"present"],[16,"present"],[17,"present"],[18,"present"],[19,"present"],[22,"present"],[23,"present"],[24,"present"],[25,"late"],[26,"present"]].map(([d, s]) => ({ date: `2026-11-${String(d).padStart(2, "0")}`, status: s as string, note: s === "absent" ? "غياب بعذر مرضي" : null })) as never;
+const hw = [
+  { id: "a", title: "واجب: الكسور العشرية", subject: "الرياضيات", kind: "homework", sub_status: "none", due_at: "2026-11-29T20:00:00Z", effective_due: "2026-11-29T20:00:00Z" },
+  { id: "b", title: "تقرير: دورة الماء", subject: "العلوم", kind: "homework", sub_status: "draft", due_at: "2026-12-01T20:00:00Z", effective_due: "2026-12-01T20:00:00Z" },
+  { id: "c", title: "اختبار قصير: المفردات", subject: "اللغة الإنجليزية", kind: "test", sub_status: "none", due_at: "2026-12-07T07:30:00Z", effective_due: "2026-12-07T07:30:00Z" },
+  { id: "d", title: "واجب: القراءة والفهم", subject: "اللغة العربية", kind: "homework", sub_status: "submitted", due_at: "2026-11-25T20:00:00Z", effective_due: "2026-11-25T20:00:00Z" },
+] as never;
+const hd = { id: "a", title: "واجب: الكسور العشرية", kind: "homework", status: "published", due_at: "2026-11-29T20:00:00Z", max_score: 10, max_attempts: 2, submission_types: ["text", "file"], instructions: "حل التمارين من 1 إلى 8 في صفحة 54 من كتاب الطالب، مع كتابة خطوات الحل كاملة. راجع ملخص الدرس قبل البدء، ويمكنك إرفاق صورة واضحة للحل.", courses: { subjects: { name: "الرياضيات" } }, sections: null, files: [{ id: "f", name: "ملخص الدرس.pdf", size_bytes: 245760 }] } as never;
+const nowIso = new Date().toISOString();
+const ago = (h: number) => new Date(Date.now() - h * 3600000).toISOString();
+const nrows = [
+  { id: "1", title: "واجب جديد في الرياضيات", body: "نشر أ. محمد الغامدي واجب «الكسور العشرية». التسليم الأحد.", created_at: nowIso, read_at: null, link: null },
+  { id: "2", title: "تم نشر درجة جديدة", body: "درجة اختبار العلوم القصير: 19 من 20.", created_at: nowIso, read_at: null, link: null },
+  { id: "3", title: "إعلان من إدارة المدرسة", body: "تم اعتماد جدول الأسبوع القادم.", created_at: ago(30), read_at: nowIso, link: null },
+  { id: "4", title: "تسجيل تأخر", body: "تم تسجيل تأخر 12 دقيقة يوم الأربعاء 25 نوفمبر.", created_at: ago(50), read_at: nowIso, link: null },
+] as never;
+const Screen: React.FC<{ name: string }> = ({ name }) => {
+  if (name === "g-att") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><StudentScope studentId="1" schoolId="1"><GuardianAttendance onBack={noop} /></StudentScope></View></FontSetContext.Provider>;
+  if (name === "g-fin") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><ChildFinance studentId="1" name="سارة" onBack={noop} /></View></FontSetContext.Provider>;
+  if (name === "t-tt") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><TeacherTimetable onLesson={noop} onDuties={noop} /></View></FontSetContext.Provider>;
+  if (name === "t-hw") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><TeacherHomework onBack={noop} /></View></FontSetContext.Provider>;
+  if (name === "t-tasks") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><TeacherTasks onBack={noop} /></View></FontSetContext.Provider>;
+  if (name === "t-meet") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><TeacherMeetings onBack={noop} /></View></FontSetContext.Provider>;
+  if (name === "t-edu") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><EduRecords kind={"remedial" as never} onBack={noop} /></View></FontSetContext.Provider>;
+  if (name.startsWith("t-shell")) return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><TeacherShell onSwitch={noop} /></View></FontSetContext.Provider>;
+  if (name === "login") return <LoginScreen />;
+  if (name === "s-rooms") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><Classrooms onBack={noop} canComment grid /></View></FontSetContext.Provider>;
+  if (name === "s-events") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><Events onBack={noop} /></View></FontSetContext.Provider>;
+  if (name === "g-circ") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><ScrollView><Circulars /></ScrollView></View></FontSetContext.Provider>;
+  if (name === "t-tt2") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><TeacherTimetable onLesson={noop} onDuties={noop} /></View></FontSetContext.Provider>;
+  if (name === "s-pickup") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><StudentPickup onBack={noop} /></View></FontSetContext.Provider>;
+  if (name === "g-pickup") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><GuardianPickup onBack={noop} /></View></FontSetContext.Provider>;
+  if (name === "splash") return <SplashScreen />;
+  if (name === "loading") return <LoadingScreen />;
+  if (name === "t-nhw") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><NewHomework onBack={noop} onCreated={noop} /></View></FontSetContext.Provider>;
+  if (name === "t-ntest") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><NewTest onBack={noop} onCreated={noop} /></View></FontSetContext.Provider>;
+  if (name === "t-vis") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><TeacherVisits onBack={noop} /></View></FontSetContext.Provider>;
+  if (name === "g-vis") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><ScrollView><Visits kids={KIDS} onBack={noop} /></ScrollView></View></FontSetContext.Provider>;
+  if (name === "g-fam") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><ScrollView><FamilyRequests kids={KIDS} onBack={noop} /></ScrollView></View></FontSetContext.Provider>;
+  if (name === "g-eval") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><GuardianEvaluation onBack={noop} /></View></FontSetContext.Provider>;
+  if (name === "s-nchat") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><NewChat role="student" onBack={noop} onCreated={noop} previewContacts={CONTACTS} /></View></FontSetContext.Provider>;
+  if (name === "t-nchat") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><TeacherNewChat onBack={noop} onCreated={noop} /></View></FontSetContext.Provider>;
+  if (name === "g-hwd") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><HomeworkDetail id="h1" role="guardian" onBack={noop} /></View></FontSetContext.Provider>;
+  if (name.startsWith("g-home")) return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><GuardianShell onSwitch={noop} /></View></FontSetContext.Provider>;
+  if (name === "t-lessons") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><TodayLessons onBack={noop} onOpen={noop} /></View></FontSetContext.Provider>;
+  if (name === "t-att") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><LessonAttendance lesson={{ slot_id: "s1", start: "07:30:00", period: "الأولى", subject: "رياضيات", section: "3/أ", session_id: "x", status: "draft", absent: 0, late: 0 }} onBack={noop} /></View></FontSetContext.Provider>;
+  if (name === "t-comm") {
+    const rows = [
+      { id: "1", title: "أحمد السيد (ولي أمر)", kind: "guardian", last_body: "شكراً أستاذ، سأتابع الواجب مع سارة", last_at: new Date(Date.now() - 3600_000).toISOString(), unread: 2 },
+      { id: "2", title: "نورة العتيبي", kind: "student", last_body: "هل يمكن تأجيل اختبار الغد؟", last_at: new Date(Date.now() - 4000_000).toISOString(), unread: 1 },
+      { id: "3", title: "إدارة المدرسة", kind: "group", last_body: "تم اعتماد جدول الأسبوع القادم", last_at: new Date(Date.now() - 86400_000).toISOString(), unread: 0 },
+    ] as never;
+    return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><View style={{ flex: 1 }}><ScrollView contentContainerStyle={{ padding: 16, gap: 14 }}><TeacherComm tab="chats" onTab={noop} onOpen={noop} onNew={noop} previewRows={rows} /></ScrollView></View><BottomBar items={bar as never} value="comm" onChange={noop} palette={BAR} /></View></FontSetContext.Provider>;
+  }
+  if (name === "t-account") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><STopBar title="حسابي" subtitle="معلم اختبار تجريبي" unread onBell={noop} onAccount={noop} accountActive /><View style={{ flex: 1 }}><TeacherAccount onSwitch={noop} onNotifications={noop} /></View><BottomBar items={bar as never} value="account" onChange={noop} palette={BAR} /></View></FontSetContext.Provider>;
+  if (name === "t-home") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><STopBar title="معلم اختبار تجريبي" subtitle="مدرسة الاختبار" unread onBell={noop} onAccount={noop} /><View style={{ flex: 1 }}><TeacherHome name="معلم" revision={0} onLesson={noop} onSec={noop} onAll={noop} onSchedule={noop} /></View><BottomBar items={bar as never} value="home" onChange={noop} palette={BAR} /></View></FontSetContext.Provider>;
+  if (name === "account") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><STopBar title="حسابي" subtitle="سارة أحمد السيد" unread onBell={noop} onAccount={noop} accountActive /><View style={{ flex: 1 }}><StudentAccount onSwitch={noop} /></View></View></FontSetContext.Provider>;
+  if (name === "notifs") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><SSubPage title="الإشعارات" subtitle="2 غير مقروءة" onBack={noop}><NotificationsList cards previewRows={nrows} /></SSubPage></View></FontSetContext.Provider>;
+  if (name === "hwd") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><SSubBar title="تفاصيل الواجب" subtitle="الرياضيات" onBack={noop} /><ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40, gap: 16 }}><HeroS h={hd} /></ScrollView></View></FontSetContext.Provider>;
+  if (name === "homework") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><SSubBar title="الواجبات والاختبارات" subtitle="4 مطلوبة" onBack={noop} /><ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40, gap: 16 }}><HomeworkListView rows={hw} tab="all" onTab={noop} now={new Date("2026-11-28T09:00:00Z").getTime()} onOpen={noop} /></ScrollView></View></FontSetContext.Provider>;
+  if (name === "attendance") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><SSubBar title="الحضور والغياب" subtitle="نوفمبر 2026" onBack={noop} /><ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40, gap: 16 }}><AttendanceView ym={{ y: 2026, m: 10 }} rows={attRows} today="2026-11-28" pick={null} onPick={noop} onMove={noop} /></ScrollView></View></FontSetContext.Provider>;
+  if (name === "results") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><SSubBar title="الدرجات والنتائج" subtitle="الفصل الأول · المنشورة فقط" onBack={noop} /><ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40 }}><ResultsView rows={res} periods={["الفصل الأول", "الفصل الثاني"]} period="الفصل الأول" onPeriod={noop} /></ScrollView></View></FontSetContext.Provider>;
+  if (name === "thread") return <FontSetContext.Provider value={READEX}><Thread conv={conv} onBack={noop} preview={msgs as never} /></FontSetContext.Provider>;
+  if (name === "newchat") return <FontSetContext.Provider value={READEX}><NewChat role="student" onBack={noop} onCreated={noop} previewContacts={contacts} /></FontSetContext.Provider>;
+  if (name === "welcome") return <WelcomeView first="أحمد" school="مدرسة النور الأهلية" roleName="ولي أمر" guardian kidNames={["سارة", "يوسف"]} onStart={noop} onSwitch={noop} />;
+  if (name === "student-home")
+    return (
+      <FontSetContext.Provider value={READEX}>
+        <View style={{ flex: 1, backgroundColor: "#F3F9F6" }}>
+          <STopBar title="أهلاً، سارة" subtitle="الصف 3/أ · مدرسة الاختبار" unread onBell={noop} onAccount={noop} />
+          <View style={{ flex: 1 }}>
+            <StudentHomeView today={slots} nowMin={9 * 60 + 41} homeworkCount={3} schoolName="مدرسة الاختبار" dateLabel="الأحد 29 نوفمبر" onTab={noop} onOpen={noop} />
+          </View>
+          <BottomBar items={bar as never} value="home" onChange={noop} palette={BAR} />
+        </View>
+      </FontSetContext.Provider>
+    );
+  if (name === "schedule")
+    return (
+      <FontSetContext.Provider value={READEX}>
+        <View style={{ flex: 1, backgroundColor: "#F3F9F6" }}>
+          <STopBar title="الجدول" subtitle="الأسبوع الدراسي · 29 نوفمبر - 3 ديسمبر" unread onBell={noop} onAccount={noop} />
+          <View style={{ flex: 1 }}>
+            <SScreen>
+              <ScheduleView week={[{ label: "أحد", day: 29 }, { label: "", day: 30 }, { label: "", day: 1 }, { label: "", day: 2 }, { label: "", day: 3 }]} day={0} today={0} onDay={noop} rows={slots} now={9 * 60 + 41} />
+            </SScreen>
+          </View>
+          <BottomBar items={bar as never} value="schedule" onChange={noop} palette={BAR} />
+        </View>
+      </FontSetContext.Provider>
+    );
+  if (name === "more")
+    return (
+      <FontSetContext.Provider value={READEX}>
+        <View style={{ flex: 1, backgroundColor: "#F3F9F6" }}>
+          <STopBar title="المزيد" subtitle="كل خدماتك في مكان واحد" unread onBell={noop} onAccount={noop} />
+          <View style={{ flex: 1 }}><SScreen><MoreView q="" onQ={noop} onGo={noop} /></SScreen></View>
+          <BottomBar items={bar as never} value="more" onChange={noop} palette={BAR} />
+        </View>
+      </FontSetContext.Provider>
+    );
+  if (name === "comm") {
+    const rows = [
+      { id: "1", title: "أ. خالد العتيبي", kind: "student", last_body: "شكرًا أستاذ، تم رفع الواجب", last_at: new Date(Date.now() - 3600_000).toISOString(), unread: 2 },
+      { id: "2", title: "أ. نورة العتيبي", kind: "student", last_body: "هل يمكن تأجيل اختبار الغد؟", last_at: new Date(Date.now() - 4000_000).toISOString(), unread: 1 },
+      { id: "3", title: "إدارة المدرسة", kind: "group", last_body: "تم اعتماد جدول الأسبوع القادم", last_at: new Date(Date.now() - 86400_000).toISOString(), unread: 0 },
+    ] as never;
+    return (
+      <FontSetContext.Provider value={READEX}>
+        <View style={{ flex: 1, backgroundColor: "#F3F9F6" }}>
+          <View style={{ flex: 1 }}><StudentComm onOpen={noop} onNew={noop} onAccount={noop} previewRows={rows} /></View>
+          <BottomBar items={bar as never} value="comm" onChange={noop} palette={BAR} />
+        </View>
+      </FontSetContext.Provider>
+    );
+  }
+  return <View />;
+};
+
+export default function Preview() {
+  const [ok, err] = useFonts({ Cairo_400Regular, Cairo_500Medium, Cairo_600SemiBold, Cairo_700Bold, Cairo_800ExtraBold, ReadexPro_400Regular, ReadexPro_500Medium, ReadexPro_600SemiBold, ReadexPro_700Bold });
+  const name = typeof window !== "undefined" ? window.location.hash.replace("#", "").split(":")[0] : "";
+  return <SafeAreaProvider><View style={{ flex: 1 }} {...({ dir: "rtl" } as object)}>{ok || err ? <AuthProvider><Screen name={name} /></AuthProvider> : <View />}</View></SafeAreaProvider>;
+}

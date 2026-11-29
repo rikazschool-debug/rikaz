@@ -1,0 +1,39 @@
+diff --git a/index.js b/index.js
+index 000be56..8a6f1db 100644
+--- a/index.js
++++ b/index.js
+@@ -1,4 +1,4 @@
+ import { registerRootComponent } from "expo";
+-import App from "./src/App";
++import Preview from "./src/harness/Preview";
+ 
+-registerRootComponent(App);
++registerRootComponent(Preview);
+diff --git a/metro.config.js b/metro.config.js
+index 96a9faa..0a9ca77 100644
+--- a/metro.config.js
++++ b/metro.config.js
+@@ -19,3 +19,10 @@ config.resolver.nodeModulesPaths = [
+ config.resolver.unstable_enableSymlinks = true;
+ 
+ module.exports = config;
++
++// HARNESS ONLY (not committed): stub native-only modules for the web preview
++const origResolve = config.resolver.resolveRequest;
++config.resolver.resolveRequest = (ctx, name, platform) => {
++  if (platform === "web" && /^react-native-agora/.test(name)) return { type: "sourceFile", filePath: "/tmp/stubs/empty.js" };
++  return (origResolve || ctx.resolveRequest)(ctx, name, platform);
++};
+diff --git a/src/components/FadeIn.tsx b/src/components/FadeIn.tsx
+index a090bba..8fa756a 100644
+--- a/src/components/FadeIn.tsx
++++ b/src/components/FadeIn.tsx
+@@ -10,7 +10,7 @@ export const FadeIn: React.FC<{ children: React.ReactNode; style?: StyleProp<Vie
+ 
+   useEffect(() => {
+     const duration = enterDuration(reduced);
+-    if (duration === 0) {
++    if (duration === 0 || typeof document !== "undefined") {
+       progress.setValue(1);
+       return;
+     }
