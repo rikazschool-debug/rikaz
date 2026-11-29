@@ -63,7 +63,7 @@ const mk = (n: boolean) => ({
   hr_employee_bulk: [], hr_org_owners: [{ user_id: "u1", name: "عبدالله الراشد", employee_id: null }],
   hr_title_role_list: [{ title: "معلم", norm: "معلم", base: "teacher" }],
   hr_login_plan: { "1098765432|+966555000111": { action: "create" }, "1087654321|+966555000222": { action: "link", user_id: "u9", name: "منى الشهري", roles: ["teacher"], schools: ["مدرسة الاختبار"] } },
-  hr_me: me(n), hr_employee_list: emps, hr_candidates: { accounts: [], teachers: [] },
+  hr_me: me(n), hr_employee_list: emps, hr_employee_print: { items: emps.slice(0, 2).map((e) => ({ employee: e, assignments: e.assignments, profile: { national_id: "1098765432", birth_date: "1990-05-12" }, account: null })), refused: 1 }, hr_candidates: { accounts: [], teachers: [] },
   hr_contract_caps: ccaps(n), hr_contract_list: [crow(1, "active", "سعد محمد الدوسري"), crow(2, "pending", "هند عبدالله القحطاني"), crow(3, "draft", "خالد أحمد العتيبي")], hr_template_list: [],
   hr_doc_caps: dcaps(n), hr_doc_types_list: [{ id: "t1", name: "الهوية الوطنية", needs_number: true, needs_expiry: true }], hr_doc_list: [drow(1, "سعد محمد الدوسري", "accepted"), drow(2, "هند عبدالله القحطاني", "pending")],
   hr_letter_caps: lcaps(n), hr_letter_templates: [], hr_letter_list: [lrow(1, "سعد محمد الدوسري", "requested"), lrow(2, "هند عبدالله القحطاني", "issued")],
@@ -78,6 +78,7 @@ const NX = (k: number) => ["إضافة موظف", ...Array(k).fill("التالي
 const TAPS: Record<string, string[]> = {
   "emp-new-2": NX(1), "emp-new-3": NX(2), "emp-new-4": NX(3), "emp-new-5": NX(4), "emp-new-8": NX(7),
   "emp-link": ["إضافة موظف", "ربط بحساب موجود", "التالي", "التالي", "التالي", "التالي"],
+  "emp-print": ["سعد محمد الدوسري", "طباعة بيانات الموظف"], "emp-printsel": ["تحديد الكل", "طباعة المحددين (3)"],
   "emp-tools": ["أدوات الملفات"], "emp-bulk": ["تحديد الكل"],
   "emp-hijri": ["إضافة موظف", "التالي", "اختيار من التقويم (هجري / ميلادي)", "هجري (أم القرى)"],
   "emp-cats": ["التصنيفات الوظيفية (3)"], "emp-kids": ["سعد محمد الدوسري"],
@@ -118,5 +119,5 @@ const rowsX = [["#", "الاسم الكامل", "رقم الهوية", "الرق
 SHEET.sheets[0]!.raw = rowsX; SHEET.sheets[0]!.txt = rowsX.map((r) => r.map(String));
 for (const v of ["", "-view"]) {
   CASES[`hr-emp-import${v}`] = () => wrap(<ImportEmployees org="o" m={me(!v) as never} initial={SHEET} onClose={noop} onDone={noop} />, v ? { hr_view: true } : null);
-  DATA[`hr-emp-import${v}`] = { MOCKS: { ...mk(!v), hr_login_roles: ["teacher", "supervisor"] } };
+  DATA[`hr-emp-import${v}`] = { MOCKS: { ...mk(!v), hr_login_roles: ["teacher", "supervisor"], hr_employee_list: [...emps, ...Array.from({ length: 8 }, (_, i) => emp(10 + i, `موظف إضافي ${i + 1}`, "إداري"))] } };
 }
