@@ -20,6 +20,7 @@ import { Filler } from "./sv/Filler";
 import { PlansVisits } from "./sv/Work";
 import { TeachersDevelopment } from "./sv/Pd";
 import { LearningOutcomes } from "./sv/Lo";
+import { FormEditor } from "./sv/FormEditor";
 import { APPROVAL, canUse, diffSpecs, DOMAINS, filterCards, formCards, formDomain, formPurpose, PURPOSES, type FormFilter } from "./sv/forms";
 import { ACTION_LABEL, ASG_STATE, canCreate, DELEG_KIND, FORM_STATUS, fromRiyadh, missingFields, REC_STATUS, recordNo, riyadhParts, riyadhText, sourceLine, type Named, type SvAssignment, type SvDelegation, type SvForm, type SvMe, type SvRecord, type SvRecordFull, type SvRecordStatus } from "./sv/model";
 
@@ -360,7 +361,7 @@ function FormDetail({ f, all, me, org, useForm, onBack, onOpen, refresh }: { f: 
         {f.status === "published" && me.forms_admin && f.org_id ? <Button title="أرشفة" variant="ghost" disabled={busy} onPress={async () => { if (await ask.confirm("أرشفة هذا الإصدار؟", "لن يُستخدم في سجلات جديدة.", "أرشفة")) act("archive", "أُرشف"); }} /> : null}
       </StaffActions>
       {f.status === "review" && !f.can_publish && me.forms_admin ? <AppText color={T.text2} style={st.line}>لا يعتمد أحد عمله: يعتمده شخص غير من أعدّه، مثل مفوَّض مستقل.</AppText> : null}
-      {f.can_edit ? <Notice tone="info">تحرير حقول المسودة (محرر تعريف النموذج) متاح من لوحة الويب في هذه النسخة.</Notice> : null}
+      {f.can_edit ? <FormEditor key={f.id + f.rev} f={f} branch={!!f.school_id} onSaved={refresh} /> : null}
       <SChips items={[{ key: "preview", label: "معاينة تفاعلية" }, { key: "versions", label: `الإصدارات والمقارنة (${versions.length})` }, { key: "source", label: "المرجع والأدوار" }]} value={tab} onChange={setTab} label="أقسام النموذج" />
       {tab === "preview" ? (f.spec.embedded ? <Notice tone="info">يُعبّأ هذا النموذج من داخل سجل آخر (مثل زيارة الدعم الصفي): زر «اطلعت» وحقل التعقيب للمعلم صاحب السجل.</Notice> : <><AppText color={T.text2} style={st.line}>جرّب التعبئة؛ المعاينة لا تحفظ شيئًا. الحقول المعلَّمة بـ* إلزامية عند الإرسال.</AppText><Filler spec={f.spec} data={prev} onChange={setPrev} missing={missingFields(f.spec, prev)} /><AppText color={T.text2} style={st.line}>ناقص قبل الإرسال: {missingFields(f.spec, prev).join("، ") || "لا شيء"}</AppText></>) : null}
       {tab === "versions" ? <Versions f={f} versions={versions} onOpen={onOpen} /> : null}

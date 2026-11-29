@@ -38,7 +38,7 @@ export const canUse = (f: SvForm) => !!f.org_id && f.status === "published" && !
 export type Change = { kind: "added" | "removed" | "changed"; where: string; detail: string };
 const flat = (s: SvSpec) => { const m = new Map<string, { f: SvField; sec: string }>(); for (const sec of s.sections ?? []) for (const f of sec.fields ?? []) m.set(f.key, { f, sec: sec.title }); return m; };
 const TYPE: Record<string, string> = { text: "نص قصير", textarea: "نص طويل", date: "تاريخ", datetime: "تاريخ ووقت", number: "رقم", select: "اختيار", goals: "أهداف", actions: "إجراءات", recs: "توصيات", list: "قائمة", indicators: "مؤشرات وصفية" };
-const fieldType = (t: string) => TYPE[t] ?? t;
+export const fieldType = (t: string) => TYPE[t] ?? t;
 const list = (a?: string[]) => (a ?? []).join("، ") || "—";
 const cond = (f: SvField) => (f.when ? `${f.when.field} = ${f.when.in ? f.when.in.join(" أو ") : f.when.eq}` : "دائمًا");
 export function diffSpecs(a: SvSpec, b: SvSpec): Change[] {
