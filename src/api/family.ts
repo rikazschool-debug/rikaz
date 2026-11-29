@@ -91,7 +91,7 @@ export const KIND_LABEL: Record<string, string> = { family: "تواصل أسرة
 
 /* ---------- الفصول الرقمية ---------- */
 export type SectionRoom = { id: string; title: string; subjects?: number | null; teachers?: number | null; posts?: number | null };
-export type RoomDetail = { id: string; title: string; school_id: string; view: string; subjects: { classroom_id: string; course_id: string; subject: string; teachers: string[] }[]; class_group?: string | null };
+export type RoomDetail = { id: string; title: string; school_id: string; view: string; subjects: { classroom_id: string; course_id: string; subject: string; teachers: string[] }[]; class_group?: string | null; students?: string[] };
 export type Post = { id: string; title: string; body: string | null; pinned: boolean | null; status: string; created_at: string; school_id: string; comments_enabled?: boolean | null; audience?: string | null; author_user_id?: string | null };
 export type PostFile = { id: string; name: string; storage_path: string; source_id: string; size_bytes?: number | null };
 export type Comment = { id: string; body: string; created_at: string };
@@ -113,9 +113,10 @@ export async function fetchPosts(classroom: string, all = false): Promise<{ post
 /* نشر المعلم في فصل مقرره: المنصة تتحقق من التكليف الساري (is_course_teacher وسياسات الجدول). */
 export const isCourseTeacher = (course: string) => rpc<boolean>("is_course_teacher", { _course: course }).then((r) => !!r).catch(() => false);
 export const myUserId = uid;
-export async function createPost(classroom: string, schoolId: string, title: string, body: string) {
-  const { error } = await supabase.from("classroom_posts").insert({ classroom_id: classroom, school_id: schoolId, title: title.trim(), body } as never);
+export async function createPost(classroom: string, schoolId: string, title: string, body: string): Promise<string> {
+  const { data, error } = await supabase.from("classroom_posts").insert({ classroom_id: classroom, school_id: schoolId, title: title.trim(), body } as never).select("id").single();
   if (error) throw error;
+  return (data as unknown as { id: string }).id;
 }
 export async function updatePost(id: string, v: Partial<Pick<Post, "status" | "pinned" | "comments_enabled" | "audience">>) {
   const { error } = await supabase.from("classroom_posts").update(v as never).eq("id", id);

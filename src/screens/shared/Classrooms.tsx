@@ -1,15 +1,16 @@
 import React, { useEffect, useState } from "react";
 import { Linking, Pressable, ScrollView, StyleSheet, View } from "react-native";
-import { Calculator, ChevronLeft, MessageCircle, Paperclip, Pin, School } from "../../lib/icons";
+import { Calculator, ChevronLeft, MessageCircle, Paperclip, Pencil, Pin, School, Users } from "../../lib/icons";
 import { SCard, SSearch, SSection, SSubPage } from "../../components/student/SKit";
 import type { SectionRoom } from "../../api/family";
 import { subjectStyle } from "../../lib/subjectStyle";
 import { AppText, Button, Notice, TextField } from "../../components/ui";
 import { DataState, IconTileBox, ListRow, Panel, SubScreen } from "../../components/StudentKit";
 import { addComment, createPost, fetchComments, fetchPosts, fetchRoom, fetchRooms, fileUrl, isCourseTeacher, myUserId, updatePost, uploadPostFile, type Post, type PostFile, type RoomDetail } from "../../api/family";
-import { AttachBar } from "./ChatMedia";
+import { AttachBar, PendingList, type PickedFile } from "./ChatMedia";
 import { useAuth } from "../../hooks/useAuth";
 import { errorText, useLoad } from "../../hooks/useLoad";
+import { schoolDay } from "../../lib/chatDay";
 import { schoolTime } from "../../lib/studentData";
 import { COLORS, SPACING } from "../../theme/tokens";
 
@@ -31,39 +32,59 @@ const splitRoom = (title: string): { subject: string; section: string | null } =
   return parts.length > 1 ? { subject: parts[0]!, section: parts.slice(1).join(" · ") } : { subject: title, section: null };
 };
 
-/** شبكة المعلم (نموذج 20): عنوان كبير وبحث وبطاقات فصول بأيقونة المادة. */
-const TeacherRooms: React.FC<{ rooms: SectionRoom[]; onOpen: (id: string) => void; term: string; onTerm: (v: string) => void }> = ({ rooms, onOpen, term, onTerm }) => (
+/** عنوان الفصل «الصف – الشعبة – العام» إلى أجزاء. */
+const titleParts = (title: string) => title.split(/\s*[–—·]\s*/).map((x) => x.trim()).filter(Boolean);
+
+/** قائمة فصول المعلم: بطاقة لكل فصل بلون مميز، عدد المقررات والطلاب والمنشورات وآخر نشاط (من بيانات الدوال الحالية فقط). */
+const TeacherRooms: React.FC<{ rooms: SectionRoom[]; onOpen: (id: string) => void; term: string; onTerm: (v: string) => void; meta: Record<string, RoomMeta> }> = ({ rooms, onOpen, term, onTerm, meta }) => (
   <>
     <View style={styles.tHead}>
       <View style={styles.flex}>
-        <AppText weight="extrabold" color="#0F2A25" accessibilityRole="header" style={{ fontSize: 26, lineHeight: 34 }}>الفصول الرقمية</AppText>
-        <AppText color="#6B7F79" style={{ fontSize: 13, lineHeight: 19 }}>شعب المواد والمنشورات</AppText>
+        <AppText weight="extrabold" color="#0F2A25" accessibilityRole="header" style={{ fontSize: 22, lineHeight: 30 }}>الفصول الرقمية</AppText>
+        <AppText color="#6B7F79" style={{ fontSize: 12.5, lineHeight: 18 }}>{`${rooms.length} ${rooms.length === 1 ? "فصل" : "فصول"} · شعب المواد والمنشورات`}</AppText>
       </View>
     </View>
-    <SSearch value={term} onChange={onTerm} placeholder="ابحث في الفصول والمنشورات" label="بحث في الفصول" />
-    <SSection title="فصولي" />
-    <View style={styles.tGrid}>
-      {rooms.map((r, i) => {
-        const { subject: raw, section } = splitRoom(r.title);
-        const subject = raw.replace(/^ال/, "");
-        const sty = subjectStyle(subject, "homework");
-        const Icon = sty.icon;
-        const tint = TILE_TINTS[i % TILE_TINTS.length]!;
-        return (
-          <Pressable key={r.id} onPress={() => onOpen(r.id)} accessibilityRole="button" accessibilityLabel={r.title} style={({ pressed }) => [styles.tCard, pressed && { backgroundColor: "#F4FAF7" }]}>
-            <View style={[styles.tChip, { backgroundColor: tint[0] }]}><Icon size={26} color={tint[1]} /></View>
-            <AppText weight="extrabold" color="#0F2A25" numberOfLines={1} style={{ fontSize: 20, lineHeight: 27 }}>{subject}</AppText>
-            {section ? <AppText weight="semibold" color="#34544C" style={{ fontSize: 15, lineHeight: 21 }}>{section}</AppText> : null}
-            {r.posts != null ? <AppText color="#8A9C96" style={{ fontSize: 13, lineHeight: 18 }}>{`${r.posts} منشور`}</AppText> : null}
-          </Pressable>
-        );
-      })}
-    </View>
+    <SSearch value={term} onChange={onTerm} placeholder="ابحث في الفصول" label="بحث في الفصول" />
+    {rooms.length ? (
+      <View style={styles.tList}>
+        {rooms.map((r, i) => {
+          const parts = titleParts(r.title);
+          const head = parts.length > 1 ? parts.slice(0, 2).join(" · ") : r.title;
+          const year = parts.length > 2 ? parts[parts.length - 1] : null;
+          const tint = TILE_TINTS[i % TILE_TINTS.length]!;
+          const m = meta[r.id];
+          const subjects = r.subjects ?? m?.subjects ?? null;
+          const posts = r.posts ?? 0;
+          return (
+            <Pressable key={r.id} onPress={() => onOpen(r.id)} accessibilityRole="button" accessibilityLabel={r.title} style={({ pressed }) => [styles.rCard, pressed && { backgroundColor: "#F4FAF7" }]}>
+              <View style={[styles.rAccent, { backgroundColor: tint[1] }]} />
+              <View style={styles.rBody}>
+                <View style={styles.rTop}>
+                  <View style={[styles.rIcon, { backgroundColor: tint[0] }]}><School size={20} color={tint[1]} /></View>
+                  <View style={styles.flex}>
+                    <AppText weight="extrabold" color="#0F2A25" numberOfLines={1} style={{ fontSize: 16, lineHeight: 23 }}>{head}</AppText>
+                    {m?.teacher ? <AppText color="#6B7F79" numberOfLines={1} style={{ fontSize: 12.5, lineHeight: 18 }}>{m.teacher}</AppText> : null}
+                  </View>
+                  {year ? <View style={[styles.rYear, { backgroundColor: tint[0] }]}><AppText weight="bold" color={tint[1]} style={{ fontSize: 11.5, lineHeight: 16 }}>{year}</AppText></View> : null}
+                  <ChevronLeft size={18} color="#8A9C96" />
+                </View>
+                <View style={styles.rStats}>
+                  {subjects != null ? <View style={styles.rStat}><Calculator size={13} color="#6B7F79" /><AppText color="#34544C" style={{ fontSize: 12, lineHeight: 17 }}>{`${subjects} ${subjects === 1 ? "مقرر" : "مقررات"}`}</AppText></View> : null}
+                  {m?.students != null ? <View style={styles.rStat}><Users size={13} color="#6B7F79" /><AppText color="#34544C" style={{ fontSize: 12, lineHeight: 17 }}>{`${m.students} طالب`}</AppText></View> : null}
+                  <View style={[styles.rStat, posts ? { backgroundColor: tint[0] } : null]}><Pin size={13} color={posts ? tint[1] : "#8A9C96"} /><AppText weight={posts ? "bold" : "regular"} color={posts ? tint[1] : "#8A9C96"} style={{ fontSize: 12, lineHeight: 17 }}>{posts ? `${posts} منشور` : "لا منشورات بعد"}</AppText></View>
+                </View>
+                {m?.lastTitle ? <AppText color="#6B7F79" numberOfLines={1} style={{ fontSize: 12, lineHeight: 18 }}>{`آخر منشور: ${m.lastTitle}${m.lastAt ? ` · ${schoolDay(m.lastAt)}` : ""}`}</AppText> : null}
+              </View>
+            </Pressable>
+          );
+        })}
+      </View>
+    ) : <AppText color="#6B7F79" style={{ textAlign: "center", paddingVertical: 24 }}>لا نتائج مطابقة للبحث.</AppText>}
   </>
 );
 
 /** بيانات إثراء الفصل: المعلم وآخر نشاط؛ تُجلب بعد عرض القائمة ولا تحجبها، وتُترك فارغة عند التعذر. */
-type RoomMeta = { teacher: string | null; lastTitle: string | null; lastAt: string | null; lastBody: string | null };
+type RoomMeta = { students: number | null; subjects: number | null; teacher: string | null; lastTitle: string | null; lastAt: string | null; lastBody: string | null };
 
 const timeOf = (v: string) => { try { return new Intl.DateTimeFormat("ar-SA-u-ca-gregory-nu-latn", { timeZone: "Asia/Riyadh", hour: "numeric", minute: "2-digit", hour12: true }).format(new Date(v)); } catch { return ""; } };
 
@@ -88,7 +109,7 @@ const Rooms: React.FC<{ onBack: () => void; onOpen: (id: string) => void; grid?:
           const latest = [...posts].sort((a, b) => (a.created_at < b.created_at ? 1 : -1))[0];
           if (latest) { lastTitle = latest.title; lastAt = latest.created_at; lastBody = latest.body ?? null; }
         }
-        return { id: r.id, teacher: subj?.teachers[0] ?? null, lastTitle, lastAt, lastBody };
+        return { id: r.id, students: d.students ? d.students.length : null, subjects: d.subjects.length, teacher: [...new Set(d.subjects.flatMap((x) => x.teachers))].slice(0, 2).join("، ") || null, lastTitle, lastAt, lastBody };
       }));
       if (!alive) return;
       const m: Record<string, RoomMeta> = {};
@@ -101,8 +122,8 @@ const Rooms: React.FC<{ onBack: () => void; onOpen: (id: string) => void; grid?:
   if (grid && teacher) {
     return (
       <ScrollView style={styles.flex} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.tContent}>
-        <DataState loading={q.loading} error={q.error} empty={!q.data?.length} emptyTitle="لا يوجد فصل رقمي لشعبتك بعد" onRetry={q.reload}>
-          <TeacherRooms rooms={rooms} onOpen={onOpen} term={term} onTerm={setTerm} />
+        <DataState loading={q.loading} error={q.error} empty={!q.data?.length} emptyTitle="لا يوجد فصل رقمي لشعبتك بعد" emptyHint="يظهر الفصل بعد اعتماد تكليفك بمقرر من إدارة المدرسة." onRetry={q.reload}>
+          <TeacherRooms rooms={rooms} onOpen={onOpen} term={term} onTerm={setTerm} meta={meta} />
         </DataState>
       </ScrollView>
     );
@@ -160,7 +181,11 @@ const Room: React.FC<{ id: string; onBack: () => void; onSubject: (s: RoomDetail
   return (
     <SSubPage title={q.data?.title ?? "الفصل الرقمي"} subtitle="المقررات والمعلمون" onBack={onBack}>
       <DataState loading={q.loading} error={q.error} empty={!q.data?.subjects?.length} emptyTitle="لا توجد مقررات في هذا الفصل بعد" onRetry={q.reload}>
-        <SSection title="فصولي" />
+        <View style={styles.rStats}>
+          <View style={styles.rStat}><Calculator size={13} color="#6B7F79" /><AppText color="#34544C" style={{ fontSize: 12, lineHeight: 17 }}>{`${q.data?.subjects?.length ?? 0} مقررات`}</AppText></View>
+          {q.data?.students ? <View style={styles.rStat}><Users size={13} color="#6B7F79" /><AppText color="#34544C" style={{ fontSize: 12, lineHeight: 17 }}>{`${q.data.students.length} طالب`}</AppText></View> : null}
+        </View>
+        <SSection title="المقررات" />
         {(q.data?.subjects ?? []).map((sb) => {
           const sty = subjectStyle(sb.subject, "homework"); const Icon = sty.icon;
           return (
@@ -189,7 +214,23 @@ const Subject: React.FC<{ subject: RoomDetail["subjects"][number]; canComment: b
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
+  const [pending, setPending] = useState<PickedFile[]>([]);
+  const [toGuardians, setToGuardians] = useState(false);
   const [msg, setMsg] = useState<{ tone: "success" | "error"; text: string } | null>(null);
+  const submitPost = async (publish: boolean) => {
+    setBusy(publish ? "pub" : "new"); setMsg(null);
+    try {
+      const id = await createPost(subject.classroom_id, active?.schoolId ?? "", title, body);
+      for (const f of pending) await uploadPostFile(id, f);
+      const upd: Parameters<typeof updatePost>[1] = {};
+      if (toGuardians) upd.audience = "students_guardians";
+      if (publish) upd.status = "published";
+      if (Object.keys(upd).length) await updatePost(id, upd);
+      setTitle(""); setBody(""); setPending([]); setToGuardians(false);
+      setMsg({ tone: "success", text: publish ? "نُشر المنشور." : "حُفظت المسودة. انشرها حين تكون جاهزة." });
+      q.reload();
+    } catch (e) { setMsg({ tone: "error", text: errorText(e) }); } finally { setBusy(null); }
+  };
   const act = async (key: string, fn: () => Promise<unknown>, ok: string) => {
     setBusy(key); setMsg(null);
     try { await fn(); setMsg({ tone: "success", text: ok }); q.reload(); } catch (e) { setMsg({ tone: "error", text: errorText(e) }); } finally { setBusy(null); }
@@ -203,12 +244,22 @@ const Subject: React.FC<{ subject: RoomDetail["subjects"][number]; canComment: b
   return (
     <SSubPage title={subject.subject} subtitle={subject.teachers?.join("، ") || "منشورات المقرر"} onBack={onBack} refreshing={q.loading} onRefresh={q.reload}>
       {teacher ? (
-        <Panel style={styles.post}>
-          <AppText variant="bodyStrong" weight="extrabold">منشور جديد</AppText>
+        <Panel style={styles.composer}>
+          <View style={styles.row}><View style={styles.cIcon}><Pencil size={16} color="#0F5145" /></View><AppText weight="extrabold" color="#0F2A25" style={{ fontSize: 16, lineHeight: 23 }}>منشور جديد</AppText></View>
           <TextField label="العنوان" value={title} onChangeText={setTitle} maxLength={200} />
           <TextField label="النص" value={body} onChangeText={setBody} multiline maxLength={8000} />
-          <Button title="حفظ كمسودة" loading={busy === "new"} disabled={!title.trim() || !!busy}
-            onPress={() => void act("new", async () => { await createPost(subject.classroom_id, active?.schoolId ?? "", title, body); setTitle(""); setBody(""); }, "حُفظت المسودة. انشرها حين تكون جاهزة.")} />
+          {pending.length ? <PendingList items={pending} onRemove={(k) => setPending((x) => x.filter((f) => f.key !== k))} /> : null}
+          <View style={styles.cOpts}>
+            <AttachBar disabled={!!busy} onError={(t) => setMsg({ tone: "error", text: t })} onPick={(fs) => setPending((x) => [...x, ...fs])} />
+            <Pressable accessibilityRole="switch" accessibilityState={{ checked: toGuardians }} onPress={() => setToGuardians((v) => !v)} style={[styles.chip, toGuardians && styles.chipOn]}>
+              <Users size={14} color={toGuardians ? "#FFFFFF" : "#0F5145"} />
+              <AppText weight="bold" color={toGuardians ? "#FFFFFF" : "#0F5145"} style={{ fontSize: 12.5 }}>{toGuardians ? "للطلاب والأسر" : "للطلاب فقط"}</AppText>
+            </Pressable>
+          </View>
+          <View style={styles.cBtns}>
+            <View style={styles.flex}><Button title="نشر الآن" loading={busy === "pub"} disabled={!title.trim() || !!busy} onPress={() => void submitPost(true)} /></View>
+            <Button title="حفظ كمسودة" variant="secondary" loading={busy === "new"} disabled={!title.trim() || !!busy} onPress={() => void submitPost(false)} />
+          </View>
         </Panel>
       ) : null}
       {msg ? <Notice tone={msg.tone}>{msg.text}</Notice> : null}
@@ -231,7 +282,14 @@ const Subject: React.FC<{ subject: RoomDetail["subjects"][number]; canComment: b
                   <AppText variant="caption" color={COLORS.primary} numberOfLines={1} style={styles.flex}>{f.name}</AppText>
                 </Pressable>
               ))}
-              {teacher ? <AppText variant="micro" color={COLORS.mutedForeground}>{`${STATUS[p.status] ?? p.status} · ${p.audience === "students_guardians" ? "للطلاب والأسر" : "للطلاب"}`}</AppText> : null}
+              {teacher ? (
+                <View style={styles.cOpts}>
+                  <View style={[styles.stChip, p.status === "published" ? { backgroundColor: "#DDF1EB" } : p.status === "archived" ? { backgroundColor: "#ECEFEE" } : { backgroundColor: "#FDEFD9" }]}>
+                    <AppText weight="bold" color={p.status === "published" ? "#0F5145" : p.status === "archived" ? "#5C6B66" : "#B45309"} style={{ fontSize: 11.5, lineHeight: 16 }}>{STATUS[p.status] ?? p.status}</AppText>
+                  </View>
+                  <AppText variant="micro" color={COLORS.mutedForeground}>{p.audience === "students_guardians" ? "للطلاب والأسر" : "للطلاب فقط"}</AppText>
+                </View>
+              ) : null}
               {teacher && p.author_user_id === q.data?.me ? (
                 <View style={styles.tools}>
                   {p.status !== "published" ? <Button title="نشر" disabled={!!busy} onPress={() => void act("p", () => updatePost(p.id, { status: "published" }), "نُشر المنشور")} /> : (
@@ -304,6 +362,22 @@ const styles = StyleSheet.create({
   comments: { gap: SPACING.sm, borderTopWidth: 1, borderTopColor: COLORS.border, paddingTop: SPACING.sm },
   comment: { backgroundColor: COLORS.muted, borderRadius: 10, padding: SPACING.sm },
   tContent: { paddingHorizontal: 16, paddingTop: 18, paddingBottom: 40, gap: 16, width: "100%", maxWidth: 600, alignSelf: "center" },
+  composer: { gap: 10, padding: 14, borderRadius: 22 },
+  cIcon: { width: 32, height: 32, borderRadius: 11, backgroundColor: "#E0F1EB", alignItems: "center", justifyContent: "center" },
+  cOpts: { flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap" },
+  cBtns: { flexDirection: "row", alignItems: "center", gap: 8 },
+  chip: { flexDirection: "row", alignItems: "center", gap: 6, minHeight: 40, paddingHorizontal: 12, borderRadius: 14, backgroundColor: "#E8F3EE" },
+  chipOn: { backgroundColor: "#0F5145" },
+  stChip: { borderRadius: 999, paddingHorizontal: 9, paddingVertical: 2 },
+  tList: { gap: 10 },
+  rCard: { flexDirection: "row", backgroundColor: "#FFFFFF", borderRadius: 20, overflow: "hidden", shadowColor: "#0F5145", shadowOpacity: 0.06, shadowRadius: 8, shadowOffset: { width: 0, height: 2 }, elevation: 2 },
+  rAccent: { width: 5 },
+  rBody: { flex: 1, padding: 12, gap: 8 },
+  rTop: { flexDirection: "row", alignItems: "center", gap: 10 },
+  rIcon: { width: 40, height: 40, borderRadius: 13, alignItems: "center", justifyContent: "center" },
+  rYear: { borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2 },
+  rStats: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
+  rStat: { flexDirection: "row", alignItems: "center", gap: 4, borderRadius: 999, backgroundColor: "#F3F9F6", paddingHorizontal: 9, minHeight: 26 },
   tHead: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 4, paddingTop: 10 },
   tGrid: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
   tCard: { flexBasis: "47%", flexGrow: 1, backgroundColor: "#FFFFFF", borderRadius: 24, padding: 16, paddingTop: 78, gap: 6, minHeight: 170, shadowColor: "#0F5145", shadowOpacity: 0.06, shadowRadius: 10, shadowOffset: { width: 0, height: 3 }, elevation: 2 },
