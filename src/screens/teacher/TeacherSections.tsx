@@ -274,17 +274,51 @@ export const TeacherHomework: React.FC<{ onBack: () => void }> = ({ onBack }) =>
 export const TeacherTasks: React.FC<{ onBack: () => void }> = ({ onBack }) => {
   const { active } = useAuth();
   const q = useLoad(() => fetchMyTasks(active?.schoolId ?? ""), [active?.schoolId]);
+  const [late, setLate] = useState(false);
+  const today = riyadhToday();
+  const all = q.data ?? [];
+  const isLate = (t: (typeof all)[number]) => t.status !== "done" && !!t.due_date && t.due_date < today;
+  const nLate = all.filter(isLate).length;
+  const nDo = all.filter((t) => t.status !== "done" && !isLate(t)).length;
+  const rows = late ? all.filter(isLate) : all;
   return (
-    <SubScreen title="التكليفات" eyebrow="المسندة إليك" onBack={onBack} refreshing={q.loading} onRefresh={q.reload}>
-      <DataState loading={q.loading} error={q.error} empty={!q.data?.length} emptyTitle="لا توجد تكليفات مسندة إليك" onRetry={q.reload}>
-        <View style={styles.list}>
-          {(q.data ?? []).map((t) => (
-            <Panel key={t.id} style={styles.card}>
-              <View style={styles.head}><AppText variant="bodyStrong" weight="extrabold" style={styles.flex} numberOfLines={2}>{t.title}</AppText><Pill label={TASK_STATUS[t.status] ?? t.status} tone={t.status === "done" ? "success" : t.status === "returned" ? "danger" : "primary"} /></View>
-              <AppText variant="micro" color={COLORS.mutedForeground}>{[t.assigner_name ? `من ${t.assigner_name}` : null, `الأولوية ${PRIORITY[t.priority] ?? t.priority}`, t.due_date ? `الاستحقاق ${t.due_date}` : null].filter(Boolean).join(" · ")}</AppText>
-              {t.progress != null ? <View style={styles.bar}><View style={[styles.fill, { width: `${Math.max(0, Math.min(100, t.progress))}%` }]} /></View> : null}
-            </Panel>
+    <SubScreen title="التكليفات" eyebrow="مهام ولجان مدرسية" onBack={onBack} refreshing={q.loading} onRefresh={q.reload}>
+      <View style={styles.hero}>
+        <View style={styles.statRow}>
+          {([[nLate, "متأخرة", "#C0283A"], [nDo, "قيد التنفيذ", "#2F55C8"], [all.length, "إجمالي التكليفات", "#0F5145"]] as const).map(([n, l, c]) => (
+            <View key={l} style={[styles.statTile, { paddingVertical: 18, backgroundColor: "#F5FAF8" }]}><AppText weight="extrabold" color={c} style={{ fontSize: 30, lineHeight: 38 }}>{n}</AppText><AppText color="#6B7F79" style={{ fontSize: 12, lineHeight: 18 }}>{l}</AppText></View>
           ))}
+        </View>
+      </View>
+      <View style={styles.pills}>
+        {([[false, "الكل"], [true, "المتأخرة"]] as const).map(([k, l]) => (
+          <Pressable key={l} onPress={() => setLate(k)} accessibilityRole="button" accessibilityState={{ selected: late === k }} style={[styles.pill, late === k && styles.pillOn]}><AppText weight="extrabold" color={late === k ? "#0F5145" : "#0F2A25"} style={{ fontSize: 15, lineHeight: 22 }}>{l}</AppText></Pressable>
+        ))}
+      </View>
+      <View style={styles.secRow}><View style={styles.secBar} /><AppText weight="extrabold" color="#0F2A25" style={{ fontSize: 17, lineHeight: 24 }}>تكليفاتي</AppText></View>
+      <DataState loading={q.loading} error={q.error} empty={!rows.length} emptyTitle="لا توجد تكليفات مسندة إليك" onRetry={q.reload}>
+        <View style={{ gap: 12 }}>
+          {rows.map((t) => {
+            const l2 = isLate(t); const pr = Math.max(0, Math.min(100, t.progress ?? 0));
+            const badge = l2 ? { t: "متأخرة", bg: "#FCE4E6", fg: "#C0283A" } : t.status === "done" ? { t: TASK_STATUS[t.status] ?? "مكتملة", bg: "#E3F2EC", fg: "#0F5145" } : { t: TASK_STATUS[t.status] ?? t.status, bg: "#E4ECFD", fg: "#2F55C8" };
+            return (
+              <View key={t.id} style={styles.lcard}>
+                <View style={styles.lrow}>
+                  <View style={[styles.sicon, { width: 52, height: 52, borderRadius: 18, backgroundColor: l2 ? "#FCE4E6" : "#FFEBD3" }]}><ClipboardList size={24} color={l2 ? "#C0283A" : "#B45309"} /></View>
+                  <View style={styles.flex}>
+                    <AppText weight="extrabold" color="#0F2A25" numberOfLines={2} style={{ fontSize: 17, lineHeight: 24 }}>{t.title}</AppText>
+                    <AppText color="#6B7F79" numberOfLines={1} style={{ fontSize: 13, lineHeight: 19 }}>{[t.assigner_name ? `من ${t.assigner_name}` : null, `الأولوية ${PRIORITY[t.priority] ?? t.priority}`].filter(Boolean).join(" · ")}</AppText>
+                  </View>
+                  <View style={[styles.badge, { backgroundColor: badge.bg }]}><AppText weight="bold" color={badge.fg} style={{ fontSize: 12, lineHeight: 18 }}>{badge.t}</AppText></View>
+                </View>
+                <View style={styles.heroMid}>
+                  <AppText color="#6B7F79" style={{ fontSize: 14, lineHeight: 20 }}>{t.due_date ? `آخر موعد ${t.due_date}` : "بلا موعد"}</AppText>
+                  <AppText weight="extrabold" color="#0F5145" style={{ fontSize: 13, lineHeight: 18 }}>{`${pr}%`}</AppText>
+                </View>
+                <View style={styles.hTrack}><View style={[styles.hFill, { width: `${Math.max(pr, 3)}%`, backgroundColor: l2 ? "#E5483D" : "#0F5145" }]} /></View>
+              </View>
+            );
+          })}
         </View>
       </DataState>
     </SubScreen>
@@ -312,7 +346,7 @@ export const TeacherDuties: React.FC<{ onBack: () => void }> = ({ onBack }) => {
             const a = dutyActions(d, today);
             return (
               <Panel key={d.id} style={styles.card}>
-                <View style={styles.head}><AppText variant="bodyStrong" weight="extrabold" style={styles.flex}>{d.post}</AppText><Pill label={DUTY_STATUS[d.status] ?? d.status} tone={d.status === "assigned" ? "success" : "muted"} /></View>
+                <View style={styles.head}><View style={[styles.sicon, { width: 52, height: 52, borderRadius: 18 }]}><Clock3 size={24} color="#0F5145" /></View><AppText weight="extrabold" color="#0F2A25" style={[styles.flex, { fontSize: 17, lineHeight: 24 }]}>{d.post}</AppText><Pill label={DUTY_STATUS[d.status] ?? d.status} tone={d.status === "assigned" ? "success" : "muted"} /></View>
                 <AppText variant="micro" color={COLORS.mutedForeground}>{`${schoolDate(d.date)} · ${hm(d.start_time)}–${hm(d.end_time)}${d.substitute ? " · بديل" : ""}`}</AppText>
                 {d.status === "assigned" ? <AppText variant="caption">{`${EXEC_STATUS[d.exec_status] ?? d.exec_status} · ${d.ack_at ? "اطّلعت" : "لم تطّلع بعد"}`}</AppText> : null}
                 {d.cancel_reason ? <AppText variant="caption" color={COLORS.mutedForeground}>{`السبب: ${d.cancel_reason}`}</AppText> : null}
