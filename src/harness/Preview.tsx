@@ -271,7 +271,7 @@ const bar = [
 ];
 const BAR = { active: "#0F5145", inactive: "#7C908A", surface: "#FFFFFF" };
 
-const todayAt = (h: number, m: number) => { const d = new Date(); d.setHours(h, m, 0, 0); return d.toISOString(); };
+const todayAt = (h: number, m: number) => { const d = new Date(); d.setUTCHours(h - 3, m, 0, 0); return d.toISOString(); };
 const msgs = [
   { id: "1", seq: 1, body: "السلام عليكم أستاذ أحمد، أود إبلاغكم أن سارة تفوّقت في اختبار الرياضيات اليوم.", mine: false, sender_name: "نورة", created_at: todayAt(9, 2) },
   { id: "2", seq: 2, body: "وعليكم السلام ورحمة الله. جزاك الله خيراً، سعدت جداً بهذا الخبر.", mine: true, created_at: todayAt(9, 5) },
@@ -293,7 +293,6 @@ const hw = [
 const hd = { id: "a", title: "واجب: الكسور العشرية", kind: "homework", status: "published", due_at: "2026-11-29T20:00:00Z", max_score: 10, max_attempts: 2, submission_types: ["text", "file"], instructions: "حل التمارين من 1 إلى 8 في صفحة 54 من كتاب الطالب، مع كتابة خطوات الحل كاملة. راجع ملخص الدرس قبل البدء، ويمكنك إرفاق صورة واضحة للحل.", courses: { subjects: { name: "الرياضيات" } }, sections: null, files: [{ id: "f", name: "ملخص الدرس.pdf", size_bytes: 245760 }] } as never;
 const nowIso = new Date().toISOString();
 const ago = (h: number) => new Date(Date.now() - h * 3600000).toISOString();
-const todayAt = (h: number, m: number) => { const d = new Date(); d.setUTCHours(h - 3, m, 0, 0); return d.toISOString(); };
 const nrows = [
   { id: "1", title: "واجب جديد في الرياضيات", body: "أضاف الأستاذ واجب الوحدة الرابعة", created_at: todayAt(9, 12), read_at: null, link: null },
   { id: "2", title: "رسالة من نورة العتيبي", body: "هل يمكن تأجيل اختبار الغد؟", created_at: todayAt(8, 40), read_at: null, link: null },
@@ -364,7 +363,7 @@ const Screen: React.FC<{ name: string }> = ({ name }) => {
   }
   if (name === "t-account") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><STopBar title="حسابي" subtitle="معلم اختبار تجريبي" unread onBell={noop} onAccount={noop} accountActive /><View style={{ flex: 1 }}><TeacherAccount onSwitch={noop} onNotifications={noop} /></View><BottomBar items={bar as never} value="account" onChange={noop} palette={BAR} /></View></FontSetContext.Provider>;
   if (name === "t-home") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><STopBar title="معلم اختبار تجريبي" subtitle="مدرسة الاختبار" unread onBell={noop} onAccount={noop} /><View style={{ flex: 1 }}><TeacherHome name="معلم" revision={0} onLesson={noop} onSec={noop} onAll={noop} onSchedule={noop} /></View><BottomBar items={bar as never} value="home" onChange={noop} palette={BAR} /></View></FontSetContext.Provider>;
-  if (name === "account") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><STopBar title="حسابي" subtitle="سارة أحمد السيد" unread onBell={noop} onAccount={noop} accountActive /><View style={{ flex: 1 }}><StudentAccount onSwitch={noop} /></View></View></FontSetContext.Provider>;
+  if (name === "account") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><STopBar title="حسابي" subtitle="سارة أحمد السيد" unread onBell={noop} onAccount={noop} accountActive /><View style={{ flex: 1 }}><StudentAccount onSwitch={noop} preview={{ profile: { full_name: "سارة أحمد السيد", national_id: null, section: "الصف 3/أ" }, attendancePct: 95, gpa: 92.4, school: "مدرسة الاختبار" }} /></View><BottomBar items={bar as never} value="account" onChange={noop} palette={BAR} /></View></FontSetContext.Provider>;
   if (name === "notifs") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><SSubPage title="الإشعارات" subtitle="2 غير مقروءة" onBack={noop}><NotificationsList cards previewRows={nrows} /></SSubPage></View></FontSetContext.Provider>;
   if (name === "notifs2") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><SSubPage title="الإشعارات" onBack={noop}><NotificationsList previewRows={nrows} /></SSubPage></View></FontSetContext.Provider>;
   if (name === "s-notifs") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><SSubPage title="الإشعارات" subtitle="3 غير مقروءة" onBack={noop}><NotificationsList cards previewRows={srows} /></SSubPage><BottomBar items={bar as never} value="more" onChange={noop} palette={BAR} /></View></FontSetContext.Provider>;

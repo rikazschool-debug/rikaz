@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { Alert, Platform, Pressable, StyleSheet, View } from "react-native";
-import { LogoutButton, PrivacyRows, ProfileHero, VersionLine } from "../../components/guardian/GKit";
-import { BadgeCheck, ShieldCheck, Users, ChevronLeft, CircleCheck, ExternalLink, GraduationCap, IdCard, Lock, Mail, School, MessageSquareMore, Repeat, Smartphone, UserRound, type LucideIcon } from "lucide-react-native";
+import { LogoutButton, PrivacyRows, VersionLine } from "../../components/guardian/GKit";
+import { BadgeCheck, BookOpen, CircleCheck, ShieldCheck, Users, ChevronLeft, ExternalLink, GraduationCap, Home, IdCard, Lock, Mail, Repeat, UserRound, type LucideIcon } from "lucide-react-native";
 import { AppText, Button, Notice } from "../../components/ui";
 import { openSection, WEB_HINT } from "../../components/StudentKit";
 import { SBadge, SScreen, SSection } from "../../components/student/SKit";
@@ -9,6 +9,10 @@ import { useAuth } from "../../hooks/useAuth";
 import { maskNationalId, maskPhone } from "../../lib/mask";
 import { displayableEmail } from "../../lib/identity";
 import { useStudentProfile } from "./useStudentProfile";
+import { fetchAttendance, fetchMyStudentId, fetchResults } from "../../api/student";
+import { riyadhToday } from "../../lib/studentData";
+import { useLoad } from "../../hooks/useLoad";
+import type { MyProfile } from "../../api/profile";
 import { R, S, SHADOW } from "../../theme/student";
 import { SPACING } from "../../theme/tokens";
 
@@ -40,10 +44,56 @@ const ActionRow: React.FC<{ icon: LucideIcon; title: string; subtitle?: string; 
   </Pressable>
 );
 
+/** بطاقة الطالب الداكنة: الاسم والصف ثم نسبتا الحضور والمعدل عند توفرهما. */
+const HeroCard: React.FC<{ name: string; subtitle: string; attendancePct: number | null; gpa: number | null }> = ({ name, subtitle, attendancePct, gpa }) => (
+  <View style={styles.heroCard}>
+    <View pointerEvents="none" style={styles.heroCircA} />
+    <View pointerEvents="none" style={styles.heroCircB} />
+    <View style={styles.heroTop}>
+      <View style={styles.heroAvatar}><AppText weight="extrabold" color="#0F5145" style={styles.heroInitial}>{name.trim().charAt(0) || "ر"}</AppText></View>
+      <View style={styles.flex}>
+        <AppText weight="extrabold" color="#FFFFFF" numberOfLines={2} style={{ fontSize: 22, lineHeight: 30 }}>{name}</AppText>
+        <AppText color="#BFD8CF" numberOfLines={2} style={{ fontSize: 13, lineHeight: 19 }}>{subtitle}</AppText>
+        <View style={styles.heroBadge}><ShieldCheck size={13} color="#FFFFFF" /><AppText weight="bold" color="#FFFFFF" style={{ fontSize: 12, lineHeight: 17 }}>الطالب</AppText></View>
+      </View>
+    </View>
+    {attendancePct !== null || gpa !== null ? (
+      <View style={styles.heroStats}>
+        {attendancePct !== null ? (
+          <View style={styles.heroStat} accessible accessibilityLabel={`نسبة الحضور: ${attendancePct}%`}>
+            <View style={styles.heroStatChip}><CircleCheck size={20} color="#BFE3D8" /></View>
+            <AppText color="#BFD8CF" style={{ fontSize: 12, lineHeight: 18 }}>نسبة الحضور</AppText>
+            <AppText weight="extrabold" color="#FFFFFF" style={{ fontSize: 26, lineHeight: 34 }}>{`${attendancePct}%`}</AppText>
+          </View>
+        ) : null}
+        {gpa !== null ? (
+          <View style={styles.heroStat} accessible accessibilityLabel={`المعدل العام: ${gpa}%`}>
+            <View style={styles.heroStatChip}><BookOpen size={20} color="#BFE3D8" /></View>
+            <AppText color="#BFD8CF" style={{ fontSize: 12, lineHeight: 18 }}>المعدل العام</AppText>
+            <AppText weight="extrabold" color="#FFFFFF" style={{ fontSize: 26, lineHeight: 34 }}>{`${gpa.toFixed(1)}%`}</AppText>
+          </View>
+        ) : null}
+      </View>
+    ) : null}
+  </View>
+);
+
 /** حسابي للطالب: الحقول نفسها في الملف الشخصي بالمنصة (قراءة فقط). */
-export const StudentAccount: React.FC<{ onSwitch: () => void }> = ({ onSwitch }) => {
+export const StudentAccount: React.FC<{ onSwitch: () => void; preview?: { profile: MyProfile | null; attendancePct: number | null; gpa: number | null; school?: string } }> = ({ onSwitch, preview }) => {
   const { fullName, active, contexts, signOut } = useAuth();
-  const { profile, failed } = useStudentProfile();
+  const { profile: loadedProfile, failed } = useStudentProfile();
+  const sid = useLoad(() => (preview || !active?.schoolId ? Promise.resolve(null) : fetchMyStudentId(active.schoolId)), [active?.schoolId, preview]);
+  const att = useLoad(() => (sid.data ? fetchAttendance(sid.data, `${riyadhToday().slice(0, 8)}01`, riyadhToday()) : Promise.resolve(null)), [sid.data]);
+  const res = useLoad(() => (sid.data && active?.schoolId ? fetchResults(active.schoolId, sid.data) : Promise.resolve([])), [sid.data, active?.schoolId]);
+  const attRows = att.data?.rows ?? [];
+  const present = attRows.filter((r) => r.status === "present" || r.status === "late").length;
+  const liveAttendance = attRows.length ? Math.round((100 * present) / attRows.length) : null;
+  const graded = (res.data ?? []).filter((r) => r.total !== null && r.max_total);
+  const liveGpa = graded.length ? graded.reduce((sum, r) => sum + (100 * (r.total ?? 0)) / (r.max_total || 100), 0) / graded.length : null;
+  const profile = preview ? preview.profile : loadedProfile;
+  const school = preview?.school ?? active?.schoolName;
+  const attendancePct = preview ? preview.attendancePct : liveAttendance;
+  const gpa = preview ? preview.gpa : liveGpa;
   const [confirm, setConfirm] = useState(false);
   const [busy, setBusy] = useState(false);
   const [signOutFailed, setSignOutFailed] = useState(false);
@@ -66,21 +116,24 @@ export const StudentAccount: React.FC<{ onSwitch: () => void }> = ({ onSwitch })
 
   return (
     <SScreen>
-      <ProfileHero name={name || "طالب ركاز"} subtitle={[ "طالب", profile?.section, active?.schoolName ].filter(Boolean).join(" · ")} badge={<SBadge label="الطالب" tone="mint" icon={ShieldCheck} />} />
+      <HeroCard name={name || "طالب ركاز"} subtitle={["طالب", profile?.section, school].filter(Boolean).join(" · ")} attendancePct={attendancePct} gpa={gpa} />
 
       <SSection title="البيانات الدراسية" />
       {failed ? <Notice tone="warning">تعذر تحميل بعض بياناتك الآن. حاول لاحقًا.</Notice> : null}
       <View style={styles.panel}>
-        <InfoRow icon={UserRound} i={0} label="رقم الهوية الوطنية" value={maskNationalId(profile?.national_id)} ltr />
-        <InfoRow icon={School} i={1} label="المدرسة" value={active?.schoolName || null} />
+        <InfoRow icon={IdCard} i={0} label="رقم الهوية الوطنية" value={maskNationalId(profile?.national_id)} ltr />
+        <InfoRow icon={Home} i={1} label="المدرسة" value={school || null} />
         <InfoRow icon={Users} i={2} label="الصف والشعبة" value={profile?.section} />
       </View>
 
-      <SSection title="الحساب والصفة" />
-      <View style={styles.actions}>
-        {contexts.length > 1 ? <ActionRow icon={Repeat} title="تبديل الصفة" subtitle={active?.schoolName ? `طالب • ${active.schoolName}` : undefined} onPress={onSwitch} /> : null}
-        <ActionRow icon={MessageSquareMore} tone="blue" title="إعدادات المحادثات" subtitle="الخصوصية والتنبيهات" web onPress={() => openSection("communication")} />
-      </View>
+      {contexts.length > 1 ? (
+        <>
+          <SSection title="الحساب والصفة" />
+          <View style={styles.actions}>
+            <ActionRow icon={Repeat} title="تبديل الصفة" subtitle={active?.schoolName ? `طالب • ${active.schoolName}` : undefined} onPress={onSwitch} />
+          </View>
+        </>
+      ) : null}
 
       <PrivacyRows schoolId={active?.schoolId} />
 
@@ -102,6 +155,16 @@ export const StudentAccount: React.FC<{ onSwitch: () => void }> = ({ onSwitch })
 };
 
 const styles = StyleSheet.create({
+  heroCard: { backgroundColor: "#0F5145", borderRadius: 28, padding: 20, gap: 18, overflow: "hidden", ...SHADOW.l2 },
+  heroCircA: { position: "absolute", bottom: -90, start: -50, width: 220, height: 220, borderRadius: 110, backgroundColor: "rgba(255,255,255,0.06)" },
+  heroCircB: { position: "absolute", top: -70, end: -30, width: 180, height: 180, borderRadius: 90, backgroundColor: "rgba(255,255,255,0.05)" },
+  heroTop: { flexDirection: "row", alignItems: "center", gap: 16 },
+  heroAvatar: { width: 92, height: 92, borderRadius: 46, backgroundColor: "#FFFFFF", borderWidth: 4, borderColor: "rgba(255,255,255,0.35)", alignItems: "center", justifyContent: "center" },
+  heroInitial: { fontSize: 40, lineHeight: 52 },
+  heroBadge: { flexDirection: "row", alignItems: "center", gap: 6, alignSelf: "flex-start", backgroundColor: "rgba(255,255,255,0.16)", borderRadius: 999, paddingHorizontal: 12, paddingVertical: 5, marginTop: 8 },
+  heroStats: { flexDirection: "row", gap: 12 },
+  heroStat: { flex: 1, gap: 4, backgroundColor: "rgba(255,255,255,0.10)", borderRadius: 20, padding: 14, borderWidth: 1, borderColor: "rgba(255,255,255,0.14)" },
+  heroStatChip: { width: 40, height: 40, borderRadius: 20, backgroundColor: "rgba(255,255,255,0.14)", alignItems: "center", justifyContent: "center", marginBottom: 4 },
   flex: { flex: 1 },
   ltr: { writingDirection: "ltr", textAlign: "right" },
   hero: { alignItems: "center", gap: SPACING.xs, backgroundColor: S.surface, borderRadius: R.card + 8, padding: SPACING.xl, overflow: "hidden", borderWidth: 1, borderColor: S.hairline, ...SHADOW.l1 },
