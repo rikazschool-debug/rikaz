@@ -18,7 +18,7 @@ export function GRow({ icon, title, subtitle, onPress, first, danger, children }
 const s=StyleSheet.create({flex:{flex:1},row:{flexDirection:"row",alignItems:"center",gap:SPACING.md,paddingVertical:SPACING.lg,minHeight:72},border:{borderTopWidth:1,borderTopColor:G.border},pressed:{backgroundColor:G.mint}});
 
 /** بطاقة الملف الزمردية في «حسابي»: صورة حرفية واسم ووصف وشارة اختيارية وبلاطات إحصاء. نفسها للمعلم والطالب وولي الأمر. */
-export const ProfileHero: React.FC<{ name: string; subtitle: string; badge?: React.ReactNode; stats: { icon: LucideIcon; label: string; value: string }[] }> = ({ name, subtitle, badge, stats }) => (
+export const ProfileHero: React.FC<{ name: string; subtitle: string; badge?: React.ReactNode; stats?: { icon: LucideIcon; label: string; value: string }[] }> = ({ name, subtitle, badge, stats }) => (
   <View style={k.hero}>
     <View style={k.heroTop}>
       <View style={k.avatar}><AppText weight="bold" color={G.primary} style={k.initial}>{name.trim().charAt(0) || "ر"}</AppText></View>
@@ -29,7 +29,7 @@ export const ProfileHero: React.FC<{ name: string; subtitle: string; badge?: Rea
       </View>
     </View>
     <View style={k.stats}>
-      {stats.map((t) => {
+      {(stats ?? []).map((t) => {
         const Icon = t.icon;
         return (
           <View key={t.label} style={k.stat} accessible accessibilityLabel={`${t.label}: ${t.value}`}>

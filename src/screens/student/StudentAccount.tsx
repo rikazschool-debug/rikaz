@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { Alert, Platform, Pressable, StyleSheet, View } from "react-native";
 import { LogoutButton, PrivacyRows, ProfileHero, VersionLine } from "../../components/guardian/GKit";
-import { BadgeCheck, ChevronLeft, CircleCheck, ExternalLink, GraduationCap, IdCard, Lock, Mail, School, MessageSquareMore, Repeat, Smartphone, UserRound, type LucideIcon } from "lucide-react-native";
+import { BadgeCheck, ShieldCheck, Users, ChevronLeft, CircleCheck, ExternalLink, GraduationCap, IdCard, Lock, Mail, School, MessageSquareMore, Repeat, Smartphone, UserRound, type LucideIcon } from "lucide-react-native";
 import { AppText, Button, Notice } from "../../components/ui";
 import { openSection, WEB_HINT } from "../../components/StudentKit";
 import { SBadge, SScreen, SSection } from "../../components/student/SKit";
@@ -66,20 +66,15 @@ export const StudentAccount: React.FC<{ onSwitch: () => void }> = ({ onSwitch })
 
   return (
     <SScreen>
-      <ProfileHero name={name || "طالب ركاز"} subtitle={profile?.section ? `طالب • ${profile.section}` : "طالب"} badge={<SBadge label="حساب موثّق" tone="mint" icon={BadgeCheck} />}
-        stats={[{ icon: GraduationCap, label: "الصف / الشعبة", value: profile?.section || "غير مسجل" }, { icon: School, label: "المدرسة", value: active?.schoolName || "غير مسجلة" }]} />
+      <ProfileHero name={name || "طالب ركاز"} subtitle={[ "طالب", profile?.section, active?.schoolName ].filter(Boolean).join(" · ")} badge={<SBadge label="الطالب" tone="mint" icon={ShieldCheck} />} />
 
-      <SSection title="الملف الشخصي" end={<AppText variant="micro" color={S.text2}>بياناتك كما سجّلتها المدرسة</AppText>} />
+      <SSection title="البيانات الدراسية" />
       {failed ? <Notice tone="warning">تعذر تحميل بعض بياناتك الآن. حاول لاحقًا.</Notice> : null}
       <View style={styles.panel}>
-        <InfoRow icon={UserRound} i={0} label="الاسم الكامل" value={name} />
-        <InfoRow icon={CircleCheck} i={1} label="الحساب" value={active?.schoolName ? `طالب — ${active.schoolName}` : "طالب"} />
-        <InfoRow icon={IdCard} i={2} label="رقم الهوية الوطنية" value={maskNationalId(profile?.national_id)} ltr end={<Lock size={16} color={S.muted} />} />
-        <InfoRow icon={Smartphone} i={3} label="الجوال" value={maskPhone(profile?.phone)} ltr />
-        <InfoRow icon={Mail} i={4} label="البريد الإلكتروني" value={email} ltr />
-        <InfoRow icon={GraduationCap} i={5} label="المرحلة / الصف / الشعبة" value={profile?.section} />
+        <InfoRow icon={UserRound} i={0} label="رقم الهوية الوطنية" value={maskNationalId(profile?.national_id)} ltr />
+        <InfoRow icon={School} i={1} label="المدرسة" value={active?.schoolName || null} />
+        <InfoRow icon={Users} i={2} label="الصف والشعبة" value={profile?.section} />
       </View>
-      <AppText variant="micro" color={S.text2}>لتصحيح أي بيان تواصل مع إدارة المدرسة.</AppText>
 
       <SSection title="الحساب والصفة" />
       <View style={styles.actions}>
