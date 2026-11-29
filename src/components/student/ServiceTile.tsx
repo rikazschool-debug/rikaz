@@ -22,8 +22,8 @@ export const ServiceTile: React.FC<{ icon: LucideIcon; label: string; hint: stri
 };
 
 const st = StyleSheet.create({
-  tile: { flex: 1, minWidth: 0, minHeight: 134, backgroundColor: "#FFFFFF", borderRadius: 24, borderWidth: 1, borderColor: "#E6EFEA", paddingVertical: 14, paddingHorizontal: 3, alignItems: "center", gap: 6, shadowColor: "#0F5145", shadowOpacity: 0.06, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 1 },
-  well: { width: 56, height: 56, borderRadius: 22, alignItems: "center", justifyContent: "center", marginBottom: 4 },
+  tile: { flex: 1, minWidth: 0, minHeight: 148, backgroundColor: "#FFFFFF", borderRadius: 24, borderWidth: 1, borderColor: "#E6EFEA", paddingVertical: 14, paddingHorizontal: 3, alignItems: "center", gap: 6, shadowColor: "#0F5145", shadowOpacity: 0.06, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 1 },
+  well: { width: 62, height: 62, borderRadius: 24, alignItems: "center", justifyContent: "center", marginBottom: 4 },
   label: { fontSize: 14.5, lineHeight: 21 },
   hint: { fontSize: 10, lineHeight: 15 },
   badge: { position: "absolute", top: -8, start: -8, minWidth: 26, height: 26, borderRadius: 13, backgroundColor: "#E5483E", alignItems: "center", justifyContent: "center", paddingHorizontal: 6, borderWidth: 2, borderColor: "#FFFFFF" },
