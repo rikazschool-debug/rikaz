@@ -44,7 +44,7 @@ export function PlansVisits({ org, me, openRecord, initialView, initialCal, init
   const refresh = () => { plans.reload(); visits.reload(); ind.reload(); };
   const pl = (plans.data ?? []).filter((r) => (!school || r.school_id === school) && (!state || r.status === state) && (!kind || r.kind === kind) && (!from || String(r.data["period_to"] ?? r.data["period_from"] ?? "9") >= from) && (!to || String(r.data["period_from"] ?? "") <= to) && (!search || JSON.stringify([r.school, r.title, r.author]).includes(search)));
   const vs = (visits.data ?? []).filter((r) => (!school || r.school_id === school) && (!state || r.state === state) && (!kind || r.kind === kind) && (!from || day(r.starts_at) >= from) && (!to || day(r.starts_at) <= to) && (!search || JSON.stringify([r.school, r.purpose, r.teacher, r.course, r.author]).includes(search)));
-  if (open && view === "plans") return <PlanEditor org={org} me={me} plan={open === "new" ? undefined : (plans.data ?? []).find((p) => p.id === open)} plans={plans.data ?? []} onBack={() => { setOpen(null); refresh(); }} openRecord={openRecord} />;
+  if (open && view === "plans") return <PlanEditor key={`${open}-${(plans.data ?? []).some((p) => p.id === open) ? 1 : 0}`} org={org} me={me} plan={open === "new" ? undefined : (plans.data ?? []).find((p) => p.id === open)} plans={plans.data ?? []} onBack={() => { setOpen(null); refresh(); }} openRecord={openRecord} />;
   if (open === "new" && view === "visits") return <VisitEditor me={me} plans={plans.data ?? []} onDone={(id) => { refresh(); setOpen(id ?? null); }} />;
   if (open && view === "visits") return <VisitDetail id={open} org={org} me={me} plans={plans.data ?? []} onBack={() => { setOpen(null); refresh(); }} openRecord={openRecord} />;
   return (

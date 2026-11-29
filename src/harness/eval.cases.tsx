@@ -92,7 +92,7 @@ const full = { ...common, sv3_plan_list: [planRec], sv_form_list: [planForm, ...
 const fullView = { ...full, sv_me: meView, sv3_plan_list: [{ ...planRec, can_work: false, can_approve: false }], sv5_measure_list: [{ ...measure, can_edit: false }], sv5_measure_get: { ...measureDetail, can_edit: false }, sv5_act_list: [{ ...action, can_edit: false, can_review: false, can_progress: false, can_impact: false, can_link: false, can_cancel: false }], sv5_act_get: { ...actionDetail, can_edit: false, can_review: false, can_progress: false, can_impact: false, can_link: false, can_cancel: false },
   sv4_need_list: [{ ...pdNeed, can_review: false, can_edit: false }], sv4_plan_list: [{ ...pdPlan, can_work: false, can_approve: false, can_revise: false, can_verify: false, is_teacher: true }], sv4_program_list: [{ ...pdProgram, can_manage: false }] };
 Object.assign(EVAL_DATA, {
-  "sv-plan": { MOCKS: full }, "sv-plan-view": { MOCKS: fullView },
+  "sv-work-week": { MOCKS: full }, "sv-work-month": { MOCKS: full }, "sv-plan": { MOCKS: full }, "sv-plan-view": { MOCKS: fullView },
   "sv-lo-detail": { MOCKS: full }, "sv-lo-detail-view": { MOCKS: fullView }, "sv-lo-action": { MOCKS: full }, "sv-lo-action-view": { MOCKS: fullView },
   "sv-pd-plan": { MOCKS: full }, "sv-pd-plan-view": { MOCKS: fullView }, "sv-pd-prog": { MOCKS: full }, "sv-pd-prog-view": { MOCKS: fullView }, "sv-pd-need": { MOCKS: full }, "sv-pd-need-view": { MOCKS: fullView },
 });
@@ -121,6 +121,8 @@ export function evalCase(name: string, wrap: (n: React.ReactNode, perms?: Record
     case "sv-res-view": return wrap(<StaffSupervision onBack={noop} initialTab="resources" />);
     case "sv-lo-view": return wrap(<StaffSupervision onBack={noop} initialTab="outcomes" />);
     case "sv-pd-view": return wrap(<StaffSupervision onBack={noop} initialTab="pd" />);
+    case "sv-work-week": return wrap(<StaffSupervision onBack={noop} initialTab="work" sub={{ view: "visits", cal: "week" }} />);
+    case "sv-work-month": return wrap(<StaffSupervision onBack={noop} initialTab="work" sub={{ view: "visits", cal: "month" }} />);
     case "sv-plan": return wrap(<StaffSupervision onBack={noop} initialTab="work" sub={{ view: "plans", open: "pl1" }} />);
     case "sv-plan-view": return wrap(<StaffSupervision onBack={noop} initialTab="work" sub={{ view: "plans", open: "pl1" }} />);
     case "sv-lo-detail": return wrap(<StaffSupervision onBack={noop} initialTab="outcomes" sub={{ link: { lo: "measures", id: "m1" } }} />);
