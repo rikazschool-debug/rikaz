@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { Alert, Platform, Pressable, StyleSheet, View } from "react-native";
 import { LogoutButton, PrivacyRows, VersionLine } from "../../components/guardian/GKit";
-import { BadgeCheck, BookOpen, CircleCheck, ShieldCheck, Users, ChevronLeft, ExternalLink, GraduationCap, Home, IdCard, Lock, Mail, Repeat, UserRound, type LucideIcon } from "lucide-react-native";
+import { BadgeCheck, CircleCheck, ShieldCheck, Users, ChevronLeft, ExternalLink, GraduationCap, Home, IdCard, Lock, Mail, Repeat, UserRound, type LucideIcon } from "lucide-react-native";
 import { AppText, Button, Notice } from "../../components/ui";
 import { openSection, WEB_HINT } from "../../components/StudentKit";
 import { SBadge, SScreen, SSection } from "../../components/student/SKit";
@@ -9,7 +9,7 @@ import { useAuth } from "../../hooks/useAuth";
 import { maskNationalId, maskPhone } from "../../lib/mask";
 import { displayableEmail } from "../../lib/identity";
 import { useStudentProfile } from "./useStudentProfile";
-import { fetchAttendance, fetchMyStudentId, fetchResults } from "../../api/student";
+import { fetchAttendance, fetchMyStudentId } from "../../api/student";
 import { riyadhToday } from "../../lib/studentData";
 import { useLoad } from "../../hooks/useLoad";
 import type { MyProfile } from "../../api/profile";
@@ -45,7 +45,7 @@ const ActionRow: React.FC<{ icon: LucideIcon; title: string; subtitle?: string; 
 );
 
 /** بطاقة الطالب الداكنة: الاسم والصف ثم نسبتا الحضور والمعدل عند توفرهما. */
-const HeroCard: React.FC<{ name: string; subtitle: string; attendancePct: number | null; gpa: number | null }> = ({ name, subtitle, attendancePct, gpa }) => (
+const HeroCard: React.FC<{ name: string; subtitle: string; attendancePct: number | null }> = ({ name, subtitle, attendancePct }) => (
   <View style={styles.heroCard}>
     <View pointerEvents="none" style={styles.heroCircA} />
     <View pointerEvents="none" style={styles.heroCircB} />
@@ -57,15 +57,8 @@ const HeroCard: React.FC<{ name: string; subtitle: string; attendancePct: number
         <View style={styles.heroBadge}><ShieldCheck size={14} color="#0F5145" /><AppText weight="bold" color="#0F5145" style={{ fontSize: 13, lineHeight: 18 }}>الطالب</AppText></View>
       </View>
     </View>
-    {attendancePct !== null || gpa !== null ? (
+    {attendancePct !== null ? (
       <View style={styles.heroStats}>
-        {gpa !== null ? (
-          <View style={styles.heroStat} accessible accessibilityLabel={`المعدل العام: ${gpa}%`}>
-            <View style={styles.heroStatChip}><BookOpen size={20} color="#BFE3D8" /></View>
-            <AppText color="#BFD8CF" style={{ fontSize: 12, lineHeight: 18 }}>المعدل العام</AppText>
-            <AppText weight="extrabold" color="#FFFFFF" style={{ fontSize: 26, lineHeight: 34 }}>{`${gpa.toFixed(1)}%`}</AppText>
-          </View>
-        ) : null}
         {attendancePct !== null ? (
           <View style={styles.heroStat} accessible accessibilityLabel={`نسبة الحضور: ${attendancePct}%`}>
             <View style={styles.heroStatChip}><CircleCheck size={20} color="#BFE3D8" /></View>
@@ -79,21 +72,17 @@ const HeroCard: React.FC<{ name: string; subtitle: string; attendancePct: number
 );
 
 /** حسابي للطالب: الحقول نفسها في الملف الشخصي بالمنصة (قراءة فقط). */
-export const StudentAccount: React.FC<{ onSwitch: () => void; preview?: { profile: MyProfile | null; attendancePct: number | null; gpa: number | null; school?: string } }> = ({ onSwitch, preview }) => {
+export const StudentAccount: React.FC<{ onSwitch: () => void; preview?: { profile: MyProfile | null; attendancePct: number | null; school?: string } }> = ({ onSwitch, preview }) => {
   const { fullName, active, contexts, signOut } = useAuth();
   const { profile: loadedProfile, failed } = useStudentProfile();
   const sid = useLoad(() => (preview || !active?.schoolId ? Promise.resolve(null) : fetchMyStudentId(active.schoolId)), [active?.schoolId, preview]);
   const att = useLoad(() => (sid.data ? fetchAttendance(sid.data, `${riyadhToday().slice(0, 8)}01`, riyadhToday()) : Promise.resolve(null)), [sid.data]);
-  const res = useLoad(() => (sid.data && active?.schoolId ? fetchResults(active.schoolId, sid.data) : Promise.resolve([])), [sid.data, active?.schoolId]);
   const attRows = att.data?.rows ?? [];
   const present = attRows.filter((r) => r.status === "present" || r.status === "late").length;
   const liveAttendance = attRows.length ? Math.round((100 * present) / attRows.length) : null;
-  const graded = (res.data ?? []).filter((r) => r.total !== null && r.max_total);
-  const liveGpa = graded.length ? graded.reduce((sum, r) => sum + (100 * (r.total ?? 0)) / (r.max_total || 100), 0) / graded.length : null;
   const profile = preview ? preview.profile : loadedProfile;
   const school = preview?.school ?? active?.schoolName;
   const attendancePct = preview ? preview.attendancePct : liveAttendance;
-  const gpa = preview ? preview.gpa : liveGpa;
   const [confirm, setConfirm] = useState(false);
   const [busy, setBusy] = useState(false);
   const [signOutFailed, setSignOutFailed] = useState(false);
@@ -116,7 +105,7 @@ export const StudentAccount: React.FC<{ onSwitch: () => void; preview?: { profil
 
   return (
     <SScreen>
-      <HeroCard name={name || "طالب ركاز"} subtitle={["طالب", profile?.section, school].filter(Boolean).join(" · ")} attendancePct={attendancePct} gpa={gpa} />
+      <HeroCard name={name || "طالب ركاز"} subtitle={["طالب", profile?.section, school].filter(Boolean).join(" · ")} attendancePct={attendancePct} />
 
       <SSection title="البيانات الدراسية" />
       {failed ? <Notice tone="warning">تعذر تحميل بعض بياناتك الآن. حاول لاحقًا.</Notice> : null}
