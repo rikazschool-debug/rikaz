@@ -156,7 +156,7 @@ export const GuardianPickup: React.FC<{ onBack: () => void; initialChild?: strin
           {last ? (
             <>
               <GSection title="حالة طلب اليوم" />
-              <View style={styles.reqCard}>
+              <View style={styles.reqCardMint}>
                 <View style={styles.row}>
                   <GAvatar letter={(last.students?.full_name ?? "؟").trim().slice(0, 1)} tone={GTONE.teal} size={60} />
                   <View style={styles.flex}>
@@ -210,6 +210,7 @@ const styles = StyleSheet.create({
   stepWait: { width: 30, height: 30, borderRadius: 15, borderWidth: 2, borderColor: "#D8E6E0", backgroundColor: "#FFFFFF" },
   tlLineOn: { backgroundColor: "#0F5145" },
   reqCard: { backgroundColor: "#FFFFFF", borderRadius: 28, padding: SPACING.lg, gap: SPACING.md },
+  reqCardMint: { backgroundColor: "#EDF6F1", borderRadius: 28, borderWidth: 1, borderColor: "#DEEDE5", padding: SPACING.lg, gap: SPACING.md },
   kid: { flexDirection: "row", alignItems: "center", gap: 8, minHeight: 48, borderRadius: 24, backgroundColor: "#F3F9F6", paddingHorizontal: 12 },
   kidOn: { backgroundColor: "#0F5145" },
   kidAv: { width: 30, height: 30, borderRadius: 15, backgroundColor: "#E1F1EA", alignItems: "center", justifyContent: "center" },
