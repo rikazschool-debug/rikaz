@@ -1,6 +1,7 @@
 /** الفصول الرقمية (إدارة): قائمة الشعب + فصل الشعبة (المقررات والمنشورات، الطلاب، أولياء الأمور، مجموعة الفصل).
  *  مصدر الويب: routes/app/classrooms.index.tsx، classrooms.section.$id.tsx، components/classroom-posts.tsx، classroom-room-tabs.ts.
  *  الصلاحيات: bt_classroom.view (حجب/منح)؛ الدور الافتراضي مدير/وكيل/رئيس قسم/مشرف. النشر والتعديل على المنشورات فقط لمعلم المقرر (is_course_teacher) كما في الويب. */
+import { ClassGroupRoom } from "../comm/ClassGroupRoom";
 import React, { useState } from "react";
 import { Linking, View } from "react-native";
 import { BadgeCheck, BookOpen, ClipboardList, GraduationCap, MessageSquare, MessagesSquare, Paperclip, Pin, School, UserRound, Users } from "../../../lib/icons";
@@ -54,6 +55,7 @@ export const Room: React.FC<{ id: string; onBack: () => void; initialTab?: RoomT
   const tabs = r ? roomTabsFor(r.view) : [];
   const cur: RoomTab = tabs.includes(tab) ? tab : "subjects";
   const s = r?.subjects.find((x) => x.classroom_id === subj) ?? r?.subjects[0];
+  if (cur === "group" && r?.class_group) return <ClassGroupRoom conv={r.class_group} title={r.title} school={r.school_id} onBack={() => setTab("subjects")} />;
   return (
     <SSubPage title={r?.title ?? "فصل الشعبة"} subtitle={r ? (r.view === "family" ? "مقررات الفصل ومعلموها ومشاركاتها ومجموعة الفصل." : "فصل الشعبة: كل مادة لها مشاركاتها، والمعلم ينشر في مواده فقط.") : undefined} onBack={onBack}>
       <DataState loading={q.loading && !r} error={q.error} onRetry={q.reload}>

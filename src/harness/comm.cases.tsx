@@ -16,6 +16,8 @@ import { StaffGroupsManage, GroupWizard } from "../screens/staff/comm/StaffGroup
 import { GroupPanel } from "../screens/staff/comm/GroupPanel";
 import { StaffChatSettings } from "../screens/staff/comm/StaffChatSettings";
 import { StaffHub, StaffNotice, Composer } from "../screens/staff/comm/StaffHub";
+import { ClassGroupRoom } from "../screens/staff/comm/ClassGroupRoom";
+import { TeacherNewChat } from "../screens/shared/Conversations";
 import { SSubPage } from "../components/student/SKit";
 
 const noop = () => undefined;
@@ -53,6 +55,24 @@ D["c-rep"] = { ...D["c-manage"]!, rpc: { report_detail: [{ sender: "فيصل ا�
 for (const k of ["c-pub", "c-rev"]) D[k] = { ...D["c-circ"]!, rpc: { circular_draft_preview: { fp: "fp1", rows: [{ user_id: "a", full_name: "نورة العتيبي", school_name: "مدرسة الاختبار", role: "teacher", included: true, reason: null }, { user_id: "b", full_name: "فيصل الحربي", school_name: "مدرسة الاختبار", role: "guardian", included: true, reason: null }, { user_id: "c", full_name: "سلمان الدوسري", school_name: "مدرسة الاختبار", role: "teacher", included: false, reason: "مجاز" }] } } };
 D["c-comp2"] = { rpc: { bc_scope: SCOPE, bc_people: BC_PEOPLE, bc_preview: { count: 120, fingerprint: "f", by_school: { "مدرسة الاختبار": 120 }, by_category: { "أولياء الأمور": 120 }, people: [{ user_id: "p1", name: "نورة العتيبي", category_label: "ولي أمر", school: "مدرسة الاختبار" }], dropped: [{ user_id: "p9", name: "سلمان الدوسري" }] } } };
 D["c-hub-d"] = { rpc: { bc_scope: SCOPE, bc_list: BC_ITEMS, bc_get: { id: "n1", ref: "BC-0012", title: "تنبيه: تعديل مواعيد الباصات", body: "تم تعديل مواعيد الخطوط اعتبارًا من الأحد.", status: "sent", rev: 2, target: { schools: ["1"], categories: ["guardian"], departments: [], mode: "all", users: [] }, sent_at: "2026-11-28T08:00:00Z", sender: "عبدالله الراشد", copied_from: null, can: { edit: false, send: false, copy: true }, recipients: [{ name: "نورة العتيبي", school: "مدرسة الاختبار", category_label: "ولي أمر", notified: true, read_at: "2026-11-28T09:00:00Z" }, { name: "فيصل الحربي", school: "مدرسة الاختبار", category_label: "ولي أمر", notified: true, read_at: null }], log: [{ action: "draft", at: "2026-11-28T07:00:00Z", by: "عبدالله الراشد" }, { action: "send", at: "2026-11-28T08:00:00Z", by: "عبدالله الراشد" }] }, bc_files: [] } }; D["c-cs-view"] = { rpc: { cs_admin: { ...CS, caps: { replies: false, autoreply: false, media: false } } } }; D["c-hub-forbid"] = { rpc: { bc_scope: { ...SCOPE, any: false, draft: [] } } };
+const KM = (id: string, seq: number, body: string, extra: Record<string, unknown> = {}) => ({ id, seq, body, mine: false, sender_name: "فيصل الحربي", sender_label: "معلم", created_at: "2026-11-29T06:00:00Z", ...extra });
+D["k-chat"] = { rpc: {
+  my_section_groups: [{ conversation_id: "cg1", section_id: "s1", section_label: "الثالث المتوسط / أ", students: 28, members: 41, post_policy: "moderators", can_manage: true, children: null, unread: 0 }],
+  my_conversations: [{ id: "cg1", kind: "group", group_type: "section", title: "الثالث المتوسط / أ", status: "active", my_role: "moderator", allow_replies: true, allow_attachments: true, post_policy: "moderators", muted: true }],
+  conv_messages: [KM("m1", 1, "مرحبًا بالجميع في مجموعة الشعبة", { pinned_at: "2026-11-29T06:05:00Z" }), KM("m2", 2, "تم تحديث الجدول", { mine: true, edited_at: "2026-11-29T06:10:00Z" }), KM("m3", 3, "", { deleted_at: "2026-11-29T06:11:00Z" })],
+  class_group_members: [
+    { user_id: "p1", full_name: "نورة العتيبي", role: "moderator", reasons: ["teacher"], removed: false, overridden: false },
+    { user_id: "p2", full_name: "فيصل الحربي", role: "member", reasons: ["manual"], removed: false, overridden: true },
+    { user_id: "p3", full_name: "سلمان الدوسري", role: "member", reasons: [], removed: true, override_reason: "انتقل من الشعبة" }],
+  class_group_candidates: [{ user_id: "p9", full_name: "هدى القحطاني", label: "مرشدة · مدرسة الاختبار" }],
+} };
+for (const k of ["k-members", "k-adding", "k-settings"]) D[k] = D["k-chat"]!;
+D["k-newchat"] = { rpc: {
+  xb_get: { mode: "all", schools: [], roles: [], me: true, owner: false }, cs_comm_me: true,
+  staff_directory: [{ user_id: "p1", full_name: "نورة العتيبي", role: "teacher", department: "الرياضيات" }],
+  people_pick: [{ user_id: "x1", full_name: "ماجد السبيعي", roles: ["vice_principal"], school_id: "2", school_name: "مدرسة الفرع الثاني", dept_name: null }],
+} };
+D["k-newchat2"] = D["k-newchat"]!;
 const J = (v: unknown) => new Response(JSON.stringify(v ?? null), { status: 200, headers: { "content-type": "application/json" } });
 const realFetch = globalThis.fetch;
 globalThis.fetch = ((input: RequestInfo | URL, init?: RequestInit) => {
@@ -91,6 +111,8 @@ const Screen: React.FC<{ name: string }> = ({ name }) => {
     case "c-hub": case "c-hub-d": return auth(<StaffHub onBack={noop} />);
     case "c-hub-forbid": return auth(<StaffHub onBack={noop} />);
     case "c-comp": case "c-comp2": return auth(<Composer org="o" k={SCOPE} id={null} onBack={noop} onClose={noop} init={name === "c-comp2" ? { title: "دعوة لحضور لقاء الأولياء", body: "ندعوكم لحضور اللقاء يوم الخميس.", t: { schools: ["1"], categories: ["guardian"], departments: [], mode: "all", users: [] } } : undefined} />);
+    case "k-chat": case "k-members": case "k-adding": case "k-settings": return auth(<ClassGroupRoom conv="cg1" school="1" onBack={noop} />);
+    case "k-newchat": case "k-newchat2": return auth(<TeacherNewChat onBack={noop} onCreated={noop} />);
     case "c-notice": return auth(<StaffNotice id="n1" onBack={noop} />);
     default: return <View />;
   }
