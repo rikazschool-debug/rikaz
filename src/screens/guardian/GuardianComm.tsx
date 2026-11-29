@@ -1,33 +1,179 @@
-import React, { useState } from "react";
-import { StyleSheet, View } from "react-native";
-import { Archive, PenSquare } from "lucide-react-native";
+import React, { useMemo, useState } from "react";
+import { Pressable, StyleSheet, View } from "react-native";
+import { Bell, CalendarCheck, Clock3, Home, Wallet, type LucideIcon } from "lucide-react-native";
 import { AppText } from "../../components/ui";
 import { CommHeader, ConvRows } from "../../components/CommKit";
 import { DataState } from "../../components/StudentKit";
-import { SBadge, SCard, SChips, SCircleButton, SHeader, SSearch, SWell } from "../../components/student/SKit";
-import { GRow } from "../../components/guardian/GKit";
-import { kindFilterItems, matchKind } from "../../lib/convKinds";
-import { fetchConversations, inbox, KIND_LABEL, type Conversation } from "../../api/family";
+import { SSearch } from "../../components/student/SKit";
+import { fetchCirculars, fetchConversations, inbox, type Conversation } from "../../api/family";
+import { fetchNotifications, markNotificationsRead, type NotificationRow } from "../../api/notifications";
 import { useAuth } from "../../hooks/useAuth";
 import { useLoad } from "../../hooks/useLoad";
 import { shortWhen } from "../../lib/studentDay";
-import { NotificationsList } from "../shared/Notifications";
 import { CircularDetail, Circulars } from "./GuardianExtras";
 import type { Circular } from "../../api/family";
 import { G } from "../../theme/guardian";
 import { SPACING } from "../../theme/tokens";
-export type GuardianCommTab="chats"|"notifications"|"circulars"|"archive";
-export function GuardianComm({tab,onTab,onOpen,onNew}:{tab:GuardianCommTab;onTab:(t:GuardianCommTab)=>void;onOpen:(c:Conversation)=>void;onNew:()=>void}){
- const {active}=useAuth(); const [search,setSearch]=useState(""); const [kind,setKind]=useState("all");
- const [circ,setCirc]=useState<{c:Circular;me:string|null}|null>(null);
- const q=useLoad(()=>fetchConversations(active?.schoolId??""),[active?.schoolId]);
- const rows=inbox(q.data??[],"guardian",tab==="archive").filter(c=>matchKind(c,kind)&&[c.title,c.student_name,c.last_body].some(v=>(v??"").includes(search.trim())));
- const unread=inbox(q.data??[],"guardian",false).reduce((n,c)=>n+(c.unread??0),0);
- const chats=tab==="chats"||tab==="archive";
- const kinds=chats?kindFilterItems(inbox(q.data??[],"guardian",tab==="archive")):[];
- return <><CommHeader title="التواصل" unread={unread} onNew={onNew}/><SChips label="التواصل" value={tab} onChange={(t)=>{setCirc(null);onTab(t);}} items={[{key:"chats",label:"المحادثات",count:unread||undefined},{key:"notifications",label:"الإشعارات"},{key:"circulars",label:"التعاميم"},{key:"archive",label:"الأرشيف"}]}/>{chats?<SSearch value={search} onChange={setSearch} placeholder="ابحث في المحادثات" label="البحث في المحادثات"/>:null}
- {chats&&kinds.length?<SChips label="تصفية حسب النوع" value={kind} onChange={setKind} items={kinds}/>:null}
- {chats?<DataState loading={q.loading} error={q.error} empty={!rows.length} emptyTitle={search?"لا توجد نتائج مطابقة":tab==="archive"?"الأرشيف فارغ":"لا توجد محادثات"} onRetry={q.reload}><ConvRows rows={rows} onOpen={onOpen}/></DataState>:tab==="notifications"?<NotificationsList/>:circ?<CircularDetail c={circ.c} me={circ.me} onBack={()=>setCirc(null)} onAcked={()=>setCirc(null)}/>:<Circulars onOpen={(c,me)=>setCirc({c,me})}/>}
- {tab==="chats"?<GRow icon={Archive} title="المحادثات المؤرشفة" first onPress={()=>onTab("archive")}/>:null}</>;
+
+export type GuardianCommTab = "feed" | "circulars" | "archive";
+
+/** ألوان حروف المعلمين بالتناوب كما في التصميم. */
+const LETTER_TINTS = [
+  { bg: "#FCEFDD", fg: "#C9640F" },
+  { bg: "#DFF0EE", fg: "#157069" },
+  { bg: "#E6EDFD", fg: "#2D50D2" },
+  { bg: "#FCE6E4", fg: "#C73A32" },
+  { bg: "#EEE8FB", fg: "#6A3DD0" },
+  { bg: "#FCEFDD", fg: "#C9630E" },
+];
+
+/** أيقونة ولون الإشعار في القائمة الموحدة، بحسب عنوانه. */
+function notifStyle(title: string): { icon: LucideIcon; bg: string; fg: string } {
+  if (/تأخر|تأخير/.test(title)) return { icon: Clock3, bg: "#EEE8FB", fg: "#6A3DD0" };
+  if (/رسوم|قسط|مالي|دفع/.test(title)) return { icon: Wallet, bg: "#FCEFDD", fg: "#C9630E" };
+  if (/حضور|غياب|انصراف/.test(title)) return { icon: CalendarCheck, bg: "#DFF0EE", fg: "#157069" };
+  return { icon: Bell, bg: "#E3F1EB", fg: "#0F5145" };
 }
-const st=StyleSheet.create({flex:{flex:1},list:{gap:SPACING.md},row:{flexDirection:"row",alignItems:"center",gap:SPACING.md},avatar:{width:52,height:52,borderRadius:26,backgroundColor:G.mintStrong,alignItems:"center",justifyContent:"center"},initial:{fontSize:22,lineHeight:32},meta:{gap:SPACING.sm,alignItems:"center"},unread:{borderStartWidth:5,borderStartColor:G.primary},message:{marginTop:SPACING.md}});
+
+type FeedItem =
+  | { key: string; at: string; unread: number; title: string; body: string; conv: Conversation; tint: { bg: string; fg: string }; icon?: LucideIcon; notif?: never }
+  | { key: string; at: string; unread: number; title: string; body: string; notif: NotificationRow; tint: { bg: string; fg: string }; icon: LucideIcon; conv?: never };
+
+/** تبويب التواصل لولي الأمر: الإشعارات والمحادثات في قائمة واحدة، ثم التعاميم والأرشيف. */
+export const GuardianComm: React.FC<{
+  tab: GuardianCommTab;
+  onTab: (t: GuardianCommTab) => void;
+  onOpen: (c: Conversation) => void;
+  onNew: () => void;
+  previewConvs?: Conversation[];
+  previewNotifs?: NotificationRow[];
+  previewCirculars?: number;
+  nowMs?: number;
+}> = ({ tab, onTab, onOpen, onNew, previewConvs, previewNotifs, previewCirculars, nowMs }) => {
+  const { active } = useAuth();
+  const [search, setSearch] = useState("");
+  const [circ, setCirc] = useState<{ c: Circular; me: string | null } | null>(null);
+  const convsLoad = useLoad(() => fetchConversations(active?.schoolId ?? ""), [active?.schoolId]);
+  const notifsLoad = useLoad(() => fetchNotifications(), []);
+  const circLoad = useLoad(() => fetchCirculars(active?.schoolId ?? ""), [active?.schoolId]);
+  const convs = previewConvs ?? convsLoad.data ?? null;
+  const [readLocal, setReadLocal] = useState<string[]>([]);
+  const notifs = (previewNotifs ?? notifsLoad.data ?? null)?.map((n) => (readLocal.includes(n.id) && !n.read_at ? { ...n, read_at: new Date().toISOString() } : n)) ?? null;
+  const circCount = previewCirculars ?? circLoad.data?.rows.length ?? 0;
+
+  const live = inbox(convs ?? [], "guardian", false);
+  const archived = inbox(convs ?? [], "guardian", true);
+  const unread = live.reduce((n, c) => n + (c.unread ?? 0), 0);
+
+  const term = search.trim();
+  const feed = useMemo<FeedItem[]>(() => {
+    const items: FeedItem[] = [];
+    live.forEach((c, i) => {
+      const school = c.kind !== "family";
+      items.push({
+        key: `c-${c.id}`, at: c.last_at ?? "", unread: c.unread ?? 0,
+        title: c.title ?? "محادثة", body: c.last_body ?? "لا رسائل بعد", conv: c,
+        tint: school ? { bg: "#E3F1EB", fg: "#0F5145" } : LETTER_TINTS[i % LETTER_TINTS.length]!,
+        icon: school ? Home : undefined,
+      });
+    });
+    (notifs ?? []).forEach((n) => {
+      const g = notifStyle(n.title);
+      items.push({ key: `n-${n.id}`, at: n.created_at, unread: n.read_at ? 0 : 1, title: n.title, body: n.body ?? "", notif: n, tint: { bg: g.bg, fg: g.fg }, icon: g.icon });
+    });
+    items.sort((a, b) => b.at.localeCompare(a.at));
+    return term ? items.filter((it) => it.title.includes(term) || it.body.includes(term)) : items;
+  }, [convs, notifs, term]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const openNotif = (n: NotificationRow) => {
+    if (n.read_at) return;
+    setReadLocal((x) => [...x, n.id]);
+    void markNotificationsRead([n.id]).catch(() => undefined);
+  };
+
+  const chips: { key: GuardianCommTab; label: string; count?: number }[] = [
+    { key: "feed", label: "الإشعارات", count: unread || undefined },
+    { key: "circulars", label: "التعاميم", count: circCount || undefined },
+    { key: "archive", label: "الأرشيف" },
+  ];
+
+  const loading = !previewConvs && (convsLoad.loading || notifsLoad.loading);
+  const failed = !previewConvs && convsLoad.error && notifsLoad.error;
+
+  return (
+    <>
+      <CommHeader title="التواصل" unread={unread} onNew={onNew} />
+      {tab !== "circulars" ? <SSearch value={search} onChange={setSearch} placeholder="ابحث في المحادثات" label="البحث في المحادثات" /> : null}
+      <View style={st.chips} accessibilityRole="tablist" accessibilityLabel="التواصل">
+        {chips.map((it) => {
+          const on = it.key === tab;
+          return (
+            <Pressable key={it.key} onPress={() => { setCirc(null); onTab(it.key); }} accessibilityRole="tab" accessibilityState={{ selected: on }} style={[st.chip, on && st.chipOn]}>
+              <AppText variant="label" weight={on ? "bold" : "semibold"} color={on ? G.primary : G.ink} numberOfLines={1}>{it.label}</AppText>
+              {it.count ? <View style={st.chipCount}><AppText variant="micro" weight="bold" color="#FFFFFF">{String(it.count)}</AppText></View> : null}
+            </Pressable>
+          );
+        })}
+      </View>
+      {tab === "feed" ? (
+        <>
+          <View style={st.secRow}><View style={st.secBar} /><AppText weight="extrabold" color={G.ink} style={st.secTitle}>الإشعارات والمحادثات</AppText></View>
+          <DataState loading={loading} error={failed} empty={!feed.length} emptyTitle={term ? "لا توجد نتائج مطابقة" : "لا توجد إشعارات أو محادثات"} onRetry={() => { convsLoad.reload(); notifsLoad.reload(); }}>
+            <View style={st.card}>
+              {feed.map((it, i) => {
+                const Icon = it.icon;
+                return (
+                  <Pressable
+                    key={it.key}
+                    onPress={() => (it.conv ? onOpen(it.conv) : it.notif ? openNotif(it.notif) : undefined)}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${it.unread ? "غير مقروء، " : ""}${it.title}`}
+                    style={({ pressed }) => [st.row, i > 0 && st.sep, pressed && { backgroundColor: "#F4FAF7" }]}
+                  >
+                    <View style={[st.avatar, { backgroundColor: it.tint.bg }]}>
+                      {Icon ? <Icon size={22} color={it.tint.fg} strokeWidth={2} /> : <AppText weight="extrabold" color={it.tint.fg} style={st.initial}>{it.title.replace(/^أ\.\s*/, "").trim().charAt(0) || "؟"}</AppText>}
+                    </View>
+                    <View style={st.flex}>
+                      <AppText weight="extrabold" color={G.ink} numberOfLines={1} style={st.rowTitle}>{it.title}</AppText>
+                      <AppText color={G.text2} numberOfLines={1} style={st.rowBody}>{it.body}</AppText>
+                    </View>
+                    <View style={st.meta}>
+                      {it.at ? <AppText variant="micro" weight={it.unread ? "bold" : "regular"} color={it.unread ? G.primary : "#8A9B95"}>{shortWhen(it.at, nowMs)}</AppText> : null}
+                      {it.unread ? <View style={st.count}><AppText variant="micro" weight="bold" color="#FFFFFF">{String(it.unread)}</AppText></View> : null}
+                    </View>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </DataState>
+        </>
+      ) : tab === "archive" ? (
+        <DataState loading={!previewConvs && convsLoad.loading} error={!previewConvs && convsLoad.error} empty={!archived.filter((c) => !term || `${c.title ?? ""} ${c.last_body ?? ""}`.includes(term)).length} emptyTitle={term ? "لا توجد نتائج مطابقة" : "الأرشيف فارغ"} onRetry={convsLoad.reload}>
+          <ConvRows rows={archived.filter((c) => !term || `${c.title ?? ""} ${c.last_body ?? ""}`.includes(term))} onOpen={onOpen} />
+        </DataState>
+      ) : (
+        circ ? <CircularDetail c={circ.c} me={circ.me} onBack={() => setCirc(null)} onAcked={() => setCirc(null)} /> : <Circulars onOpen={(c, me) => setCirc({ c, me })} />
+      )}
+    </>
+  );
+};
+
+const st = StyleSheet.create({
+  flex: { flex: 1 },
+  chips: { flexDirection: "row", gap: SPACING.sm },
+  chip: { flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: "#FFFFFF", borderRadius: 26, paddingVertical: 13, paddingHorizontal: 18, borderWidth: 2, borderColor: "transparent" },
+  chipOn: { borderColor: G.primary },
+  chipCount: { minWidth: 24, height: 24, borderRadius: 12, paddingHorizontal: 6, backgroundColor: G.primary, alignItems: "center", justifyContent: "center" },
+  secRow: { flexDirection: "row", alignItems: "center", gap: 10, marginTop: 14, marginBottom: 6 },
+  secBar: { width: 4, height: 22, borderRadius: 3, backgroundColor: "#176B5D" },
+  secTitle: { fontSize: 18, lineHeight: 26 },
+  card: { backgroundColor: "#FFFFFF", borderRadius: 28, paddingHorizontal: SPACING.lg, paddingVertical: SPACING.xs, overflow: "hidden", shadowColor: "#0F172A", shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.06, shadowRadius: 14, elevation: 3 },
+  row: { flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 16 },
+  sep: { borderTopWidth: 1, borderTopColor: "#EAF1EE" },
+  avatar: { width: 46, height: 46, borderRadius: 23, alignItems: "center", justifyContent: "center" },
+  initial: { fontSize: 20, lineHeight: 28 },
+  rowTitle: { fontSize: 15, lineHeight: 22 },
+  rowBody: { fontSize: 12, lineHeight: 18 },
+  meta: { alignItems: "center", gap: 6, minWidth: 44 },
+  count: { minWidth: 24, height: 24, borderRadius: 12, backgroundColor: G.primary, alignItems: "center", justifyContent: "center", paddingHorizontal: 6 },
+});

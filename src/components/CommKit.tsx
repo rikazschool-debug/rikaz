@@ -14,7 +14,7 @@ const arDigits = (v: string) => v.replace(/\d/g, (d) => AR_DIGITS[+d]!);
 export const CommHeader: React.FC<{ title: string; unread: number; onNew: () => void }> = ({ title, unread, onNew }) => (
   <View style={k.header}>
     <View style={k.flex}>
-      <AppText weight="bold" color={S.ink} style={k.title} accessibilityRole="header">{title}</AppText>
+      <AppText weight="extrabold" color={S.ink} style={k.title} accessibilityRole="header">{title}</AppText>
       <AppText variant="caption" color={S.text2}>{unread ? `${arDigits(String(unread))} رسائل غير مقروءة` : "لا رسائل غير مقروءة"}</AppText>
     </View>
     <Pressable onPress={onNew} accessibilityRole="button" accessibilityLabel="محادثة جديدة" style={({ pressed }) => [k.fab, pressed && { opacity: 0.85 }]}>
