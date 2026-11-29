@@ -154,12 +154,12 @@ const GLessonCard: React.FC<{ slot: Slot; state: "done" | "now" | "next" | "none
 
 const st = StyleSheet.create({
   kids: { flexDirection: "row", gap: 12 },
-  kid: { flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: "#FFFFFF", borderRadius: 24, paddingVertical: 7, paddingHorizontal: 8, paddingEnd: 18, shadowColor: "#0F5145", shadowOpacity: 0.07, shadowRadius: 10, shadowOffset: { width: 0, height: 3 }, elevation: 1 },
+  kid: { flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: "#FFFFFF", borderRadius: 26, paddingVertical: 8, paddingHorizontal: 9, paddingEnd: 18, shadowColor: "#0F5145", shadowOpacity: 0.07, shadowRadius: 10, shadowOffset: { width: 0, height: 3 }, elevation: 1 },
   kidOn: { backgroundColor: "#0F5145", shadowOpacity: 0.25, shadowRadius: 14, shadowOffset: { width: 0, height: 8 }, elevation: 6 },
-  kidAvatar: { width: 34, height: 34, borderRadius: 17, backgroundColor: "#E4F2EC", alignItems: "center", justifyContent: "center" },
+  kidAvatar: { width: 38, height: 38, borderRadius: 19, backgroundColor: "#E4F2EC", alignItems: "center", justifyContent: "center" },
   kidAvatarOn: { backgroundColor: "#3F736A" },
   kidInitial: { fontSize: 14, lineHeight: 20 },
-  kidName: { fontSize: 16, lineHeight: 23 },
+  kidName: { fontSize: 17, lineHeight: 24 },
   days: { flexDirection: "row", gap: 8 },
   dayCard: { flex: 1, backgroundColor: "#FFFFFF", borderRadius: 20, minHeight: 69, alignItems: "center", justifyContent: "center", gap: 2, shadowColor: "#0F5145", shadowOpacity: 0.07, shadowRadius: 10, shadowOffset: { width: 0, height: 3 }, elevation: 1 },
   dayOn: { backgroundColor: "#0F5145", marginVertical: -7, shadowOpacity: 0.25, shadowRadius: 14, shadowOffset: { width: 0, height: 8 }, elevation: 6 },
