@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Alert, Pressable, StyleSheet, TextInput, View } from "react-native";
-import { Briefcase, Check, Home, MessageCircle, Plus, Search, Send, Users, X } from "lucide-react-native";
+import { Briefcase, Check, Home, MessageCircle, MoreVertical, Plus, Search, Send, Users, X } from "lucide-react-native"
 import { AppText, Button, Notice, TextField } from "../../components/ui";
 import { Chips, DataState, Panel, Pill, SubScreen } from "../../components/StudentKit";
 import { SubScreen as TSubScreen } from "../../components/teacher/TInner";
@@ -90,7 +90,7 @@ function askReport(messageId: string) {
   ]);
 }
 
-export const Thread: React.FC<{ conv: Conversation; onBack: () => void; preview?: Message[]; eyebrow?: string }> = ({ conv, onBack, preview, eyebrow }) => {
+export const Thread: React.FC<{ conv: Conversation; onBack: () => void; preview?: Message[]; eyebrow?: string; peerOnline?: boolean }> = ({ conv, onBack, preview, eyebrow, peerOnline }) => {
   const [rows, setRows] = useState<Message[] | null>(preview ?? null);
   const [error, setError] = useState(false);
   const [more, setMore] = useState(!preview);
@@ -144,7 +144,8 @@ export const Thread: React.FC<{ conv: Conversation; onBack: () => void; preview?
   );
 
   return (
-    <SubScreen title={conv.title ?? "محادثة"} eyebrow={eyebrow ?? `${KIND_LABEL[conv.kind] ?? "محادثة"}${conv.student_name ? ` · ${conv.student_name}` : ""}`} onBack={onBack} footer={composerFooter}
+    <SubScreen title={conv.title ?? "محادثة"} eyebrow={<View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>{peerOnline ? <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: "#18A058" }} /> : null}<AppText color="#6B7F79" numberOfLines={1} style={{ fontSize: 13, lineHeight: 19 }}>{eyebrow ?? `${KIND_LABEL[conv.kind] ?? "محادثة"}${conv.student_name ? ` · ${conv.student_name}` : ""}`}</AppText></View>} onBack={onBack} footer={composerFooter}
+      action={<Pressable onPress={() => { const last = [...(rows ?? [])].reverse().find((m) => !m.mine && !m.deleted_at); if (last) askReport(last.id); }} accessibilityRole="button" accessibilityLabel="خيارات المحادثة" hitSlop={10} style={{ width: 46, height: 46, borderRadius: 16, backgroundColor: "#E8F3EE", alignItems: "center", justifyContent: "center" }}><MoreVertical size={20} color="#0F2A25" /></Pressable>}
       leading={<View style={[styles.hAvatar, { backgroundColor: "#DDF1EB" }]}><AppText weight="extrabold" color="#0F5145" style={styles.hInitial}>{String(conv.title ?? "؟").replace(/^أ\.\s*/, "").trim().charAt(0)}</AppText></View>}>
       <DataState loading={!rows && !error} error={error} empty={!!rows && !rows.length} emptyTitle="لا رسائل بعد" emptyHint={readOnly ? undefined : "اكتب رسالتك الأولى بالأسفل."} onRetry={load}>
         <View style={styles.gap}>

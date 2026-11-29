@@ -67,7 +67,7 @@ export const DataState: React.FC<{ loading?: boolean; error?: boolean; missing?:
 };
 
 /** Inner page: floating white capsule header (back, optional leading avatar, title and subtitle, optional action) over an emerald-canvas body. */
-export const SubScreen: React.FC<{ title: string; eyebrow?: string; onBack?: () => void; children: React.ReactNode; refreshing?: boolean; onRefresh?: () => void; leading?: React.ReactNode; action?: React.ReactNode; footer?: React.ReactNode }> = ({ title, eyebrow, onBack, children, refreshing, onRefresh, leading, action, footer }) => {
+export const SubScreen: React.FC<{ title: string; eyebrow?: React.ReactNode; onBack?: () => void; children: React.ReactNode; refreshing?: boolean; onRefresh?: () => void; leading?: React.ReactNode; action?: React.ReactNode; footer?: React.ReactNode }> = ({ title, eyebrow, onBack, children, refreshing, onRefresh, leading, action, footer }) => {
   const insets = useSafeAreaInsets();
   return (
     <View style={s.flex}>
@@ -82,7 +82,7 @@ export const SubScreen: React.FC<{ title: string; eyebrow?: string; onBack?: () 
           {leading}
           <View style={s.titles}>
             <AppText weight="extrabold" color="#0F2A25" numberOfLines={1} accessibilityRole="header" style={s.title}>{title}</AppText>
-            {eyebrow ? <AppText color="#6B7F79" numberOfLines={1} style={s.sub}>{eyebrow}</AppText> : null}
+            {eyebrow ? (typeof eyebrow === "string" ? <AppText color="#6B7F79" numberOfLines={1} style={s.sub}>{eyebrow}</AppText> : eyebrow) : null}
           </View>
           {action}
         </View>

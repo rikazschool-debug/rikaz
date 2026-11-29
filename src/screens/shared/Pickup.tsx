@@ -49,7 +49,7 @@ const pathDisplay = (r: TodayPathItem): { I: typeof Check; bg: string; fg: strin
     if (r.status === "under_review" || r.status === "submitted") return { I: Clock, bg: "#FDEBD3", fg: "#C46A0A", title: r.reqKind === "permission" ? "طلب انصراف مبكر" : "طلب استلام", sub: "قيد مراجعة الإدارة" };
     if (["rejected", "cancelled"].includes(r.status ?? "")) return { I: Clock, bg: "#FCE3E3", fg: "#C62828", title: "طلب مرفوض", sub: r.note ?? "" };
     if (r.status === "handed_over") return { I: DoorOpen, bg: "#E3ECFF", fg: "#2F5BD3", title: "الاستلام", sub: r.note ?? "" };
-    return { I: ShieldCheck, bg: "#EDE4FA", fg: "#6B2FD0", title: "موافقة الإدارة", sub: "اعتمدت الإدارة الطلب" };
+    return { I: ShieldCheck, bg: "#EDE4FA", fg: "#6B2FD0", title: "موافقة الإدارة", sub: "بانتظار الرد" };
   }
   const b = PATH_STYLE[r.kind] ?? PATH_STYLE.attendance!;
   return { I: b.I, bg: b.bg, fg: b.fg, title: b.title, sub: b.sub(r) };

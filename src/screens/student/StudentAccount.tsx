@@ -79,7 +79,7 @@ const HeroCard: React.FC<{ name: string; subtitle: string; attendancePct: number
 );
 
 /** حسابي للطالب: الحقول نفسها في الملف الشخصي بالمنصة (قراءة فقط). */
-export const StudentAccount: React.FC<{ onSwitch: () => void; preview?: { profile: MyProfile | null; attendancePct: number | null; gpa: number | null; school?: string } }> = ({ onSwitch, preview }) => {
+export const StudentAccount: React.FC<{ onSwitch: () => void; preview?: { profile: MyProfile | null; attendancePct: number | null; gpa: number | null; school?: string; subjects?: number } }> = ({ onSwitch, preview }) => {
   const { fullName, active, contexts, signOut } = useAuth();
   const { profile: loadedProfile, failed } = useStudentProfile();
   const sid = useLoad(() => (preview || !active?.schoolId ? Promise.resolve(null) : fetchMyStudentId(active.schoolId)), [active?.schoolId, preview]);
@@ -123,7 +123,7 @@ export const StudentAccount: React.FC<{ onSwitch: () => void; preview?: { profil
       <View style={styles.panel}>
         <InfoRow icon={IdCard} i={0} label="رقم الهوية الوطنية" value={maskNationalId(profile?.national_id)} ltr />
         <InfoRow icon={Home} i={1} label="المدرسة" value={school || null} />
-        <InfoRow icon={Users} i={2} label="الصف والشعبة" value={profile?.section} />
+        <InfoRow icon={Users} i={2} label="الصف والشعبة" value={[profile?.section, (preview?.subjects ?? res.data?.length) ? `${preview?.subjects ?? res.data?.length} مواد` : null].filter(Boolean).join(" · ") || null} />
       </View>
 
       {contexts.length > 1 ? (
