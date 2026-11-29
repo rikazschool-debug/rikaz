@@ -224,7 +224,7 @@ export async function fetchSelfStudent(): Promise<string | null> {
 }
 
 /* ---------- الفعاليات ---------- */
-export const EVT_KIND: Record<string, string> = { trip: "رحلة مدرسية", general: "فعالية عامة", course: "دورة" };
+export const EVT_KIND: Record<string, string> = { trip: "رحلة مدرسية", general: "فعالية عامة", course: "دورة", exhibition: "معرض", competition: "مسابقة" };
 export const EVT_STATUS: Record<string, string> = { draft: "مسودة", published: "منشورة", cancelled: "ملغاة", completed: "مكتملة", archived: "مؤرشفة" };
 export const APP_STATUS: Record<string, string> = { new: "جديد", review: "قيد المراجعة", info_needed: "مطلوب استكمال", accepted: "مقبول", rejected: "مرفوض", cancelled: "ملغى" };
 export type FamilyEvent = {

@@ -2,7 +2,7 @@ import React from "react";
 import { TeacherShell } from "../screens/teacher/TeacherShell";
 import { HomeworkDetail } from "../screens/shared/HomeworkDetail";
 import { Classrooms } from "../screens/shared/Classrooms";
-import { Events } from "../screens/shared/Events";
+import { Events, EventsManage } from "../screens/shared/Events";
 import { Circulars } from "../screens/guardian/GuardianExtras";
 import { ChooseContextScreen } from "../screens/ChooseContextScreen";
 import { LoginScreen, OtpStep } from "../screens/LoginScreen";
@@ -162,9 +162,10 @@ const MOCKS: Record<string, unknown> = {
     { student_id: "1", student: "سارة أحمد", grade: "الثالث", section: "أ", verified: true, can_follow: true },
     { student_id: "2", student: "يوسف أحمد", grade: "الخامس", section: "ب", verified: true, can_follow: true },
   ],
-  edu_find: { total: 2, rows: [
-    { id: "e1", person: "سارة أحمد السيد", course: "الرياضيات", title: "خطة علاجية للكسور", description: "تدريبات أسبوعية على الكسور والعمليات عليها.", record_date: "2026-11-24", goals: ["إتقان الجمع", "إتقان الطرح"], status: "active", priority: "high", due_date: "2026-12-10", goals_done: 1, actions: "حصتان إضافيتان", rating: null },
-    { id: "e2", person: "خالد المطيري", course: "العلوم", title: "متابعة ضعف التحصيل", description: "ملاحظات حول المشاركة الصفية.", record_date: "2026-11-20", goals: ["رفع المشاركة"], status: "open", priority: "normal", due_date: null, goals_done: 0, actions: "", rating: null },
+  edu_find: { total: 3, rows: [
+    { id: "e1", person: "نورة العتيبي", course: "3/أ", title: "برنامج إثراء الرياضيات", description: "", record_date: "2026-11-24", goals: [], status: "active", priority: "normal", due_date: null, goals_done: 0, actions: "", rating: null },
+    { id: "e2", person: "ماجد الحربي", course: "2/ب", title: "مشروع علمي مبتكر", description: "", record_date: "2026-11-21", goals: [], status: "review", priority: "normal", due_date: null, goals_done: 0, actions: "", rating: null },
+    { id: "e3", person: "ريم القحطاني", course: "3/ج", title: "مسار القيادة الطلابية", description: "", record_date: "2026-11-17", goals: [], status: "completed", priority: "normal", due_date: null, goals_done: 0, actions: "", rating: null },
   ] },
   adm_task_list: [
     { id: "k1", title: "إعداد جدول الاختبارات النهائية", assigner_name: "قسم الرياضيات", status: "in_progress", priority: "high", due_date: "2026-12-03", progress: 65 },
@@ -264,6 +265,20 @@ const slots = [
   { day: 0, period: "السادسة", sort: 6, start: "11:15:00", end: "12:00:00", subject: "الاجتماعيات", teacher: "سعد المطيري" },
   { day: 0, period: "السابعة", sort: 7, start: "12:05:00", end: "12:50:00", subject: "الحاسب الآلي", teacher: "ماجد الشمري" },
 ];
+const vslots = [
+  { day: "2026-11-29", at: "16:00:00", free: true }, { day: "2026-11-29", at: "16:20:00", free: false }, { day: "2026-11-29", at: "16:40:00", free: true },
+  { day: "2026-11-29", at: "17:00:00", free: true }, { day: "2026-11-29", at: "17:20:00", free: false }, { day: "2026-11-29", at: "17:40:00", free: true },
+];
+const vrows = [
+  { id: "v1", rev: 1, school_id: "s", student_id: "k1", student: "سارة", guardian: "أحمد السيد", section: "3/أ", host: null, slot_date: "2026-11-29", slot_time: "16:20:00", status: "confirmed", source: "guardian", reason_cat: null, details: null, awaiting: null, conf_date: null, conf_time: null, decision_reason: null },
+  { id: "v2", rev: 1, school_id: "s", student_id: "k2", student: "ماجد", guardian: "فيصل الحربي", section: "2/ب", host: null, slot_date: "2026-11-29", slot_time: "17:20:00", status: "pending", source: "guardian", reason_cat: null, details: null, awaiting: null, conf_date: null, conf_time: null, decision_reason: null },
+] as never;
+const mevents = [
+  { id: "m1", kind: "exhibition", title: "اليوم الوطني للمملكة", status: "published", location: "الساحة الرئيسية", student: null, sessions: [{ starts_at: "2026-12-01T04:30:00Z", ends_at: null, title: null }], consent: null },
+  { id: "m2", kind: "competition", title: "مسابقة القراءة الكبرى", status: "published", location: "المكتبة", student: null, sessions: [{ starts_at: "2026-12-05T08:00:00Z", ends_at: null, title: null }], consent: null },
+  { id: "m3", kind: "trip", title: "دوري كرة القدم المدرسي", status: "published", location: "الملعب", student: null, sessions: [{ starts_at: "2026-12-09T07:00:00Z", ends_at: null, title: null }], consent: null },
+  { id: "m4", kind: "exhibition", title: "معرض العلوم والابتكار", status: "published", location: "قاعة المعارض", student: null, sessions: [{ starts_at: "2026-12-14T07:00:00Z", ends_at: null, title: null }], consent: null },
+] as never;
 const bar = [
   { key: "home", label: "الحصص", icon: GraduationCap }, { key: "schedule", label: "جدولي", icon: CalendarDays }, { key: "comm", label: "التواصل", icon: MessageCircle },
   { key: "more", label: "الخدمات", icon: LayoutGrid }, { key: "account", label: "حسابي", icon: UserRound },
@@ -319,7 +334,7 @@ const Screen: React.FC<{ name: string }> = ({ name }) => {
   if (name === "t-hw") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><TeacherHomework onBack={noop} /></View></FontSetContext.Provider>;
   if (name === "t-tasks") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><TeacherTasks onBack={noop} /></View></FontSetContext.Provider>;
   if (name === "t-meet") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><TeacherMeetings onBack={noop} /></View></FontSetContext.Provider>;
-  if (name === "t-edu") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><EduRecords kind={"remedial" as never} onBack={noop} /></View></FontSetContext.Provider>;
+  if (name === "t-edu") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><EduRecords kind={"talent" as never} onBack={noop} /></View></FontSetContext.Provider>;
   if (name.startsWith("t-shell")) return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><TeacherShell onSwitch={noop} /></View></FontSetContext.Provider>;
   if (name === "otp") return <OtpStep portal="guardian" state={{ nid: "1084257390", id: "x", masked: "•••••• 4821" }} onBack={noop} onResent={noop} initialCode="471" initialLeft={42} />;
   if (name === "choose") {
@@ -332,6 +347,7 @@ const Screen: React.FC<{ name: string }> = ({ name }) => {
   }
   if (name === "login") return <LoginScreen />;
   if (name === "s-rooms") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><Classrooms onBack={noop} canComment grid /></View></FontSetContext.Provider>;
+  if (name === "t-events") return <FontSetContext.Provider value={READEX}><EventsManage previewEvents={mevents} onBack={noop} /></FontSetContext.Provider>;
   if (name === "s-events") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><Events onBack={noop} /></View></FontSetContext.Provider>;
   if (name === "g-circ") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><ScrollView><Circulars /></ScrollView></View></FontSetContext.Provider>;
   if (name === "t-tt2") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><TeacherTimetable onLesson={noop} onDuties={noop} /></View></FontSetContext.Provider>;
@@ -342,7 +358,7 @@ const Screen: React.FC<{ name: string }> = ({ name }) => {
   if (name === "t-nhw") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><NewHomework onBack={noop} onCreated={noop} preview={{ course_id: "c1", title: "حل تمارين الفصل الثالث", instructions: "حل التمارين من 1 إلى 12 في صفحة 64، مع كتابة خطوات الحل كاملة وإرفاق صورة واضحة من الدفتر.", due: { d: "2026-12-01", t: "23:59" }, max_score: "10", late_policy: "allow" }} /></View></FontSetContext.Provider>;
   if (name === "t-ntest") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><NewTest onBack={noop} onCreated={noop} preview={{ course_id: "c3", title: "اختبار قصير: المعادلات", instructions: "أحضروا أدوات الرياضيات. لا يسمح باستخدام الآلة الحاسبة. اكتبوا خطوات الحل في ورقة الإجابة.", from: { d: "2026-12-06", t: "08:20" }, due: { d: "2026-12-06", t: "23:59" }, duration: "30" }} previewQs={[{ ...blankQuestion(), points: 20 }]} /></View></FontSetContext.Provider>;
   if (name === "t-dut") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><TeacherDuties onBack={noop} /></View></FontSetContext.Provider>;
-  if (name === "t-vis") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><TeacherVisits onBack={noop} /></View></FontSetContext.Provider>;
+  if (name === "t-vis") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><TeacherVisits onBack={noop} previewSlots={vslots} previewRows={vrows} initialPick="16:40:00" /></View></FontSetContext.Provider>;
   if (name === "g-vis") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><ScrollView><Visits kids={KIDS} onBack={noop} /></ScrollView></View></FontSetContext.Provider>;
   if (name === "g-fam") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><ScrollView><FamilyRequests kids={KIDS} onBack={noop} /></ScrollView></View></FontSetContext.Provider>;
   if (name === "g-eval") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><GuardianEvaluation onBack={noop} /></View></FontSetContext.Provider>;

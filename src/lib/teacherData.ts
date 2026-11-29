@@ -39,7 +39,7 @@ export const HW_STATUS: Record<string, string> = { draft: "مسودة", publishe
 
 export type EduKind = "referral" | "talent" | "student_plan" | "supervision";
 export const EDU_TITLE: Record<EduKind, string> = { referral: "التوجيه الطلابي", talent: "رعاية الموهوبين", student_plan: "الخطط العلاجية", supervision: "الإشراف التربوي" };
-export const EDU_STATUS: Record<string, string> = { open: "مفتوح", following: "قيد المتابعة", completed: "مكتمل", closed: "مغلق" };
+export const EDU_STATUS: Record<string, string> = { open: "مفتوح", following: "قيد المتابعة", completed: "مكتمل", closed: "مغلق", active: "نشط", review: "قيد المراجعة" };
 
 /** نتيجة تقييم المعلم كما في المنصة: «لا أستطيع التقييم» لا تُحسب صفرًا. */
 export function evalScore(codes: string[], answers: Record<string, number | "na">): { answered: number; total: number; avg: number | null } {

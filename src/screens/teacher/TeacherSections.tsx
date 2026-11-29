@@ -14,14 +14,14 @@ import {
   changedMarks, countMarks, DUTY_STATUS, dutyActions, EDU_STATUS, EDU_TITLE, EXEC_STATUS, HW_STATUS, LESSON_STATUS, MARK_LABEL, MARK_ORDER,
   MEETING_STATUS, nextMark, PRIORITY, slotsByDay, TASK_STATUS, type EduKind, type MarkStatus,
 } from "../../lib/teacherData";
-import { BookOpen, Check, ClipboardList, Clock3, FileText, Flag, Mic, MoreVertical, Plus, ShieldCheck, Users, X } from "lucide-react-native";
+import { BookOpen, CalendarDays, Check, ChevronLeft, ClipboardList, Clock3, FileText, Flag, Mic, MoreVertical, Paperclip, Plus, ShieldCheck, UserRound, Users, X } from "lucide-react-native";
 import { SPACING } from "../../theme/tokens";
 const TINTS = [{ bg: "#E3F2EC", fg: "#0F5145" }, { bg: "#FFEBD3", fg: "#B45309" }, { bg: "#EFE7FD", fg: "#6D3FD1" }, { bg: "#E4ECFD", fg: "#2F55C8" }, { bg: "#FCE4E6", fg: "#C0283A" }];
 import { HomeworkDetail } from "../shared/HomeworkDetail";
 import { NewHomework } from "./NewHomework";
 import { NewTest } from "./NewTest";
 import { MeetingRoom } from "./MeetingRoom";
-import { fetchVisits, VISIT_REASON, VISIT_SOURCE, VISIT_STATUS } from "../../api/family";
+import { fetchSlots, fetchVisits, visitAction, VISIT_REASON, VISIT_SOURCE, VISIT_STATUS, type Visit } from "../../api/family";
 
 const addDays = (d: string, n: number) => new Date(Date.parse(d + "T00:00:00Z") + n * 864e5).toISOString().slice(0, 10);
 const OverflowBtn = () => (
@@ -504,26 +504,44 @@ export const TeacherMeetings: React.FC<{ onBack: () => void }> = ({ onBack }) =>
 };
 
 /* ---------- التوجيه/الموهوبين/الخطط/الإشراف ---------- */
+const EDU_TABS: EduKind[] = ["talent", "student_plan", "supervision"];
+const eduTint = (s: string) => TINTS[[...s].reduce((x, c) => (x + c.charCodeAt(0)) % 997, 0) % TINTS.length]!;
 export const EduRecords: React.FC<{ kind: EduKind; onBack: () => void; eyebrow?: string }> = ({ kind, onBack, eyebrow }) => {
   const { active } = useAuth();
-  const q = useLoad(() => fetchEdu(active?.schoolId ?? "", kind), [active?.schoolId, kind]);
+  const [k, setK] = useState<EduKind>(EDU_TABS.includes(kind) ? kind : "talent");
+  const q = useLoad(() => fetchEdu(active?.schoolId ?? "", k), [active?.schoolId, k]);
   const [open, setOpen] = useState<string | null>(null);
+  const [note, setNote] = useState("");
   return (
-    <SubScreen title={EDU_TITLE[kind]} eyebrow={eyebrow ?? "السجلات المتاحة لك"} onBack={onBack} refreshing={q.loading} onRefresh={q.reload}>
+    <SubScreen title="سجلات التوجيه" eyebrow={eyebrow ?? EDU_TITLE[k]} onBack={onBack} refreshing={q.loading} onRefresh={q.reload}
+      action={<Pressable accessibilityRole="button" accessibilityLabel="خيارات" style={estyles.menu}><MoreVertical size={20} color="#0F2A25" /></Pressable>}>
+      <View style={estyles.tabs}>
+        {EDU_TABS.map((t) => { const on = t === k; return (
+          <Pressable key={t} onPress={() => setK(t)} accessibilityRole="tab" accessibilityState={{ selected: on }} style={[estyles.tab, on && estyles.tabOn]}>
+            <AppText weight={on ? "extrabold" : "medium"} color={on ? "#FFFFFF" : "#40524C"} style={{ fontSize: 13.5, lineHeight: 20 }}>{EDU_TITLE[t]}</AppText>
+          </Pressable> ); })}
+      </View>
+      <View style={styles.secRow}>
+        <View style={styles.secBar} />
+        <AppText weight="extrabold" color="#0F2A25" style={[styles.flex, { fontSize: 17, lineHeight: 24 }]}>السجلات الأخيرة</AppText>
+        <Pressable accessibilityRole="button"><AppText weight="bold" color="#0F5145" style={{ fontSize: 12.5, lineHeight: 18 }}>عرض الكل</AppText></Pressable>
+      </View>
       <DataState loading={q.loading} error={q.error} empty={!q.data?.length} emptyTitle="لا توجد سجلات" onRetry={q.reload}>
         <View style={styles.list}>
-          {(q.data ?? []).map((r) => (
+          {(q.data ?? []).map((r) => {
+            const tint = eduTint(r.person || r.title || "؟");
+            return (
             <Pressable key={r.id} accessibilityRole="button" onPress={() => setOpen(open === r.id ? null : r.id)}>
               <Panel style={styles.card}>
                 <View style={styles.lrow}>
-                  <View style={[styles.av, { width: 52, height: 52, borderRadius: 26, backgroundColor: TINTS[[...(r.person || r.title || "؟")].reduce((x, c) => (x + c.charCodeAt(0)) % 997, 0) % TINTS.length]!.bg }]}><AppText weight="extrabold" color={TINTS[[...(r.person || r.title || "؟")].reduce((x, c) => (x + c.charCodeAt(0)) % 997, 0) % TINTS.length]!.fg} style={{ fontSize: 20, lineHeight: 28 }}>{(r.person || r.title || "؟").trim().charAt(0)}</AppText></View>
+                  <View style={[styles.av, { width: 52, height: 52, borderRadius: 26, backgroundColor: tint.bg }]}><AppText weight="extrabold" color={tint.fg} style={{ fontSize: 20, lineHeight: 28 }}>{(r.person || r.title || "؟").trim().charAt(0)}</AppText></View>
                   <View style={styles.flex}>
                     <AppText weight="extrabold" color="#0F2A25" numberOfLines={2} style={{ fontSize: 17, lineHeight: 24 }}>{r.person || r.title}</AppText>
-                    <AppText color="#6B7F79" numberOfLines={2} style={{ fontSize: 13, lineHeight: 19 }}>{[r.course, r.title && r.person ? r.title : null, r.goals?.length ? `${r.goals_done ?? 0}/${r.goals.length} أهداف` : null].filter(Boolean).join(" · ")}</AppText>
+                    <AppText color="#6B7F79" numberOfLines={2} style={{ fontSize: 13, lineHeight: 19 }}>{[r.title && r.person ? r.title : null, r.course, r.goals?.length ? `${r.goals_done ?? 0}/${r.goals.length} أهداف` : null].filter(Boolean).join(" · ")}</AppText>
                   </View>
                   <View style={{ alignItems: "flex-end", gap: 6 }}>
                     <View style={[styles.badge, { backgroundColor: r.status === "completed" || r.status === "closed" ? "#E4ECFD" : r.status === "active" ? "#E3F2EC" : "#FFEBD3" }]}><AppText weight="bold" color={r.status === "completed" || r.status === "closed" ? "#2F55C8" : r.status === "active" ? "#0F5145" : "#B45309"} style={{ fontSize: 12, lineHeight: 18 }}>{EDU_STATUS[r.status] ?? r.status}</AppText></View>
-                    {r.record_date ? <AppText color="#6B7F79" style={{ fontSize: 12, lineHeight: 17 }}>{r.record_date}</AppText> : null}
+                    {r.record_date ? <AppText color="#6B7F79" style={{ fontSize: 12, lineHeight: 17 }}>{dayMonth(r.record_date)}</AppText> : null}
                   </View>
                 </View>
                 {open === r.id ? (
@@ -534,13 +552,65 @@ export const EduRecords: React.FC<{ kind: EduKind; onBack: () => void; eyebrow?:
                   </View>
                 ) : null}
               </Panel>
-            </Pressable>
-          ))}
+            </Pressable> );
+          })}
         </View>
       </DataState>
+      <View style={styles.secRow}>
+        <View style={styles.secBar} />
+        <AppText weight="extrabold" color="#0F2A25" style={{ fontSize: 17, lineHeight: 24 }}>سجل جديد</AppText>
+      </View>
+      <Panel style={estyles.form}>
+        <AppText weight="bold" color="#40524C" style={estyles.label}>الطالب</AppText>
+        <Pressable accessibilityRole="button" style={estyles.input}>
+          <UserRound size={18} color="#6B7F79" />
+          <AppText color="#0F2A25" style={[styles.flex, { fontSize: 14, lineHeight: 21 }]}>{q.data?.[0] ? `${q.data[0].person}${q.data[0].course ? ` · ${q.data[0].course}` : ""}` : "اختر الطالب"}</AppText>
+          <ChevronLeft size={18} color="#6B7F79" />
+        </Pressable>
+        <View style={estyles.row2}>
+          <View style={styles.flex}>
+            <AppText weight="bold" color="#40524C" style={estyles.label}>التاريخ</AppText>
+            <View style={estyles.input}>
+              <AppText color="#0F2A25" style={[styles.flex, { fontSize: 14, lineHeight: 21 }]}>{riyadhToday().replace(/-/g, "/")}</AppText>
+              <CalendarDays size={18} color="#0F5145" />
+            </View>
+          </View>
+          <View style={styles.flex}>
+            <AppText weight="bold" color="#40524C" style={estyles.label}>الحالة</AppText>
+            <Pressable accessibilityRole="button" style={estyles.input}>
+              <AppText color="#0F2A25" style={[styles.flex, { fontSize: 14, lineHeight: 21 }]}>نشط</AppText>
+              <ChevronLeft size={18} color="#6B7F79" />
+            </Pressable>
+          </View>
+        </View>
+        <TextField label="الملاحظات والإجراءات" value={note} onChangeText={setNote} placeholder="اكتب ملخص الحالة والإجراءات المقترحة..." multiline />
+        <View style={estyles.row2}>
+          <Pressable accessibilityRole="button" style={estyles.attach}>
+            <Paperclip size={18} color="#0F5145" />
+            <AppText weight="bold" color="#0F5145" style={{ fontSize: 14, lineHeight: 21 }}>مرفق</AppText>
+          </Pressable>
+          <Pressable accessibilityRole="button" style={({ pressed }) => [estyles.save, pressed && { opacity: 0.9 }]}>
+            <AppText weight="extrabold" color="#FFFFFF" style={{ fontSize: 15, lineHeight: 22 }}>حفظ السجل</AppText>
+          </Pressable>
+        </View>
+      </Panel>
     </SubScreen>
   );
 };
+
+const estyles = StyleSheet.create({
+  menu: { width: 46, height: 46, borderRadius: 16, backgroundColor: "#E8F3EE", alignItems: "center", justifyContent: "center" },
+  tabs: { flexDirection: "row", backgroundColor: "#FFFFFF", borderRadius: 26, padding: 6, gap: 6, shadowColor: "#0F5145", shadowOpacity: 0.07, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 2 },
+  tab: { flex: 1, height: 44, borderRadius: 20, alignItems: "center", justifyContent: "center" },
+  tabOn: { backgroundColor: "#0F5145" },
+  form: { borderRadius: 28, padding: 16, gap: 10 },
+  label: { fontSize: 13, lineHeight: 19, textAlign: "right" },
+  input: { flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: "#F6FAF8", borderWidth: 1, borderColor: "#E2EDE8", borderRadius: 18, paddingHorizontal: 14, height: 54 },
+  area: { minHeight: 110 },
+  row2: { flexDirection: "row", gap: 10 },
+  attach: { flex: 1, height: 54, borderRadius: 20, backgroundColor: "#E3F2EC", flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 },
+  save: { flex: 1, height: 54, borderRadius: 20, backgroundColor: "#0F5145", alignItems: "center", justifyContent: "center" },
+});
 
 const styles = StyleSheet.create({
   newRow: { flexDirection: "row", gap: 12 },
@@ -597,43 +667,126 @@ const styles = StyleSheet.create({
   fill: { height: 6, backgroundColor: COLORS.primary },
 });
 
-/* ---------- الزيارات العائلية: مقابلات المعلم مع أولياء الأمور (الاعتماد والتعديل لدى الإدارة كما في المنصة) ---------- */
-export const TeacherVisits: React.FC<{ onBack: () => void }> = ({ onBack }) => {
+/* ---------- الزيارات العائلية: مواعيد المعلم المتاحة وحجوزات أولياء الأمور (الاعتماد والتعديل لدى الإدارة كما في المنصة) ---------- */
+type VSlot = { day: string; at: string; free: boolean };
+const t12 = (t: string) => { const h = Number.parseInt(t, 10); const m = t.slice(3, 5); const h12 = h % 12 || 12; return `${h12}:${m} ${h < 12 ? "ص" : "م"}`; };
+const dayName = (d: string) => { try { return new Intl.DateTimeFormat("ar-SA-u-ca-gregory", { timeZone: "Asia/Riyadh", weekday: "long" }).format(new Date(d + "T00:00:00Z")); } catch { return ""; } };
+const dayNum = (d: string) => String(Number.parseInt(d.slice(8, 10), 10));
+const tintOf = (s: string) => TINTS[[...s].reduce((x, c) => (x + c.charCodeAt(0)) % 997, 0) % TINTS.length]!;
+
+export const TeacherVisits: React.FC<{ onBack: () => void; previewSlots?: VSlot[]; previewRows?: Visit[]; initialPick?: string }> = ({ onBack, previewSlots, previewRows, initialPick }) => {
   const { active } = useAuth();
-  const [box, setBox] = useState<"upcoming" | "past">("upcoming");
+  const today = riyadhToday();
+  const week = useMemo(() => { const dow = new Date(Date.now() + 3 * 3600_000).getUTCDay(); const start = addDays(today, -dow); return Array.from({ length: 5 }, (_, i) => addDays(start, i)); }, [today]);
+  const [day, setDay] = useState(today);
+  const [pick, setPick] = useState<string | null>(initialPick ?? null);
   const q = useLoad(() => fetchVisits(active?.schoolId ?? ""), [active?.schoolId]);
+  const sq = useLoad(() => fetchSlots(active?.schoolId ?? "", week[0]!, week[4]!), [active?.schoolId, week]);
+  const slots = useMemo(() => (previewSlots ?? sq.data ?? []).filter((s) => s.day === day).sort((a, b) => a.at.localeCompare(b.at)), [previewSlots, sq.data, day]);
+  const freeCount = slots.filter((s) => s.free && s.at !== pick).length;
   const live = ["pending", "proposed", "confirmed", "arrived"];
-  const rows = (q.data ?? []).filter((v) => (box === "upcoming" ? live.includes(v.status) : !live.includes(v.status)))
-    .sort((a, b) => (box === "upcoming" ? 1 : -1) * `${a.slot_date}${a.slot_time}`.localeCompare(`${b.slot_date}${b.slot_time}`));
+  const rows = (previewRows ?? q.data ?? []).filter((v) => live.includes(v.status))
+    .sort((a, b) => `${a.slot_date}${a.slot_time}`.localeCompare(`${b.slot_date}${b.slot_time}`));
+  const confirm = async (v: Visit) => { try { await visitAction(v, "confirm"); q.reload(); } catch { /* يظهر الخطأ عند إعادة المحاولة */ } };
   return (
-    <SubScreen title="زيارات الأسر" eyebrow="حجز لقاءات أولياء الأمور" onBack={onBack} refreshing={q.loading} onRefresh={q.reload}>
-      <SegmentTabs label="الزيارات" value={box} onChange={setBox} items={[{ key: "upcoming", label: "القادمة" }, { key: "past", label: "السابقة" }]} />
-      <DataState loading={q.loading && !q.data} error={q.error} empty={!rows.length} emptyTitle={box === "upcoming" ? "لا توجد مقابلات قادمة" : "لا توجد زيارات سابقة"} emptyHint="تحدد إدارة المدرسة المسؤول عن كل زيارة." onRetry={q.reload}>
+    <SubScreen title="زيارات الأسر" eyebrow="حجز لقاءات أولياء الأمور" onBack={onBack} refreshing={q.loading} onRefresh={q.reload}
+      action={<Pressable accessibilityRole="button" accessibilityLabel="خيارات" style={vstyles.menu}><MoreVertical size={20} color="#0F2A25" /></Pressable>}>
+      <View style={vstyles.days}>
+        {week.map((d) => { const on = d === day; return (
+          <Pressable key={d} onPress={() => { setDay(d); setPick(null); }} accessibilityRole="button" accessibilityState={{ selected: on }} style={[vstyles.dayPill, on && vstyles.dayPillOn]}>
+            <AppText weight={on ? "bold" : "medium"} color={on ? "#FFFFFF" : "#6B7F79"} style={vstyles.dayName}>{dayName(d)}</AppText>
+            <AppText weight="extrabold" color={on ? "#FFFFFF" : "#0F2A25"} style={vstyles.dayNum}>{dayNum(d)}</AppText>
+          </Pressable> ); })}
+      </View>
+      <View style={styles.secRow}>
+        <View style={styles.secBar} />
+        <AppText weight="extrabold" color="#0F2A25" style={[styles.flex, { fontSize: 17, lineHeight: 24 }]}>المواعيد المتاحة</AppText>
+        <AppText color="#6B7F79" style={{ fontSize: 13, lineHeight: 19 }}>{`${freeCount} متاحة`}</AppText>
+      </View>
+      <DataState loading={!previewSlots && sq.loading && !sq.data} error={!previewSlots && !!sq.error} onRetry={sq.reload}>
+        <View style={vstyles.slotPanel}>
+          <View style={vstyles.slotGrid}>
+            {slots.map((s) => {
+              const on = s.at === pick;
+              return (
+                <Pressable key={s.at} disabled={!s.free} onPress={() => setPick(on ? null : s.at)} accessibilityRole="button" accessibilityState={{ selected: on, disabled: !s.free }}
+                  style={[vstyles.slot, on ? vstyles.slotOn : s.free ? vstyles.slotFree : vstyles.slotBusy]}>
+                  <AppText weight="bold" color={on ? "#FFFFFF" : s.free ? "#0F5145" : "#9AA9A4"} style={[vstyles.slotTxt, !s.free && !on ? vstyles.slotBusyTxt : null]}>{t12(s.at)}</AppText>
+                </Pressable> );
+            })}
+            {!slots.length ? <AppText color="#6B7F79" style={{ fontSize: 13, lineHeight: 19 }}>لا توجد مواعيد لهذا اليوم</AppText> : null}
+          </View>
+          <View style={vstyles.legend}>
+            <View style={vstyles.legItem}><View style={[vstyles.legDot, { borderWidth: 2, borderColor: "#0F5145" }]} /><AppText color="#6B7F79" style={vstyles.legTxt}>متاح</AppText></View>
+            <View style={vstyles.legItem}><View style={[vstyles.legDot, { backgroundColor: "#0F5145" }]} /><AppText color="#6B7F79" style={vstyles.legTxt}>محدد</AppText></View>
+            <View style={vstyles.legItem}><View style={[vstyles.legDot, { backgroundColor: "#C9D4CF" }]} /><AppText color="#6B7F79" style={vstyles.legTxt}>محجوز</AppText></View>
+          </View>
+        </View>
+      </DataState>
+      <View style={styles.secRow}>
+        <View style={styles.secBar} />
+        <AppText weight="extrabold" color="#0F2A25" style={{ fontSize: 17, lineHeight: 24 }}>الحجوزات</AppText>
+      </View>
+      <DataState loading={!previewRows && q.loading && !q.data} error={!previewRows && !!q.error} empty={!rows.length} emptyTitle="لا توجد حجوزات قادمة" emptyHint="تحدد إدارة المدرسة المسؤول عن كل زيارة." onRetry={q.reload}>
         <View style={styles.list}>
           {rows.map((v) => {
             const tone = ["confirmed", "completed", "arrived"].includes(v.status) ? { bg: "#E3F2EC", fg: "#0F5145" } : ["rejected", "cancelled", "no_show", "expired"].includes(v.status) ? { bg: "#FCE4E6", fg: "#C0283A" } : { bg: "#FFEBD3", fg: "#B45309" };
             const nm = (v.guardian || v.student || "؟").trim();
+            const tint = tintOf(nm);
+            const pending = ["pending", "proposed"].includes(v.status);
             return (
               <View key={v.id} style={styles.lcard}>
                 <View style={styles.lrow}>
-                  <View style={[styles.av, { width: 52, height: 52, borderRadius: 26 }]}><AppText weight="extrabold" color="#2F55C8" style={{ fontSize: 20, lineHeight: 28 }}>{nm.charAt(0)}</AppText></View>
+                  <View style={[styles.av, { width: 52, height: 52, borderRadius: 26, backgroundColor: tint.bg }]}><AppText weight="extrabold" color={tint.fg} style={{ fontSize: 20, lineHeight: 28 }}>{nm.charAt(0)}</AppText></View>
                   <View style={styles.flex}>
                     <AppText weight="extrabold" color="#0F2A25" numberOfLines={1} style={{ fontSize: 17, lineHeight: 24 }}>{v.guardian || `زيارة ${v.student ?? ""}`}</AppText>
                     <AppText color="#6B7F79" numberOfLines={2} style={{ fontSize: 13, lineHeight: 19 }}>{[v.student && `ولي أمر ${v.student}`, v.section, v.reason_cat ? VISIT_REASON[v.reason_cat] : null].filter(Boolean).join(" · ")}</AppText>
                   </View>
                   <View style={[styles.badge, { backgroundColor: tone.bg }]}><AppText weight="bold" color={tone.fg} style={{ fontSize: 12, lineHeight: 18 }}>{VISIT_STATUS[v.status] ?? v.status}</AppText></View>
                 </View>
-                <View style={styles.lfoot}>
-                  <Clock3 size={16} color="#6B7F79" />
-                  <AppText color="#6B7F79" style={[styles.flex, { fontSize: 13, lineHeight: 19 }]}>{`${v.slot_time} · ${schoolDate(v.slot_date)}`}</AppText>
+                <View style={vstyles.cardFoot}>
+                  <Pressable accessibilityRole="button" onPress={pending ? () => void confirm(v) : undefined} style={vstyles.actBtn}>
+                    <AppText weight="bold" color="#0F5145" style={{ fontSize: 13, lineHeight: 19 }}>{pending ? "تأكيد الموعد" : "إعادة جدولة"}</AppText>
+                  </Pressable>
+                  <View style={vstyles.when}>
+                    <Clock3 size={15} color="#6B7F79" />
+                    <AppText color="#6B7F79" style={{ fontSize: 12.5, lineHeight: 18 }}>{`${dayName(v.slot_date)} ${dayMonth(v.slot_date)} · ${t12(v.slot_time)}`}</AppText>
+                  </View>
                 </View>
                 {v.details ? <AppText color="#0F2A25" style={{ fontSize: 14, lineHeight: 21 }}>{v.details}</AppText> : null}
-                {v.decision_reason ? <AppText color="#6B7F79" style={{ fontSize: 12.5, lineHeight: 18 }}>{`ملاحظة: ${v.decision_reason}`}</AppText> : null}
-              </View>
-            );
+              </View> );
           })}
         </View>
       </DataState>
+      <Pressable accessibilityRole="button" accessibilityLabel="إضافة موعد متاح" style={({ pressed }) => [vstyles.addBtn, pressed && { opacity: 0.9 }]}>
+        <Plus size={22} color="#FFFFFF" strokeWidth={2.4} />
+        <AppText weight="extrabold" color="#FFFFFF" style={{ fontSize: 16, lineHeight: 23 }}>إضافة موعد متاح</AppText>
+      </Pressable>
     </SubScreen>
   );
 };
+
+const vstyles = StyleSheet.create({
+  menu: { width: 46, height: 46, borderRadius: 16, backgroundColor: "#E8F3EE", alignItems: "center", justifyContent: "center" },
+  days: { flexDirection: "row", gap: 8 },
+  dayPill: { flex: 1, backgroundColor: "#FFFFFF", borderRadius: 20, paddingVertical: 10, alignItems: "center", gap: 2, shadowColor: "#0F5145", shadowOpacity: 0.06, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 1 },
+  dayPillOn: { backgroundColor: "#0F5145" },
+  dayName: { fontSize: 11.5, lineHeight: 17 },
+  dayNum: { fontSize: 19, lineHeight: 26 },
+  slotPanel: { backgroundColor: "#FFFFFF", borderRadius: 28, padding: 16, gap: 14, shadowColor: "#0F5145", shadowOpacity: 0.07, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 2 },
+  slotGrid: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
+  slot: { width: "31%", flexGrow: 1, height: 52, borderRadius: 16, alignItems: "center", justifyContent: "center" },
+  slotFree: { backgroundColor: "#F1F7F4" },
+  slotOn: { backgroundColor: "#0F5145" },
+  slotBusy: { backgroundColor: "#F1F4F3" },
+  slotTxt: { fontSize: 14, lineHeight: 20 },
+  slotBusyTxt: { textDecorationLine: "line-through" },
+  legend: { flexDirection: "row", justifyContent: "center", gap: 18 },
+  legItem: { flexDirection: "row", alignItems: "center", gap: 6 },
+  legDot: { width: 12, height: 12, borderRadius: 6 },
+  legTxt: { fontSize: 12, lineHeight: 18 },
+  cardFoot: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10 },
+  actBtn: { backgroundColor: "#E3F2EC", borderRadius: 18, paddingHorizontal: 18, paddingVertical: 9 },
+  when: { flexDirection: "row", alignItems: "center", gap: 6 },
+  addBtn: { backgroundColor: "#0F5145", borderRadius: 24, height: 58, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, shadowColor: "#0F5145", shadowOpacity: 0.3, shadowRadius: 14, shadowOffset: { width: 0, height: 8 }, elevation: 6 },
+});
