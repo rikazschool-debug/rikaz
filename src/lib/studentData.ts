@@ -1,6 +1,6 @@
 /** قواعد عرض بيانات الطالب، منقولة من المنصة كما هي (بلا React) لتبقى الأرقام والتسميات متطابقة. */
 
-export type Slot = { day: number; period: string; sort: number; start: string | null; end: string | null; subject: string; teacher: string | null };
+export type Slot = { day: number; period: string; sort: number; start: string | null; end: string | null; subject: string; teacher: string | null; room?: string | null };
 export type AttRow = { date: string; status: string; note: string | null };
 export type HomeworkRow = {
   id: string; title: string; subject: string; kind?: string | null; status?: string | null;

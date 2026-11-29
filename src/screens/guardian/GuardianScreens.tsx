@@ -29,6 +29,7 @@ import { FontSetContext, READEX } from "../../theme/fontSet";
 import { SBadge, SCard, SChips, SCircleButton, SHeader, SSearch, SScreen, SSection, STopBar, SWell } from "../../components/student/SKit";
 import { GRow, LogoutButton, PrivacyRows, ProfileHero, VersionLine } from "../../components/guardian/GKit";
 import { GuardianComm, type GuardianCommTab } from "./GuardianComm";
+import { GuardianSchedule } from "./GuardianSchedule";
 import { fetchOverview } from "../../api/student";
 import { useLoad } from "../../hooks/useLoad";
 import { currentOrNext, riyadhMinutes } from "../../lib/studentDay";
@@ -45,6 +46,8 @@ const TABS: BottomItem<GuardianTab>[] = [
   {key:"account",label:"حسابي",icon:UserRound},
 ];
 const BAR={active:G.primary,inactive:"#7C908A",surface:"#FFFFFF",gradient:["#176B5D","#0F5145"] as [string,string]};
+export const GUARDIAN_TABS = TABS;
+export const GUARDIAN_BAR = BAR;
 
 /** أقسام داخل التطبيق؛ «ابن» = تخص الابن المختار. */
 type Sub = "evaluation" | "remedial" | "attendance" | "schedule" | "homework" | "classrooms" | "finance" | "pickup" | "visits" | "requests" | "events" | "thread" | "newchat";
@@ -103,7 +106,6 @@ export function GuardianShell({ onSwitch }: { onSwitch: () => void }) {
   const [clock,setClock]=useState(()=>Date.now());
   useEffect(()=>{const timer=setInterval(()=>setClock(Date.now()),60000);return()=>clearInterval(timer);},[]);
   const next=currentOrNext(lessonsOn(overview.data?.timetable??[],riyadhWeekday(new Date(clock))),riyadhMinutes(new Date(clock)));
-  const [academic,setAcademic]=useState<"attendance"|"schedule"|"homework">("attendance");
   const [search,setSearch]=useState("");
 
   useEffect(() => {
@@ -118,6 +120,7 @@ export function GuardianShell({ onSwitch }: { onSwitch: () => void }) {
 
   const name = profile?.full_name || fullName || "ولي الأمر";
   const wkday = new Date(`${riyadhToday()}T12:00:00+03:00`).toLocaleDateString("ar-SA-u-ca-gregory-nu-latn", { weekday: "long", timeZone: "Asia/Riyadh" });
+  const weekLabel = new Date(`${riyadhToday()}T12:00:00+03:00`).toLocaleDateString("ar-SA-u-ca-gregory-nu-latn", { day: "numeric", month: "long", timeZone: "Asia/Riyadh" });
   const back = () => { setSub(null); setConv(null); };
 
   // الشاشات الفرعية داخل التطبيق
@@ -143,17 +146,12 @@ export function GuardianShell({ onSwitch }: { onSwitch: () => void }) {
     const tone=k==="homework"?"amber":k==="pickup"?"danger":k==="requests"?"violet":k==="finance"?"blue":k==="events"?"amber":"mint";
     return <View key={k} style={styles.tileWrap}><SCard onPress={off?undefined:()=>go(k)} label={item.label} style={[styles.tile,{borderRadius:28,gap:6},off&&styles.disabled]}><SWell icon={item.icon} tone={tone} size={56}/><AppText weight="extrabold" color={G.ink} style={{fontSize:17,lineHeight:24}}>{item.label}</AppText><AppText variant="caption" color={G.text2}>{item.hint}</AppText></SCard></View>;
   };
-  const childPicker=kids.length>1?<SChips label="الأبناء" value={selected} onChange={setSelected} items={kids.map(k=>({key:k.student_id,label:k.student??""}))}/>:null;
-  const titles={home:"أبنائي",kids:"الجدول والحضور",comm:"التواصل",more:"الخدمات",account:"حسابي"};
-  const childHeader=child?<SCard style={styles.row}><SWell icon={Users} round/><View style={styles.flex}><AppText weight="bold" color={G.ink}>{child.student}</AppText><AppText variant="caption" color={G.text2}>{[child.grade,child.section].filter(Boolean).join(" · ")}</AppText></View></SCard>:null;
+  const titles={home:"أبنائي",kids:"الجدول",comm:"التواصل",more:"الخدمات",account:"حسابي"};
   const showComm=(value:GuardianCommTab)=>{setCommTab(value);setTab("comm");};
 
   return <FontSetContext.Provider value={READEX}><View style={styles.flex}>
-    {!screen&&tab!=="comm"?<STopBar hideAvatar={tab==="more"||tab==="account"} title={tab==="home"?name:titles[tab]} subtitle={tab==="home"?`ولي أمر · ${active?.schoolName??""}`:tab==="more"?"كل ما يخص أبناءك في مكان واحد":tab==="account"?"إدارة بياناتك وخصوصيتك":undefined} onBell={()=>showComm("notifications")} onAccount={()=>setTab("account")} accountActive={tab==="account"}/>:null}
-    <View style={styles.flex}>{screen??(tab==="kids"&&child?<View style={styles.flex}>
-      <View style={styles.academicHeader}>{childPicker}{childHeader}<SChips label="المتابعة الدراسية" value={academic} onChange={setAcademic} items={[{key:"attendance",label:"الحضور والغياب"},{key:"schedule",label:"الجدول الدراسي"},{key:"homework",label:"الواجبات والاختبارات"}]}/></View>
-      <StudentScope key={child.student_id} studentId={child.student_id} schoolId={child.school_id}>{academic==="attendance"?<GuardianAttendance onBack={()=>setTab("home")}/>:academic==="schedule"?<StudentSchedule onBack={()=>setTab("home")}/>:<GuardianHomework onBack={()=>setTab("home")}/>}</StudentScope>
-    </View>:<SScreen refresh={<RefreshControl refreshing={loading} onRefresh={()=>setRevision(v=>v+1)} tintColor={G.primary}/> }>
+    {!screen&&tab!=="comm"?<STopBar hideAvatar={tab==="more"||tab==="account"||tab==="kids"} title={tab==="home"?name:titles[tab]} subtitle={tab==="home"?`ولي أمر · ${active?.schoolName??""}`:tab==="kids"?`الأسبوع الدراسي · ${weekLabel}`:tab==="more"?"كل ما يخص أبناءك في مكان واحد":tab==="account"?"إدارة بياناتك وخصوصيتك":undefined} onBell={()=>showComm("feed")} onAccount={()=>setTab("account")} accountActive={tab==="account"}/>:null}
+    <View style={styles.flex}>{screen??(tab==="kids"&&child?<GuardianSchedule kids={kids} child={child} onSelect={setSelected}/>:<SScreen refresh={<RefreshControl refreshing={loading} onRefresh={()=>setRevision(v=>v+1)} tintColor={G.primary}/> }>
       {failed?<><Notice tone="warning">تعذر تحميل بياناتك الآن.</Notice><Button title="إعادة المحاولة" variant="secondary" onPress={()=>setRevision(v=>v+1)}/></>:null}
       {!loading&&!failed&&!kids.length&&tab!=="account"&&tab!=="comm"?<Notice tone="info">{pending.length?"ستظهر بيانات أبنائك بعد توثيق المدرسة للعلاقة.":"لا يوجد أبناء مرتبطون بحسابك في هذه المدرسة. تواصل مع المدرسة لربطهم."}</Notice>:null}
       {tab==="home"?<>
@@ -166,10 +164,10 @@ export function GuardianShell({ onSwitch }: { onSwitch: () => void }) {
         <SSection title="وصول سريع" end={<Pressable onPress={()=>setTab("more")} hitSlop={8}><AppText variant="caption" weight="semibold" color={G.primary}>جميع الخدمات</AppText></Pressable>}/>
         <View style={styles.grid}>{QUICK.map((k)=>{const item=SUB[k];const off=!!item.child&&!child;return <TTile key={k} compact icon={item.icon} tone={k==="homework"?"amber":k==="pickup"?"danger":k==="visits"?"mint":k==="requests"?"violet":k==="schedule"?"blue":"mint"} title={QUICK_TXT[k]?.[0]??item.label} hint={QUICK_TXT[k]?.[1]??item.hint} onPress={off?()=>undefined:()=>go(k)}/>;})}</View>
         {kids.length?<><SSection title="أبنائي"/>{kids.map((k)=>(
-          <SCard key={k.student_id} onPress={()=>{setSelected(k.student_id);setAcademic("attendance");setTab("kids");}} label={k.student??""} style={{gap:12,borderRadius:28}}>
+          <SCard key={k.student_id} onPress={()=>{setSelected(k.student_id);setTab("kids");}} label={k.student??""} style={{gap:12,borderRadius:28}}>
             <View style={styles.row}><View style={{width:56,height:56,borderRadius:28,backgroundColor:"#E0F1EB",alignItems:"center",justifyContent:"center"}}><AppText weight="extrabold" color={G.primary} style={{fontSize:22,lineHeight:30}}>{(k.student??"؟").trim().charAt(0)}</AppText></View><View style={styles.flex}><AppText weight="extrabold" color={G.ink} style={{fontSize:17,lineHeight:24}}>{k.student}</AppText><AppText variant="caption" color={G.text2}>{[k.grade,k.section].filter(Boolean).join(" · ")}</AppText></View></View>
             {child?.student_id===k.student_id&&next?<View style={[styles.row,{gap:6}]}><Clock3 size={16} color={G.text2}/><AppText variant="caption" color={G.text2}>{`الحصة ${next.live?"الحالية":"القادمة"}: ${next.slot.subject}`}</AppText></View>:null}
-            <Pressable onPress={()=>{setSelected(k.student_id);setAcademic("attendance");setTab("kids");}} hitSlop={8} style={[styles.row,{gap:4}]}><AppText variant="label" weight="bold" color={G.primary}>عرض التفاصيل</AppText><ChevronLeft size={18} color={G.primary}/></Pressable>
+            <Pressable onPress={()=>{setSelected(k.student_id);setTab("kids");}} hitSlop={8} style={[styles.row,{gap:4}]}><AppText variant="label" weight="bold" color={G.primary}>عرض التفاصيل</AppText><ChevronLeft size={18} color={G.primary}/></Pressable>
           </SCard>))}</>:null}
       </>:null}
       {tab==="kids"&&!child?<><SHeader title="أبنائي"/>{pending.map(k=><SCard key={k.student_id}><GRow first icon={Users} title={k.student??"بانتظار توثيق العلاقة"} subtitle="ستظهر البيانات بعد توثيق المدرسة للعلاقة"/></SCard>)}</>:null}
