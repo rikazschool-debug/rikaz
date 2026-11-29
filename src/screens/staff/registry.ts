@@ -21,6 +21,7 @@ import { StaffGroupsManage } from "./comm/StaffGroupsManage";
 import { StaffChatSettings } from "./comm/StaffChatSettings";
 import { StaffHub } from "./comm/StaffHub";
 import { HR_B_SCREENS } from "./hr-b";
+import { StaffHrTraining } from "./hr-a/StaffHrTraining";
 
 /** سجل الشاشات الأصلية للأقسام الإدارية: المفتاح ← شاشة تأخذ onBack فقط وتقرأ صلاحياتها بنفسها (useStaffCan). ما ليس هنا يفتح صفحته على الويب. */
 export const NATIVE_SCREENS: Partial<Record<StaffKey, React.ComponentType<{ onBack: () => void }>>> = {
@@ -45,4 +46,5 @@ export const NATIVE_SCREENS: Partial<Record<StaffKey, React.ComponentType<{ onBa
   chat_settings: StaffChatSettings,
   comm_hub: StaffHub,
   ...(HR_B_SCREENS as Partial<Record<StaffKey, React.ComponentType<{ onBack: () => void }>>>),
+  hr_training: StaffHrTraining,
 };
