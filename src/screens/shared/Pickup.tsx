@@ -1,5 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
+import { Check, Clock, DoorOpen } from "lucide-react-native";
+import { SSection, SSubPage } from "../../components/student/SKit";
 import { AppText, Button, Notice, TextField } from "../../components/ui";
 import { Chips, DataState, Panel, Pill, SegmentTabs, SubScreen } from "../../components/StudentKit";
 import {
@@ -16,17 +18,23 @@ export const Timeline: React.FC<{ studentId: string | null }> = ({ studentId }) 
   const q = useLoad(() => (studentId ? fetchTimeline(studentId, daysAgo(30)) : Promise.resolve([])), [studentId]);
   return (
     <DataState loading={q.loading} error={q.error} missing={!q.loading && !studentId} empty={!q.data?.length} emptyTitle="لا توجد حركات خلال 30 يومًا" onRetry={q.reload}>
-      <Panel>
-        {(q.data ?? []).map((t, i) => (
-          <View key={`${t.at}-${i}`} style={[styles.item, i > 0 && styles.border]}>
-            <View style={[styles.mark, { backgroundColor: t.kind === "pickup" ? COLORS.accent : t.kind === "gate" ? COLORS.primary : COLORS.success }]} />
-            <View style={styles.flex}>
-              <AppText variant="bodyStrong">{t.label}</AppText>
-              <AppText variant="micro" color={COLORS.mutedForeground}>{`${schoolTime(t.at)}${t.note ? ` · ${t.note}` : ""}`}</AppText>
+      <View style={styles.tl}>
+        {(q.data ?? []).map((t, i, all) => {
+          const k = t.kind === "pickup" ? { I: Clock, bg: "#FDEBD3", fg: "#C46A0A" } : t.kind === "gate" ? { I: DoorOpen, bg: "#E3ECFF", fg: "#2F5BD3" } : { I: Check, bg: "#DDF3E8", fg: "#17855E" };
+          return (
+            <View key={`${t.at}-${i}`} style={styles.tlRow}>
+              <View style={styles.tlRail}>
+                <View style={[styles.tlChip, { backgroundColor: k.bg }]}><k.I size={22} color={k.fg} /></View>
+                {i < all.length - 1 ? <View style={styles.tlLine} /> : null}
+              </View>
+              <View style={styles.flex}>
+                <AppText weight="extrabold" color="#0F2A25" style={{ fontSize: 16, lineHeight: 24 }}>{t.label}</AppText>
+                <AppText color="#6B7F79" style={{ fontSize: 13, lineHeight: 20 }}>{`${schoolTime(t.at)}${t.note ? ` · ${t.note}` : ""}`}</AppText>
+              </View>
             </View>
-          </View>
-        ))}
-      </Panel>
+          );
+        })}
+      </View>
     </DataState>
   );
 };
@@ -35,10 +43,11 @@ export const Timeline: React.FC<{ studentId: string | null }> = ({ studentId }) 
 export const StudentPickup: React.FC<{ onBack: () => void }> = ({ onBack }) => {
   const me = useLoad(fetchSelfStudent, []);
   return (
-    <SubScreen title="الخروج والاستئذان" eyebrow="سجل آخر 30 يومًا" onBack={onBack}>
-      <AppText variant="caption" color={COLORS.mutedForeground}>طلبات الاستلام والاستئذان يقدّمها ولي الأمر، وتظهر هنا مع حضورك وحركات خروجك.</AppText>
+    <SSubPage title="الاستلام والانصراف" subtitle="سجل آخر 30 يومًا" onBack={onBack}>
+      <AppText color="#6B7F79" style={{ fontSize: 13.5, lineHeight: 22 }}>طلبات الاستلام والاستئذان يقدّمها ولي الأمر، وتظهر هنا مع حضورك وحركات خروجك.</AppText>
+      <SSection title="مسار الأيام" />
       {me.loading ? <DataState loading /> : <Timeline studentId={me.data} />}
-    </SubScreen>
+    </SSubPage>
   );
 };
 
@@ -146,6 +155,11 @@ export const GuardianPickup: React.FC<{ onBack: () => void; initialChild?: strin
 };
 
 const styles = StyleSheet.create({
+  tl: { backgroundColor: "#FFFFFF", borderRadius: 28, padding: 16, gap: 4, shadowColor: "#0F5145", shadowOpacity: 0.07, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 2 },
+  tlRow: { flexDirection: "row", gap: 14, alignItems: "flex-start" },
+  tlRail: { alignItems: "center", width: 48 },
+  tlChip: { width: 48, height: 48, borderRadius: 16, alignItems: "center", justifyContent: "center" },
+  tlLine: { width: 3, height: 14, borderRadius: 2, backgroundColor: "#D8E6E0", marginVertical: 4 },
   flex: { flex: 1 },
   row: { flexDirection: "row", alignItems: "center", gap: SPACING.sm },
   list: { gap: SPACING.md },
