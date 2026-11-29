@@ -14,7 +14,7 @@ import { currentOrNext, planDay, riyadhMinutes, toMinutes, upcomingWork } from "
 import { subjectStyle } from "../../lib/subjectStyle";
 import { useStudentQuery } from "./useStudentData";
 
-const mer = (t: string) => (Number.parseInt(t, 10) < 12 ? "ص" : "م");
+const mer = (t: string | null) => (Number.parseInt(t ?? "0", 10) < 12 ? "ص" : "م");
 export type StudentTab = "account" | "comm" | "home" | "schedule" | "more";
 /** شاشات بيانات الطالب داخل التطبيق. */
 export type StudentSub = "homework" | "results" | "attendance" | "classrooms" | "pickup" | "events" | "notifications";
