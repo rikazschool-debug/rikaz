@@ -527,7 +527,7 @@ export const TeacherVisits: React.FC<{ onBack: () => void }> = ({ onBack }) => {
   const rows = (q.data ?? []).filter((v) => (box === "upcoming" ? live.includes(v.status) : !live.includes(v.status)))
     .sort((a, b) => (box === "upcoming" ? 1 : -1) * `${a.slot_date}${a.slot_time}`.localeCompare(`${b.slot_date}${b.slot_time}`));
   return (
-    <SubScreen title="الزيارات العائلية" eyebrow="مقابلاتي مع أولياء الأمور" onBack={onBack} refreshing={q.loading} onRefresh={q.reload}>
+    <SubScreen title="زيارات الأسر" eyebrow="حجز لقاءات أولياء الأمور" onBack={onBack} refreshing={q.loading} onRefresh={q.reload}>
       <SegmentTabs label="الزيارات" value={box} onChange={setBox} items={[{ key: "upcoming", label: "القادمة" }, { key: "past", label: "السابقة" }]} />
       <DataState loading={q.loading && !q.data} error={q.error} empty={!rows.length} emptyTitle={box === "upcoming" ? "لا توجد مقابلات قادمة" : "لا توجد زيارات سابقة"} emptyHint="تحدد إدارة المدرسة المسؤول عن كل زيارة." onRetry={q.reload}>
         <View style={styles.list}>
