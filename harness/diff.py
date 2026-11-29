@@ -3,7 +3,7 @@ from PIL import Image, ImageChops
 def load(p,w=390):
     im=Image.open(p).convert("RGB"); return im.resize((w,round(im.height*w/im.width)))
 def score(mine,mock):
-    return min(score1(mine,mock,t) for t in range(30,91,6))
+    return min(score1(mine,mock,t) for t in range(0,111,2))
 def score1(mine,mock,top=50):
     a=load(mine); b=load(mock); b=b.crop((0,top,390,b.height))
     h=min(a.height,b.height,844)

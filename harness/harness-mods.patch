@@ -21,7 +21,7 @@ index 96a9faa..0a9ca77 100644
 +// HARNESS ONLY (not committed): stub native-only modules for the web preview
 +const origResolve = config.resolver.resolveRequest;
 +config.resolver.resolveRequest = (ctx, name, platform) => {
-+  if (platform === "web" && /^react-native-agora/.test(name)) return { type: "sourceFile", filePath: "/tmp/stubs/empty.js" };
++  if (platform === "web" && /^react-native-agora/.test(name)) return { type: "sourceFile", filePath: require("path").join(__dirname, "harness", "empty.js") };
 +  return (origResolve || ctx.resolveRequest)(ctx, name, platform);
 +};
 diff --git a/src/components/FadeIn.tsx b/src/components/FadeIn.tsx
