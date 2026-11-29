@@ -62,7 +62,7 @@ const k = StyleSheet.create({
   title: { fontSize: 32, lineHeight: 46 },
   fab: { width: 60, height: 60, borderRadius: 20, backgroundColor: S.primary, alignItems: "center", justifyContent: "center", shadowColor: S.primary, shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.3, shadowRadius: 14, elevation: 8 },
   card: { backgroundColor: "#FFFFFF", borderRadius: 28, paddingHorizontal: SPACING.lg, paddingTop: 0, paddingBottom: SPACING.xs, overflow: "hidden", shadowColor: "#0F172A", shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.06, shadowRadius: 14, elevation: 3 },
-  row: { flexDirection: "row", alignItems: "center", gap: SPACING.md, paddingVertical: 19 },
+  row: { flexDirection: "row", alignItems: "center", gap: SPACING.md, paddingVertical: 12.5 },
   sep: { borderTopWidth: 1, borderTopColor: "#E8EEF0" },
   avatar: { width: 56, height: 56, borderRadius: 28, alignItems: "center", justifyContent: "center" },
   initial: { fontSize: 24, lineHeight: 34 },
