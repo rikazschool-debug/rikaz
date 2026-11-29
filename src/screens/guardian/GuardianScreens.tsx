@@ -22,7 +22,8 @@ import { Events } from "../shared/Events";
 import { GuardianPickupHub } from "../shared/Pickup";
 import { GuardianGrades } from "./GuardianEvaluation";
 import { EduRecords } from "../teacher/TeacherSections";
-import { GuardianFamilyFinance } from "./GuardianFamilyFinance";
+import { GuardianFamilyFinance, familyDue } from "./GuardianFamilyFinance";
+import { sfFamily } from "../../api/staff-finance";
 import { GuardianGuidance } from "./GuardianGuidance";
 import { ChildGifted, Circulars, FamilyRequests, Visits } from "./GuardianExtras";
 import { SPACING } from "../../theme/tokens";
@@ -114,7 +115,10 @@ export function GuardianShell({ onSwitch, initialTab, previewName, previewSchool
   const circs=useLoad(()=>schoolId?fetchCirculars(schoolId):Promise.resolve(null),[schoolId,revision]);
   const openHw=(hwAll.data??[]).filter((r)=>!["submitted","resubmitted","paper","returned"].includes(r.sub_status)).length;
   const circBadge=(circs.data?.rows??[]).filter((c)=>!c.circular_recipients?.find((x)=>x.user_id===circs.data?.me&&x.opened_at)||needsAck(c,circs.data?.me??null)).length;
-  const finBadge=overview.data?.finance?.linked&&(overview.data.finance.balance??0)>0?1:0;
+  // مثل الويب: المصدر الوحيد sf_family (نفس «إجمالي المطلوب سداده») وليس overview.finance
+  const fam=useLoad(()=>sfFamily(null),[schoolId,revision]);
+  const due=familyDue(fam.data);
+  const finBadge=due!==null&&due>0?1:0;
   const [clock,setClock]=useState(()=>Date.now());
   useEffect(()=>{const timer=setInterval(()=>setClock(Date.now()),60000);return()=>clearInterval(timer);},[]);
   const next=currentOrNext(lessonsOn(overview.data?.timetable??[],riyadhWeekday(new Date(clock))),riyadhMinutes(new Date(clock)));
