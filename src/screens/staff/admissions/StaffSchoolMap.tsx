@@ -275,3 +275,6 @@ const RoomView: React.FC<{ org: string; room: Room; building: Building | undefin
     </FormSheet>
   );
 };
+
+/** للمعاينة في harness فقط. */
+export const PREVIEW_PARTS = { BuildingSheet, RoomSheet, RoomView };
