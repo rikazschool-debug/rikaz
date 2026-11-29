@@ -160,7 +160,7 @@ export const Thread: React.FC<{ conv: Conversation; onBack: () => void; preview?
             <Pressable onLongPress={!m.mine && !m.deleted_at ? () => askReport(m.id) : undefined} accessibilityLabel={!m.mine && !m.deleted_at ? "إبلاغ عن الرسالة (ضغطة مطولة)" : undefined} style={[styles.bubble, m.mine ? styles.mine : styles.theirs]}>
               {!m.mine && (conv.kind === "group" || conv.kind === "family") ? <AppText variant="micro" weight="bold" color={COLORS.primary}>{`${m.sender_name ?? ""}${m.sender_label ? ` · ${m.sender_label}` : ""}`}</AppText> : null}
               {m.files?.length && !m.deleted_at ? <MessageFiles files={m.files} mine={m.mine} /> : null}
-              {m.body || m.deleted_at ? <AppText variant="body" style={{ fontSize: 15, lineHeight: 24 }} color={m.mine ? COLORS.primaryForeground : COLORS.foreground}>{m.deleted_at ? "حُذفت هذه الرسالة" : m.body ?? ""}</AppText> : null}
+              {m.body || m.deleted_at ? <AppText variant="body" style={{ fontSize: 16, lineHeight: 27 }} color={m.mine ? COLORS.primaryForeground : COLORS.foreground}>{m.deleted_at ? "حُذفت هذه الرسالة" : m.body ?? ""}</AppText> : null}
               <View style={styles.meta}>
                 {m.mine && !m.deleted_at ? <Check size={13} color="#BFD8CF" strokeWidth={3} /> : null}
                 {m.created_at ? <AppText color={m.mine ? "#BFD8CF" : "#6B7F79"} style={styles.time}>{schoolClock(m.created_at)}</AppText> : null}
