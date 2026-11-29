@@ -1,5 +1,5 @@
 /** Harness-only cases for ws/11 (HR-A). Preview.tsx (local, uncommitted) spreads DATA into CASE_DATA and calls CASES[name]. */
-import React from "react";
+import React, { useEffect } from "react";
 import { View } from "react-native";
 import { AuthPreviewContext } from "../hooks/useAuth";
 import { FontSetContext, READEX } from "../theme/fontSet";
@@ -11,6 +11,19 @@ const wrap = (n: React.ReactNode, perms: Record<string, boolean> | null = null) 
   <FontSetContext.Provider value={READEX}><AuthPreviewContext.Provider value={{ fullName: "عبدالله الراشد", contexts: [ctx], active: ctx, perms, chooseContext: async () => {}, contextsLoading: false, contextsError: false, reloadContexts: async () => {}, signOut: async () => true } as never}>
     <View style={{ flex: 1, backgroundColor: "#F3F9F6" }}>{n}</View></AuthPreviewContext.Provider></FontSetContext.Provider>
 );
+/** Harness-only: tap elements by exact visible text, in order (web DOM). */
+const AutoTap: React.FC<{ steps: string[]; children: React.ReactNode }> = ({ steps, children }) => {
+  useEffect(() => {
+    if (typeof document === "undefined") return;
+    const ts = steps.map((t, i) => setTimeout(() => {
+      const all = Array.from(document.querySelectorAll("div,span")) as HTMLElement[];
+      const el = all.filter((e) => (e.textContent ?? "").trim() === t && e.children.length <= 1).pop();
+      el?.click();
+    }, 2500 + i * 1800));
+    return () => ts.forEach(clearTimeout);
+  }, []);
+  return <>{children}</>;
+};
 const sch = [{ id: "s1", name: "مدرسة الاختبار" }];
 const ev = (n: boolean) => ({ view: true, create: n, edit: n, sensitive: n, export: n, print: n });
 const emp = (i: number, name: string, job: string, st = "active") => ({ id: `e${i}`, employee_no: `E-${100 + i}`, full_name: name, job_title: job, status: st, hire_date: "2024-08-15", phone: "0555000111", email: null, sensitive: true, assignments: [{ id: `a${i}`, school_id: "s1", school: "مدرسة الاختبار", job_title: job, department: null, manager: null, teacher_id: null, start_date: "2024-08-15", end_date: null, is_primary: true, active: true }] });
@@ -33,17 +46,39 @@ const me = (n: boolean) => ({ enabled: true, owner: n, caps: ev(n), org_wide: tr
 const ccaps = (n: boolean) => ({ enabled: true, caps: { view: true, draft: n, approve: n, comp_view: n, comp_edit: n, export: n }, templates_admin: n, schools: sch.map((s) => ({ ...s, draft: n })) });
 const dcaps = (n: boolean) => ({ enabled: true, types_admin: n, caps: { view: true, sensitive: n, upload: n, review: n, download: n, export: n, settings: n }, schools: sch });
 const lcaps = (n: boolean) => ({ enabled: true, templates_admin: n, vars: [{ key: "employee_name", label: "اسم الموظف" }], caps: { view: true, create: n, review: n, issue: n, comp: n, templates: n, export: n } });
+const cand = { id: "k1", vacancy_id: "v1", vacancy: "معلم لغة إنجليزية", vacancy_ref: "VAC-26-001", school: "مدرسة الاختبار", full_name: "ريم صالح الحربي", email: "reem@example.com", phone: "0555123456", national_id: "1087654321", sensitive: true, education: "بكالوريوس لغة إنجليزية", experience: "5 سنوات", languages: "العربية، الإنجليزية", stage: "interview", stage_reason: null, rev: 1, employee_id: null, converted_by: null };
+const candD = (n: boolean) => ({ ...cand, interviews: [{ id: "i1", held_on: "2026-11-20", panel: "المدير والمشرف", criteria: [{ name: "اللغة", score: 5 }, { name: "التواصل", score: 4 }], result: "pass", notes: "مرشحة قوية", by: "الموارد البشرية" }], offers: [{ id: "o1", version: 1, terms: { job_title: "معلم لغة إنجليزية", start_date: "2027-01-10", basic: 8500, allowances: "سكن ونقل", notes: null }, status: "draft", created_by: "الموارد البشرية", approved_by: null, response_ref: null, response_reason: null, can_approve: n }], can: { manage: n, convert: n } });
+const cver = { id: "cv1", version: 1, status: "active", effective_from: "2026-09-01", reason: null, updated_at: "2026-08-20T08:00:00Z", data: { kind: "fixed", job_title: "معلم رياضيات", start_date: "2026-09-01", end_date: "2027-08-31", probation_days: 90, probation_terms: null, terms: "شروط العقد", notes: null, assignment_id: null, template_id: null, comp: [{ kind: "basic" as const, label: "الأساسي", amount: "9000", currency: "SAR", period: "monthly" as const }] }, comp_hidden: false, created_by: "الموارد البشرية", issued_by: "المالك", issued_at: "2026-08-25T08:00:00Z", ack_at: "2026-08-26T08:00:00Z", ack_source: "paper", ack_reason: null, ack_by: "الموارد البشرية" };
+const cdet = (n: boolean) => ({ contract: { id: "c1", contract_no: "CN-2026-001", status: "active", in_force: 1, start_date: "2026-09-01", end_date: "2027-08-31", ended_on: null, school: "مدرسة الاختبار", employee_id: "e1", employee: "سعد محمد الدوسري", employee_no: "E-101" }, versions: [cver], renewals: [], can: { draft: n, approve: n, comp_view: n, comp_edit: n }, events: [{ at: "2026-08-25T08:00:00Z", action: "issue", reason: null, by: "المالك" }] });
 const mk = (n: boolean) => ({
+  hr_contract_get: cdet(n), hr_doc_get: { ...drow(1, "سعد محمد الدوسري", "accepted"), versions: [dver("accepted")], self: false, can: { review: n, download: n, upload: n }, events: [] }, hr_letter_get: lrow(1, "سعد محمد الدوسري", "requested"),
+  hr_rc_candidates: [cand], hr_rc_candidate_get: candD(n), hr_pf_get: { ...pfl[0], evidence: [], sources: [{ source: "visit", ref: "x1", date: "2026-10-12", label: "زيارة صفية", summary: "ممتاز" }], events: [{ at: "2026-11-20T08:00:00Z", action: "submit", reason: null, by: "منى الشهري" }], can: { evaluate: n, review: n, publish: false, resolve: false } },
+  hr_employee_get: { view: "hr", employee: emps[0], assignments: emps[0].assignments, can_edit: n, events: [] }, hr_employee_account: { has_login: false, self_access: false, roles: [], templates: [] }, hr_employee_profile_get: { sensitive: n },
   hr_me: me(n), hr_employee_list: emps, hr_candidates: { accounts: [], teachers: [] },
   hr_contract_caps: ccaps(n), hr_contract_list: [crow(1, "active", "سعد محمد الدوسري"), crow(2, "pending", "هند عبدالله القحطاني"), crow(3, "draft", "خالد أحمد العتيبي")], hr_template_list: [],
   hr_doc_caps: dcaps(n), hr_doc_types_list: [{ id: "t1", name: "الهوية الوطنية", needs_number: true, needs_expiry: true }], hr_doc_list: [drow(1, "سعد محمد الدوسري", "accepted"), drow(2, "هند عبدالله القحطاني", "pending")],
   hr_letter_caps: lcaps(n), hr_letter_templates: [], hr_letter_list: [lrow(1, "سعد محمد الدوسري", "requested"), lrow(2, "هند عبدالله القحطاني", "issued")],
-  hr_ext_list: extl(n), hr_rc_vacancies: vac(n), hr_rc_candidates: [], hr_pf_setup: pfs(n), hr_pf_list: pfl, sv4_hr_hours_org: hrs,
+  hr_ext_list: extl(n), hr_rc_vacancies: vac(n), hr_pf_setup: pfs(n), hr_pf_list: pfl, sv4_hr_hours_org: hrs,
 });
 const NAMES = ["emp", "ctr", "doc", "let", "rec", "perf", "trn"] as const;
 const COMP = { emp: StaffHrEmployees, ctr: StaffHrContracts, doc: StaffHrDocuments, let: StaffHrLetters, rec: StaffHrRecruit, perf: StaffHrPerformance, trn: StaffHrTraining };
 export const CASES: Record<string, () => React.ReactNode> = {};
 export const DATA: Record<string, { NOW?: number | null; MOCKS?: Record<string, unknown>; TBL?: Record<string, unknown> }> = {};
+const TAPS: Record<string, string[]> = {
+  "emp-new": ["إضافة موظف"], "emp-open": ["سعد محمد الدوسري"],
+  "ctr-new": ["عقد جديد"], "ctr-tpl": ["القوالب"], "ctr-open": ["سعد محمد الدوسري"],
+  "doc-up": ["رفع مستند"], "doc-open": ["سعد محمد الدوسري"],
+  "let-new": ["خطاب لموظف"], "let-open": ["سعد محمد الدوسري"],
+  "rec-new": ["احتياج جديد"], "rec-cand": ["معلم لغة إنجليزية — مدرسة الاختبار", "ريم صالح الحربي"],
+  "perf-setup": ["النماذج والدورات"], "perf-open": ["سعد محمد الدوسري"],
+};
+for (const [t, steps] of Object.entries(TAPS)) {
+  const k = t.split("-")[0] as (typeof NAMES)[number]; const C = COMP[k];
+  for (const v of ["", "-view"]) {
+    CASES[`hr-${t}${v}`] = () => wrap(<AutoTap steps={steps}><C onBack={noop} /></AutoTap>, v ? { hr_view: true } : null);
+    DATA[`hr-${t}${v}`] = { MOCKS: mk(!v) };
+  }
+}
 for (const k of NAMES) {
   const C = COMP[k];
   CASES[`hr-${k}`] = () => wrap(<C onBack={noop} />);
