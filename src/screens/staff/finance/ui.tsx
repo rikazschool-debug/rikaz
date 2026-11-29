@@ -52,8 +52,3 @@ export const Attachments: React.FC<{ entity: "custody" | "request" | "expense" |
 export const useToggle = (v = false): [boolean, () => void] => { const [s, set] = useState(v); return [s, () => set(!s)]; };
 
 /** تصدير عبر مشاركة النظام (بدون حزم جديدة): جدول نصي مفصول بفواصل يُرسل لأي تطبيق. */
-export const shareTable = async (title: string, headers: string[], rows: (string | number)[][]) => {
-  const esc = (v: string | number) => `"${String(v ?? "").replace(/"/g, '""')}"`;
-  const text = [title, headers.map(esc).join(","), ...rows.map((r) => r.map(esc).join(","))].join("\n");
-  await Share.share({ title, message: text });
-};

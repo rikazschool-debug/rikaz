@@ -10,7 +10,8 @@ import { Building2, BarChart3 } from "../../../lib/icons";
 import { useLoad } from "../../../hooks/useLoad";
 import { pcBranchOverview, pcCategorySave, pcReport, pcSettingsLog, pcSettingsSave, pcSummary, type PcMe, type Row } from "../../../api/staff-finance";
 import { C_STATUS, MOVE, day, n2, sar } from "./shared";
-import { Callout, Facts, shareTable } from "./ui";
+import { Callout, Facts } from "./ui";
+import { useExport } from "../../../components/staff/useExport";
 
 export const BranchOverview: React.FC<{ org: string }> = ({ org }) => {
   const q = useLoad(() => pcBranchOverview(org), [org]);
@@ -66,10 +67,12 @@ export const ReportsBlock: React.FC<{ org: string; me: PcMe }> = ({ org, me }) =
   const holders = useLoad(() => pcReport(org, "person", {}, 200, 0).then((r) => (r.rows ?? []) as Row[]), [org]);
   const ready = kind !== "person_moves" || !!holder;
   const q = useLoad(() => (ready ? pcReport(org, kind, d, 50, 0) : Promise.resolve(null)), [org, kind, group, from, to, school, holder, ready]);
+  const { exportTable, node: exportNode } = useExport();
   const data = q.data as Row | null;
   const s = data?.sums as Row | undefined;
   return (
     <>
+      {exportNode}
       <SChips items={KINDS} value={kind} onChange={setKind} label="نوع التقرير" />
       {kind === "purchases" ? <SelectField label="التجميع" value={group} onChange={setGroup} options={Object.entries(GROUPS).map(([value, l]) => ({ value, label: `حسب ${l}` }))} /> : null}
       {(kind === "person_moves" || kind === "settlements" || kind === "purchases") && (holders.data?.length ?? 0) > 0
@@ -88,7 +91,7 @@ export const ReportsBlock: React.FC<{ org: string; me: PcMe }> = ({ org, me }) =
                 : kind === "person_moves" ? [`${day(r.at)} · ${r.custody} · ${r.ref}`, `${r.note ?? ""} · الرصيد التراكمي ${sar(r.running)}`]
                 : [`${r.school} · ${C_STATUS[r.status] ?? r.status}`, `المصروف لها ${sar(r.disbursed)} · المعتمد ${sar(r.spent)} · المعلّق ${sar(r.pending)}`, `المتبقي ${sar(r.book)}${r.closed_at ? ` · أُغلقت ${day(r.closed_at)}` : ""}`]} />
           ))}
-          {me.caps.export && (data.rows as Row[]).length > 0 ? <StaffActions><Button title="مشاركة التقرير (نص)" variant="secondary" onPress={() => void shareTable(`${KINDS.find((k) => k.key === kind)?.label ?? "تقرير"}${from || to ? ` (${from || "…"} إلى ${to || "…"})` : ""}`, ...reportTable(kind, data.rows as Row[]))} /></StaffActions> : null}
+          {me.caps.export && (data.rows as Row[]).length > 0 ? <StaffActions><Button title="تصدير التقرير" variant="secondary" onPress={() => void exportTable(`${KINDS.find((k) => k.key === kind)?.label ?? "تقرير"}${from || to ? ` (${from || "…"} إلى ${to || "…"})` : ""}`, ...reportTable(kind, data.rows as Row[]))} /></StaffActions> : null}
           {data.total > 50 ? <Callout>يعرض أول 50 سجلًا من {n2(data.total)}؛ ضيّق الفلاتر للمزيد.</Callout> : null}
         </>
       )}

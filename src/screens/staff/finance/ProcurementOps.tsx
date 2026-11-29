@@ -8,7 +8,8 @@ import { FileText, Wallet } from "../../../lib/icons";
 import { useLoad } from "../../../hooks/useLoad";
 import { carryCustody, custodyCaps, expenseAction, expenseList, expenseReviewEdit, newKey, type PcMe, type Row } from "../../../api/staff-finance";
 import { E_STATUS, R_KIND, R_STATUS, day, n2, num, sar, statusTone } from "./shared";
-import { Callout, Facts, shareTable } from "./ui";
+import { Callout, Facts } from "./ui";
+import { useExport } from "../../../components/staff/useExport";
 
 /** إجراءات العهدة: طلبات مرتبطة، ترحيل المتبقي، مطابقة التسوية وطلبات العهدة. الخادم يعيد كل فحص (pc_custody_caps). */
 export const CustodyOps: React.FC<{ c: Row; me: PcMe; newRequest: (kind: string, custody: string) => void; openRequest: (id: string) => void; reload: () => void }> = ({ c, me, newRequest, openRequest, reload }) => {
@@ -105,9 +106,10 @@ export const SettlementSheet: React.FC<{ org: string; custodyId: string; title: 
     if (!reason) return;
     await run(() => expenseReviewEdit(String(edit["id"]), Number(edit["rev"]), p, reason), "حُفظ التعديل", () => { setEdit(null); q.reload(); });
   };
-  const share = () => run(() => shareTable(title, ["#", "المرجع", "تاريخ الشراء", "الفرع", "المورد", "رقم الفاتورة", "البيان", "التصنيف", "قبل الضريبة", "الضريبة", "الإجمالي", "الحالة"],
+  const { exportTable, node: exportNode } = useExport();
+  const share = () => exportTable(title, ["#", "المرجع", "تاريخ الشراء", "الفرع", "المورد", "رقم الفاتورة", "البيان", "التصنيف", "قبل الضريبة", "الضريبة", "الإجمالي", "الحالة"],
     [...rows.map((e, i) => [i + 1, e["ref"], e["purchase_date"], e["school"] ?? "", e["supplier"], e["invoice_no"] ?? "", e["description"], e["category"] ?? "", num(e["net"]), num(e["vat"]), num(e["total"]), E_STATUS[e["status"]] ?? e["status"]] as (string | number)[]),
-      ["", "الإجمالي المعتمد", "", "", "", "", "", "", sum(approved, "net"), sum(approved, "vat"), sum(approved, "total"), ""]]), "جاهز للمشاركة");
+      ["", "الإجمالي المعتمد", "", "", "", "", "", "", sum(approved, "net"), sum(approved, "vat"), sum(approved, "total"), ""]]);
   if (edit) return (
     <>
       {ask.node}
@@ -123,7 +125,7 @@ export const SettlementSheet: React.FC<{ org: string; custodyId: string; title: 
   );
   return (
     <>
-      {ask.node}{node}
+      {ask.node}{node}{exportNode}
       <SSection title={`${title} · ${n2(rows.length)} فاتورة${pending.length ? ` · ${n2(pending.length)} بانتظار القرار` : ""}`} />
       {q.loading ? <AppText color="#6B7F79">جارٍ التحميل…</AppText> : null}
       {!q.loading && !rows.length ? <AppText color="#6B7F79" style={{ fontSize: 13 }}>لا فواتير مسجلة على هذه العهدة.</AppText> : null}
