@@ -13,6 +13,9 @@ import { NotificationsList } from "../shared/Notifications";
 
 export type TeacherCommTab = "chats" | "notifications" | "archive";
 
+/** تصنيفات أنواع المحادثات في مركز تواصل المعلم كما في التصميم. */
+const TEACHER_KINDS: Record<string, string> = { family: "أولياء الأمور", student: "الطلاب", group: "الإدارة", direct: "الإدارة" };
+
 /** مركز تواصل المعلم: صندوق المحادثات نفسه في المنصة (inbox) والإشعارات؛ الأرقام من البيانات الفعلية. */
 export function TeacherComm({ tab, onTab, onOpen, onNew, previewRows }: { previewRows?: Conversation[]; tab: TeacherCommTab; onTab: (t: TeacherCommTab) => void; onOpen: (c: Conversation) => void; onNew: () => void }) {
   const { active } = useAuth();
@@ -24,7 +27,7 @@ export function TeacherComm({ tab, onTab, onOpen, onNew, previewRows }: { previe
   const unread = live.reduce((n, c) => n + (c.unread ?? 0), 0);
   const term = search.trim();
   const rows = inbox(all, "teacher", tab === "archive").filter((c) => matchKind(c, kind) && (!term || [c.title, c.student_name, c.last_body].some((v) => (v ?? "").includes(term))));
-  const kinds = kindFilterItems(inbox(all, "teacher", tab === "archive"));
+  const kinds = kindFilterItems(inbox(all, "teacher", tab === "archive"), TEACHER_KINDS);
   const chats = tab !== "notifications";
   return (
     <>
