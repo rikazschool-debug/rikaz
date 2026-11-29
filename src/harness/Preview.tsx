@@ -318,8 +318,8 @@ const vrows = [
   { id: "v2", rev: 1, school_id: "s", student_id: "k2", student: "ماجد", guardian: "فيصل الحربي", section: "2/ب", host: null, slot_date: "2026-11-29", slot_time: "17:20:00", status: "pending", source: "guardian", reason_cat: null, details: null, awaiting: null, conf_date: null, conf_time: null, decision_reason: null },
 ] as never;
 const mevents = [
-  { id: "m1", kind: "exhibition", title: "اليوم الوطني للمملكة", status: "published", location: "الساحة الرئيسية", student: null, sessions: [{ starts_at: "2026-12-01T04:30:00Z", ends_at: null, title: null }], consent: null },
-  { id: "m2", kind: "competition", title: "مسابقة القراءة الكبرى", status: "published", location: "المكتبة", student: null, sessions: [{ starts_at: "2026-12-05T08:00:00Z", ends_at: null, title: null }], consent: null },
+  { id: "m1", kind: "exhibition", title: "اليوم الوطني للمملكة", status: "published", location: "الساحة الرئيسية", student: null, sessions: [{ starts_at: "2026-12-01T16:30:00Z", ends_at: null, title: null }], consent: null },
+  { id: "m2", kind: "competition", title: "مسابقة القراءة الكبرى", status: "published", location: "المكتبة", student: null, sessions: [{ starts_at: "2026-12-05T13:00:00Z", ends_at: null, title: null }], consent: null },
   { id: "m3", kind: "trip", title: "دوري كرة القدم المدرسي", status: "published", location: "الملعب", student: null, sessions: [{ starts_at: "2026-12-09T07:00:00Z", ends_at: null, title: null }], consent: null },
   { id: "m4", kind: "exhibition", title: "معرض العلوم والابتكار", status: "published", location: "قاعة المعارض", student: null, sessions: [{ starts_at: "2026-12-14T07:00:00Z", ends_at: null, title: null }], consent: null },
 ] as never;
