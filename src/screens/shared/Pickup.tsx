@@ -9,9 +9,11 @@ import { GAvatar, GCta, GHeader, GKids, GPill, GSection, GTONE } from "../../com
 import { AppText, Button, Notice, TextField } from "../../components/ui";
 import { Chips, DataState, Panel, Pill, SegmentTabs, SubScreen } from "../../components/StudentKit";
 import {
-  CANCELLABLE, cancelPickup, fetchAuthorizedPickups, fetchMyPickupRequests, fetchPickupChildren, fetchSelfStudent, fetchTimeline, fetchTodayPath, fetchTodayPickupPlan,
+  CANCELLABLE, cancelPickup, fetchPickupFiles, removePickupFile, updatePickupDelegate, uploadPickupFile, fileUrl, fetchAuthorizedPickups, fetchMyPickupRequests, fetchPickupChildren, fetchSelfStudent, fetchTimeline, fetchTodayPath, fetchTodayPickupPlan,
   PICKUP_KIND, PICKUP_STATUS, plannedAt, recipientError, submitPickup, type PickupChild, type PickupRequest, type Recipient, type TodayPathItem,
 } from "../../api/family";
+import { Linking } from "react-native";
+import { pickDocuments } from "./ChatMedia";
 import { useAuth } from "../../hooks/useAuth";
 import { errorText, useLoad } from "../../hooks/useLoad";
 import { daysAgo, riyadhToday, schoolTime } from "../../lib/studentData";
@@ -192,6 +194,53 @@ const RecipientFields: React.FC<{ r: Recipient; setR: (r: Recipient) => void; ch
   );
 };
 
+
+/** مرفقات الاستئذان + تعديل المستلم، كما في الويب. */
+const MineExtras: React.FC<{ x: PickupRequest; kidName: string; onChanged: () => void; setMsg: (m: { tone: "error" | "success"; text: string } | null) => void }> = ({ x, kidName, onChanged, setMsg }) => {
+  const files = useLoad(() => (x.kind === "permission" ? fetchPickupFiles(x.id) : Promise.resolve([])), [x.id]);
+  const [editing, setEditing] = useState(false);
+  const [r, setR] = useState<Recipient>(EMPTY);
+  const [busy, setBusy] = useState(false);
+  const openFiles = x.kind === "permission" && ["submitted", "under_review"].includes(x.status);
+  const canEdit = ["submitted", "under_review", "approved"].includes(x.status);
+  const list = files.data ?? [];
+  const run = async (fn: () => Promise<void>) => { setBusy(true); try { await fn(); } catch (e) { setMsg({ tone: "error", text: errorText(e) }); } setBusy(false); };
+  const attach = () => run(async () => {
+    const picked = await pickDocuments();
+    for (const f of picked.slice(0, 3 - list.length)) await uploadPickupFile(x.id, f);
+    if (picked.length) { setMsg({ tone: "success", text: "أُرفق المستند" }); files.reload(); }
+  });
+  const remove = (id: string) => run(async () => { await removePickupFile(id); files.reload(); });
+  const open = (f: { storage_path: string; name: string }) => run(async () => { const u = await fileUrl(f); if (u) await Linking.openURL(u); });
+  const save = () => run(async () => {
+    const e = recipientError(r); if (e) { setMsg({ tone: "error", text: e }); return; }
+    await updatePickupDelegate(x.id, r);
+    setMsg({ tone: "success", text: x.kind === "permission" && x.status === "approved" ? "عُدّل المستلم وأُعيد الطلب للمراجعة" : "عُدّل المستلم" });
+    setEditing(false); onChanged();
+  });
+  return (
+    <>
+      {list.map((f) => (
+        <View key={f.id} style={styles.row}>
+          <Pressable onPress={() => void open(f)} style={styles.flex}><AppText variant="caption" color="#2F5BD3">{f.name}</AppText></Pressable>
+          {openFiles ? <Pressable onPress={() => void remove(f.id)} accessibilityRole="button"><AppText variant="caption" color="#C0392B">حذف</AppText></Pressable> : null}
+        </View>
+      ))}
+      {openFiles && list.length < 3 ? <Button title="إرفاق مستند (اختياري)" onPress={() => void attach()} disabled={busy} /> : null}
+      {openFiles ? <AppText variant="caption" color="#6B7F79">يراه المسؤول المخول فقط، لا الأمن ولا المعلم.</AppText> : null}
+      {canEdit && !editing ? <Button title="تعديل المستلم" onPress={() => { setR(EMPTY); setEditing(true); }} /> : null}
+      {editing ? (
+        <>
+          <AppText variant="caption" color="#6B7F79">تعديل المستلم بعد الاعتماد يعيد التحقق والاعتماد. التفويض السابق يُلغى.</AppText>
+          <RecipientFields r={r} setR={setR} child={x.student_id} kidName={kidName} />
+          <Button title="حفظ" onPress={() => void save()} disabled={busy} />
+          <Button title="إغلاق" onPress={() => setEditing(false)} />
+        </>
+      ) : null}
+    </>
+  );
+};
+
 /** طلباتي: كل طلبات الاستلام والاستئذان مع الحالة وإمكانية الإلغاء. */
 const GuardianMine: React.FC<{ onBack: () => void; tabs?: React.ReactNode }> = ({ onBack, tabs }) => {
   const mine = useLoad(fetchMyPickupRequests, []);
@@ -215,6 +264,7 @@ const GuardianMine: React.FC<{ onBack: () => void; tabs?: React.ReactNode }> = (
               {x.kind === "permission" && x.reason ? <AppText variant="caption">{`السبب: ${x.reason}`}</AppText> : null}
               {x.pickup_name ? <AppText variant="caption">{`المستلم: ${x.pickup_name}`}</AppText> : null}
               {x.decision_note ? <AppText variant="caption" color="#6B7F79">{`ملاحظة الإدارة: ${x.decision_note}`}</AppText> : null}
+              <MineExtras x={x} kidName={x.students?.full_name ?? ""} onChanged={mine.reload} setMsg={setMsg} />
               {CANCELLABLE.includes(x.status) ? <Button title="إلغاء الطلب" onPress={() => void cancel(x.id)} /> : null}
             </View>
           ))}

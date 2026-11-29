@@ -200,6 +200,20 @@ export const submitPickup = (p: { student: string; kind: "quick" | "permission";
     _mode: p.recipient.mode, _person: p.recipient.mode === "authorized" ? p.recipient.person || null : null,
     _delegate: p.recipient.mode === "one_time" ? p.recipient.delegate : null,
   });
+export const updatePickupDelegate = (id: string, r: Recipient) => rpc<unknown>("update_pickup_delegate", {
+  _id: id, _mode: r.mode, _person: r.mode === "authorized" ? r.person || null : null, _delegate: r.mode === "one_time" ? r.delegate : null,
+});
+export type PickupFile = { id: string; name: string; storage_path: string; size_bytes: number | null };
+export async function fetchPickupFiles(pickup: string): Promise<PickupFile[]> {
+  const { data, error } = await supabase.from("files").select("id, name, storage_path, size_bytes").eq("source_type", "pickup").eq("source_id", pickup);
+  if (error) throw error;
+  return (data ?? []) as PickupFile[];
+}
+export async function uploadPickupFile(pickup: string, f: { uri: string; name: string; mime: string; size: number }) {
+  const rows = await rpc<{ id: string; storage_path: string }[]>("create_pickup_file", { _pickup: pickup, _name: f.name, _mime: f.mime || "application/octet-stream", _size: f.size });
+  return putFile(rows[0]!, f.uri, f.mime || "application/octet-stream");
+}
+export const removePickupFile = (file: string) => rpc<unknown>("remove_pickup_file", { _file: file });
 export const cancelPickup = (id: string, reason: string | null) => rpc<unknown>("cancel_pickup", { _id: id, _reason: reason });
 
 const ATT: Record<string, string> = { present: "حاضر", late: "متأخر", pending_review: "غياب يحتاج مراجعة", absent: "غائب", excused: "غياب بعذر", in_school_absent: "دخل المدرسة ولم يحضر الفصل" };
