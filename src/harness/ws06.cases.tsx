@@ -45,29 +45,29 @@ const FORMS = [
 ];
 
 const DUTIES_MINE = [
-  { id: "d1", post: "الفناء الرئيسي", date: "2026-11-29", start_time: "06:45", end_time: "07:30", status: "published", substitute: false, exec_status: "pending", ack_at: null, open_change: null, cancel_reason: null, exec_note: null, rev: 1 },
-  { id: "d2", post: "الانصراف - البوابة الشمالية", date: "2026-11-30", start_time: "13:00", end_time: "13:45", status: "published", substitute: false, exec_status: "pending", ack_at: "2026-11-29T05:00:00Z", open_change: null, cancel_reason: null, exec_note: null, rev: 2 },
-  { id: "d3", post: "الممر الغربي", date: "2026-12-01", start_time: "09:30", end_time: "10:00", status: "published", substitute: true, exec_status: "done", ack_at: "2026-11-28T06:00:00Z", open_change: null, cancel_reason: null, exec_note: "تم التنفيذ دون ملاحظات", rev: 1 },
+  { id: "d1", post: "الفناء الرئيسي", date: "2026-11-29", start_time: "06:45", end_time: "07:30", status: "assigned", substitute: false, exec_status: "pending", ack_at: null, open_change: null, cancel_reason: null, exec_note: null, rev: 1 },
+  { id: "d2", post: "الانصراف - البوابة الشمالية", date: "2026-11-30", start_time: "13:00", end_time: "13:45", status: "assigned", substitute: false, exec_status: "pending", ack_at: "2026-11-29T05:00:00Z", open_change: null, cancel_reason: null, exec_note: null, rev: 2 },
+  { id: "d3", post: "الممر الغربي", date: "2026-12-01", start_time: "09:30", end_time: "10:00", status: "assigned", substitute: true, exec_status: "done", ack_at: "2026-11-28T06:00:00Z", open_change: null, cancel_reason: null, exec_note: "تم التنفيذ دون ملاحظات", rev: 1 },
 ];
 
 const ROSTER = [{ id: "ro1", school_id: "s1", week_start: "2026-11-29", status: "published", version: 3, rev: 4, effective_from: "2026-11-29", published_at: "2026-11-28T10:00:00Z", report: { method: "auto", gaps: [{ date: "2026-12-02", post: "الانصراف - البوابة الشمالية", start: "13:00", missing: 1, eligible: 5, reasons: { max_per_week: 2, exempt: 1 } }] } }];
 
 const COVERAGE = [
-  { date: "2026-11-29", post: "الفناء الرئيسي", post_id: "p1", kind: "supervision", start_time: "06:45", end_time: "07:30", required: 2, assigned: 2, names: "أ. نورة العتيبي، أ. فيصل الحربي" },
-  { date: "2026-11-30", post: "الانصراف - البوابة الشمالية", post_id: "p2", kind: "dismissal", start_time: "13:00", end_time: "13:45", required: 2, assigned: 1, names: "أ. خالد المطيري" },
-  { date: "2026-12-02", post: "الانصراف - البوابة الشمالية", post_id: "p2", kind: "dismissal", start_time: "13:00", end_time: "13:45", required: 2, assigned: 1, names: "أ. ريم القحطاني" },
+  { date: "2026-11-29", post: "الفناء الرئيسي", post_id: "p1", kind: "corridor", start_time: "06:45", end_time: "07:30", required: 2, assigned: 2, names: "أ. نورة العتيبي، أ. فيصل الحربي" },
+  { date: "2026-11-30", post: "الانصراف - البوابة الشمالية", post_id: "p2", kind: "gate", start_time: "13:00", end_time: "13:45", required: 2, assigned: 1, names: "أ. خالد المطيري" },
+  { date: "2026-12-02", post: "الانصراف - البوابة الشمالية", post_id: "p2", kind: "gate", start_time: "13:00", end_time: "13:45", required: 2, assigned: 1, names: "أ. ريم القحطاني" },
 ];
 
 const DUTY_WEEK = [
-  { id: "w1", post: "الفناء الرئيسي", post_id: "p1", date: "2026-11-29", start_time: "06:45", end_time: "07:30", status: "published", substitute: false, exec_status: "pending", ack_at: null, rev: 1, user_id: "u2", user_name: "أ. نورة العتيبي", kind: "supervision", conflict: null },
-  { id: "w2", post: "الفناء الرئيسي", post_id: "p1", date: "2026-11-29", start_time: "06:45", end_time: "07:30", status: "published", substitute: false, exec_status: "pending", ack_at: null, rev: 1, user_id: "u3", user_name: "أ. فيصل الحربي", kind: "supervision", conflict: null },
-  { id: "w3", post: "الانصراف - البوابة الشمالية", post_id: "p2", date: "2026-11-30", start_time: "13:00", end_time: "13:45", status: "published", substitute: true, exec_status: "pending", ack_at: "2026-11-29T05:00:00Z", rev: 2, user_id: "u4", user_name: "أ. خالد المطيري", kind: "dismissal", conflict: "لديه اجتماع 13:15" },
+  { id: "w1", post: "الفناء الرئيسي", post_id: "p1", date: "2026-11-29", start_time: "06:45", end_time: "07:30", status: "assigned", substitute: false, exec_status: "pending", ack_at: null, rev: 1, user_id: "u2", user_name: "أ. نورة العتيبي", kind: "corridor", conflict: null },
+  { id: "w2", post: "الفناء الرئيسي", post_id: "p1", date: "2026-11-29", start_time: "06:45", end_time: "07:30", status: "assigned", substitute: false, exec_status: "pending", ack_at: null, rev: 1, user_id: "u3", user_name: "أ. فيصل الحربي", kind: "corridor", conflict: null },
+  { id: "w3", post: "الانصراف - البوابة الشمالية", post_id: "p2", date: "2026-11-30", start_time: "13:00", end_time: "13:45", status: "assigned", substitute: true, exec_status: "pending", ack_at: "2026-11-29T05:00:00Z", rev: 2, user_id: "u4", user_name: "أ. خالد المطيري", kind: "gate", conflict: "لديه اجتماع 13:15" },
 ];
 
 const MEETINGS = [
   { id: "m1", title: "اجتماع التحضير للاختبارات النهائية", status: "scheduled", live_status: null, mode: "in_person", scope: "school", privacy: "normal", starts_at: "2026-12-01T09:00:00+03:00", duration_min: 45, location: "قاعة الاجتماعات", school_name: null, organizer_name: "أ. عبدالله الراشد", members: 8, my_rsvp: "accepted", am_organizer: true, total: 3 },
   { id: "m2", title: "لقاء أولياء الأمور الدوري", status: "scheduled", live_status: null, mode: "online", scope: "school", privacy: "normal", starts_at: "2026-12-03T17:30:00+03:00", duration_min: 60, location: null, school_name: null, organizer_name: "وكيل الشؤون التعليمية", members: 24, my_rsvp: null, am_organizer: false, total: 3 },
-  { id: "m3", title: "مراجعة خطة الأنشطة الفصلية", status: "ended", live_status: "ended", mode: "in_person", scope: "school", privacy: "normal", starts_at: "2026-11-24T10:00:00+03:00", duration_min: 30, location: "مكتب الأنشطة", school_name: null, organizer_name: "أ. عبدالله الراشد", members: 6, my_rsvp: "accepted", am_organizer: true, total: 3 },
+  { id: "m3", title: "مراجعة خطة الأنشطة الفصلية", status: "scheduled", live_status: "ended", mode: "in_person", scope: "school", privacy: "normal", starts_at: "2026-11-24T10:00:00+03:00", duration_min: 30, location: "مكتب الأنشطة", school_name: null, organizer_name: "أ. عبدالله الراشد", members: 6, my_rsvp: "accepted", am_organizer: true, total: 3 },
 ];
 
 const MEETING_DETAIL = [{
@@ -157,8 +157,8 @@ export const WS06_CASES: Record<string, { NOW?: number | null; MOCKS?: Record<st
   "w06-duties-setup": { NOW, TBL: {
     adm_duty_settings: [{ school_id: "s1", max_per_week: 3, load_weeks: 4 }],
     adm_duty_posts: [
-      { id: "p1", school_id: "s1", name: "الفناء الرئيسي", kind: "supervision", days: [0, 1, 2, 3, 4], start_time: "06:45", end_time: "07:30", required: 2, eligible_roles: ["teacher", "vice"], active: true },
-      { id: "p2", school_id: "s1", name: "الانصراف - البوابة الشمالية", kind: "dismissal", days: [0, 1, 2, 3, 4], start_time: "13:00", end_time: "13:45", required: 2, eligible_roles: ["teacher"], active: true },
+      { id: "p1", school_id: "s1", name: "الفناء الرئيسي", kind: "corridor", days: [0, 1, 2, 3, 4], start_time: "06:45", end_time: "07:30", required: 2, eligible_roles: ["teacher", "vice"], active: true },
+      { id: "p2", school_id: "s1", name: "الانصراف - البوابة الشمالية", kind: "gate", days: [0, 1, 2, 3, 4], start_time: "13:00", end_time: "13:45", required: 2, eligible_roles: ["teacher"], active: true },
     ],
     adm_duty_exempt: [{ user_id: "u9", reason: "مهمة رسمية خارج المدرسة", until: "2026-12-15" }],
   } },
