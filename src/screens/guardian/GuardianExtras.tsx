@@ -56,13 +56,13 @@ export const Circulars: React.FC<{ onOpen?: (c: Circular, me: string | null) => 
         { key: "unread", label: "غير مقروءة", count: rows.filter((c) => isUnreadCirc(c, me)).length || undefined },
         { key: "imp", label: "مهمة" }]} />
       <SSection title="التعاميم" />
-      <View style={styles.list}>
+      <View style={[styles.list, { gap: SPACING.lg }]}>
         {rows.filter((c) => flt === "all" || (flt === "unread" ? isUnreadCirc(c, me) : needsAck(c, me))).map((c) => {
           const unread = isUnreadCirc(c, me);
           const need = needsAck(c, me);
           return (
             <Pressable key={c.id} accessibilityRole="button" accessibilityLabel={c.title} onPress={() => show(c)}>
-            <Panel style={[styles.card, { borderRadius: 28, gap: SPACING.sm }]}>
+            <Panel style={[styles.card, { borderRadius: 24, gap: SPACING.sm }]}>
               <View style={styles.row}>
                 <SWell icon={Megaphone} tone={need ? "amber" : "mint"} size={52} />
                 <View style={[styles.flex, { gap: 2 }]}>

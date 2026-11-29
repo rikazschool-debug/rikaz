@@ -20,6 +20,8 @@ const s=StyleSheet.create({flex:{flex:1},row:{flexDirection:"row",alignItems:"ce
 /** بطاقة الملف الزمردية في «حسابي»: صورة حرفية واسم ووصف وشارة اختيارية وبلاطات إحصاء. نفسها للمعلم والطالب وولي الأمر. */
 export const ProfileHero: React.FC<{ name: string; subtitle: string; badge?: React.ReactNode; stats?: { icon?: LucideIcon; label: string; value: string }[] }> = ({ name, subtitle, badge, stats }) => (
   <View style={k.hero}>
+    <View pointerEvents="none" style={k.circA} />
+    <View pointerEvents="none" style={k.circB} />
     <View style={k.heroTop}>
       <View style={k.avatar}><AppText weight="bold" color={G.primary} style={k.initial}>{name.trim().charAt(0) || "ر"}</AppText></View>
       <View style={k.flex}>
@@ -69,7 +71,9 @@ export const VersionLine: React.FC = () => (
 
 const k = StyleSheet.create({
   flex: { flex: 1 },
-  hero: { backgroundColor: G.primary, borderRadius: GR.card + 4, padding: SPACING.xl, gap: SPACING.lg, ...GSHADOW.l2 },
+  hero: { backgroundColor: G.primary, borderRadius: GR.card + 4, padding: SPACING.xl, gap: SPACING.lg, overflow: "hidden", ...GSHADOW.l2 },
+  circA: { position: "absolute", top: -60, start: -50, width: 170, height: 170, borderRadius: 85, backgroundColor: "rgba(255,255,255,0.06)" },
+  circB: { position: "absolute", bottom: -70, end: 40, width: 150, height: 150, borderRadius: 75, backgroundColor: "rgba(255,255,255,0.05)" },
   heroTop: { flexDirection: "row", alignItems: "center", gap: SPACING.lg },
   avatar: { width: 92, height: 92, borderRadius: 46, backgroundColor: G.surface, borderWidth: 4, borderColor: G.mintStrong, alignItems: "center", justifyContent: "center" },
   initial: { fontSize: 32, lineHeight: 46 },
