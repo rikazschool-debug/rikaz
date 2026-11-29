@@ -31,7 +31,7 @@ export const STopBar: React.FC<{ title: string; subtitle?: string; unread?: bool
     <View style={[s.topbar, { paddingTop: insets.top + 14 }]}>
       {hideAvatar ? null : <Pressable onPress={onAccount} accessibilityRole="button" accessibilityLabel="حسابي" hitSlop={TOUCH.hitSlop} style={({ pressed }) => [pressed && { opacity: 0.85 }]}>
         <LinearGradient colors={["#176B5D", "#0F5145"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[s.me, accountActive && s.meOn]}>
-          <UserRound size={24} color={S.onPrimary} />
+          <UserRound size={22} color={S.onPrimary} />
         </LinearGradient>
       </Pressable>}
       <View style={s.topTitles}>
@@ -40,7 +40,7 @@ export const STopBar: React.FC<{ title: string; subtitle?: string; unread?: bool
       </View>
       {action ?? (
       <Pressable onPress={onBell} accessibilityRole="button" accessibilityLabel={unread ? "الإشعارات، يوجد غير مقروء" : "الإشعارات"} hitSlop={TOUCH.hitSlop} style={({ pressed }) => [s.bell, pressed && s.pressed]}>
-        <Bell size={24} color="#0F5145" />
+        <Bell size={22} color="#0F5145" />
         {unread ? <View style={s.bellDot} /> : null}
       </Pressable>
       )}
@@ -121,11 +121,12 @@ export const SBadge: React.FC<{ label: string; tone?: Tone; icon?: LucideIcon }>
 };
 
 /** بئر أيقونة بلون هادئ. */
-export const SWell: React.FC<{ icon: LucideIcon; tone?: Tone; size?: number; round?: boolean }> = ({ icon: Icon, tone = "mint", size = 48, round }) => {
+export const SWell: React.FC<{ icon: LucideIcon; tone?: Tone; size?: number; round?: boolean }> = ({ icon: Icon, tone = "mint", size: size0 = 48, round }) => {
+  const size = Math.max(36, Math.round(size0 * 0.8));
   const t = TONE[tone === "primary" ? "mint" : tone];
   return (
     <View style={[s.well, { width: size, height: size, borderRadius: round ? size / 2 : size * 0.3, backgroundColor: t.bg }]}>
-      <Icon size={Math.round(size * 0.46)} color={t.fg} />
+      <Icon size={Math.round(size * 0.55)} color={t.fg} />
     </View>
   );
 };
@@ -212,7 +213,7 @@ export const SSubBar: React.FC<{ title: string; subtitle?: string; onBack: () =>
       </View>
       {end ? end : onBell ? (
         <Pressable onPress={onBell} accessibilityRole="button" accessibilityLabel={unread ? "الإشعارات، يوجد غير مقروء" : "الإشعارات"} hitSlop={TOUCH.hitSlop} style={({ pressed }) => [s.bell, pressed && s.pressed]}>
-          <Bell size={24} color="#0F5145" />
+          <Bell size={22} color="#0F5145" />
           {unread ? <View style={s.bellDot} /> : null}
         </Pressable>
       ) : null}
@@ -247,23 +248,23 @@ const s = StyleSheet.create({
   topStart: { flexDirection: "row", alignItems: "center", gap: SPACING.sm, flexShrink: 1 },
   topEnd: { flexDirection: "row", alignItems: "center", gap: SPACING.md },
   capWell: { width: 40, height: 40, borderRadius: 20, backgroundColor: S.mint, alignItems: "center", justifyContent: "center" },
-  bell: { width: 52, height: 52, borderRadius: 19, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center", shadowColor: "#0F5145", shadowOpacity: 0.1, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 3 },
+  bell: { width: 44, height: 44, borderRadius: 16, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center", shadowColor: "#0F5145", shadowOpacity: 0.1, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 3 },
   bellDot: { position: "absolute", top: 12, end: 14, width: 9, height: 9, borderRadius: 5, backgroundColor: "#E5483E", borderWidth: 1.5, borderColor: "#FFFFFF" },
   topTitles: { flex: 1, alignItems: "flex-start" },
-  topTitle: { fontSize: 32, lineHeight: 44 },
-  subBarTitle: { fontSize: 24, lineHeight: 34 },
-  topTitleCard: { fontSize: 20, lineHeight: 28 },
+  topTitle: { fontSize: 26, lineHeight: 36 },
+  subBarTitle: { fontSize: 20, lineHeight: 28 },
+  topTitleCard: { fontSize: 17, lineHeight: 24 },
   topSub: { fontSize: 12.5, lineHeight: 18 },
-  me: { width: 54, height: 54, borderRadius: 27, alignItems: "center", justifyContent: "center" },
+  me: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center" },
   meOn: { borderWidth: 3, borderColor: "#BFE3D8" },
   pressed: { backgroundColor: S.well },
   header: { flexDirection: "row", alignItems: "center", gap: SPACING.md },
   headerCard: { flexDirection: "row", alignItems: "center", gap: SPACING.md, backgroundColor: "#FFFFFF", borderRadius: 24, paddingHorizontal: 12, paddingVertical: 10, shadowColor: "#0F5145", shadowOpacity: 0.08, shadowRadius: 14, shadowOffset: { width: 0, height: 4 }, elevation: 3 },
-  titleCard: { fontSize: 20, lineHeight: 28 },
+  titleCard: { fontSize: 17, lineHeight: 24 },
   bellFlat: { backgroundColor: "transparent", shadowOpacity: 0, elevation: 0, width: 44, height: 44 },
   eyebrow: { flexDirection: "row", alignItems: "center", gap: SPACING.sm },
   eyebrowMark: { width: 18, height: 4, borderRadius: 2, backgroundColor: S.amber },
-  title: { fontSize: 30, lineHeight: 44 },
+  title: { fontSize: 24, lineHeight: 36 },
   circle: { backgroundColor: S.surface, borderWidth: 1, borderColor: S.border, alignItems: "center", justifyContent: "center", ...SHADOW.l1 },
   section: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: SPACING.md },
   sectionStart: { flexDirection: "row", alignItems: "center", gap: SPACING.sm, flexShrink: 1 },

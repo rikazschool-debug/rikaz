@@ -18,7 +18,7 @@ export const CommHeader: React.FC<{ title: string; unread: number; onNew: () => 
       <AppText variant="caption" color={S.text2}>{unread ? `${western ? String(unread) : arDigits(String(unread))} رسائل غير مقروءة` : "لا رسائل غير مقروءة"}</AppText>
     </View>
     <Pressable onPress={onNew} accessibilityRole="button" accessibilityLabel="محادثة جديدة" style={({ pressed }) => [k.fab, pressed && { opacity: 0.85 }]}>
-      <Plus size={28} color="#FFFFFF" strokeWidth={2.4} />
+      <Plus size={26} color="#FFFFFF" strokeWidth={2.4} />
     </Pressable>
   </View>
 );
@@ -59,8 +59,8 @@ export const ConvRows: React.FC<{ rows: Conversation[]; onOpen: (c: Conversation
 const k = StyleSheet.create({
   flex: { flex: 1 },
   header: { flexDirection: "row", alignItems: "center", gap: SPACING.md },
-  title: { fontSize: 32, lineHeight: 46 },
-  fab: { width: 60, height: 60, borderRadius: 20, backgroundColor: S.primary, alignItems: "center", justifyContent: "center", shadowColor: S.primary, shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.3, shadowRadius: 14, elevation: 8 },
+  title: { fontSize: 26, lineHeight: 37 },
+  fab: { width: 48, height: 48, borderRadius: 16, backgroundColor: S.primary, alignItems: "center", justifyContent: "center", shadowColor: S.primary, shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.3, shadowRadius: 14, elevation: 8 },
   card: { backgroundColor: "#FFFFFF", borderRadius: 28, paddingHorizontal: SPACING.lg, paddingTop: 0, paddingBottom: SPACING.xs, overflow: "hidden", shadowColor: "#0F172A", shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.06, shadowRadius: 14, elevation: 3 },
   row: { flexDirection: "row", alignItems: "center", gap: SPACING.md, paddingVertical: 12.5 },
   sep: { borderTopWidth: 1, borderTopColor: "#E8EEF0" },
