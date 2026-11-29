@@ -3,6 +3,7 @@ import React, { useEffect } from "react";
 import { View } from "react-native";
 import { AuthPreviewContext } from "../hooks/useAuth";
 import { FontSetContext, READEX } from "../theme/fontSet";
+import { ImportEmployees } from "../screens/staff/hr-a/ImportEmployees";
 import { StaffHrContracts, StaffHrDocuments, StaffHrEmployees, StaffHrLetters, StaffHrPerformance, StaffHrRecruit, StaffHrTraining } from "../screens/staff/hr-a";
 
 const noop = () => {};
@@ -58,6 +59,10 @@ const mk = (n: boolean) => ({
   hr_employee_children: [{ id: "c1", name: "ريان سعد الدوسري", school: "مدرسة الاختبار", section: "الصف الثالث / أ", relationship: "ابن", verified: true }],
   hr_asset_emp_open: [{ id: "a1", asset: "حاسوب محمول", serial: "LT-2291", school: "مدرسة الاختبار", handed_at: "2026-09-02" }],
   hr_login_roles: ["teacher", "supervisor", "principal"], hr_login_central_roles: ["hr_director", "accountant"],
+  hr_id_readiness: [{ id: "e2", full_name: "هند عبدالله القحطاني", employee_no: "E-102", job_title: "معلمة علوم", national_id: "•••••4321", has_id: true, has_phone: true, has_account: true, state: "ready", problem: null }, { id: "e3", full_name: "خالد أحمد العتيبي", employee_no: "E-103", job_title: "مشرف إداري", national_id: null, has_id: false, has_phone: true, has_account: false, state: "missing", problem: "رقم الهوية" }, { id: "e1", full_name: "سعد محمد الدوسري", employee_no: "E-101", job_title: "معلم رياضيات", national_id: "•••••7654", has_id: true, has_phone: true, has_account: false, state: "conflict", problem: "رقم الجوال مستخدم لحساب شخص آخر" }],
+  hr_employee_bulk: [], hr_org_owners: [{ user_id: "u1", name: "عبدالله الراشد", employee_id: null }],
+  hr_title_role_list: [{ title: "معلم", norm: "معلم", base: "teacher" }],
+  hr_login_plan: { "1098765432|+966555000111": { action: "create" }, "1087654321|+966555000222": { action: "link", user_id: "u9", name: "منى الشهري", roles: ["teacher"], schools: ["مدرسة الاختبار"] } },
   hr_me: me(n), hr_employee_list: emps, hr_candidates: { accounts: [], teachers: [] },
   hr_contract_caps: ccaps(n), hr_contract_list: [crow(1, "active", "سعد محمد الدوسري"), crow(2, "pending", "هند عبدالله القحطاني"), crow(3, "draft", "خالد أحمد العتيبي")], hr_template_list: [],
   hr_doc_caps: dcaps(n), hr_doc_types_list: [{ id: "t1", name: "الهوية الوطنية", needs_number: true, needs_expiry: true }], hr_doc_list: [drow(1, "سعد محمد الدوسري", "accepted"), drow(2, "هند عبدالله القحطاني", "pending")],
@@ -68,10 +73,13 @@ const NAMES = ["emp", "ctr", "doc", "let", "rec", "perf", "trn"] as const;
 const COMP = { emp: StaffHrEmployees, ctr: StaffHrContracts, doc: StaffHrDocuments, let: StaffHrLetters, rec: StaffHrRecruit, perf: StaffHrPerformance, trn: StaffHrTraining };
 export const CASES: Record<string, () => React.ReactNode> = {};
 export const DATA: Record<string, { NOW?: number | null; MOCKS?: Record<string, unknown>; TBL?: Record<string, unknown> }> = {};
+const NX0 = 0;
 const NX = (k: number) => ["إضافة موظف", ...Array(k).fill("التالي")];
 const TAPS: Record<string, string[]> = {
   "emp-new-2": NX(1), "emp-new-3": NX(2), "emp-new-4": NX(3), "emp-new-5": NX(4), "emp-new-8": NX(7),
   "emp-link": ["إضافة موظف", "ربط بحساب موجود", "التالي", "التالي", "التالي", "التالي"],
+  "emp-tools": ["أدوات الملفات"], "emp-bulk": ["تحديد الكل"],
+  "emp-hijri": ["إضافة موظف", "التالي", "اختيار من التقويم (هجري / ميلادي)", "هجري (أم القرى)"],
   "emp-cats": ["التصنيفات الوظيفية (3)"], "emp-kids": ["سعد محمد الدوسري"],
   "ctr-tpl-new": ["القوالب", "قالب جديد"],
   "perf-form": ["النماذج والدورات", "نموذج جديد"], "perf-cycle": ["النماذج والدورات", "دورة جديدة"],
@@ -98,4 +106,17 @@ for (const k of NAMES) {
   CASES[`hr-${k}-view`] = () => wrap(<C onBack={noop} />, { hr_view: true });
   DATA[`hr-${k}`] = { MOCKS: mk(true) };
   DATA[`hr-${k}-view`] = { MOCKS: mk(false) };
+}
+
+// استيراد Excel: ملف محمّل مسبقًا (المنتقي الحقيقي لا يعمل في المتصفح).
+const SHEET = { name: "موظفون.xlsx", sheets: [{ name: "البيانات", raw: [] as unknown[][], txt: [] as string[][] }] };
+const rowsX = [["#", "الاسم الكامل", "رقم الهوية", "الرقم الوظيفي", "المسمى الوظيفي", "الفرع", "الجوال", "رقم المسؤول المباشر"],
+  [1, "ماجد سعد الحربي", "1098765432", "E-201", "معلم", "مدرسة الاختبار", "0555000111", "E-101"],
+  [2, "منى علي الشهري", "1087654321", "E-202", "معلم", "مدرسة الاختبار", "0555000222", ""],
+  [3, "هند عبدالله القحطاني", "", "E-102", "معلمة علوم", "مدرسة الاختبار", "", ""],
+  [4, "فهد ناصر", "1011111111", "E-204", "حارس", "مدرسة غير معروفة", "0555000333", ""]];
+SHEET.sheets[0]!.raw = rowsX; SHEET.sheets[0]!.txt = rowsX.map((r) => r.map(String));
+for (const v of ["", "-view"]) {
+  CASES[`hr-emp-import${v}`] = () => wrap(<ImportEmployees org="o" m={me(!v) as never} initial={SHEET} onClose={noop} onDone={noop} />, v ? { hr_view: true } : null);
+  DATA[`hr-emp-import${v}`] = { MOCKS: { ...mk(!v), hr_login_roles: ["teacher", "supervisor"] } };
 }

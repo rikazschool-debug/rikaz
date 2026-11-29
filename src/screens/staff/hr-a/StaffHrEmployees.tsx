@@ -9,6 +9,7 @@ import { SChips, SSearch, SSection, SSubPage } from "../../../components/student
 import { TextField } from "../../../components/ui";
 import { DateField } from "../../../components/DateField";
 import { DocDateButton } from "./DocDateField";
+import { ImportEmployees } from "./ImportEmployees";
 import { BulkActions, IdReadiness } from "./EmployeeTools";
 import { StaffActions, StaffBtn as Button, StaffList, StaffRow, useRunner, useStaffAsk, type StaffTone } from "../../../components/staff/StaffKit";
 import { DataState } from "../../../components/StudentKit";
@@ -24,7 +25,7 @@ const ACT: Record<string, string> = { self_link: "ربط بحساب", self_unlin
 const roleLabel = (r: string) => (r.startsWith("tpl:") ? TPL_LABELS[r.slice(4)] ?? r.slice(4) : (ROLE_LABELS as Record<string, string>)[r] ?? r);
 const LTR_KEYS = new Set(["national_id", "id_version", "passport_no", "iban", "mid_iban", "mid_id", "phone", "email", "employee_no", "name_en", "sponsor_no"]);
 
-type Mode = { t: "list" } | { t: "add" } | { t: "one"; id: string };
+type Mode = { t: "list" } | { t: "add" } | { t: "import" } | { t: "one"; id: string };
 
 export const StaffHrEmployees: React.FC<{ onBack: () => void }> = ({ onBack }) => {
   const { active, perms } = useAuth();
@@ -33,14 +34,15 @@ export const StaffHrEmployees: React.FC<{ onBack: () => void }> = ({ onBack }) =
   const [mode, setMode] = useState<Mode>({ t: "list" });
   const m = me.data;
   const mm: HrMe | null = m ? { ...m, caps: { view: hrCan(m.caps.view, perms, "hr_employees", "view"), sensitive: hrCan(m.caps.sensitive, perms, "hr_employees", "sensitive"), create: hrCan(m.caps.create, perms, "hr_employees", "create"), edit: hrCan(m.caps.edit, perms, "hr_employees", "edit"), export: m.caps.export, print: m.caps.print } } : null;
-  const title = mode.t === "add" ? "إضافة موظف" : mode.t === "one" ? "ملف الموظف" : "الموارد البشرية";
+  const title = mode.t === "add" ? "إضافة موظف" : mode.t === "import" ? "استيراد موظفين" : mode.t === "one" ? "ملف الموظف" : "الموارد البشرية";
   return (
     <SSubPage title={title} subtitle={mode.t === "list" ? "ملفات الموظفين وتعييناتهم" : undefined} onBack={mode.t === "list" ? onBack : () => setMode({ t: "list" })} refreshing={me.loading} onRefresh={me.reload}>
       <HrGate loading={me.loading && !m} error={me.error} onRetry={me.reload} locked={!!m && !m.enabled} forbidden={!!mm && !!m?.enabled && !mm.caps.view}>
         {mm ? (
           mode.t === "add" ? <AddEmployee org={org} m={mm} onDone={(id) => setMode({ t: "one", id })} onClose={() => setMode({ t: "list" })} /> :
+          mode.t === "import" ? <ImportEmployees org={org} m={mm} onClose={() => setMode({ t: "list" })} onDone={() => {}} /> :
           mode.t === "one" ? <Panel id={mode.id} org={org} m={mm} /> :
-          <Workspace org={org} m={mm} onOpen={(id) => setMode({ t: "one", id })} onAdd={() => setMode({ t: "add" })} />
+          <Workspace org={org} m={mm} onOpen={(id) => setMode({ t: "one", id })} onAdd={() => setMode({ t: "add" })} onImport={() => setMode({ t: "import" })} />
         ) : null}
       </HrGate>
     </SSubPage>
@@ -108,7 +110,7 @@ function Categories({ org }: { org: string }) {
   );
 }
 
-function Workspace({ org, m, onOpen, onAdd }: { org: string; m: HrMe; onOpen: (id: string) => void; onAdd: () => void }) {
+function Workspace({ org, m, onOpen, onAdd, onImport }: { org: string; m: HrMe; onOpen: (id: string) => void; onAdd: () => void; onImport: () => void }) {
   const [q, setQ] = useState("");
   const [qd, setQd] = useState("");
   const [school, setSchool] = useState("");
@@ -124,7 +126,7 @@ function Workspace({ org, m, onOpen, onAdd }: { org: string; m: HrMe; onOpen: (i
     <>
       {!m.caps.create && !m.caps.edit ? <ViewOnly /> : null}
       <Hint>{m.org_wide ? "نطاقك: المؤسسة كاملة." : "نطاقك: موظفو المدارس المصرح لك بها حسب تعييناتهم الحالية."} {m.caps.sensitive ? "" : "رقم الهوية يظهر مختصرًا لأن البيانات الحساسة صلاحية مستقلة."}</Hint>
-      {m.caps.create ? <StaffActions><Button title="إضافة موظف" onPress={onAdd} /></StaffActions> : null}
+      {m.caps.create ? <StaffActions><Button title="إضافة موظف" onPress={onAdd} /><Button title="استيراد من Excel" variant="secondary" onPress={onImport} /></StaffActions> : null}
       <StaffActions><Button title="أدوات الملفات" variant={tools ? "secondary" : "ghost"} onPress={() => setTools(!tools)} /></StaffActions>
       {tools ? <>{m.org_wide && m.caps.edit ? <Categories org={org} /> : null}<IdReadiness org={org} school={school} onOpen={onOpen} /></> : null}
       <SSearch value={q} onChange={setQ} placeholder="الاسم أو الرقم الوظيفي أو الوظيفة" label="بحث في الموظفين" />
