@@ -441,8 +441,17 @@ export const EduRecords: React.FC<{ kind: EduKind; onBack: () => void; eyebrow?:
           {(q.data ?? []).map((r) => (
             <Pressable key={r.id} accessibilityRole="button" onPress={() => setOpen(open === r.id ? null : r.id)}>
               <Panel style={styles.card}>
-                <View style={styles.head}><AppText variant="bodyStrong" weight="extrabold" style={styles.flex} numberOfLines={2}>{r.title || r.person}</AppText><Pill label={EDU_STATUS[r.status] ?? r.status} tone={r.status === "completed" || r.status === "closed" ? "success" : "primary"} /></View>
-                <AppText variant="micro" color={COLORS.mutedForeground}>{[r.person, r.course, r.record_date, r.goals?.length ? `${r.goals_done ?? 0}/${r.goals.length} أهداف` : null].filter(Boolean).join(" · ")}</AppText>
+                <View style={styles.lrow}>
+                  <View style={[styles.av, { width: 52, height: 52, borderRadius: 26, backgroundColor: TINTS[[...(r.person || r.title || "؟")].reduce((x, c) => (x + c.charCodeAt(0)) % 997, 0) % TINTS.length]!.bg }]}><AppText weight="extrabold" color={TINTS[[...(r.person || r.title || "؟")].reduce((x, c) => (x + c.charCodeAt(0)) % 997, 0) % TINTS.length]!.fg} style={{ fontSize: 20, lineHeight: 28 }}>{(r.person || r.title || "؟").trim().charAt(0)}</AppText></View>
+                  <View style={styles.flex}>
+                    <AppText weight="extrabold" color="#0F2A25" numberOfLines={2} style={{ fontSize: 17, lineHeight: 24 }}>{r.person || r.title}</AppText>
+                    <AppText color="#6B7F79" numberOfLines={2} style={{ fontSize: 13, lineHeight: 19 }}>{[r.course, r.title && r.person ? r.title : null, r.goals?.length ? `${r.goals_done ?? 0}/${r.goals.length} أهداف` : null].filter(Boolean).join(" · ")}</AppText>
+                  </View>
+                  <View style={{ alignItems: "flex-end", gap: 6 }}>
+                    <View style={[styles.badge, { backgroundColor: r.status === "completed" || r.status === "closed" ? "#E4ECFD" : r.status === "active" ? "#E3F2EC" : "#FFEBD3" }]}><AppText weight="bold" color={r.status === "completed" || r.status === "closed" ? "#2F55C8" : r.status === "active" ? "#0F5145" : "#B45309"} style={{ fontSize: 12, lineHeight: 18 }}>{EDU_STATUS[r.status] ?? r.status}</AppText></View>
+                    {r.record_date ? <AppText color="#6B7F79" style={{ fontSize: 12, lineHeight: 17 }}>{r.record_date}</AppText> : null}
+                  </View>
+                </View>
                 {open === r.id ? (
                   <View style={styles.list}>
                     {r.description ? <AppText variant="caption">{r.description}</AppText> : null}
