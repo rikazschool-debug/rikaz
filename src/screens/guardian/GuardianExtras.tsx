@@ -218,21 +218,26 @@ export const ChildFinance: React.FC<{ studentId: string; name: string; onBack: (
       <DataState loading={q.loading} error={q.error} empty={!f} emptyTitle="لا توجد بيانات مالية" onRetry={q.reload}>
         {f && !f.linked ? <Notice tone="info">لم يُربط الحساب المالي لهذا الابن بعد.</Notice> : null}
         {f?.linked ? (
-          <Panel style={styles.card}>
-            <AppText variant="caption" color={COLORS.mutedForeground}>الرصيد المتبقي</AppText>
-            <AppText variant="title" weight="extrabold" color={COLORS.primary}>{`${f.balance ?? 0} ${f.currency ?? "ر.س"}`}</AppText>
-            {f.synced_at ? <AppText variant="micro" color={COLORS.mutedForeground}>{`آخر تحديث ${schoolTime(f.synced_at)}`}</AppText> : null}
+          <Panel style={[styles.card, { borderRadius: 28, backgroundColor: "#EAF6F0", padding: SPACING.lg, gap: SPACING.sm }]}>
+            <AppText variant="label" weight="semibold" color={COLORS.mutedForeground}>المتبقي من الرسوم</AppText>
+            <AppText weight="extrabold" color="#0F2A25" style={{ fontSize: 40, lineHeight: 52 }}>{`${f.balance ?? 0} ${f.currency ?? "ر.س"}`}</AppText>
+            {f.synced_at ? <AppText variant="caption" color={COLORS.mutedForeground}>{`آخر تحديث ${schoolTime(f.synced_at)}`}</AppText> : null}
           </Panel>
         ) : null}
         {f?.payments?.length ? (
-          <Panel>
+          <><View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}><View style={{ width: 4, height: 24, borderRadius: 2, backgroundColor: "#1FA67A" }} /><AppText weight="extrabold" style={{ fontSize: 20, lineHeight: 28 }}>سجل المدفوعات</AppText></View>
+          <View style={styles.group}>
             {f.payments.map((p, i) => (
-              <View key={i} style={[styles.pay, i > 0 && styles.border]}>
-                <AppText variant="bodyStrong" style={styles.flex}>{`${p.amount} ${f.currency ?? "ر.س"}`}</AppText>
-                <AppText variant="micro" color={COLORS.mutedForeground}>{`${schoolDate(p.paid_at)}${p.ref ? ` · ${p.ref}` : ""}`}</AppText>
+              <View key={i} style={[styles.reqRow, i > 0 && styles.border]}>
+                <SWell icon={FileText} tone="blue" size={52} />
+                <View style={styles.flex}>
+                  <AppText weight="extrabold" style={{ fontSize: 16, lineHeight: 24 }}>{p.ref ? `إيصال رقم ${p.ref}` : "دفعة"}</AppText>
+                  <AppText variant="caption" color={COLORS.mutedForeground}>{schoolDate(p.paid_at)}</AppText>
+                </View>
+                <AppText weight="extrabold" style={{ fontSize: 16 }}>{`${p.amount} ${f.currency ?? "ر.س"}`}</AppText>
               </View>
             ))}
-          </Panel>
+          </View></>
         ) : null}
         {f?.banks?.length ? (
           <Panel style={styles.card}>
