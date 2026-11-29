@@ -63,7 +63,7 @@ export function TeacherShell({ onSwitch }: { onSwitch: () => void }) {
 
   let screen: React.ReactNode = null;
   if (lesson) screen = <LessonAttendance lesson={lesson} onBack={back} />;
-  else if (conv) screen = <Thread conv={conv} onBack={back} />;
+  else if (conv) screen = <Thread conv={conv} onBack={back} eyebrow={conv.kind === "family" ? `ولي أمر${conv.student_name ? ` ${conv.student_name}` : ""}` : undefined} />;
   else if (newChat) screen = <TeacherNewChat onBack={back} onCreated={async (id) => {
     const rows = await fetchConversations(active?.schoolId ?? "").catch(() => []);
     setNewChat(false);

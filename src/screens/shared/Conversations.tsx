@@ -90,7 +90,7 @@ function askReport(messageId: string) {
   ]);
 }
 
-export const Thread: React.FC<{ conv: Conversation; onBack: () => void; preview?: Message[] }> = ({ conv, onBack, preview }) => {
+export const Thread: React.FC<{ conv: Conversation; onBack: () => void; preview?: Message[]; eyebrow?: string }> = ({ conv, onBack, preview, eyebrow }) => {
   const [rows, setRows] = useState<Message[] | null>(preview ?? null);
   const [error, setError] = useState(false);
   const [more, setMore] = useState(!preview);
@@ -128,7 +128,7 @@ export const Thread: React.FC<{ conv: Conversation; onBack: () => void; preview?
     catch (e) { setSendErr(errorText(e, "تعذّر إرسال التسجيل.")); throw e; }
   };
   return (
-    <SubScreen title={conv.title ?? "محادثة"} eyebrow={`${KIND_LABEL[conv.kind] ?? "محادثة"}${conv.student_name ? ` · ${conv.student_name}` : ""}`} onBack={onBack}
+    <SubScreen title={conv.title ?? "محادثة"} eyebrow={eyebrow ?? `${KIND_LABEL[conv.kind] ?? "محادثة"}${conv.student_name ? ` · ${conv.student_name}` : ""}`} onBack={onBack}
       leading={<View style={[styles.hAvatar, { backgroundColor: "#DDF1EB" }]}><AppText weight="extrabold" color="#0F5145" style={styles.hInitial}>{String(conv.title ?? "؟").replace(/^أ\.\s*/, "").trim().charAt(0)}</AppText></View>}>
       <DataState loading={!rows && !error} error={error} empty={!!rows && !rows.length} emptyTitle="لا رسائل بعد" emptyHint={readOnly ? undefined : "اكتب رسالتك الأولى بالأسفل."} onRetry={load}>
         <View style={styles.gap}>
