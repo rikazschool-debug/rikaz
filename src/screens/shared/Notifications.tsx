@@ -121,8 +121,6 @@ const isToday = (v: string) => dayKey(v) === dayKey(new Date().toISOString());
 const timeOnly = (v: string) => new Date(v).toLocaleTimeString("ar-SA-u-nu-latn", { timeZone: TZ, hour: "numeric", minute: "2-digit" });
 const dayLabel = (v: string) => {
   const d = new Date(v);
-  const y = new Date(Date.now() - 86400000);
-  if (dayKey(v) === dayKey(y.toISOString())) return "أمس";
   return Date.now() - d.getTime() < 6 * 86400000 ? `${d.toLocaleDateString("ar-SA-u-nu-latn", { timeZone: TZ, weekday: "long" })} ${timeOnly(v)}` : d.toLocaleDateString("ar-SA-u-ca-gregory-nu-latn", { timeZone: TZ, day: "numeric", month: "numeric" });
 };
 /** لا يوجد نوع في الصف؛ تُستنتج الأيقونة من نص العنوان فقط. */

@@ -54,23 +54,23 @@ const HeroCard: React.FC<{ name: string; subtitle: string; attendancePct: number
       <View style={styles.flex}>
         <AppText weight="extrabold" color="#FFFFFF" numberOfLines={2} style={{ fontSize: 22, lineHeight: 30 }}>{name}</AppText>
         <AppText color="#BFD8CF" numberOfLines={2} style={{ fontSize: 13, lineHeight: 19 }}>{subtitle}</AppText>
-        <View style={styles.heroBadge}><ShieldCheck size={13} color="#FFFFFF" /><AppText weight="bold" color="#FFFFFF" style={{ fontSize: 12, lineHeight: 17 }}>الطالب</AppText></View>
+        <View style={styles.heroBadge}><ShieldCheck size={14} color="#0F5145" /><AppText weight="bold" color="#0F5145" style={{ fontSize: 13, lineHeight: 18 }}>الطالب</AppText></View>
       </View>
     </View>
     {attendancePct !== null || gpa !== null ? (
       <View style={styles.heroStats}>
-        {attendancePct !== null ? (
-          <View style={styles.heroStat} accessible accessibilityLabel={`نسبة الحضور: ${attendancePct}%`}>
-            <View style={styles.heroStatChip}><CircleCheck size={20} color="#BFE3D8" /></View>
-            <AppText color="#BFD8CF" style={{ fontSize: 12, lineHeight: 18 }}>نسبة الحضور</AppText>
-            <AppText weight="extrabold" color="#FFFFFF" style={{ fontSize: 26, lineHeight: 34 }}>{`${attendancePct}%`}</AppText>
-          </View>
-        ) : null}
         {gpa !== null ? (
           <View style={styles.heroStat} accessible accessibilityLabel={`المعدل العام: ${gpa}%`}>
             <View style={styles.heroStatChip}><BookOpen size={20} color="#BFE3D8" /></View>
             <AppText color="#BFD8CF" style={{ fontSize: 12, lineHeight: 18 }}>المعدل العام</AppText>
             <AppText weight="extrabold" color="#FFFFFF" style={{ fontSize: 26, lineHeight: 34 }}>{`${gpa.toFixed(1)}%`}</AppText>
+          </View>
+        ) : null}
+        {attendancePct !== null ? (
+          <View style={styles.heroStat} accessible accessibilityLabel={`نسبة الحضور: ${attendancePct}%`}>
+            <View style={styles.heroStatChip}><CircleCheck size={20} color="#BFE3D8" /></View>
+            <AppText color="#BFD8CF" style={{ fontSize: 12, lineHeight: 18 }}>نسبة الحضور</AppText>
+            <AppText weight="extrabold" color="#FFFFFF" style={{ fontSize: 26, lineHeight: 34 }}>{`${attendancePct}%`}</AppText>
           </View>
         ) : null}
       </View>
@@ -161,7 +161,7 @@ const styles = StyleSheet.create({
   heroTop: { flexDirection: "row", alignItems: "center", gap: 16 },
   heroAvatar: { width: 92, height: 92, borderRadius: 46, backgroundColor: "#FFFFFF", borderWidth: 4, borderColor: "rgba(255,255,255,0.35)", alignItems: "center", justifyContent: "center" },
   heroInitial: { fontSize: 40, lineHeight: 52 },
-  heroBadge: { flexDirection: "row", alignItems: "center", gap: 6, alignSelf: "flex-start", backgroundColor: "rgba(255,255,255,0.16)", borderRadius: 999, paddingHorizontal: 12, paddingVertical: 5, marginTop: 8 },
+  heroBadge: { flexDirection: "row", alignItems: "center", gap: 6, alignSelf: "flex-start", backgroundColor: "#FFFFFF", borderRadius: 999, paddingHorizontal: 14, paddingVertical: 7, marginTop: 10 },
   heroStats: { flexDirection: "row", gap: 12 },
   heroStat: { flex: 1, gap: 4, backgroundColor: "rgba(255,255,255,0.10)", borderRadius: 20, padding: 14, borderWidth: 1, borderColor: "rgba(255,255,255,0.14)" },
   heroStatChip: { width: 40, height: 40, borderRadius: 20, backgroundColor: "rgba(255,255,255,0.14)", alignItems: "center", justifyContent: "center", marginBottom: 4 },
