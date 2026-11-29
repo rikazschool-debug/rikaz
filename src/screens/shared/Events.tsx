@@ -4,7 +4,7 @@ import { AppText, Button, Notice, TextField } from "../../components/ui";
 import { Check, ChevronLeft, ChevronRight, Clock, Info, MapPin, Plus, Trophy } from "lucide-react-native";
 import { DataState, Panel, Pill } from "../../components/StudentKit";
 import { SCard, SSection, SSubPage } from "../../components/student/SKit";
-import { APP_STATUS, canConsent, EVT_STATUS, fetchEvents, giveConsent, type FamilyEvent } from "../../api/family";
+import { APP_STATUS, canConsent, EVT_KIND, EVT_STATUS, fetchEvents, giveConsent, type FamilyEvent } from "../../api/family";
 import { errorText, useLoad } from "../../hooks/useLoad";
 import { schoolTime } from "../../lib/studentData";
 import { dueLabel } from "../../lib/studentDay";
@@ -257,6 +257,7 @@ const styles = StyleSheet.create({
 
 
 /* ---------- نسخة الكادر (شاشة 25): الأنشطة والفعاليات مع الفعالية القادمة وبطاقات التواريخ ---------- */
+const dateOf = (e: FamilyEvent) => e.sessions[0]?.starts_at ?? "";
 const MTINTS = [{ bg: "#FCE4EE", fg: "#C0306C" }, { bg: "#EDE4FB", fg: "#7A3FD6" }, { bg: "#DDF3E8", fg: "#17855E" }, { bg: "#FBF1CC", fg: "#A16207" }];
 
 export const EventsManage: React.FC<{ onBack?: () => void; previewEvents?: FamilyEvent[] }> = ({ onBack, previewEvents }) => {
@@ -264,12 +265,12 @@ export const EventsManage: React.FC<{ onBack?: () => void; previewEvents?: Famil
   const [kind, setKind] = useState("all");
   const all = previewEvents ?? q.data?.events ?? [];
   const list = all.filter((e) => kind === "all" || e.kind === kind);
-  const today = schoolTime().toISOString().slice(0, 10);
-  const up = all.filter((e) => e.date.slice(0, 10) >= today);
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Riyadh", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+  const up = all.filter((e) => dateOf(e).slice(0, 10) >= today);
   const feat = up[0] ?? all[0];
   const chips = [{ key: "all", label: "الكل" }, { key: "exhibition", label: "معارض" }, { key: "competition", label: "مسابقات" }, { key: "general", label: "عامة" }];
   return (
-    <SSubPage title="الأنشطة والفعاليات" onBack={onBack}>
+    <SSubPage title="الأنشطة والفعاليات" onBack={() => onBack?.()}>
       <View style={mstyles.headRow}>
         <Pressable onPress={onBack} accessibilityRole="button" accessibilityLabel="رجوع" style={mstyles.addBtn}><ChevronRight size={16} color="#FFFFFF" /></Pressable>
         <AppText weight="extrabold" style={mstyles.headTitle}>إدارة الأنشطة</AppText>
@@ -279,10 +280,10 @@ export const EventsManage: React.FC<{ onBack?: () => void; previewEvents?: Famil
         <View style={mstyles.feat}>
           <View style={mstyles.featTop}>
             <AppText weight="extrabold" style={mstyles.featTitle}>{feat.title}</AppText>
-            <View style={mstyles.featDate}><AppText weight="extrabold" style={mstyles.featDateTxt}>{dueLabel(feat.date)}</AppText></View>
+            <View style={mstyles.featDate}><AppText weight="extrabold" style={mstyles.featDateTxt}>{dueLabel(dateOf(feat), Date.now()).label}</AppText></View>
           </View>
           <View style={mstyles.featMeta}>
-            <Clock size={12} color="#BCEBE4" /><AppText weight="bold" style={mstyles.featMetaTxt}>{timeOf(feat.date)}</AppText>
+            <Clock size={12} color="#BCEBE4" /><AppText weight="bold" style={mstyles.featMetaTxt}>{timeOf(dateOf(feat))}</AppText>
             <MapPin size={12} color="#BCEBE4" /><AppText weight="bold" style={mstyles.featMetaTxt}>{feat.location}</AppText>
           </View>
         </View>
@@ -295,8 +296,8 @@ export const EventsManage: React.FC<{ onBack?: () => void; previewEvents?: Famil
           </Pressable>
         ))}
       </View>
-      {q.loading && !previewEvents ? <DataState kind="loading" /> : null}
-      {q.error && !previewEvents ? <DataState kind="error" message={errorText(q.error)} onRetry={q.reload} /> : null}
+      {q.loading && !previewEvents ? <DataState loading /> : null}
+      {q.error && !previewEvents ? <DataState error>{errorText(q.error)}</DataState> : null}
       {list.map((e, i) => {
         const t = MTINTS[i % MTINTS.length];
         return (
@@ -308,12 +309,12 @@ export const EventsManage: React.FC<{ onBack?: () => void; previewEvents?: Famil
                   <View style={[mstyles.kindTag, { backgroundColor: t.bg }]}><AppText weight="extrabold" color={t.fg} style={mstyles.kindTxt}>{EVT_KIND[e.kind] ?? e.kind}</AppText></View>
                   <AppText weight="extrabold" style={mstyles.cardTitle}>{e.title}</AppText>
                 </View>
-                <View style={mstyles.metaRow}><Clock size={11} color="#9DB4AE" /><AppText color="#6B7F79" style={mstyles.meta}>{weekDay(e.date)} {timeOf(e.date)}</AppText></View>
+                <View style={mstyles.metaRow}><Clock size={11} color="#9DB4AE" /><AppText color="#6B7F79" style={mstyles.meta}>{weekDay(dateOf(e))} {timeOf(dateOf(e))}</AppText></View>
                 <View style={mstyles.metaRow}><MapPin size={11} color="#9DB4AE" /><AppText color="#6B7F79" style={mstyles.meta}>{e.location}</AppText></View>
               </View>
               <View style={mstyles.dateBox}>
-                <AppText weight="extrabold" color="#0F5145" style={mstyles.dateNum}>{dayNum(e.date)}</AppText>
-                <AppText weight="bold" color="#0F5145" style={mstyles.dateMon}>{monthName(e.date)}</AppText>
+                <AppText weight="extrabold" color="#0F5145" style={mstyles.dateNum}>{dayNum(dateOf(e))}</AppText>
+                <AppText weight="bold" color="#0F5145" style={mstyles.dateMon}>{monthName(dateOf(e))}</AppText>
               </View>
             </View>
           </View>
