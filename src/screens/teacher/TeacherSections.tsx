@@ -286,7 +286,7 @@ export const TeacherHomework: React.FC<{ onBack: () => void }> = ({ onBack }) =>
       </View>
       <View style={styles.statRow}>
         {([[nOpen, "مفتوحة", "#0F5145"], [nWait, "بانتظار التصحيح", "#B45309"], [nDone, "مصححة", "#2F55C8"]] as const).map(([n, l, c]) => (
-          <View key={l} style={[styles.statTile, { paddingVertical: 18 }]}><AppText weight="extrabold" color={c} style={{ fontSize: 28, lineHeight: 36 }}>{n}</AppText><AppText color="#6B7F79" style={{ fontSize: 12, lineHeight: 18 }}>{l}</AppText></View>
+          <View key={l} style={[styles.statTile, { paddingVertical: 14 }]}><AppText weight="extrabold" color={c} style={{ fontSize: 32, lineHeight: 40 }}>{n}</AppText><AppText color="#6B7F79" style={{ fontSize: 12, lineHeight: 18 }}>{l}</AppText></View>
         ))}
       </View>
       <View style={styles.newRow}>
@@ -311,7 +311,7 @@ export const TeacherHomework: React.FC<{ onBack: () => void }> = ({ onBack }) =>
             const isTest = h.k === "test";
             const due = h.due_at ? (isTest ? dueLabel(h.due_at) : pastDue ? `انتهى ${dayMonth(h.due_at.slice(0, 10))}` : `التسليم ${dueLabel(h.due_at)}`) : null;
             return (
-              <Pressable key={h.id} accessibilityRole="button" accessibilityLabel={h.title} onPress={() => setOpen(h.id)} style={styles.lcard}>
+              <Pressable key={h.id} accessibilityRole="button" accessibilityLabel={h.title} onPress={() => setOpen(h.id)} style={[styles.lcard, { paddingVertical: 15 }]}>
                 <View style={styles.lrow}>
                   <View style={[styles.sicon, { backgroundColor: isTest ? "#EFE7FD" : "#FFEBD3", width: 52, height: 52, borderRadius: 18 }]}>{isTest ? <FileText size={24} color="#6D3FD1" /> : <ClipboardList size={24} color="#B45309" />}</View>
                   <View style={styles.flex}>

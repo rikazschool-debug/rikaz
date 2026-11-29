@@ -152,7 +152,7 @@ export function TeacherShell({ onSwitch }: { onSwitch: () => void }) {
 
 const st = StyleSheet.create({
   flex: { flex: 1, backgroundColor: T.canvas },
-  group: { gap: SPACING.md },
+  group: { gap: SPACING.md, marginBottom: SPACING.md },
   webIcon: { width: 52, height: 52, borderRadius: 20, backgroundColor: T.primary, alignItems: "center", justifyContent: "center" },
   supportPill: { backgroundColor: T.mint, borderRadius: TR.chip, paddingHorizontal: SPACING.lg, minHeight: 40, justifyContent: "center" },
   webBtn: { flexDirection: "row", alignItems: "center", gap: SPACING.xs, alignSelf: "flex-start", backgroundColor: T.primary, borderRadius: TR.chip, paddingHorizontal: SPACING.lg, minHeight: 44 },

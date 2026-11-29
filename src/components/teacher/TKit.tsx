@@ -103,7 +103,7 @@ const s = StyleSheet.create({
   bell: { width: 48, height: 48, borderRadius: 18, borderWidth: 1, borderColor: T.border, backgroundColor: T.surface, alignItems: "center", justifyContent: "center", ...TSHADOW.l1 },
   tile: { backgroundColor: T.surface, borderRadius: TR.tile + 4, borderWidth: 1, borderColor: T.hairline, padding: SPACING.lg, gap: SPACING.xs, ...TSHADOW.l1 },
   tileWide: { flexBasis: "46%", flexGrow: 1, minHeight: 148 },
-  tileCompact: { flexBasis: "30%", flexGrow: 1, minHeight: 140, alignItems: "center", paddingHorizontal: SPACING.sm },
+  tileCompact: { flexBasis: "30%", flexGrow: 1, minHeight: 140, alignItems: "center", paddingHorizontal: SPACING.sm, paddingVertical: SPACING.lg + 4 },
   pressed: { backgroundColor: T.mint, borderColor: T.mintStrong },
   track: { height: 14, borderRadius: 7, backgroundColor: T.well, overflow: "hidden" },
   trackDark: { backgroundColor: T.onPrimarySubtle },
