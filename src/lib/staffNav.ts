@@ -152,8 +152,16 @@ export function staffKeys(role: Role, perms?: Record<string, boolean> | null): S
 /** تجميع مفاتيح معيّنة في مجموعات العرض بالترتيب. */
 export function groupKeys(keys: StaffKey[]) {
   const have = new Set(keys);
-  if (have.has("hr")) HR_SUB.forEach((k) => have.add(k));
+  const hasSub = HR_SUB.some((k) => have.has(k));
+  if (hasSub) have.add("hr");
+  HR_SUB.forEach((k) => have.delete(k)); // فروع الموارد البشرية تظهر داخل صفحة «الموارد البشرية» فقط
   return STAFF_GROUPS.map((g) => ({ title: g.title, keys: g.keys.filter((k) => have.has(k)) })).filter((g) => g.keys.length);
+}
+/** كل مفاتيح الدور بعد التوسعة (يشمل فروع الموارد البشرية لصفحة التجميع). */
+export function hubKeys(keys: StaffKey[]): StaffKey[] {
+  const out = new Set(keys);
+  if (out.has("hr")) HR_SUB.forEach((k) => out.add(k));
+  return [...out];
 }
 /** المجموعات التي تظهر لهذه الصفة فقط (مع ترتيب المجموعة). */
 export function staffGroups(role: Role, perms?: Record<string, boolean> | null) {

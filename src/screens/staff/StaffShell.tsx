@@ -7,7 +7,7 @@ import {
 } from "../../lib/icons";
 import { BottomBar, type BottomItem } from "../../components/BottomBar";
 import { AppText, Notice } from "../../components/ui";
-import { SCard, SScreen, SSearch, SSection, SWell } from "../../components/student/SKit";
+import { SCard, SScreen, SSubBar, SSearch, SSection, SWell } from "../../components/student/SKit";
 import { TTile, TTopBar, tStyles } from "../../components/teacher/TKit";
 import { fetchConversations, type Conversation } from "../../api/family";
 import { fetchMyMeetings } from "../../api/teacher";
@@ -17,7 +17,7 @@ import { useAuth } from "../../hooks/useAuth";
 import { useLoad } from "../../hooks/useLoad";
 import { riyadhToday } from "../../lib/studentData";
 import { schoolDate, hm } from "../../lib/studentData";
-import { STAFF_ITEM, groupKeys, staffGroups, type StaffKey } from "../../lib/staffNav";
+import { STAFF_ITEM, groupKeys, hubKeys, staffGroups, staffKeys, type StaffKey } from "../../lib/staffNav";
 import { ROLE_LABELS } from "../../api/types";
 import { FontSetContext, READEX } from "../../theme/fontSet";
 import { T } from "../../theme/teacher";
@@ -126,6 +126,17 @@ const StaffHome: React.FC<{ name: string; role: string; keys: StaffKey[]; onOpen
 };
 
 /** «الخدمات»: كل أقسام المنصة لهذه الصفة مجمّعة مع بحث. ما لم يُبنَ داخل التطبيق يفتح صفحته في المنصة. */
+const HUBS = {
+  hr: { title: "الموارد البشرية", hint: "الموظفون والإجازات والمسير", keys: ["hr_employees", "hr_contracts", "hr_documents", "hr_letters", "hr_recruit", "hr_performance", "hr_leave", "team_leave", "hr_attendance", "hr_payroll", "hr_opening", "hr_assets", "hr_housing", "hr_insurance", "hr_reports", "hr_training"] as StaffKey[] },
+  operations: { title: "التشغيل", hint: "النقل والصيانة", keys: ["transport", "maintenance", "bus_maintenance"] as StaffKey[] },
+};
+/** صفحة تجميع: فروع القسم المتاحة لهذه الصفة (من نفس مفاتيح القائمة، فلا صلاحية جديدة). */
+const StaffHubPage: React.FC<{ kind: "hr" | "operations"; keys: StaffKey[]; onOpen: (k: StaffKey) => void; onBack: () => void }> = ({ kind, keys, onOpen, onBack }) => {
+  const h = HUBS[kind];
+  const mine = h.keys.filter((k) => keys.includes(k));
+  return <View style={{ flex: 1 }}><SSubBar title={h.title} subtitle={h.hint} onBack={onBack} /><StaffServices groups={[{ title: h.title, keys: mine }]} onOpen={onOpen} /></View>;
+};
+
 const StaffServices: React.FC<{ groups: ReturnType<typeof groupKeys>; onOpen: (k: StaffKey) => void }> = ({ groups: all, onOpen }) => {
   const [search, setSearch] = useState("");
   const term = search.trim();
@@ -153,16 +164,19 @@ export function StaffShell({ onSwitch, ops, initialTab, initialSec }: { onSwitch
   const roleLabel = ops?.title ?? active?.title ?? ROLE_LABELS[role];
   const groups = useMemo(() => (ops ? groupKeys(ops.keys) : staffGroups(role, perms)), [ops, role, perms]);
   const keys = useMemo(() => groups.flatMap((g) => g.keys), [groups]);
+  const hubAll = useMemo(() => hubKeys(ops ? ops.keys : staffKeys(role, perms)), [ops, role, perms]);
   const [tab, setTabRaw] = useState<Tab>(initialTab ?? "home");
   const [hr, setHr] = useState(false);
+  const [hub, setHub] = useState<"hr" | "operations" | null>(null);
   const [sec, setSec] = useState<StaffKey | null>(initialSec ?? null);
   const [conv, setConv] = useState<Conversation | null>(null);
   const [newChat, setNewChat] = useState(false);
   const [commTab, setCommTab] = useState<TeacherCommTab>("chats");
-  const setTab = (t: Tab) => { setHr(false); setSec(null); setConv(null); setNewChat(false); setTabRaw(t); };
+  const setTab = (t: Tab) => { setHub(null); setHr(false); setSec(null); setConv(null); setNewChat(false); setTabRaw(t); };
   const showComm = (t: TeacherCommTab) => { setCommTab(t); setTab("comm"); };
   const open = (k: StaffKey) => {
     if (k === "my_hr") { setHr(true); return; }
+    if (k === "hr" || k === "operations") { setHub(k); return; }
     if (NATIVE_SCREENS[k]) { setSec(k); return; }
     openWeb(STAFF_ITEM[k].path);
   };
@@ -181,6 +195,7 @@ export function StaffShell({ onSwitch, ops, initialTab, initialSec }: { onSwitch
   const name = fullName || roleLabel;
   let screen: React.ReactNode = null;
   if (hr) screen = <TeacherHr onBack={() => setHr(false)} />;
+  else if (hub && !sec) screen = <StaffHubPage kind={hub} keys={hubAll} onOpen={open} onBack={() => setHub(null)} />;
   else if (sec && NATIVE_SCREENS[sec]) { const Sec = NATIVE_SCREENS[sec]!; screen = <Sec onBack={() => setSec(null)} />; }
   else if (conv) screen = <Thread conv={conv} onBack={() => setConv(null)} eyebrow={conv.kind === "family" ? `ولي أمر${conv.student_name ? ` ${conv.student_name}` : ""}` : undefined} />;
   else if (newChat) screen = <TeacherNewChat onBack={() => setNewChat(false)} onCreated={async (id) => {
