@@ -1,11 +1,11 @@
 import { maskNationalId, maskPhone, schoolWeek } from "../mask";
 
 test("national id keeps first 2 and last 3 digits", () => {
-  expect(maskNationalId("1012345482")).toBe("10•••••482");
+  expect(maskNationalId("1012345482")).toBe("\u206610•••••482\u2069");
 });
 test("phone shows +966, first and last 3 digits", () => {
-  expect(maskPhone("0551234217")).toBe("+966 5••••••217".replace("••••••", "•••••"));
-  expect(maskPhone("966551234217")).toBe("+966 5•••••217");
+  expect(maskPhone("0551234217")).toBe("\u2066+966 5•••••217\u2069");
+  expect(maskPhone("966551234217")).toBe("\u2066+966 5•••••217\u2069");
 });
 test("empty values stay empty", () => {
   expect(maskNationalId(null)).toBeNull();

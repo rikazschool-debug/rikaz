@@ -17,17 +17,18 @@ import { R, S, SHADOW } from "../../theme/student";
 import { SPACING } from "../../theme/tokens";
 
 const CHIPS = [{ bg: "#DDF1EB", fg: "#0F5145" }, { bg: "#E6EEFF", fg: "#2F5BD3" }, { bg: "#EDE4FB", fg: "#7A3FD6" }, { bg: "#DDF3E8", fg: "#17855E" }];
-const InfoRow: React.FC<{ icon: LucideIcon; label: string; value: string | null | undefined; ltr?: boolean; end?: React.ReactNode; i?: number }> = ({ icon: Icon, label, value, ltr, end, i = 0 }) => {
+const InfoRow: React.FC<{ icon: LucideIcon; label: string; value: string | null | undefined; ltr?: boolean; end?: React.ReactNode; i?: number; pending?: boolean }> = ({ icon: Icon, label, value, ltr, end, i = 0, pending }) => {
   const c = CHIPS[i % CHIPS.length]!;
   return (
-    <View style={[styles.info, i > 0 && styles.infoLine]} accessible accessibilityLabel={`${label}: ${value || "غير مسجل"}`}>
+    <View style={[styles.info, i > 0 && styles.infoLine]} accessible accessibilityLabel={`${label}: ${value || (pending ? "جارٍ التحميل" : "غير مسجل")}`}>
       <View style={[styles.infoWell, { backgroundColor: c.bg }]}><Icon size={22} color={c.fg} /></View>
       <View style={styles.flex}>
         <AppText weight="extrabold" color="#0F2A25" style={{ fontSize: 16, lineHeight: 24 }}>{label}</AppText>
         {value ? <AppText color="#6B7F79" style={[{ fontSize: 13.5, lineHeight: 20 }, ltr ? styles.ltr : undefined]} numberOfLines={2}>{value}</AppText> : null}
       </View>
       {end}
-      {!value ? <View style={styles.missing}><AppText weight="bold" color="#C46A0A" style={{ fontSize: 12.5, lineHeight: 18 }}>غير مسجل</AppText></View> : null}
+      {!value && pending ? <AppText color="#9AABA6" style={{ fontSize: 12.5, lineHeight: 18 }}>جارٍ التحميل…</AppText> : null}
+      {!value && !pending ? <View style={styles.missing}><AppText weight="bold" color="#C46A0A" style={{ fontSize: 12.5, lineHeight: 18 }}>غير مسجل</AppText></View> : null}
     </View>
   );
 };
@@ -91,6 +92,7 @@ export const StudentAccount: React.FC<{ onSwitch: () => void; preview?: { profil
   const graded = (res.data ?? []).filter((r) => r.total !== null && r.max_total);
   const liveGpa = graded.length ? graded.reduce((sum, r) => sum + (100 * (r.total ?? 0)) / (r.max_total || 100), 0) / graded.length : null;
   const profile = preview ? preview.profile : loadedProfile;
+  const pending = !preview && !loadedProfile && !failed;
   const school = preview?.school ?? active?.schoolName;
   const attendancePct = preview ? preview.attendancePct : liveAttendance;
   const gpa = preview ? preview.gpa : liveGpa;
@@ -121,9 +123,9 @@ export const StudentAccount: React.FC<{ onSwitch: () => void; preview?: { profil
       <SSection title="البيانات الدراسية" />
       {failed ? <Notice tone="warning">تعذر تحميل بعض بياناتك الآن. حاول لاحقًا.</Notice> : null}
       <View style={styles.panel}>
-        <InfoRow icon={IdCard} i={0} label="رقم الهوية الوطنية" value={maskNationalId(profile?.national_id)} ltr />
-        <InfoRow icon={Home} i={1} label="المدرسة" value={school || null} />
-        <InfoRow icon={Users} i={2} label="الصف والشعبة" value={[profile?.section, (preview?.subjects ?? res.data?.length) ? `${preview?.subjects ?? res.data?.length} مواد` : null].filter(Boolean).join(" · ") || null} />
+        <InfoRow pending={pending} icon={IdCard} i={0} label="رقم الهوية الوطنية" value={maskNationalId(profile?.national_id)} ltr />
+        <InfoRow pending={pending} icon={Home} i={1} label="المدرسة" value={school || null} />
+        <InfoRow pending={pending} icon={Users} i={2} label="الصف والشعبة" value={[profile?.section, (preview?.subjects ?? res.data?.length) ? `${preview?.subjects ?? res.data?.length} مواد` : null].filter(Boolean).join(" · ") || null} />
       </View>
 
       {contexts.length > 1 ? (
