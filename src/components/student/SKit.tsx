@@ -131,7 +131,7 @@ export function SPillTabs<T extends string>({ items, value, onChange, label }: {
         return (
           <Pressable key={it.key} onPress={() => onChange(it.key)} accessibilityRole="tab" accessibilityState={{ selected: on }} style={[s.pill, on && s.pillOn]}>
             {on && it.dot ? <View style={s.pillDot} /> : null}
-            <AppText variant="label" weight={on ? "bold" : "medium"} color={on ? S.primary : S.tabOff} align="center" numberOfLines={1}>{it.label}</AppText>
+            <AppText variant="label" weight={on ? "bold" : "medium"} color={on ? "#FFFFFF" : "#5B6F69"} align="center" numberOfLines={1}>{it.label}</AppText>
           </Pressable>
         );
       })}
@@ -235,9 +235,9 @@ const s = StyleSheet.create({
   well: { alignItems: "center", justifyContent: "center" },
   card: { backgroundColor: S.surface, borderRadius: R.tile + 4, borderWidth: 1, borderColor: S.hairline, padding: SPACING.lg, ...SHADOW.l1 },
   cardPressed: { backgroundColor: S.mint, borderColor: S.mintStrong },
-  pills: { flexDirection: "row", backgroundColor: S.well, borderRadius: R.chip, padding: 4, gap: 4 },
+  pills: { flexDirection: "row", backgroundColor: "#FFFFFF", borderRadius: R.chip, padding: 6, gap: 4, shadowColor: "#0F5145", shadowOpacity: 0.08, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 2 },
   pill: { flex: 1, minHeight: 48, borderRadius: R.chip, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 6, paddingHorizontal: SPACING.xs },
-  pillOn: { backgroundColor: S.surface, ...SHADOW.l1 },
+  pillOn: { backgroundColor: "#0F5145" },
   pillDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: S.primary },
   chips: { gap: SPACING.sm, paddingVertical: 2 },
   chip: { minHeight: 48, flexDirection: "row", alignItems: "center", gap: SPACING.sm, borderWidth: 2, borderColor: "transparent", backgroundColor: S.surface, borderRadius: 24, paddingHorizontal: SPACING.xl, ...SHADOW.l1 },
