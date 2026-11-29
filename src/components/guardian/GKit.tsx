@@ -12,7 +12,7 @@ import { useReducedMotion } from "../../hooks/useReducedMotion";
 import { pressScale } from "../../lib/motion";
 export function GRow({ icon, title, subtitle, onPress, first, danger, tone, children }: { icon: LucideIcon; title: string; subtitle?: string; onPress?: () => void; first?: boolean; danger?: boolean; tone?: "mint" | "amber" | "muted" | "danger" | "primary" | "blue" | "violet"; children?: React.ReactNode }) {
  const reduced = useReducedMotion();
- const body = <><SWell icon={icon} size={52} tone={danger ? "danger" : tone ?? "mint"}/><View style={s.flex}><AppText variant="bodyStrong" weight="bold" color={danger ? G.danger : G.ink}>{title}</AppText>{subtitle ? <AppText variant="caption" color={G.text2}>{subtitle}</AppText> : null}</View>{children}{onPress ? <ChevronLeft size={18} color={G.muted}/> : null}</>;
+ const body = <><SWell icon={icon} size={46} tone={danger ? "danger" : tone ?? "mint"}/><View style={s.flex}><AppText variant="bodyStrong" weight="bold" color={danger ? G.danger : G.ink}>{title}</AppText>{subtitle ? <AppText variant="caption" color={G.text2}>{subtitle}</AppText> : null}</View>{children}{onPress ? <ChevronLeft size={18} color={G.muted}/> : null}</>;
  return onPress ? <Pressable accessibilityRole="button" accessibilityLabel={title} onPress={onPress} style={({pressed})=>[s.row,!first&&s.border,pressed&&s.pressed,{transform:[{scale:pressScale(pressed,reduced)}]}]}>{body}</Pressable> : <View style={[s.row,!first&&s.border]}>{body}</View>;
 }
 const s=StyleSheet.create({flex:{flex:1},row:{flexDirection:"row",alignItems:"center",gap:SPACING.md,paddingVertical:SPACING.lg,minHeight:84},border:{borderTopWidth:1,borderTopColor:G.border},pressed:{backgroundColor:G.mint}});

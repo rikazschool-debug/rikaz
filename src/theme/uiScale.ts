@@ -9,6 +9,10 @@ export const SPACE_SCALE = 0.86; // الحشو (padding) والهوامش (margi
 /** سقف تكبير النص بحسب إعداد خط الجهاز، حتى لا يضخّم الواجهة */
 export const MAX_FONT_MULT = 1.1;
 const MIN_FONT = 11;
+/** تصغير إضافي للحشو العمودي الكبير (>= 10) وللحد الأدنى للارتفاع (>= 56) مع إبقاء 44 كحد أدنى للّمس. */
+export const VPAD_EXTRA = 0.82;
+export const MINH_SCALE = 0.8;
+const VPAD_KEYS = new Set(["paddingVertical", "paddingTop", "paddingBottom"]);
 
 const half = (n: number) => Math.round(n * 2) / 2;
 
@@ -39,7 +43,12 @@ export function installSpacingScale(): void {
     for (const [name, st] of Object.entries(styles)) {
       if (st && typeof st === "object") {
         const o: Record<string, unknown> = { ...(st as Record<string, unknown>) };
-        for (const k of Object.keys(o)) if (SPACE_KEYS.has(k) && typeof o[k] === "number") o[k] = half((o[k] as number) * SPACE_SCALE);
+        for (const k of Object.keys(o)) {
+          const v = o[k];
+          if (typeof v !== "number") continue;
+          if (SPACE_KEYS.has(k)) o[k] = half(v * SPACE_SCALE * (VPAD_KEYS.has(k) && v >= 10 ? VPAD_EXTRA : 1));
+          else if (k === "minHeight" && v >= 56 && v <= 170) o[k] = Math.max(44, half(v * MINH_SCALE));
+        }
         next[name] = o;
       } else next[name] = st;
     }
