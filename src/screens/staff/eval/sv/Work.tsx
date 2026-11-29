@@ -14,9 +14,10 @@ import { supabase } from "../../../../api/client";
 import { rpc } from "../../../../api/staff-eval";
 import { useLoad } from "../../../../hooks/useLoad";
 import { T } from "../../../../theme/teacher";
-import { ltr } from "../kit";
+import { ltr, shareTable } from "../kit";
 import { Filler } from "./Filler";
-import { fromRiyadh, missingFields, REC_STATUS, riyadhParts, riyadhText, type SvAssignment, type SvForm, type SvMe, type SvRecord, type SvRecordFull } from "./model";
+import { EvidencePanel } from "./Evidence";
+import { ACTION_LABEL, fromRiyadh, missingFields, REC_STATUS, riyadhParts, riyadhText, type SvAssignment, type SvForm, type SvMe, type SvRecord, type SvRecordFull } from "./model";
 
 type Pool = { teachers: { id: string; name: string; user_id: string | null }[]; courses: { id: string; name: string; section_id: string; subject_id: string; teacher_ids: string[] | null }[]; years: { id: string; name: string }[]; terms: { id: string; name: string; year_id: string }[]; periods: { id: string; name: string; start: string; end: string }[] };
 type Plan = SvRecord & { record_id: string; kind: "annual" | "term" | "weekly"; parent_id: string | null; year_id: string | null; term_id: string | null; execution: string; data: Record<string, unknown> };
@@ -91,6 +92,38 @@ function calendarDays(anchor: string, mode: "week" | "month"): string[] {
 }
 const IMPACT_L: Record<string, string> = { not_measured: "لم يُقس الأثر بعد", not_met: "لم يتحقق الأثر", partial: "تحقق جزئيًا بدليل", met: "تحقق بدليل" };
 const impactLine = (impact: string, ev: string | null | undefined) => (impact === "not_measured" ? IMPACT_L.not_measured : `${IMPACT_L[impact] ?? impact} — الدليل: ${ev?.trim() || "—"}`);
+
+const RLABEL: Record<string, string> = { goal: "وصف الهدف", indicator: "مؤشر التحقق", baseline: "خط الأساس", target: "المستهدف", owner: "المسؤول", due: "الموعد", action: "الإجراء", evidence: "الشاهد المتوقع", text: "التوصية", follow_due: "موعد المتابعة" };
+const REVENT: Record<string, string> = { ...ACTION_LABEL, schedule: "جدولة", reschedule: "إعادة جدولة", execute: "تنفيذ", recommendation: "إضافة توصية", recommendation_state: "تحديث توصية", attachment: "إرفاق شاهد", followup: "جلسة متابعة", reflection: "تأمل مشارك" };
+/** Mirrors web work-report.ts planReport: exported through the system Share sheet as text. */
+function planReport(plan: Plan, record: SvRecordFull) {
+  const rows: (string | number)[][] = [["النطاق", "نوع الخطة", PLAN_KIND[plan.kind]], ["النطاق", "حالة الاعتماد", REC_STATUS[plan.status]], ["النطاق", "التنفيذ", EXECUTION[plan.execution] ?? plan.execution], ["النطاق", "إصدار النموذج", plan.form_version]];
+  for (const section of record.form_snapshot.spec.sections) for (const field of section.fields) {
+    const value = record.data[field.key];
+    if (Array.isArray(value)) for (const [i, item] of value.entries()) {
+      if (item && typeof item === "object") for (const [key, cell] of Object.entries(item)) rows.push([field.label, `${i + 1}. ${RLABEL[key] ?? key}`, String(cell ?? "")]);
+      else rows.push([field.label, String(i + 1), String(item ?? "")]);
+    } else rows.push([section.title, field.label, String(value ?? "—")]);
+  }
+  for (const e of record.events) rows.push(["سجل الإجراءات", REVENT[e.action] ?? e.action, `${e.actor} · ${riyadhText(e.at)}`]);
+  return { title: `تقرير الخطة — ${plan.title}`, filters: [plan.school, PLAN_KIND[plan.kind], "اعتماد الخطة مستقل عن تقدم التنفيذ"], headers: ["القسم", "البند", "القيمة"], rows };
+}
+function visitReport(v: VisitFull, record: SvRecordFull | null, sessions: { held_on: string; notes: string; evidence: string | null; impact: string; author: string }[]) {
+  const rows: (string | number)[][] = [["الملخص", "المعلم", v.teacher], ["الملخص", "المقرر", v.course], ["الملخص", "الهدف", v.purpose], ["الملخص", "المحور", v.focus], ["الملخص", "الموعد", riyadhText(v.starts_at)], ["الملخص", "التنفيذ", VISIT_STATE[v.state]], ["الملخص", "اعتماد التوثيق", v.documentation_status ? REC_STATUS[v.documentation_status as keyof typeof REC_STATUS] : "لم يبدأ"], ["الملخص", "اطلاع المعلم", v.teacher_ack_at ? riyadhText(v.teacher_ack_at) : "لم يسجل"], ["الملخص", "الجدول المدرسي", v.timetable_verified ? "الحصة مطابقة للجدول" : "التعارض غير متحقق"]];
+  if (v.reason) rows.push(["الملخص", "السبب", v.reason]);
+  for (const r of v.recommendations) rows.push([`توصية ${r.no}`, "الإجراء", r.action], [`توصية ${r.no}`, "الموعد والحالة", `${r.due} · ${REC_STATE[r.state] ?? r.state}${r.overdue ? " · متأخرة" : ""}`], [`توصية ${r.no}`, "الدليل المتوقع", r.expected_evidence], [`توصية ${r.no}`, "تحديث التنفيذ", r.update_note ?? "—"], [`توصية ${r.no}`, "التحقق", r.verification_note ?? "—"]);
+  for (const r of v.reflections) rows.push(["التأمل", r.teacher, r.reflection]);
+  for (const e of v.events) rows.push(["سجل الإجراءات", REVENT[e.action] ?? e.action, `${e.actor} · ${riyadhText(e.at)}`]);
+  if (record) for (const section of record.form_snapshot.spec.sections) for (const field of section.fields) {
+    const value = record.data[field.key];
+    if (field.type === "indicators" && value && typeof value === "object") {
+      for (const item of field.items ?? []) { const en = (value as Record<string, { state?: string; level?: string; reason?: string }>)[item.code]; rows.push(["نموذج الزيارة", item.label, en?.state === "nl" ? "لم يُلاحظ" : en?.state === "na" ? `لا ينطبق — ${en.reason ?? ""}` : en?.level ?? "—"]); }
+    } else if (Array.isArray(value)) for (const [i, row] of value.entries()) rows.push(["نموذج الزيارة", `${field.label} ${i + 1}`, row && typeof row === "object" ? Object.entries(row).map(([k, x]) => `${RLABEL[k] ?? k}: ${String(x ?? "")}`).join(" · ") : String(row)]);
+    else rows.push(["نموذج الزيارة", field.label, field.type === "datetime" ? riyadhText(typeof value === "string" ? value : null) : String(value ?? "—")]);
+  }
+  for (const s of sessions) rows.push(["جلسة متابعة", `${s.held_on} · ${s.author}`, `${s.notes} · ${impactLine(s.impact, s.evidence)}`]);
+  return { title: `تقرير الزيارة — ${v.teacher}`, filters: [v.school, riyadhText(v.starts_at), v.course, "التنفيذ واعتماد التوثيق واطلاع المعلم حالات مستقلة؛ التقرير ضمن نطاق الاطلاع الحالي"], headers: ["القسم", "البند", "القيمة"], rows };
+}
 
 function Followups({ v, reload }: { v: VisitFull; reload: () => void }) {
   const [rec, setRec] = useState(""); const [date, setDate] = useState(""); const [notes, setNotes] = useState(""); const [impact, setImpact] = useState("not_measured"); const [evidence, setEvidence] = useState(""); const [shared, setShared] = useState(false);
@@ -211,6 +244,8 @@ function PlanEditor({ org, me, plan, plans, onBack, openRecord }: { org: string;
       {pool.error && editable ? <Notice tone="error">تعذر تحميل بيانات الفرع</Notice> : null}
       {!spec ? <Notice tone="info">اعتمد نموذج «خطة التحسين الإشرافية» للمؤسسة من مكتبة النماذج أولًا.</Notice> : <Filler spec={spec} data={data} onChange={setData} people={people} readOnly={!editable} />}
       {plan?.status === "approved" && !copying ? <ActionProgress plan={plan.id} actions={(Array.isArray(plan.data["actions"]) ? plan.data["actions"] : []) as Record<string, unknown>[]} /> : null}
+      {plan && !copying ? <StaffActions><Button title="تقرير الخطة (مشاركة)" variant="secondary" disabled={!record.data} onPress={() => { if (record.data) { const r = planReport(plan, record.data); void shareTable(r.title, r.filters, r.headers, r.rows); } }} /></StaffActions> : null}
+      {plan && !copying ? <EvidencePanel plan={plan.id} canWork={plan.can_work} /> : null}
       {editable ? <StaffActions><Button title="حفظ مسودة" variant="secondary" disabled={busy || !spec} onPress={() => save(false)} /><Button title="إرسال للمراجعة" disabled={busy || !spec} onPress={() => save(true)} />{plan && !copying ? <Button title="فتح سجل المراجعة" variant="ghost" onPress={() => openRecord(plan.id)} /> : null}</StaffActions> : null}
       {ask.node}
     </View>
@@ -309,7 +344,9 @@ function VisitDetail({ id, org, me, plans, onBack, openRecord }: { id: string; o
       {v.reflections.map((r) => <AppText key={r.teacher_id} color={T.ink} style={{ fontSize: 13 }}>{r.teacher}: {r.reflection}</AppText>)}
       <Recs v={v} reload={q.reload} org={org} />
       <Followups v={v} reload={q.reload} />
+      <EvidencePanel visit={id} canWork={v.can_work} recommendations={v.recommendations} />
       <Handover v={v} me={me} org={org} reload={q.reload} />
+      <StaffActions><Button title="تقرير الزيارة (مشاركة)" variant="secondary" onPress={() => void run(async () => { const rec = v.record_id && v.can_document ? await rpc<SvRecordFull>("sv_rec_get", { _id: v.record_id }).catch(() => null) : null; const fu = await rpc<{ held_on: string; notes: string; evidence: string | null; impact: string; author: string }[]>("sv3_followup_list", { _visit: v.id }); const r = visitReport(v, rec, fu); await shareTable(r.title, r.filters, r.headers, r.rows); }, "")} /></StaffActions>
       <SSection title={`سجل الإجراءات (${ltr(v.events.length)})`} />
       {v.events.map((e, i) => <AppText key={i} color={T.text2} style={{ fontSize: 12 }}>{({ schedule: "جدولة", reschedule: "إعادة جدولة", execute: "تنفيذ", cancel: "إلغاء", recommendation: "إضافة توصية", recommendation_state: "تحديث توصية", attachment: "إرفاق شاهد", followup: "جلسة متابعة", reflection: "تأمل مشارك" } as Record<string, string>)[e.action] ?? e.action} · {e.actor} · {riyadhText(e.at)}{typeof e.details?.["reason"] === "string" ? ` — ${e.details["reason"]}` : ""}</AppText>)}
       {ask.node}
