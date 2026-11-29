@@ -25,7 +25,7 @@ export const diffText = (d: TplDiff) => [d.added?.length ? `أُضيف: ${d.adde
 const newField = (k: FieldKind): Field => ({ id: k, kind: k, label: FIELD_KIND[k], required: false, audience: "all", ...(k === "select" || k === "multi" ? { options: ["خيار 1", "خيار 2"] } : {}), ...(k === "file" ? { accept: ["pdf", "image"] as Field["accept"], max_mb: 5, max_files: 1 } : {}) });
 
 /** خصائص حقل واحد (FieldProps بالويب). */
-const FieldSheet: React.FC<{ f: Field; all: Field[]; itemMode?: boolean; onChange: (p: Partial<Field>) => void; onClose: () => void }> = ({ f, all, itemMode, onChange, onClose }) => {
+export const FieldSheet: React.FC<{ f: Field; all: Field[]; itemMode?: boolean; onChange: (p: Partial<Field>) => void; onClose: () => void }> = ({ f, all, itemMode, onChange, onClose }) => {
   const [opts, setOpts] = useState((f.options ?? []).join("\n"));
   const roleFor: Partial<Record<FieldKind, string[]>> = { text: ["name", "guardian_name"], phone: ["phone"], email: ["email"], date: ["birth_date"] };
   const roles = itemMode ? [] : (roleFor[f.kind] ?? []).filter((r) => r === f.role || !all.some((x) => x.role === r));
@@ -219,7 +219,7 @@ export const SectionForms: React.FC<{ org: string }> = ({ org }) => {
   );
 };
 
-const TplEditor: React.FC<{ org: string; school: string | null; kind: TplKind; schoolName?: string | undefined; onClose: () => void }> = ({ org, school, kind, schoolName, onClose }) => {
+export const TplEditor: React.FC<{ org: string; school: string | null; kind: TplKind; schoolName?: string | undefined; onClose: () => void }> = ({ org, school, kind, schoolName, onClose }) => {
   const q = useLoad(() => evtTplGet(org, school, kind), [org, school, kind]);
   const [body, setBody] = useState<TplBody>({ fields: [], core: {} });
   const [rev, setRev] = useState(0);

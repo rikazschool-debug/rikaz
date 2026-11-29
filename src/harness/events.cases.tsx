@@ -2,8 +2,9 @@
 import React from "react";
 import { StaffEvents } from "../screens/staff/events/StaffEvents";
 import { ItemDetail, ItemForm } from "../screens/staff/events/EventItem";
-import { SectionForms } from "../screens/staff/events/EventForms";
-import { EventFamily } from "../screens/staff/events/EventFamily";
+import { SectionForms, TplEditor, FieldSheet } from "../screens/staff/events/EventForms";
+import { AppDetail } from "../screens/staff/events/EventApps";
+import { EventFamily, ApplyForm, FamilyEvent } from "../screens/staff/events/EventFamily";
 import { StaffFamilyVisits, ListTab, ReceptionTab, Detail as GvDetailView, CallForm, RequestForm, SettingsTab } from "../screens/staff/family-visits/StaffFamilyVisits";
 import { StaffCollaboration, Editor } from "../screens/staff/collaboration/StaffCollaboration";
 
@@ -31,7 +32,27 @@ const GVL = [gv("v1", "pending", "school", { day: "2026-11-30", at: "09:00", rol
 const GVD = (level: string) => ({ ...GVL[0], level, side: "school", reception: true, can_note: level === "full", events: [{ action: "create", at: "2026-11-27T06:00:00Z", by: "عبدالله الراشد", details: {}, internal: false }] });
 const SLOTS = ["2026-11-30", "2026-12-01"].flatMap((d) => ["08:00", "08:30", "09:00", "09:30"].map((t, i) => ({ day: d, at: `${d}T${t}:00`, free: i !== 2 })));
 const MATS = [{ id: "m1", title: "ورقة عمل: الكسور العشرية", description: "ورقة تدريب للصف الخامس مع الإجابات.", category: "activities", author: "u9", author_name: "ريم القحطاني", author_role: "teacher", author_branch: "مدرسة الاختبار", created_at: "2026-11-25T06:00:00Z", stage_name: "الابتدائية", grade_name: "الخامس", co_reactions: [{ user_id: "u2", emoji: "👍" }, { user_id: "u3", emoji: "❤️" }] }, { id: "m2", title: "خطة درس تفاعلي في العلوم", description: null, category: "activities", author: "u8", author_name: "فيصل الحربي", author_role: "teacher", author_branch: "فرع الشمال", created_at: "2026-11-20T06:00:00Z", stage_name: null, grade_name: null, co_reactions: [] }];
+
+const FLD = [{ id: "f1", kind: "text", label: "اسم الطالب", required: true, role: "name", audience: "all" }, { id: "f2", kind: "phone", label: "رقم الجوال", required: true, role: "phone", audience: "all" }, { id: "f3", kind: "select", label: "المستوى", required: false, options: ["مبتدئ", "متوسط"], audience: "external" }, { id: "f4", kind: "file", label: "صورة الهوية", required: false, accept: ["image", "pdf"], max_mb: 5, max_files: 1, audience: "all" }];
+const APPS = { total: 2, rows: [{ id: "a1", rev: 1, ref: "R-1042", item_id: "e1", item: "دورة الذكاء الاصطناعي للطلاب", school: "مدرسة الاختبار", category: "internal", source: "student", name: "سارة خالد", phone: "0501234567", status: "new", created_at: "2026-11-27T06:00:00Z", form_version: 2 }, { id: "a2", rev: 1, ref: "R-1043", item_id: "e1", item: "دورة الذكاء الاصطناعي للطلاب", school: "مدرسة الاختبار", category: "external", source: "link", name: "ليلى العمري", phone: "0559876543", status: "info_needed", created_at: "2026-11-28T06:00:00Z", form_version: 2 }] };
+const APPF = (decide: boolean) => ({ id: "a1", rev: 1, ref: "R-1042", status: "review", category: "internal", source: "student", form_version: 2, current_version: 2, fields: FLD, answers: { f1: "سارة خالد", f2: "0501234567", f3: "مبتدئ" }, name: "سارة خالد", phone: "0501234567", email: null, birth_date: null, guardian_name: "خالد العمري", student: "سارة خالد / الخامس أ", reason_internal: null, applicant_message: null, created_at: "2026-11-27T06:00:00Z", decided_by: null, decided_at: null, item: { id: "e1", title: "دورة الذكاء الاصطناعي للطلاب", school: "مدرسة الاختبار", capacity: 30, status: "published", accepted: 12 }, caps: { review: true, decide }, notes: [{ body: "تم التواصل مع ولي الأمر.", by: "نورة العتيبي", at: "2026-11-28T06:00:00Z" }], log: [{ action: "create", at: "2026-11-27T06:00:00Z", by: null, details: {}, internal: false }] });
+const ROSTER = { can_mark: true, sessions: [{ id: "s1", seq: 1, title: "الجلسة الأولى", starts_at: "2026-12-03T06:00:00Z" }, { id: "s2", seq: 2, title: null, starts_at: "2026-12-10T06:00:00Z" }], people: [{ app_id: "a1", student_id: "k1", name: "سارة خالد", category: "internal", source: "student", extra: "الخامس أ" }, { app_id: "a3", student_id: null, name: "ليلى العمري", category: "external", source: "link", extra: "0559876543" }], marks: [{ session_id: "s1", app_id: "a1", student_id: "k1", status: "present" }] };
+const CONS = [{ student_id: "k1", student: "سارة خالد", section: "الخامس / أ", decision: "approved", at: "2026-11-28T06:00:00Z", by: "خالد العمري", emergency_name: "خالد العمري", emergency_phone: "0501234567", medical_ack: true, medical_note: "حساسية فول سوداني" }, { student_id: "k2", student: "أحمد سالم", section: "الخامس / ب", decision: "declined", at: "2026-11-28T08:00:00Z", by: "سالم أحمد", emergency_name: null, emergency_phone: null, medical_ack: null, medical_note: null }, { student_id: "k3", student: "ريان علي", section: "الخامس / ب", decision: null, at: null, by: null, emergency_name: null, emergency_phone: null, medical_ack: null, medical_note: null }];
+const FORMD = { draft: FLD, draft_rev: 3, version: 2, can_edit: true, audience: "both", published: FLD.slice(0, 3), versions: [{ version: 2, at: "2026-11-24T06:00:00Z", by: "عبدالله الراشد", apps: 12 }, { version: 1, at: "2026-11-20T06:00:00Z", by: "عبدالله الراشد", apps: 0 }], library: [{ item_id: "e9", title: "دورة الروبوت", school: "مدرسة الاختبار", version: 1 }] };
+const TPLD = { kind: "course", draft: { fields: FLD.slice(0, 3), core: {} }, draft_rev: 2, version: 1, published: { fields: FLD.slice(0, 2), core: {} }, group_published: null, use_custom: false, has_draft: true, core: [{ id: "name", label: "الاسم", why: "مطلوب للتواصل" }], can_edit: true, can_publish: true, effective: { version: 1, source: "group" }, versions: [{ version: 1, at: "2026-11-20T06:00:00Z", by: "عبدالله الراشد", items: 3 }], log: [{ action: "publish", at: "2026-11-20T06:00:00Z", by: "عبدالله الراشد", details: {} }] };
+const TRIP = { ...ITEM(all), id: "e2", kind: "trip", title: "رحلة إلى متحف العلوم", status: "published", consent_required: true, consent_deadline: "2026-12-10T06:00:00Z", need_emergency: true, need_medical: true };
+const DET = (m: Record<string, unknown> = {}) => ({ MOCKS: { evt_get: ITEM(all), evt_files: [], evt_apps: APPS, evt_app_get: APPF(true), evt_roster: ROSTER, evt_consents: CONS, evt_form_get: FORMD, evt_tpl_get: TPLD, evt_apply_form: { version: 2, fields: FLD }, evt_report: [], ...m } });
+const MATS2 = [{ ...MATS[0], id: "m9", title: "مادتي: اختبار قصير", author: "u1", author_name: "أنا", author_role: "teacher" }, MATS[0]];
 export const EVENTS_DATA: Record<string, { NOW?: number | null; MOCKS?: Record<string, unknown>; TBL?: Record<string, unknown> }> = {
+  "e-d-apps": DET(), "e-d-people": DET(), "e-d-form": DET(), "e-d-set": DET(), "e-d-log": DET(),
+  "e-d-cons": DET({ evt_get: TRIP }), "e-app": DET(), "e-app-view": DET({ evt_app_get: APPF(false) }), "e-field": DET(), "e-tpled": DET(),
+  "e-consent": { MOCKS: { evt_family: FAM, evt_files: [] } }, "e-apply": DET(),
+  "e-fv-act": { MOCKS: { gv_caps: GVC, gv_get: { ...GVD("full"), status: "confirmed", slot_date: "2026-11-30" }, gv_slots: SLOTS } },
+  "e-co-comm": { MOCKS: { _co_ok: true } },
+  "e-co-sup": { MOCKS: { _co_ok: true, sv5_res_list: [{ id: "r1", kind: "guide", title: "دليل الملاحظة الصفية", summary: "إطار الملاحظة وأدواتها.", domain: "الإشراف", subjects: ["العلوم"], stages: ["الابتدائية"], scope: "group", status: "published", version: 2, files: 1 }] }, TBL: { co_files: [] } },
+  "e-ed-own": { MOCKS: { _co_ok: true }, TBL: { stages: [{ id: "s1", name: "الابتدائية" }], grades: [{ name: "الخامس", stage_id: "s1" }], co_files: [] } },
+  "e-ed-other": { MOCKS: { _co_ok: true }, TBL: { stages: [{ id: "s1", name: "الابتدائية" }], grades: [{ name: "الخامس", stage_id: "s1" }], co_files: [] } },
+  "e-co-own": { MOCKS: { _co_ok: true }, TBL: { co_materials: MATS2, co_files: [], stages: [], grades: [] } },
   "e-main": { MOCKS: { evt_caps: CAPS, evt_list: LIST, evt_calendar: CAL, adm_calendar: ADM } },
   "e-view": { MOCKS: { evt_caps: VIEW, evt_list: LIST, evt_calendar: CAL, adm_calendar: ADM } },
   "e-course": { MOCKS: { evt_caps: CAPS, evt_list: LIST.filter((r) => r.kind === "course"), evt_files: [] } },
@@ -57,6 +78,23 @@ export const EVENTS_DATA: Record<string, { NOW?: number | null; MOCKS?: Record<s
 export const eventsCase = (name: string, sauth: (n: React.ReactNode, perms?: Record<string, boolean> | null) => React.ReactElement): React.ReactElement | null => {
   const noop = () => undefined;
   switch (name) {
+    case "e-d-apps": return sauth(<ItemDetail id="e1" initialTab="apps" onChanged={noop} onClose={noop} />);
+    case "e-d-people": return sauth(<ItemDetail id="e1" initialTab="people" onChanged={noop} onClose={noop} />);
+    case "e-d-form": return sauth(<ItemDetail id="e1" initialTab="form" onChanged={noop} onClose={noop} />);
+    case "e-d-set": return sauth(<ItemDetail id="e1" initialTab="settings" onChanged={noop} onClose={noop} />);
+    case "e-d-log": return sauth(<ItemDetail id="e1" initialTab="log" onChanged={noop} onClose={noop} />);
+    case "e-d-cons": return sauth(<ItemDetail id="e2" initialTab="consents" onChanged={noop} onClose={noop} />);
+    case "e-app": case "e-app-view": return sauth(<AppDetail id="a1" onClose={noop} onChanged={noop} />);
+    case "e-field": return sauth(<FieldSheet f={FLD[2] as never} all={FLD as never} onChange={noop} onClose={noop} />);
+    case "e-tpled": return sauth(<TplEditor org="o" school={null} kind="course" onClose={noop} />);
+    case "e-consent": return sauth(<FamilyEvent e={FAM.events[0] as never} guardian onDone={noop} startOpen />);
+    case "e-apply": return sauth(<ApplyForm item="e1" kids={FAM.children} conditions="إحضار جهاز محمول." onDone={noop} />);
+    case "e-fv-act": return sauth(<GvDetailView id="v1" onClose={noop} onChanged={noop} />);
+    case "e-co-comm": return sauth(<StaffCollaboration onBack={noop} initialTab="community" />);
+    case "e-co-sup": return sauth(<StaffCollaboration onBack={noop} initialTab="library" initialCat="supervision" />);
+    case "e-ed-own": return sauth(<Editor row={MATS2[0] as never} org="o" school="1" category="activities" me="u1" existing={[]} onClose={noop} onSaved={noop} />);
+    case "e-ed-other": return sauth(<Editor row={MATS2[1] as never} org="o" school="1" category="activities" me="u1" existing={[]} onClose={noop} onSaved={noop} />);
+    case "e-co-own": return sauth(<StaffCollaboration onBack={noop} initialTab="library" />);
     case "e-main": case "e-view": return sauth(<StaffEvents onBack={noop} />);
     case "e-course": return sauth(<StaffEvents onBack={noop} initialTab="course" />);
     case "e-course-view": return sauth(<StaffEvents onBack={noop} initialTab="course" />);

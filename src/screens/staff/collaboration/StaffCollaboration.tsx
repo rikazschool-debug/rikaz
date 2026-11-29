@@ -25,7 +25,7 @@ import { T } from "../../../theme/teacher";
 
 const SUP = "supervision";
 
-export const StaffCollaboration: React.FC<{ onBack: () => void; initialTab?: "community" | "library" }> = ({ onBack, initialTab }) => {
+export const StaffCollaboration: React.FC<{ onBack: () => void; initialTab?: "community" | "library"; initialCat?: string }> = ({ onBack, initialTab, initialCat }) => {
   const { active } = useAuth();
   const org = active?.orgId ?? "";
   const ok = useLoad(() => (org ? canCollaborate(org) : Promise.resolve(false)), [org]);
@@ -37,7 +37,7 @@ export const StaffCollaboration: React.FC<{ onBack: () => void; initialTab?: "co
       {ok.loading && !ok.data ? <DataState loading /> : ok.error ? <DataState error onRetry={ok.reload} /> : !ok.data || !org ? <DataState empty emptyTitle="التعاون غير متاح لحسابك" /> : (
         <>
           <SPillTabs label="التعاون" value={tab} onChange={setTab} items={[{ key: "community", label: "المجتمع المهني" }, { key: "library", label: "المكتبة الرقمية" }]} />
-          {tab === "community" ? <Community org={org} open={setConv} /> : <Library org={org} school={active?.schoolId ?? null} role={active?.role ?? ""} />}
+          {tab === "community" ? <Community org={org} open={setConv} /> : <Library org={org} school={active?.schoolId ?? null} role={active?.role ?? ""} {...(initialCat ? { initialCat } : {})} />}
         </>
       )}
     </SSubPage>
@@ -56,8 +56,8 @@ export const Community: React.FC<{ org: string; open: (c: Conversation) => void 
   );
 };
 
-export const Library: React.FC<{ org: string; school: string | null; role: string }> = ({ org, school, role }) => {
-  const [cat, setCat] = useState("activities");
+export const Library: React.FC<{ org: string; school: string | null; role: string; initialCat?: string }> = ({ org, school, role, initialCat }) => {
+  const [cat, setCat] = useState(initialCat ?? "activities");
   const [search, setSearch] = useState("");
   const [branch, setBranch] = useState("");
   const [page, setPage] = useState(0);
