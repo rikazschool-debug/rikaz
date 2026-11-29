@@ -104,13 +104,16 @@ export const StudentPickup: React.FC<{ onBack: () => void }> = ({ onBack }) => {
           {(path.data ?? []).map((r, i) => {
             const d = pathDisplay(r);
             return (
-              <View key={`${r.at}-${i}`} style={[styles.pathRow, i < (path.data ?? []).length - 1 && styles.pathBorder]}>
-                <View style={[styles.pathChip, { backgroundColor: d.bg }]}><d.I size={20} color={d.fg} /></View>
+              <View key={`${r.at}-${i}`} style={styles.pathRow}>
+                <View style={styles.pathRail}>
+                  <View style={[styles.pathChip, { backgroundColor: d.bg }]}><d.I size={20} color={d.fg} /></View>
+                  {i < (path.data ?? []).length - 1 ? <View style={styles.pathLink} /> : null}
+                </View>
                 <View style={styles.flex}>
                   <AppText weight="extrabold" color="#0F2A25" style={{ fontSize: 15, lineHeight: 22 }}>{d.title}</AppText>
                   {d.sub ? <AppText color="#6B7F79" style={{ fontSize: 12.5, lineHeight: 18 }}>{d.sub}</AppText> : null}
                 </View>
-                <AppText color="#6B7F79" style={styles.pathTime}>{timeOf(r.at)}</AppText>
+                <AppText weight="bold" color="#0F5145" style={styles.pathTime}>{timeOf(r.at)}</AppText>
               </View>
             );
           })}
@@ -307,8 +310,9 @@ const styles = StyleSheet.create({
   planChip: { width: 56, height: 56, borderRadius: 18, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center" },
   planBadge: { position: "absolute", top: 14, end: 14, backgroundColor: "#FFFFFF", borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
   pathRow: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 7 },
-  pathBorder: { borderBottomWidth: 1, borderBottomColor: "#EEF4F1" },
-  pathTime: { fontSize: 12.5, lineHeight: 18, textAlign: "left" },
+  pathRail: { alignItems: "center", alignSelf: "center" },
+  pathLink: { width: 3, height: 14, borderRadius: 2, backgroundColor: "#BFDCCF", marginTop: 3, marginBottom: -17 },
+  pathTime: { fontSize: 12, lineHeight: 17, textAlign: "left" },
   pathChip: { width: 44, height: 44, borderRadius: 14, alignItems: "center", justifyContent: "center" },
   tabs: { flexDirection: "row", backgroundColor: "#F3F9F6", borderRadius: 999, padding: 4, gap: 4 },
   tabBtn: { flex: 1, minHeight: 44, borderRadius: 999, alignItems: "center", justifyContent: "center" },
