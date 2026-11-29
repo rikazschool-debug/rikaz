@@ -60,7 +60,7 @@ describe("school time picker", () => {
   });
 });
 
-import { rotateForm, blankQuestion } from "../examRules";
+import { rotateForm } from "../examRules";
 describe("rotateForm", () => {
   it("rotates questions and keeps the correct option attached", () => {
     const a = { ...blankQuestion(), prompt: "أ", options: ["1", "2", "3"], correct: [0] };
