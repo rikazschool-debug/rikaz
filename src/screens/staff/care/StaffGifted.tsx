@@ -327,18 +327,43 @@ const Reports: React.FC<{ school: string }> = ({ school }) => {
     return { students, plans, progs, works };
   }, [school]);
   const [id, setId] = useState<ReportId>("inventory"); const { busy, run, node } = useRunner(); const ex = useCareExport();
-  const rep = d.data ? buildReport(id, d.data) : null;
+  const [f, setF] = useState({ stage: "", grade: "", section: "", domain: "", owner: "", status: "" });
+  const uniq = (a: (string | null | undefined)[]) => Object.fromEntries([...new Set(a.filter((x): x is string => !!x))].sort().map((x) => [x, x]));
+  const D = d.data;
+  const studentFilter = !!(f.stage || f.grade || f.section || f.domain || f.owner);
+  const sel = (s: GtStudentRow) => (!f.stage || s.stage === f.stage) && (!f.grade || s.grade === f.grade) && (!f.section || s.section === f.section) && (!f.domain || s.domains.includes(f.domain)) && (!f.owner || !D || ownerOf(D.plans, s.id) === f.owner);
+  const ids = new Set((D?.students ?? []).filter(sel).map((s) => s.id));
+  const data = D ? {
+    students: D.students.filter(sel).filter((s) => id !== "inventory" || !f.status || s.care === f.status),
+    plans: D.plans.filter((p) => (!studentFilter || p.students.some((s) => ids.has(s.id))) && (id !== "plans" || !f.status || p.status === f.status)).map((p) => (studentFilter ? { ...p, students: p.students.filter((s) => ids.has(s.id)) } : p)),
+    progs: D.progs.filter((p) => id !== "programs" || !f.status || p.status === f.status).map((p) => (studentFilter ? { ...p, participants: p.participants.filter((s) => ids.has(s.student_id)) } : p)),
+    works: D.works.filter((w) => !studentFilter || w.members.some((m) => ids.has(m.student_id))),
+  } : null;
+  const rep = data ? buildReport(id, data) : null;
+  const statusOpts: Record<string, string> | null = id === "inventory" ? CARE_LABEL : id === "plans" ? PLAN_STATUS : id === "programs" ? PROG_STATUS : null;
+  const filterText = [f.stage && `المرحلة: ${f.stage}`, f.grade && `الصف: ${f.grade}`, f.section && `الشعبة: ${f.section}`, f.domain && `المجال: ${GT_DOMAINS[f.domain]}`, f.owner && `المسؤول: ${f.owner}`, f.status && statusOpts && `الحالة: ${statusOpts[f.status]}`].filter((x): x is string => !!x);
+  const setFilter = (k: keyof typeof f) => (v: string) => setF({ ...f, [k]: v });
   return (
     <>
-      <Pick label="التقرير" value={id} options={Object.fromEntries(Object.entries(REPORTS).map(([k, v]) => [k, v.title]))} onChange={(v) => setId(v as ReportId)} />
+      <Pick label="التقرير" value={id} options={Object.fromEntries(Object.entries(REPORTS).map(([k, v]) => [k, v.title]))} onChange={(v) => { setId(v as ReportId); setF({ ...f, status: "" }); }} />
       <Note>{REPORTS[id].def}</Note>
+      {D ? (
+        <>
+          <Pick label="المرحلة" value={f.stage} empty="الكل" options={uniq(D.students.map((s) => s.stage))} onChange={setFilter("stage")} />
+          <Pick label="الصف" value={f.grade} empty="الكل" options={uniq(D.students.map((s) => s.grade))} onChange={setFilter("grade")} />
+          <Pick label="الشعبة" value={f.section} empty="الكل" options={uniq(D.students.map((s) => s.section))} onChange={setFilter("section")} />
+          <Pick label="المجال" value={f.domain} empty="الكل" options={GT_DOMAINS} onChange={setFilter("domain")} />
+          <Pick label="المسؤول" value={f.owner} empty="الكل" options={uniq(D.plans.map((p) => p.owner_name))} onChange={setFilter("owner")} />
+          {statusOpts ? <Pick label="الحالة" value={f.status} empty="الكل" options={statusOpts} onChange={setFilter("status")} /> : null}
+        </>
+      ) : null}
       {d.loading ? null : d.error ? <StaffList loading={false} error rows={[]} emptyTitle="" onRetry={d.reload} render={() => null} /> : rep ? (
         <>
           <Note>{rep.summary}</Note>
           {node}{ex.node}
-          {rep.rows.length ? <Button title="مشاركة التقرير (نص CSV)" variant="secondary" disabled={busy} onPress={() => void run(async () => { await rpc("gt_export_log", { _school: school, _report: id, _format: "csv", _rows: rep.rows.length, _filters: {} }); await ex.shareTable(`رعاية الموهوبين — ${REPORTS[id].title}`, [], rep.headers, rep.rows as (string | number | null)[][], `${REPORTS[id].def} لا يتضمن التقرير نتائج المقاييس الخارجية.`); }, "")} /> : null}
+          {rep.rows.length ? <Button title="تصدير التقرير (Excel / PDF / CSV)" variant="secondary" disabled={busy} onPress={() => void run(async () => { await rpc("gt_export_log", { _school: school, _report: id, _format: "export", _rows: rep.rows.length, _filters: f }); await ex.shareTable(`رعاية الموهوبين — ${REPORTS[id].title}${filterText.length ? ` (${filterText.join("، ")})` : ""}`, filterText, rep.headers, rep.rows as (string | number | null)[][]); }, "")} /> : <Note>لا توجد بيانات تطابق الفلاتر.</Note>}
           {rep.rows.slice(0, 60).map((r, i) => <FormBox key={i}>{r.map((c, k) => (c === "" ? null : <Note key={k}>{`${rep.headers[k]}: ${c}`}</Note>))}</FormBox>)}
-          {rep.rows.length > 60 ? <Note>{`يُعرض أول 60 سطرًا من ${rep.rows.length}. التقرير الكامل يُشارك كنص CSV بالزر أعلاه (الويب يصدّر Excel وPDF وطباعة).`}</Note> : <Note>التصدير (Excel/PDF/طباعة) متاح في نسخة الويب.</Note>}
+          {rep.rows.length > 60 ? <Note>{`يُعرض أول 60 سطرًا من ${rep.rows.length}. التقرير الكامل يُصدَّر بالزر أعلاه.`}</Note> : null}
         </>
       ) : null}
     </>
