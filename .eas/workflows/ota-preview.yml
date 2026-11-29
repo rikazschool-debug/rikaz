@@ -1,0 +1,16 @@
+name: OTA update (preview channel, manual)
+
+on:
+  workflow_dispatch: {}
+
+jobs:
+  publish_update:
+    name: Publish OTA to preview channel (Android)
+    type: update
+    params:
+      platform: android
+      channel: preview
+    hooks:
+      after_checkout:
+        - name: Preview build env
+          run: echo "EXPO_PUBLIC_MOBILE_ID_LOGIN=1" > .env
