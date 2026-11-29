@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from "react";
 import { Linking, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
-import { CalendarDays, Check, ChevronDown, ChevronRight, ClipboardList, Download, FileText, MoreVertical, Paperclip } from "lucide-react-native";
+import { CalendarDays, Check, ChevronDown, ChevronRight, ClipboardList, Download, FileText, MoreVertical, Paperclip, X } from "lucide-react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
 import { T } from "../../theme/teacher";
@@ -10,7 +10,7 @@ import { AppText, Button, Notice, TextField } from "../../components/ui";
 import { Chips, DataState, Panel, Pill, SubScreen } from "../../components/StudentKit";
 import { fileUrl, newKey } from "../../api/family";
 import {
-  examResultAction, fetchHomeworkDetail, fetchMySubmission, fetchSubmissions, gradeSubmission, publishResults, removeSubmissionFile,
+  examResultAction, fetchHomeworkDetail, fetchMySubmission, fetchSubmissions, gradeSubmission, publishResults, removeSubmissionFile, type MySubmission,
   returnSubmission, saveDraft, fetchExam, submitExam, submitHomework, uploadSubmissionFile, type GradedRow, type HwDetail, type HwFile,
 } from "../../api/homework";
 import { useLoad, errorText } from "../../hooks/useLoad";
@@ -27,7 +27,20 @@ import { COLORS, SPACING } from "../../theme/tokens";
 const TYPE_LABEL: Record<string, string> = { text: "نص", file: "ملفات", link: "رابط", paper: "ورقي" };
 const subTone = (s: string) => (s === "returned" ? "danger" : ["submitted", "resubmitted", "paper"].includes(s) ? "success" : "accent") as "danger" | "success" | "accent";
 
-const FileRows: React.FC<{ files: HwFile[]; onRemove?: (f: HwFile) => void }> = ({ files, onRemove }) => (
+const FileRows: React.FC<{ files: HwFile[]; onRemove?: (f: HwFile) => void; cards?: boolean }> = ({ files, onRemove, cards }) => cards ? (
+  <View style={styles.gapSm}>
+    {files.map((f) => (
+      <View key={f.id} style={styles.fileCard}>
+        <View style={styles.fileCardIcon}><Paperclip size={20} color="#0F5145" /></View>
+        <View style={styles.flex}>
+          <AppText weight="extrabold" color="#0F2A25" numberOfLines={1} accessibilityRole="link" onPress={async () => { const u = await fileUrl(f); if (u) void Linking.openURL(u); }} style={{ fontSize: 14.5, lineHeight: 22 }}>{f.name}</AppText>
+          {kbOf((f as { size_bytes?: number | null }).size_bytes) ? <AppText color="#6B7F79" style={{ fontSize: 12.5, lineHeight: 18 }}>{kbOf((f as { size_bytes?: number | null }).size_bytes)}</AppText> : null}
+        </View>
+        {onRemove ? <Pressable onPress={() => onRemove(f)} accessibilityRole="button" accessibilityLabel={`حذف ${f.name}`} hitSlop={8} style={({ pressed }) => [styles.fileCardX, pressed && { opacity: 0.6 }]}><X size={16} color="#6B7F79" /></Pressable> : null}
+      </View>
+    ))}
+  </View>
+) : (
   <View style={styles.gapSm}>
     {files.map((f) => (
       <View key={f.id} style={styles.fileRow}>
@@ -69,15 +82,17 @@ const Hero: React.FC<{ h: HwDetail }> = ({ h }) => (
 
 const dueFmt = (() => { try { return new Intl.DateTimeFormat("ar-SA-u-ca-gregory-nu-latn", { timeZone: "Asia/Riyadh", weekday: "long", day: "numeric", month: "long" }); } catch { return null; } })();
 const dueDay = (v: string) => { const d = new Date(v); return dueFmt && !Number.isNaN(d.getTime()) ? dueFmt.format(d).replace("،", "") : schoolTime(v); };
-const kbOf = (n?: number | null) => (n ? `${Math.max(1, Math.ceil(n / 1024))} ك.ب` : "");
-/** رأس الواجب للطالب وولي الأمر: بطاقة نعناعية بأيقونة المادة وشارات الموعد والدرجة. */
-export const HeroS: React.FC<{ h: HwDetail; tiles?: boolean }> = ({ h, tiles }) => {
+const kbOf = (n?: number | null) => (n ? n >= 1048576 ? `${(n / 1048576).toFixed(1)} م.ب` : `${Math.max(1, Math.ceil(n / 1024))} ك.ب` : "");
+/** رأس الواجب للطالب وولي الأمر: بطاقة بيضاء بأيقونة المادة وشارات الموعد والدرجة وحالة التسليم. */
+export const HeroS: React.FC<{ h: HwDetail; tiles?: boolean; subStatus?: string }> = ({ h, tiles, subStatus }) => {
   const subj = h.courses?.subjects?.name ?? "";
   const sty = subjectStyle(subj);
   const Icon = sty.icon;
+  const stPill = subStatus == null ? null : subStatus === "none" ? { label: "جديد", bg: "#E6ECFB", fg: "#2F5BD3" } : subStatus === "draft" ? { label: "قيد العمل", bg: "#E6ECFB", fg: "#2F5BD3" } : ["submitted", "resubmitted", "paper"].includes(subStatus) ? { label: SUB_STATUS[subStatus] ?? subStatus, bg: "#D8EBE3", fg: "#0F5145" } : { label: SUB_STATUS[subStatus] ?? subStatus, bg: "#FDEBD3", fg: "#C46A0A" };
   return (
     <>
       <View style={[styles.sHero, tiles && styles.sHeroWhite]}>
+        <View style={styles.sBlob} pointerEvents="none" />
         <View style={styles.sHeroTop}>
           <View style={[styles.sChip, { backgroundColor: sty.bg }]}><Icon size={28} color={sty.fg} /></View>
           <View style={styles.flex}>
@@ -92,9 +107,9 @@ export const HeroS: React.FC<{ h: HwDetail; tiles?: boolean }> = ({ h, tiles }) 
           </View>
         ) : null}
         {tiles ? null : <View style={styles.sPills}>
-          <View style={[styles.sPill, { backgroundColor: "#FDEBD3" }]}><CalendarDays size={16} color="#C46A0A" /><AppText weight="bold" color="#C46A0A" style={{ fontSize: 13, lineHeight: 20 }}>{`التسليم: ${schoolTime(h.due_at)}`}</AppText></View>
+          <View style={[styles.sPill, { backgroundColor: "#FDEBD3" }]}><CalendarDays size={16} color="#C46A0A" /><AppText weight="bold" color="#C46A0A" style={{ fontSize: 13, lineHeight: 20 }}>{`التسليم: ${dueDay(h.due_at)}`}</AppText></View>
           <View style={[styles.sPill, { backgroundColor: "#D8EBE3" }]}><AppText weight="bold" color="#0F2A25" style={{ fontSize: 13, lineHeight: 20 }}>{h.max_score == null ? "دون درجة" : `${h.max_score} درجات`}</AppText></View>
-          <View style={[styles.sPill, { backgroundColor: "#E6ECFB" }]}><AppText weight="bold" color="#2F5BD3" style={{ fontSize: 13, lineHeight: 20 }}>{`${h.submission_types.map((t) => TYPE_LABEL[t] ?? t).join("، ")} · ${h.max_attempts} محاولة`}</AppText></View>
+          {stPill ? <View style={[styles.sPill, { backgroundColor: stPill.bg }]}><AppText weight="bold" color={stPill.fg} style={{ fontSize: 13, lineHeight: 20 }}>{stPill.label}</AppText></View> : <View style={[styles.sPill, { backgroundColor: "#E6ECFB" }]}><AppText weight="bold" color="#2F5BD3" style={{ fontSize: 13, lineHeight: 20 }}>{`${h.submission_types.map((t) => TYPE_LABEL[t] ?? t).join("، ")} · ${h.max_attempts} محاولة`}</AppText></View>}
         </View>}
       </View>
       {h.instructions ? (
@@ -118,6 +133,12 @@ export const HeroS: React.FC<{ h: HwDetail; tiles?: boolean }> = ({ h, tiles }) 
   );
 };
 
+/** رأس الطالب مع شارة حالة تسليمه المحمّلة من المنصة. */
+const HeroSStatus: React.FC<{ h: HwDetail }> = ({ h }) => {
+  const d = useStudentQuery((_, sid) => fetchMySubmission(h.id, sid), [h.id]);
+  return <HeroS h={h} subStatus={d.data?.sub?.status ?? "none"} />;
+};
+
 /** صفحة الواجب: الطالب يسلّم، ولي الأمر يطّلع، والمعلم يصحّح — كما في المنصة. */
 export const HomeworkDetail: React.FC<{ id: string; role: "student" | "guardian" | "teacher"; onBack: () => void; previewExpanded?: string }> = ({ id, role, onBack, previewExpanded }) => {
   const q = useLoad(() => fetchHomeworkDetail(id), [id]);
@@ -129,7 +150,7 @@ export const HomeworkDetail: React.FC<{ id: string; role: "student" | "guardian"
         <SSubBar title={h?.kind === "test" ? "تفاصيل الاختبار" : "تفاصيل الواجب"} subtitle={h?.courses?.subjects?.name ?? undefined} onBack={onBack} />
         <ScrollView style={styles.flex} contentContainerStyle={styles.sContent} keyboardShouldPersistTaps="handled">
           <DataState loading={q.loading && !h} error={q.error} onRetry={q.reload}>
-            {h ? (<><HeroS h={h} tiles={role === "guardian"} /><MinePanel h={h} readOnly={role === "guardian"} flat /></>) : null}
+            {h ? (<>{role === "student" ? <HeroSStatus h={h} /> : <HeroS h={h} tiles />}<MinePanel h={h} readOnly={role === "guardian"} flat /></>) : null}
           </DataState>
         </ScrollView>
       </View>
@@ -194,7 +215,7 @@ const TeacherActions: React.FC<{ h: HwDetail; onDone: () => void }> = ({ h, onDo
 };
 
 /* ---------- الطالب / ولي الأمر ---------- */
-const MinePanel: React.FC<{ h: HwDetail; readOnly: boolean; flat?: boolean }> = ({ h, readOnly, flat }) => {
+export const MinePanel: React.FC<{ h: HwDetail; readOnly: boolean; flat?: boolean; preview?: MySubmission }> = ({ h, readOnly, flat, preview }) => {
   const [n, setN] = useState(0);
   const d = useStudentQuery((_, sid) => fetchMySubmission(h.id, sid), [h.id, n]);
   const refresh = () => setN((x) => x + 1);
@@ -203,8 +224,9 @@ const MinePanel: React.FC<{ h: HwDetail; readOnly: boolean; flat?: boolean }> = 
   const [busy, setBusy] = useState<string | null>(null);
   const [msg, setMsg] = useState<{ tone: "success" | "error"; text: string } | null>(null);
   const clientId = useMemo(() => newKey(), [d.data?.sub?.attempt_count]);
-  if (!d.data) return <DataState loading={d.loading} error={d.error} missing={d.missing} onRetry={d.reload} />;
-  const x = d.data;
+  const data = preview ?? d.data;
+  if (!data) return <DataState loading={!preview && d.loading} error={!preview && d.error} missing={!preview && d.missing} onRetry={d.reload} />;
+  const x = data;
   const st = x.sub?.status ?? "none";
   const types = h.submission_types;
   const b = body ?? x.draft?.body ?? "";
@@ -218,12 +240,12 @@ const MinePanel: React.FC<{ h: HwDetail; readOnly: boolean; flat?: boolean }> = 
   const Wrap: React.FC<{ children: React.ReactNode }> = ({ children }) => (flat ? <View style={styles.gap}>{children}</View> : <Panel style={styles.card}>{children}</Panel>);
   return (
     <Wrap>
-      {flat ? <SSection title={readOnly ? "تسليم الابن" : "تسليم الواجب"} end={<Pill label={SUB_STATUS[st] ?? st} tone={subTone(st)} />} /> : (
+      {flat ? <SSection title={readOnly ? "تسليم الابن" : "تسليم الواجب"} end={readOnly ? <Pill label={SUB_STATUS[st] ?? st} tone={subTone(st)} /> : undefined} /> : (
       <View style={styles.head}>
         <AppText variant="bodyStrong" weight="extrabold" style={styles.flex}>{readOnly ? "تسليم الابن" : "تسليمي"}</AppText>
         <Pill label={SUB_STATUS[st] ?? st} tone={subTone(st)} />
       </View>)}
-      <AppText variant="caption">{`الموعد: ${schoolTime(x.state.effective_due)}${x.state.effective_due !== h.due_at ? " (ممدد)" : ""} · المحاولات ${x.state.attempts} من ${x.state.max_attempts}`}</AppText>
+      {flat && !readOnly ? null : <AppText variant="caption">{`الموعد: ${schoolTime(x.state.effective_due)}${x.state.effective_due !== h.due_at ? " (ممدد)" : ""} · المحاولات ${x.state.attempts} من ${x.state.max_attempts}`}</AppText>}
       {st === "returned" ? <Notice tone="error" title="أعاده المعلم للاستكمال">{x.sub?.returned_reason ?? ""}</Notice> : null}
       {x.grade ? (
         <View style={styles.grade}>
@@ -239,20 +261,21 @@ const MinePanel: React.FC<{ h: HwDetail; readOnly: boolean; flat?: boolean }> = 
       ) : (
         <View style={styles.gap}>
           {x.state.is_late_now ? <AppText variant="caption" color={COLORS.destructive}>تجاوزت الموعد؛ سيُوسم تسليمك متأخرًا.</AppText> : null}
-          {types.includes("text") ? <TextField label="إجابتك" value={b} onChangeText={setBody} multiline /> : null}
+          {types.includes("text") ? <TextField label="إجابتك" value={b} onChangeText={setBody} multiline placeholder="اكتب إجابتك أو ملاحظاتك للمعلم هنا…" inputStyle={{ minHeight: 110, paddingTop: 14, textAlignVertical: "top" }} /> : null}
           {types.includes("link") ? <TextField label="الرابط" value={l} onChangeText={setLink} ltr autoCapitalize="none" placeholder="https://" /> : null}
           {types.includes("file") ? (
             <View style={styles.gapSm}>
-              <FileRows files={draftFiles} onRemove={(f) => void run("rm", () => removeSubmissionFile(f.id), "حُذف الملف")} />
-              <AttachBar disabled={!!busy} onError={(t) => setMsg({ tone: "error", text: t })}
+              <AppText variant="label" weight="bold">المرفقات</AppText>
+              <AttachBar box disabled={!!busy} onError={(t) => setMsg({ tone: "error", text: t })}
                 onPick={(fs) => void run("up", async () => { for (const f of fs) await uploadSubmissionFile(h.id, f); }, "اكتمل رفع الملف — لم يُسلَّم بعد")} />
+              <FileRows cards files={draftFiles} onRemove={(f) => void run("rm", () => removeSubmissionFile(f.id), "حُذف الملف")} />
               {busy === "up" ? <AppText variant="micro" color={COLORS.mutedForeground}>جارٍ الرفع… (الرفع وحده لا يعني التسليم)</AppText> : null}
             </View>
           ) : null}
-          <AppText variant="micro" color={COLORS.mutedForeground}>الوقت المعتمد هو وقت ضغطك «تسليم»، وليس بدء الرفع.</AppText>
+          {flat ? null : <AppText variant="micro" color={COLORS.mutedForeground}>الوقت المعتمد هو وقت ضغطك «تسليم»، وليس بدء الرفع.</AppText>}
           <Button title={submitLabel(x.state.attempts)} loading={busy === "submit"} disabled={!!busy}
             onPress={() => void run("submit", async () => { await saveDraft(h.id, b, l.trim() || null); await submitHomework(h.id, clientId); setBody(null); setLink(null); }, "تم استلام التسليم")} />
-          <Button title="حفظ مسودة (لا تُعد تسليمًا)" variant="secondary" loading={busy === "draft"} disabled={!!busy}
+          <Button title="حفظ كمسودة" variant="secondary" loading={busy === "draft"} disabled={!!busy}
             onPress={() => void run("draft", () => saveDraft(h.id, b, l.trim() || null), "حُفظت المسودة — لم تُسلَّم بعد")} />
         </View>
       )}
@@ -558,14 +581,18 @@ const Grader: React.FC<{ h: HwDetail; r: GradedRow; onDone: (msg: string) => voi
 
 const styles = StyleSheet.create({
   sContent: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 40, gap: 16, width: "100%", maxWidth: 600, alignSelf: "center" },
-  sHero: { backgroundColor: "#E9F4EF", borderRadius: 30, padding: 18, borderWidth: 1, borderColor: "#D5E8E0", gap: 14 },
+  fileCard: { flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: "#FFFFFF", borderRadius: 20, padding: 12, shadowColor: "#0F5145", shadowOpacity: 0.06, shadowRadius: 10, shadowOffset: { width: 0, height: 3 }, elevation: 1 },
+  fileCardIcon: { width: 44, height: 44, borderRadius: 15, backgroundColor: "#E9F4EF", alignItems: "center", justifyContent: "center" },
+  fileCardX: { padding: 6 },
+  sHero: { backgroundColor: "#FFFFFF", borderRadius: 30, padding: 16, borderWidth: 1, borderColor: "#FFFFFF", gap: 14, shadowColor: "#0F5145", shadowOpacity: 0.07, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 2 },
+  sBlob: { position: "absolute", top: -70, left: -60, width: 210, height: 210, borderRadius: 105, backgroundColor: "rgba(213,236,226,0.95)" },
   sHeroTop: { flexDirection: "row", alignItems: "center", gap: 14 },
   sChip: { width: 60, height: 60, borderRadius: 20, alignItems: "center", justifyContent: "center" },
   sHeroWhite: { backgroundColor: "#FFFFFF", borderColor: "#FFFFFF", borderRadius: 28, shadowColor: "#0F5145", shadowOpacity: 0.07, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 2 },
   sTiles: { flexDirection: "row", gap: 10 },
   sTile: { flex: 1, backgroundColor: "#F1F8F5", borderRadius: 20, paddingVertical: 10, paddingHorizontal: 14, gap: 2 },
   sPills: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  sPill: { flexDirection: "row", alignItems: "center", gap: 6, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 5 },
+  sPill: { flexDirection: "row", alignItems: "center", gap: 5, borderRadius: 999, paddingHorizontal: 9, paddingVertical: 5 },
   sCard: { backgroundColor: "#FFFFFF", borderRadius: 26, padding: 18, shadowColor: "#0F5145", shadowOpacity: 0.07, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 2 },
   sFile: { flexDirection: "row", alignItems: "center", gap: 14, padding: 12 },
   sFileIcon: { width: 54, height: 54, borderRadius: 18, backgroundColor: "#FBE4E2", alignItems: "center", justifyContent: "center" },

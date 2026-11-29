@@ -3,7 +3,7 @@ import { Alert, Image, Linking, Platform, Pressable, StyleSheet, View } from "re
 import * as DocumentPicker from "expo-document-picker";
 import * as ImagePicker from "expo-image-picker";
 import { RecordingPresets, requestRecordingPermissionsAsync, setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus, useAudioRecorder, useAudioRecorderState } from "expo-audio";
-import { FileText, ImageIcon, Mic, Paperclip, Pause, Play, Square, Trash2, X } from "lucide-react-native";
+import { FileText, ImageIcon, Mic, Paperclip, Pause, Play, Square, Trash2, Upload, X } from "lucide-react-native";
 import { AppText } from "../../components/ui";
 import { signedFileUrl, type ChatFile, type ChatLimits } from "../../api/family";
 import { clipSeconds, fileKind, fmtSec } from "../../lib/chatFiles";
@@ -97,7 +97,7 @@ export const PendingList: React.FC<{ items: PickedFile[]; onRemove: (k: string) 
   </View>
 );
 
-export const AttachBar: React.FC<{ disabled?: boolean; onPick: (files: PickedFile[]) => void; onError: (m: string) => void }> = ({ disabled, onPick, onError }) => {
+export const AttachBar: React.FC<{ disabled?: boolean; box?: boolean; onPick: (files: PickedFile[]) => void; onError: (m: string) => void }> = ({ disabled, box, onPick, onError }) => {
   const run = async (fn: () => Promise<PickedFile[] | "denied">) => {
     try { const r = await fn(); if (r === "denied") onError("يلزم السماح بالوصول من إعدادات الجهاز"); else if (r.length) onPick(r); } catch { onError("تعذر فتح الملفات"); }
   };
@@ -110,6 +110,12 @@ export const AttachBar: React.FC<{ disabled?: boolean; onPick: (files: PickedFil
       { text: "إلغاء", style: "cancel" },
     ]);
   };
+  if (box) return (
+    <Pressable onPress={pick} disabled={disabled} accessibilityRole="button" accessibilityLabel="إرفاق صورة أو ملف" style={({ pressed }) => [styles.attachBox, (disabled || pressed) && { opacity: 0.6 }]}>
+      <Upload size={22} color="#0F5145" />
+      <AppText weight="bold" color="#0F5145" style={{ fontSize: 14, lineHeight: 22 }}>إرفاق صورة أو ملف</AppText>
+    </Pressable>
+  );
   return (
     <View style={styles.bar}>
       <IconBtn icon={Paperclip} label="إرفاق ملف أو صورة" disabled={disabled} onPress={pick} />
@@ -186,6 +192,7 @@ const styles = StyleSheet.create({
   track: { flex: 1, height: 4, borderRadius: 2, backgroundColor: "rgba(127,127,127,0.3)", overflow: "hidden" },
   prog: { height: 4 },
   bar: { flexDirection: "row", gap: SPACING.xs },
+  attachBox: { borderWidth: 1.5, borderStyle: "dashed", borderColor: "#B9D2C8", borderRadius: 22, paddingVertical: 22, alignItems: "center", justifyContent: "center", gap: 8, backgroundColor: "#FFFFFF" },
   iconBtn: { width: 44, height: 44, alignItems: "center", justifyContent: "center", borderRadius: 16, backgroundColor: "#E8F3EE" },
   pending: { gap: SPACING.xs },
   pend: { flexDirection: "row", alignItems: "center", gap: SPACING.sm, backgroundColor: COLORS.card, borderWidth: 1, borderColor: COLORS.border, borderRadius: 12, padding: SPACING.sm },
