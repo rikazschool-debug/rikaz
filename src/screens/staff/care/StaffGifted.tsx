@@ -25,7 +25,7 @@ import { FormBox, Kpi, KpiGrid, Note, Pick, Sub, VIEW_ONLY, fmtDay, ltr, openLin
 
 type Tab = "board" | "nominations" | "students" | "plans" | "programs" | "works" | "reports";
 const TAB_DEFS: { key: Tab; label: string; coordOnly: boolean }[] = [
-  { key: "board", label: "لوحة", coordOnly: true }, { key: "nominations", label: "ترشيحات", coordOnly: false }, { key: "students", label: "الطلبة", coordOnly: true },
+  { key: "board", label: "لوحة", coordOnly: true }, { key: "nominations", label: "ترشيح", coordOnly: false }, { key: "students", label: "الطلبة", coordOnly: true },
   { key: "plans", label: "الخطط", coordOnly: true }, { key: "programs", label: "البرامج", coordOnly: true }, { key: "works", label: "الأعمال", coordOnly: true }, { key: "reports", label: "التقارير", coordOnly: true },
 ];
 const NOM_TONE: Record<string, StaffTone> = { draft: "muted", sent: "blue", review: "violet", needs_info: "amber", approved: "mint", rejected: "danger" };

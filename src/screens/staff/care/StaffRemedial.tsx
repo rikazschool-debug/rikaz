@@ -19,6 +19,7 @@ import {
   TEACHER_SOURCES, baselineText, compareMeasures, emptyPlan, goalDone, goalMark, isOverdue, measureText, planIssues, pct, tPlanIssues,
   type EduKind, type EduRecord, type EduStats, type GoalDetail, type PlanData, type PlanFilter, type PlanTab, type Share, type TGoal,
 } from "./model/edu";
+import { EvidenceAdd } from "./EvidenceAdd";
 import { DateField, Fld, FormBox, Kpi, KpiGrid, Note, Pick, PickList, Sheet, Sub, Toggle, VIEW_ONLY, fmtDateTime, ltr, openLink } from "./careKit";
 
 type Kind = "student_plan" | "teacher_plan";
@@ -145,7 +146,7 @@ const PlanDetail: React.FC<{ id: string; school: string; onBack: () => void; edi
     const live = r.status === "active" || r.status === "review"; const editable = r.can_edit;
     const fu = r.followups ?? []; const ms = r.measures ?? []; const ss = r.sessions ?? []; const det = r.plan?.goal_details ?? [];
     const actDone = r.goals.filter((_, i) => goalDone(fu, i, "activity")).length; const mastered = r.goals.filter((_, i) => goalDone(fu, i, "mastery")).length;
-    const tabs: [DTab, string][] = [["summary", "الملخص"], ["goals", "الأهداف والأنشطة"], ["sessions", `الجلسات (${ltr(ss.length)})`], ["evidence", `الأدلة (${ltr((r.evidence ?? []).length)})`], ["measures", `القياس (${ltr(ms.length)})`], ["notes", r.kind === "teacher_plan" ? "ملاحظات المعلم" : "ولي الأمر"], ["log", "السجل"]];
+    const tabs: [DTab, string][] = [["summary", "الملخص"], ["goals", "الأهداف"], ["sessions", "جلسات"], ["evidence", "الأدلة"], ["measures", "القياس"], ["notes", r.kind === "teacher_plan" ? "ملاحظات" : "الأسرة"], ["log", "السجل"]];
     const move = async (status: string, extra: Record<string, string> = {}) => {
       await act(() => rpc("edu_save", { _school: school, _id: r.id, _rev: r.rev, _p: { kind: r.kind, title: r.title, description: r.description, category: r.category, area: r.area, priority: r.priority, record_date: r.record_date, due_date: r.due_date, actions: r.actions, level: r.level, rating: r.rating, shared: r.shared, student_id: r.student_id, teacher_id: r.teacher_id, course_id: r.course_id, goals: r.goals, plan: { ...(r.plan ?? {}), ...extra }, status } }), `أصبحت الخطة: ${PLAN_STATUS[status]}`);
       setClosing(false);
@@ -232,7 +233,7 @@ const PlanDetail: React.FC<{ id: string; school: string; onBack: () => void; edi
                 {editable && r.kind === "student_plan" && r.shared ? <Toggle label="مشاركة هذا الدليل مع ولي الأمر" value={e.shared} disabled={busy} onChange={(v) => void act(() => rpc("edu_evidence_share", { _ev: e.id, _shared: v }), v ? "شُورك الدليل" : "أُلغيت المشاركة")} /> : null}
               </FormBox>
             ))}
-            {editable && (live || r.status === "ready") ? <Note>إضافة دليل جديد (رفع صور أو ربط اختبار أو واجب) متاحة في نسخة الويب.</Note> : null}
+            {editable && (live || r.status === "ready") ? <EvidenceAdd id={r.id} goals={r.goals} sessions={ss.map((x) => ({ id: x.id, label: ltr(x.session_date) }))} busy={busy} run={act} /> : null}
           </>
         ) : null}
         {tab === "measures" ? (
@@ -422,7 +423,7 @@ const PlanWizard: React.FC<{ school: string; row?: EduRecord | undefined; close:
           <Fld label="نقاط القوة التي يُبنى عليها" value={plan.strengths} onChange={(x) => updPlan({ strengths: x })} multi max={2000} />
           <Sub>مصدر الاستدلال</Sub>
           {Object.entries(EVIDENCE_SOURCES).map(([k, l]) => <Toggle key={k} label={l} value={plan.evidence.includes(k)} onChange={(on) => updPlan({ evidence: on ? [...plan.evidence, k] : plan.evidence.filter((x) => x !== k) })} />)}
-          <Note>ربط دليل من ركاز ورفع الصور يأتيان في مرحلة الأدلة (في نسخة الويب).</Note>
+          <Note>الأدلة (رفع الصور أو ربط اختبار أو واجب) تُضاف من تبويب «الأدلة» بعد إنشاء الخطة.</Note>
           <Pick label="مستوى البداية" value={plan.baseline.type} options={{ count: "عدد الإجابات الصحيحة من إجمالي", scale: "سلم تقدير" }} empty="اختر" onChange={(x) => updPlan({ baseline: { type: x as "count" | "scale" } })} />
           {plan.baseline.type === "count" ? (<><Fld label="الإجابات الصحيحة" value={plan.baseline.score ?? ""} onChange={(x) => updPlan({ baseline: { ...plan.baseline, score: x } })} numeric ltr /><Fld label="إجمالي الأسئلة" value={plan.baseline.total ?? ""} onChange={(x) => updPlan({ baseline: { ...plan.baseline, total: x } })} numeric ltr /></>) : null}
           {plan.baseline.type === "scale" ? (<><Fld label="المستوى الحالي" value={plan.baseline.level ?? ""} onChange={(x) => updPlan({ baseline: { ...plan.baseline, level: x } })} placeholder="مثال: 2 — يحتاج دعمًا" /><Fld label="وصف السلم" value={plan.baseline.scale ?? ""} onChange={(x) => updPlan({ baseline: { ...plan.baseline, scale: x } })} placeholder="مثال: من 1 إلى 4" /></>) : null}

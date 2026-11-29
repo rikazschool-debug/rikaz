@@ -34,6 +34,7 @@ export const NominationWizard: React.FC<{ school: string; row?: Nomination | und
   const [ind, setInd] = useState<Indicator[]>(row?.indicators?.length ? row.indicators : [{ domain: "", note: "", date: schoolDay() }]);
   const [source, setSource] = useState(row?.source ?? "teacher");
   const pool = useLoad(() => (row ? Promise.resolve([] as PoolRow[]) : rpc<PoolRow[]>("edu_pool", { _school: school, _kind: "talent", _q: q })), [school, q, !!row]);
+  useEffect(() => { if (step === 2) setInd((a) => a.map((x) => (x.domain && domains.includes(x.domain) ? x : { ...x, domain: domains[0] ?? "" }))); }, [step]);
   const issues = nomIssues(domains, ind, schoolDay());
   const canNext = step === 0 ? !!student : step === 1 ? domains.length > 0 : true;
   const setI = (i: number, p: Partial<Indicator>) => setInd((a) => a.map((x, j) => (j === i ? { ...x, ...p } : x)));

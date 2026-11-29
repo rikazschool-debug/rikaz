@@ -16,6 +16,7 @@ import { T } from "../../../theme/teacher";
 import { addDaysIso, careRpc as rpc, schoolDay, storedFileUrl } from "../../../api/staff-care";
 import { EDU_CATEGORIES, EDU_PRIORITY, type EduRecord } from "./model/edu";
 import { REF_CONTEXT, REF_EVENT, REF_FREQUENCY, REF_STATUS, refActions, refIssues, type RefPlan } from "./model/guidance";
+import { CaseAttach } from "./EvidenceAdd";
 import { CASE_OUTCOME, CASE_SOURCE, CASE_STATUS, CASE_TRACK, DOC_TYPE, PROGRAM_DOMAIN, PROGRAM_KIND, PROGRAM_STATUS, PROGRESS, SESSION_MODE, SESSION_STATUS, caseIssues, countLabel, followIssues, programIssues, schoolYear, sessionIssues, type CaseGoal, type CasePlan, type Program } from "./model/guidanceCase";
 import { DateField, Fld, FormBox, Kpi, KpiGrid, Note, Pick, Sheet, Sub, Toggle, VIEW_ONLY, fmtDateTime, ltr, openLink } from "./careKit";
 
@@ -23,7 +24,7 @@ type Me = { counselor: boolean; can_refer: boolean; can_export: boolean; stats: 
 type Tab = "board" | "referrals" | "cases" | "sessions" | "plans" | "programs" | "reports";
 const TAB_DEFS: { key: Tab; label: string; who: "counselor" | "refer" | "stats" }[] = [
   { key: "board", label: "لوحة", who: "counselor" }, { key: "referrals", label: "الإحالات", who: "refer" }, { key: "cases", label: "الحالات", who: "counselor" },
-  { key: "sessions", label: "الجلسات", who: "counselor" }, { key: "plans", label: "الخطط", who: "counselor" }, { key: "programs", label: "البرامج", who: "stats" }, { key: "reports", label: "التقارير", who: "stats" },
+  { key: "sessions", label: "جلسات", who: "counselor" }, { key: "plans", label: "الخطط", who: "counselor" }, { key: "programs", label: "البرامج", who: "stats" }, { key: "reports", label: "التقارير", who: "stats" },
 ];
 type CaseRow = EduRecord & { ref_no?: string; school_id: string; shares?: CaseShare[]; limited?: boolean };
 type CaseShare = { id: string; summary: string; recommendations: string; status: string; withdraw_reason: string; created_at: string; by: string; reads: { name: string; read_at: string }[] };
@@ -203,7 +204,7 @@ const Files: React.FC<{ evidence?: Ev[] | undefined }> = ({ evidence }) => {
           <StaffActions>{e.files.map((f, i) => <Button key={f.id} title={e.files.length > 1 ? `صفحة ${ltr(i + 1)}` : "فتح الملف"} variant="secondary" onPress={() => open(f.path, f.name)} />)}</StaffActions>
         </StaffRow>
       ))}
-      <Note>تُفتح الملفات برابط مؤقت لمن يملك الصلاحية. إضافة مرفقات جديدة (تصوير أو صور أو PDF) متاحة من منصة ركاز على الويب.</Note>
+      <Note>تُفتح الملفات برابط مؤقت لمن يملك الصلاحية. </Note>
     </>
   );
 };
@@ -429,7 +430,7 @@ const CasePage: React.FC<{ id: string; onBack: () => void; edit: (r: CaseRow) =>
           {tab === "خطة التدخل" ? (r.goals.length ? r.goals.map((g, i) => { const x = p.goal_details?.[i]; return <FormBox key={i} title={`${i + 1}. ${g}`}><Note>الإجراء: {x?.actions || "—"} · المسؤول: {x?.owner || "—"} · الموعد: {ltr(x?.due)} · مؤشر التحقق: {x?.indicator || "—"}</Note></FormBox>; }) : <Note>لم تُضف أهداف بعد.</Note>) : null}
           {tab === "الجلسات" ? <CaseSessions r={r} refresh={d.reload} /> : null}
           {tab === "المتابعات" ? <CaseFollow r={r} refresh={d.reload} /> : null}
-          {tab === "المرفقات" ? <Files evidence={r.evidence} /> : null}
+          {tab === "المرفقات" ? <><Files evidence={r.evidence} />{r.can_edit && r.status !== "closed" ? <CaseAttach id={r.id} docTypes={DOC_TYPE} busy={false} sessions={((r.sessions ?? []) as unknown as CaseSession[]).filter((x) => x.status === "done").map((x) => ({ id: x.id, label: x.session_date }))} run={(fn, ok) => run(fn, ok, d.reload)} /> : null}</> : null}
           {tab === "التواصل" ? <><LinkedReferral id={p.referral_id} /><CaseShares r={r} refresh={d.reload} /></> : null}
           {tab === "السجل" ? <>{(r.events ?? []).map((e, i) => <Note key={i}>{EV[e.action] ?? e.action}{typeof (e as { details?: Record<string, unknown> }).details?.["status"] === "string" ? ` ← ${CASE_STATUS[(e as { details: Record<string, string> }).details["status"]!] ?? ""}` : ""} · {e.actor_name} · {when(e.created_at)}</Note>)}<AccessLog school={r.school_id} id={r.id} /></> : null}
         </>

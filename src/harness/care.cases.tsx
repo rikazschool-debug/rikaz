@@ -1,7 +1,7 @@
 /* HARNESS ONLY (dev): renders ws/09 care screens with canned RPC data. Hash: #case~tap text 1|tap text 2 (taps by visible text, in order). */
 import "../theme/installScale";
 import React, { useEffect } from "react";
-import { View } from "react-native";
+import { ScrollView, View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { Tajawal_400Regular, Tajawal_500Medium, Tajawal_700Bold, Tajawal_800ExtraBold, useFonts } from "@expo-google-fonts/tajawal";
 import { FontSetContext, READEX } from "../theme/fontSet";
@@ -9,7 +9,7 @@ import { AuthPreviewContext } from "../hooks/useAuth";
 import { StaffHealth } from "../screens/staff/care/StaffHealth";
 import { StaffGuidance } from "../screens/staff/care/StaffGuidance";
 import { StaffRemedial } from "../screens/staff/care/StaffRemedial";
-import { StaffGifted } from "../screens/staff/care/StaffGifted";
+import { StaffGifted, FamilyGifted } from "../screens/staff/care/StaffGifted";
 
 const noop = () => undefined;
 const plan = (over: Record<string, unknown> = {}) => ({
@@ -38,6 +38,9 @@ const base: Record<string, unknown> = {
   edu_plan_filters: opts,
   edu_find: { total: 3, can_create: true, can_export: true, rows: [planRow("p1", "active", "نورة العتيبي"), planRow("p2", "review", "ماجد الحربي"), planRow("p3", "draft", "ريم القحطاني")] },
   edu_detail: plan(), edu_pool: [{ id: "st1", name: "نورة العتيبي", csmart: "1042", section_id: "se", section: "أ", grade_id: "gr", grade: "الثالث", stage_id: "g", stage: "الابتدائية" }], edu_courses: [{ id: "c1", name: "الرياضيات — 3/أ" }],
+  gt_targets: [{ id: "se", section: "أ", grade_id: "gr", grade: "الثالث", stage: "الابتدائية" }], edu_evidence_links: [{ id: "h1", title: "واجب الكسور", type: "homework" }],
+  gt_student_file: { student: gstu[0], coord: true, nominations: [{ id: "1", no: 12, domains: ["intellectual"], status: "approved", decision_reason: "تفوق ملحوظ", year: "1448", indicator_count: 2 }], measures: [{ id: "m", name: "مقياس موهبة", issuer: "جهة معتمدة", taken_on: "2026-10-01", result: "فوق المتوسط", verified: true, note: null, by: "أ. هدى" }], plans: [{ id: "gp1", no: 3, title: "خطة إثراء الرياضيات", status: "running", goals: 2, activities: 3, achieved: 1, acts_done: 2, last: "2026-11-20" }] },
+  gt_family: { viewer: "guardian", domains: ["intellectual"], can_send: true, plans: [{ id: "gp1", title: "خطة إثراء الرياضيات", kind: "individual", domain: "intellectual", status: "running", start_date: "2026-11-01", end_date: "2026-12-30", owner_name: "أ. هدى", goals: [{ text: "تنجز مشروعًا رياضيًا", due: "2026-12-20", status: "progress" }], activities: [{ title: "مشروع تطبيقي", type: "applied", done: true }], close_result: null }], programs: [{ id: "pg1", title: "معسكر الرياضيات", kind: "school", organizer: null, starts_on: "2026-12-05", ends_on: null, apply_by: "2026-12-01", status: "open", needs_consent: true, source_url: null, verified_on: null, reg: "none", att: "none", done: "none", consent: "pending", consent_at: null, ack_at: null }], works: [], notes: [{ id: "n1", kind: "note", body: "يحب الرياضيات كثيرًا في البيت", url: null, by_role: "guardian", status: "pending", review_note: null, at: "2026-11-25T08:00:00Z" }] },
   gt_me: { coord: true, viewer: true, nominate: true }, gt_nom_list: [nom("1", "sent", "نورة العتيبي"), nom("2", "approved", "ماجد الحربي")], gt_plan_list: [gplan], gt_prog_list: [gprog], gt_work_list: [gwork], gt_students: gstu,
 };
 const OVER: Record<string, Record<string, unknown>> = {
@@ -68,6 +71,7 @@ const Screen: React.FC<{ name: string }> = ({ name }) => {
   if (k === "hl") return wrap("nurse", <StaffHealth onBack={noop} />);
   if (k === "gd") return wrap("counselor", <StaffGuidance onBack={noop} />);
   if (k === "rm") return wrap("teacher", <StaffRemedial onBack={noop} />);
+  if (k === "fm") return wrap("counselor", <ScrollView contentContainerStyle={{ padding: 16, gap: 10 }}><FamilyGifted studentId="st1" /></ScrollView>);
   if (k === "gf") return wrap("counselor", <StaffGifted onBack={noop} />);
   return <View />;
 };
