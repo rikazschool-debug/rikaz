@@ -153,6 +153,77 @@ const pickHm = (() => { try { return new Intl.DateTimeFormat("ar-SA-u-ca-gregory
 const pickDay = (v: string) => { const d = new Date(v); return pickWdOnly && pickDm && !Number.isNaN(d.getTime()) ? `${pickWdOnly.format(d)} ${pickDm.format(d)}` : v; };
 const pickTime = (v: string) => { const d = new Date(v); return pickHm && !Number.isNaN(d.getTime()) ? pickHm.format(d) : ""; };
 
+
+const MODES: [Recipient["mode"], string][] = [["self", "ولي الأمر"], ["authorized", "مستلم معتمد"], ["one_time", "مفوَّض لمرة واحدة"]];
+/** اختيار المستلم كما في الويب: ولي الأمر، شخص معتمد سابقًا، أو مفوَّض لهذا الطلب فقط. */
+const RecipientFields: React.FC<{ r: Recipient; setR: (r: Recipient) => void; child: string; kidName: string }> = ({ r, setR, child, kidName }) => {
+  const auth = useLoad(() => (child ? fetchAuthorizedPickups(child) : Promise.resolve([])), [child]);
+  const people = auth.data ?? [];
+  const d = r.delegate;
+  const setD = (x: Partial<Recipient["delegate"]>) => setR({ ...r, delegate: { ...d, ...x } });
+  return (
+    <>
+      <AppText weight="bold" color="#0F2A25" style={styles.fieldLabel}>من سيستلم؟</AppText>
+      <View style={styles.row}>{MODES.map(([k, l]) => (
+        <Pressable key={k} accessibilityRole="button" accessibilityState={{ selected: r.mode === k }} onPress={() => setR({ ...r, mode: k, person: "" })} style={[styles.who, r.mode === k && styles.whoOn]}>
+          <AppText weight="extrabold" color="#0F2A25" style={{ fontSize: 13 }}>{l}</AppText>
+        </Pressable>
+      ))}</View>
+      {r.mode === "authorized" ? (people.length ? (
+        <View style={styles.row}>{people.map((x) => (
+          <Pressable key={x.id} accessibilityRole="button" accessibilityState={{ selected: r.person === x.id }} onPress={() => setR({ ...r, person: x.id })} style={[styles.who, r.person === x.id && styles.whoOn]}>
+            <AppText weight="bold" color="#0F2A25" style={{ fontSize: 13 }}>{`${x.full_name}${x.relationship ? ` (${x.relationship})` : ""}`}</AppText>
+          </Pressable>
+        ))}</View>
+      ) : <Notice tone="error">لا يوجد مستلمون معتمدون لهذا الابن. اختر مفوَّضًا لمرة واحدة.</Notice>) : null}
+      {r.mode === "one_time" ? (
+        <>
+          <TextField label="الاسم الكامل للمفوَّض" value={d.name} onChangeText={(name) => setD({ name })} />
+          <TextField label="صلة القرابة أو العلاقة" value={d.relationship} onChangeText={(relationship) => setD({ relationship })} />
+          <TextField label="رقم الجوال" value={d.phone} onChangeText={(phone) => setD({ phone })} keyboardType="phone-pad" ltr />
+          <TextField label="آخر 4 أرقام من الهوية" value={d.id_last4} onChangeText={(id_last4) => setD({ id_last4: id_last4.replace(/\D/g, "").slice(0, 4) })} keyboardType="number-pad" ltr />
+          <Pressable onPress={() => setD({ ack: !d.ack })} accessibilityRole="checkbox" accessibilityState={{ checked: d.ack }} style={styles.radioRow}>
+            <View style={[styles.box, d.ack && styles.radioOn]} />
+            <AppText variant="caption" style={styles.flex}>{`أُقرّ بتفويض هذا الشخص بتنفيذ هذا الطلب لـ ${kidName || "ابني"} لهذا الطلب فقط.`}</AppText>
+          </Pressable>
+        </>
+      ) : null}
+    </>
+  );
+};
+
+/** طلباتي: كل طلبات الاستلام والاستئذان مع الحالة وإمكانية الإلغاء. */
+const GuardianMine: React.FC<{ onBack: () => void; tabs?: React.ReactNode }> = ({ onBack, tabs }) => {
+  const mine = useLoad(fetchMyPickupRequests, []);
+  const [msg, setMsg] = useState<{ tone: "error" | "success"; text: string } | null>(null);
+  const cancel = async (id: string) => { try { await cancelPickup(id, null); setMsg({ tone: "success", text: "أُلغي الطلب" }); mine.reload(); } catch (e) { setMsg({ tone: "error", text: errorText(e) }); } };
+  const rows = mine.data ?? [];
+  return (
+    <View style={styles.screen}>
+      <GHeader title="طلباتي" subtitle="كل طلبات الاستلام والاستئذان" onBack={onBack} />
+      {tabs}
+      <ScrollView contentContainerStyle={styles.content}>
+        {msg ? <Notice tone={msg.tone}>{msg.text}</Notice> : null}
+        <DataState loading={mine.loading} error={mine.error} empty={!rows.length} emptyTitle="لا توجد طلبات" onRetry={mine.reload}>
+          {rows.map((x) => (
+            <View key={x.id} style={styles.reqCard}>
+              <View style={styles.row}>
+                <AppText weight="extrabold" color="#0F2A25" style={[styles.flex, { fontSize: 15 }]}>{`${PICKUP_KIND[x.kind] ?? x.kind} · ${x.students?.full_name ?? ""}`}</AppText>
+                <GPill label={PICKUP_STATUS[x.status] ?? x.status} tone={["rejected", "cancelled"].includes(x.status) ? GTONE.danger : x.status === "handed_over" ? GTONE.mint : GTONE.amber} />
+              </View>
+              <AppText color="#6B7F79" style={{ fontSize: 12, lineHeight: 18 }}>{`${pickDay(x.created_at)}${x.planned_at ? ` · ${pickTime(x.planned_at)}` : ""}`}</AppText>
+              {x.kind === "permission" && x.reason ? <AppText variant="caption">{`السبب: ${x.reason}`}</AppText> : null}
+              {x.pickup_name ? <AppText variant="caption">{`المستلم: ${x.pickup_name}`}</AppText> : null}
+              {x.decision_note ? <AppText variant="caption" color="#6B7F79">{`ملاحظة الإدارة: ${x.decision_note}`}</AppText> : null}
+              {CANCELLABLE.includes(x.status) ? <Button title="إلغاء الطلب" onPress={() => void cancel(x.id)} /> : null}
+            </View>
+          ))}
+        </DataState>
+      </ScrollView>
+    </View>
+  );
+};
+
 export type PickupPreview = { kids?: PickupChild[]; last?: PickupRequest | null; timeLabel?: string };
 
 /** ولي الأمر: طلب استلام جديد ثم حالة آخر طلب، كما في التصميم (55). */
@@ -165,6 +236,7 @@ export const GuardianPermission: React.FC<{ onBack: () => void; initialChild?: s
   const [child, setChild] = useState(initialChild ?? "");
   useEffect(() => { if (kidRows.length && !kidRows.some((k) => k.student_id === child)) setChild(kidRows[0]!.student_id); }, [kidRows, child]);
   const [time, setTime] = useState("");
+  const [rcp, setRcp] = useState<Recipient>(EMPTY);
   const [reason, setReason] = useState("");
   const [notes, setNotes] = useState("");
   const [busy, setBusy] = useState(false);
@@ -174,9 +246,11 @@ export const GuardianPermission: React.FC<{ onBack: () => void; initialChild?: s
     if (!child) return;
     setMsg(null);
     if (!reason.trim()) return setMsg({ tone: "error", text: "سبب الاستئذان مطلوب" });
+    const bad = recipientError(rcp);
+    if (bad) return setMsg({ tone: "error", text: bad });
     setBusy(true);
     try {
-      await submitPickup({ student: child, kind: "permission", reason: reason.trim(), planned: plannedAt(time, today), recipient: EMPTY });
+      await submitPickup({ student: child, kind: "permission", reason: reason.trim(), planned: plannedAt(time, today), recipient: rcp });
       setMsg({ tone: "success", text: "أُرسل طلب الاستئذان إلى الإدارة" });
       setNotes(""); setReason("");
     } catch (e) { setMsg({ tone: "error", text: errorText(e) }); } finally { setBusy(false); }
@@ -202,6 +276,7 @@ export const GuardianPermission: React.FC<{ onBack: () => void; initialChild?: s
           <AppText weight="bold" color="#0F2A25" style={styles.fieldLabel}>السبب</AppText>
           <ScaledTextInput value={reason} onChangeText={setReason} placeholder="مثال: موعد في المستشفى" placeholderTextColor="#8A9C96" maxLength={300} accessibilityLabel="السبب" style={styles.reasonInput} />
           <View style={styles.row}>{EARLY_REASONS.filter((x) => x !== "أخرى").map((x) => <Pressable key={x} accessibilityRole="button" onPress={() => setReason(x)} style={[styles.sugg, reason === x && styles.suggOn]}><AppText weight="bold" color={reason === x ? "#FFFFFF" : "#34544C"} style={{ fontSize: 12 }}>{x}</AppText></Pressable>)}</View>
+          <RecipientFields r={rcp} setR={setRcp} child={child} kidName={kidRows.find((k) => k.student_id === child)?.name ?? ""} />
           {msg ? <Notice tone={msg.tone}>{msg.text}</Notice> : null}
           <Button title="إرسال الطلب" icon={Send} onPress={() => void submit()} loading={busy} disabled={!child} />
         </View>
@@ -402,11 +477,12 @@ const styles = StyleSheet.create({
 
 /** شاشة واحدة لولي الأمر: «الاستلام» و«الاستئذان» كتبويبين. */
 export const GuardianPickupHub: React.FC<{ onBack: () => void; initialChild?: string }> = ({ onBack, initialChild }) => {
-  const [tab, setTab] = useState<"pickup" | "permission">("pickup");
+  const [tab, setTab] = useState<"pickup" | "permission" | "mine">("pickup");
   const tabs = (
     <View style={{ paddingHorizontal: SPACING.lg, paddingBottom: SPACING.sm }}>
-      <SegmentTabs label="الاستلام والاستئذان" value={tab} onChange={setTab} items={[{ key: "pickup", label: "الاستلام" }, { key: "permission", label: "الاستئذان" }]} />
+      <SegmentTabs label="الاستلام والاستئذان" value={tab} onChange={setTab} items={[{ key: "pickup", label: "الاستلام" }, { key: "permission", label: "الاستئذان" }, { key: "mine", label: "طلباتي" }]} />
     </View>
   );
+  if (tab === "mine") return <GuardianMine onBack={onBack} tabs={tabs} />;
   return tab === "pickup" ? <GuardianPickup onBack={onBack} initialChild={initialChild} tabs={tabs} /> : <GuardianPermission onBack={onBack} initialChild={initialChild} tabs={tabs} />;
 };
