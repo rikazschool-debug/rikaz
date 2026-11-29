@@ -10,8 +10,8 @@ import { HomeworkDetail } from "../shared/HomeworkDetail";
 import { Pressable } from "react-native";
 import { SPACING } from "../../theme/tokens";
 import { G as S } from "../../theme/guardian";
-import { SBadge, SCard, SChips, SHeader, SPillTabs, SScreen, SCircleButton } from "../../components/student/SKit";
-import { ChevronRight } from "lucide-react-native";
+import { SBadge, SCard, SChips, SHeader, SPillTabs, SScreen, SCircleButton, SWell } from "../../components/student/SKit";
+import { BookOpen, CalendarDays, ChevronLeft, ChevronRight, ClipboardCheck } from "lucide-react-native";
 
 const GROUPS: HwGroup[] = ["due", "late", "returned", "done", "all"];
 
@@ -36,11 +36,21 @@ export const GuardianHomework: React.FC<{ onBack: () => void }> = ({ onBack }) =
               <Pressable key={r.id} accessibilityRole="button" accessibilityLabel={r.title} onPress={() => setOpen(r.id)} style={({ pressed }) => pressed && { opacity: 0.85 }}>
               <SCard style={styles.card}>
                 <View style={styles.head}>
-                  <AppText variant="bodyStrong" style={styles.flex} numberOfLines={2}>{r.title}</AppText>
-                  <SBadge label={SUB_STATUS[r.sub_status] ?? r.sub_status} tone={r.sub_status === "returned" ? "danger" : ["submitted", "resubmitted", "paper"].includes(r.sub_status) ? "mint" : "amber"} />
+                  <SWell icon={r.kind === "test" ? ClipboardCheck : BookOpen} tone={r.sub_status === "returned" ? "danger" : "mint"} />
+                  <View style={styles.flex}>
+                    <AppText weight="extrabold" color={S.ink} style={{ fontSize: 16, lineHeight: 24 }} numberOfLines={2}>{r.title}</AppText>
+                    <AppText variant="caption" color={S.text2}>{`${r.kind === "test" ? "اختبار" : "واجب"} · ${r.subject}`}</AppText>
+                  </View>
+                  <ChevronLeft size={18} color={S.text2} />
                 </View>
-                <AppText variant="micro" color={S.text2}>{`${r.kind === "test" ? "اختبار" : "واجب"} · ${r.subject}`}</AppText>
-                <AppText variant="caption">{`الموعد: ${schoolTime(r.effective_due)}${r.effective_due !== r.due_at ? " (ممدد)" : ""}`}</AppText>
+                <View style={{ height: 1, backgroundColor: S.border }} />
+                <View style={styles.foot}>
+                  <SBadge label={SUB_STATUS[r.sub_status] ?? r.sub_status} tone={r.sub_status === "returned" ? "danger" : ["submitted", "resubmitted", "paper"].includes(r.sub_status) ? "mint" : "amber"} />
+                  <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+                    <CalendarDays size={16} color={S.text2} />
+                    <AppText variant="caption" weight="semibold" color={S.text2}>{`${schoolTime(r.effective_due)}${r.effective_due !== r.due_at ? " (ممدد)" : ""}`}</AppText>
+                  </View>
+                </View>
                 {r.last_late ? <AppText variant="micro" color={S.danger}>سُلّم متأخرًا</AppText> : null}
                 {r.removed ? <AppText variant="micro" color={S.text2}>انتقلت من الشعبة؛ يبقى للاطلاع فقط</AppText> : null}
               </SCard>
@@ -59,6 +69,7 @@ const styles = StyleSheet.create({
   chip: { borderWidth: 1, borderColor: S.border, backgroundColor: S.surface, borderRadius: 999, paddingHorizontal: SPACING.md, paddingVertical: 6, overflow: "hidden" },
   chipOn: { backgroundColor: S.primary, borderColor: S.primary },
   list: { gap: SPACING.md },
-  card: { paddingVertical: SPACING.md, gap: 4 },
-  head: { flexDirection: "row", alignItems: "flex-start", gap: SPACING.sm },
+  card: { paddingVertical: SPACING.md, gap: 10, borderRadius: 28 },
+  foot: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  head: { flexDirection: "row", alignItems: "center", gap: SPACING.sm },
 });
