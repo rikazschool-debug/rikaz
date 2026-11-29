@@ -60,7 +60,7 @@ const GroupsList: React.FC<{ canNew: boolean }> = ({ canNew }) => {
 
 const STEPS = ["البيانات", "النطاق والنوع", "الأعضاء", "السياسات", "المعاينة"];
 
-const GroupWizard: React.FC<{ onDone: () => void }> = ({ onDone }) => {
+export const GroupWizard: React.FC<{ onDone: () => void }> = ({ onDone }) => {
   const { active } = useAuth();
   const cap = useStaffCan();
   const school = active?.schoolId ?? "";
