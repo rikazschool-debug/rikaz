@@ -8,29 +8,38 @@ import { StaffBtn as Button, StaffActions, StaffRow, useRunner } from "../../../
 import { UserRound } from "../../../lib/icons";
 import { useLoad } from "../../../hooks/useLoad";
 import {
-  custodyList, custodySave, custodySaveApprove, custodyAction, expenseSave, expenseAction, expenseGet, holderCandidates, needAction, needList, needSave, myNeeds, newKey, requestAction, requestGet, requestSave, custodyGet,
+  custodyList, custodySave, custodySaveApprove, custodyAction, expenseSave, expenseAction, expenseGet, pcForms, holderCandidates, holderFacets, needAction, needList, needSave, myNeeds, newKey, requestAction, requestGet, requestSave, custodyGet,
   type PcMe, type Row,
 } from "../../../api/staff-finance";
 import { R_KIND, calcLine, n2, num, sar, todayRiyadh } from "./shared";
 import { Attachments, Callout } from "./ui";
 
 type FormProps = { org: string; me: PcMe; onDone: (id: string) => void; onCancel: () => void };
+const PERSON_ROLE: Record<string, string> = { org_owner: "مالك المؤسسة", principal: "مدير المدرسة", vice_principal: "وكيل", dept_head: "رئيس قسم", supervisor: "مشرف تربوي", student_affairs: "شؤون الطلاب", teacher: "معلم", student: "طالب", guardian: "ولي أمر", counselor: "مرشد", nurse: "التوجيه الصحي", security: "الأمن" };
 const money = (v: string) => v.replace(/[٠-٩]/g, (c) => String("٠١٢٣٤٥٦٧٨٩".indexOf(c))).replace(/[^0-9.]/g, "");
 
 /** بديل PeoplePicker: بحث ضمن نفس مجموعة الصلاحيات (people_pick) ثم اختيار شخص واحد. */
 const HolderPicker: React.FC<{ org: string; school: string | null; purpose: string; value: string; onChange: (id: string, name: string) => void; label: string; exclude?: string[] }> = ({ org, school, purpose, value, onChange, label, exclude }) => {
-  const [q, setQ] = useState("");
-  const l = useLoad(() => holderCandidates(org, school, purpose, q), [org, school, purpose, q]);
-  const rows = (l.data ?? []).filter((p: Row) => !(exclude ?? []).includes(p.id));
+  const [q, setQ] = useState(""); const [role, setRole] = useState(""); const [dept, setDept] = useState(""); const [branch, setBranch] = useState("");
+  const fq = useLoad(() => holderFacets(org, school, purpose), [org, school, purpose]);
+  const l = useLoad(() => holderCandidates(org, school, purpose, q, { role, dept, branch }), [org, school, purpose, q, role, dept, branch]);
+  const rows = (l.data ?? []).filter((p: Row) => !(exclude ?? []).includes(p.user_id));
+  const fac = (k: string) => (fq.data ?? []).filter((f: Row) => f.kind === k);
+  const opts = (k: string, all: string, map?: Record<string, string>) => [{ value: "", label: all }, ...fac(k).map((f: Row) => ({ value: String(f.id), label: map?.[f.id] ?? String(f.label ?? f.id) }))];
   return (
     <>
       <SSection title={label} />
       <SSearch value={q} onChange={setQ} placeholder="ابحث بالاسم" label="بحث عن شخص" />
+      {fac("role").length > 1 ? <SelectField label="الفئة" value={role} onChange={setRole} options={opts("role", "كل الفئات", PERSON_ROLE)} /> : null}
+      {fac("dept").length > 0 ? <SelectField label="القسم" value={dept} onChange={setDept} options={opts("dept", "كل الأقسام")} /> : null}
+      {fac("branch").length > 1 ? <SelectField label="الفرع" value={branch} onChange={setBranch} options={opts("branch", "كل الفروع")} /> : null}
       {l.loading ? <AppText color="#6B7F79" style={{ fontSize: 12.5 }}>جارٍ التحميل…</AppText> : null}
-      {!l.loading && rows.length === 0 ? <AppText color="#6B7F79" style={{ fontSize: 12.5 }}>لا نتائج ضمن نطاقك.</AppText> : null}
-      {rows.slice(0, 20).map((p: Row) => (
-        <StaffRow key={p.id} icon={UserRound} tone={value === p.id ? "mint" : "muted"} title={p.name ?? p.full_name} lines={[p.title ?? p.role_label ?? p.branch]} chips={value === p.id ? [{ label: "محدد", tone: "mint" }] : []} onPress={() => onChange(p.id, p.name ?? p.full_name)} />
+      {l.error ? <AppText color="#B42318" style={{ fontSize: 12.5 }}>تعذّر تحميل القائمة (لا تملك صلاحية هذا الغرض).</AppText> : null}
+      {!l.loading && !l.error && rows.length === 0 ? <AppText color="#6B7F79" style={{ fontSize: 12.5 }}>لا نتائج ضمن نطاقك.</AppText> : null}
+      {rows.slice(0, 50).map((p: Row) => (
+        <StaffRow key={p.user_id} icon={UserRound} tone={value === p.user_id ? "mint" : "muted"} title={p.full_name} lines={[`${(p.roles ?? []).map((r: string) => PERSON_ROLE[r] ?? r).join("، ")}${p.dept_name ? ` · ${p.dept_name}` : ""}${fac("branch").length > 1 ? ` · ${p.school_name}` : ""}`]} chips={value === p.user_id ? [{ label: "محدد", tone: "mint" }] : []} onPress={() => onChange(p.user_id, p.full_name)} />
       ))}
+      {(l.data?.[0]?.total ?? 0) > 50 ? <AppText color="#6B7F79" style={{ fontSize: 12 }}>يعرض أول 50؛ ضيّق البحث.</AppText> : null}
     </>
   );
 };
@@ -114,6 +123,10 @@ export const ExpenseForm: React.FC<FormProps & { initial?: Row; custodyId?: stri
   const [prefilled, setPrefilled] = useState(!!initial);
   const [key] = useState(newKey);
   const { busy, run, node } = useRunner();
+  const formQ = useLoad(() => pcForms(org), [org]);
+  const pubForm = (initial ? formQ.data?.versions.find((v) => v["id"] === initial?.form_id) : undefined) ?? formQ.data?.versions.find((v) => v["status"] === "published");
+  const cfields = ((pubForm?.["fields"] ?? []) as Row[]);
+  const [custom, setCustom] = useState<Record<string, string>>(initial?.custom ?? {});
   const need = needs.data?.find((n: Row) => n.id === pr);
   if (!prefilled && need) {
     setPrefilled(true);
@@ -129,8 +142,10 @@ export const ExpenseForm: React.FC<FormProps & { initial?: Row; custodyId?: stri
   const [files, setFiles] = useState<Row[]>([]);
   const save = async (submit: boolean) => {
     const body = { ...d, own_funds: own, custody_id: own ? null : custody, school_id: own ? school : null, benefit_school_id: null, corrects_id: corrects?.id ?? initial?.corrects_id ?? null, tax_invoice: tax, vat_inclusive: incl,
-      category_id: d.category_id || null, custom: initial?.custom ?? {}, purchase_request_id: pr || null,
+      category_id: d.category_id || null, custom, purchase_request_id: pr || null,
       lines: lines.map((l) => ({ description: l.description, amount: Number(l.amount), taxable: l.taxable, need_line_id: need ? l.need_line_id || null : null, qty: need && l.qty ? Number(l.qty) : null })) };
+    const miss = cfields.find((f) => f["required"] && (f["type"] !== "file" || !!initial) && !String(custom[String(f["key"])] ?? "").trim());
+    if (miss) { await run(async () => { throw new Error(`الحقل «${miss["label"]}» مطلوب`); }, ""); return; }
     await run(async () => {
       const id = await expenseSave(org, initial?.id ?? null, body, initial?.rev ?? 0, initial ? null : key);
       if (submit) { const g = await expenseGet(id); await expenseAction(id, "submit", g.rev, null); }
@@ -172,6 +187,11 @@ export const ExpenseForm: React.FC<FormProps & { initial?: Row; custodyId?: stri
       ))}
       <StaffActions><Button title="إضافة بند" variant="secondary" onPress={() => setLines([...lines, { description: "", amount: "", taxable: true }])} /></StaffActions>
       <Callout>قبل الضريبة {sar(tot.net)} · الضريبة {sar(tot.vat)} · الإجمالي {sar(tot.total)} (معاينة فقط؛ القيم المعتمدة يحسبها الخادم).</Callout>
+      {cfields.map((f) => { const k = String(f["key"]); const lab = `${f["label"]}${f["required"] ? " *" : ""}`; const sc = (v: string) => setCustom({ ...custom, [k]: v });
+        if (f["type"] === "file") return initial ? <Attachments key={k} entity="expense" id={initial.id} files={initial.files ?? []} editable select={custom[k] ?? ""} onSelect={sc} onChange={() => undefined} label={lab} /> : <Callout key={k}>{`${lab}: احفظ الفاتورة كمسودة أولًا، ثم ارفع الملف واخترْه لهذا الحقل.`}</Callout>;
+        return f["type"] === "choice" ? <SelectField key={k} label={lab} value={custom[k] || null} onChange={sc} placeholder="—" options={((f["options"] ?? []) as string[]).map((o) => ({ value: o, label: o }))} />
+          : f["type"] === "date" ? <DateField key={k} label={lab} value={custom[k] ?? ""} onChange={sc} />
+          : <TextField key={k} label={lab} value={custom[k] ?? ""} onChangeText={(v) => sc(f["type"] === "number" ? money(v) : v)} {...(f["type"] === "longtext" ? { multiline: true } : {})} {...(f["type"] === "number" ? { keyboardType: "decimal-pad" as const, ltr: true } : {})} />; })}
       <TextField label="ملاحظات" value={d.notes} onChangeText={(v) => set("notes", v)} multiline />
       {initial ? <Attachments entity="expense" id={initial.id} files={initial.files ?? []} editable onChange={() => undefined} label="مرفقات الفاتورة" /> : <Callout>بعد الحفظ كمسودة يمكنك إرفاق صورة الفاتورة من صفحة الفاتورة قبل الإرسال للمراجعة.</Callout>}
       <StaffActions>

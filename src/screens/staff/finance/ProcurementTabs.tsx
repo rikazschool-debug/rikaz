@@ -1,3 +1,4 @@
+import { FormBuilder } from "./ProcurementFormBuilder";
 import React, { useState } from "react";
 import { View } from "react-native";
 import { AppText, TextField } from "../../../components/ui";
@@ -115,6 +116,7 @@ export const SettingsBlock: React.FC<{ org: string; me: PcMe; reload: () => void
       <TextField label="تصنيف جديد" value={cat} onChangeText={setCat} />
       <StaffActions><Button title="إضافة" disabled={cat.trim().length < 2 || busy} onPress={() => void run(() => pcCategorySave(org, null, cat.trim(), false), "أُضيف التصنيف", () => { setCat(""); reload(); })} /></StaffActions>
       {me.categories.map((c) => <StaffRow key={c.id} icon={BarChart3} tone="muted" title={c.name}><StaffActions><Button title="أرشفة" variant="ghost" onPress={() => void run(() => pcCategorySave(org, c.id, c.name, true), "أُرشف التصنيف", reload)} /></StaffActions></StaffRow>)}
+      <FormBuilder org={org} />
       <SSection title="سجل تغييرات الإعدادات" />
       {!log.data?.length ? <AppText color="#6B7F79" style={{ fontSize: 13 }}>لا تغييرات بعد.</AppText> : log.data.map((l: Row, i: number) => <AppText key={i} color="#475569" style={{ fontSize: 12, lineHeight: 19 }}>{`${day(l.at)} · ${l.action} · ${l.actor}${l.reason ? ` «${l.reason}»` : ""}`}</AppText>)}
     </>

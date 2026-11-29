@@ -40,7 +40,7 @@ export const Dashboard: React.FC<P> = ({ school, year, yearName }) => {
     { title: "الرسوم والمستحقات", items: [["الرسوم الدراسية", money(n("tuition"))], ["رسوم النقل", money(n("transport"))], ["الإجمالي قبل الخصومات", money(n("tuition") + n("transport"))], ["إجمالي الخصومات", money(n("discount"))], ["منها خصم الإخوة", money(n("sibling"))], ["صافي رسوم العام", money(n("net"))]] },
     { title: "التحصيل", items: [["المسدد من رسوم العام", money(n("recorded"))], ["المحصل من الأرصدة السابقة", money(n("previous_collected"))], ["التحصيل النقدي الفعلي", money(n("cash") + n("previous_collected"))], ["تحصيل اليوم", money(n("today"))], ["تحصيل الشهر", money(n("month"))], ["نسبة تحصيل رسوم العام", pct(n("recorded"), n("net"))]] },
     { title: "المتبقي والمتأخرات", items: [["المتبقي من رسوم العام", money(n("remaining"))], ["المتبقي من الأعوام السابقة", money(n("previous_remaining"))], ["إجمالي المتبقي", money(n("remaining") + n("previous_remaining"))], ["إجمالي المتأخرات", money(n("overdue") + n("previous_overdue"))]] },
-    { title: "حالات الطلاب", items: [["مسددون بالكامل", cnt(n("paid_full"))], ["مسددون جزئيًا", cnt(n("paid_partial"))], ["غير مسددين", cnt(n("unpaid"))], ["معفيون", cnt(n("exempt"))], ["لم تُنشأ مستحقاتهم", pend.loading ? "…" : cnt(pend.data ?? 0)], ["لديهم أرصدة سابقة", cnt(n("previous_students"))]] },
+    { title: "حالات الطلاب", items: [["مسددون بالكامل", cnt(n("paid_full"))], ["مسددون جزئيًا", cnt(n("paid_partial"))], ["غير مسددين", cnt(n("unpaid"))], ["معفيون", cnt(n("exempt"))], ["لم تُنشأ مستحقاتهم", pend.loading ? "…" : pend.error ? "—" : cnt(pend.data ?? 0)], ["لديهم أرصدة سابقة", cnt(n("previous_students"))]] },
   ];
   const hero: [string, string][] = [["صافي رسوم العام", money(n("net"))], ["المحصّل", money(n("cash") + n("previous_collected"))], ["إجمالي المتبقي", money(n("remaining") + n("previous_remaining"))], ["المتأخرات", money(n("overdue") + n("previous_overdue"))]];
   const monthly = ((d["monthly"] as Row[] | undefined) ?? []).slice().reverse();
@@ -67,7 +67,7 @@ type Acc = { id: string; name: string; nid: string; grade: string; placed: boole
 const STATE: Record<string, string> = { full: "مسدد بالكامل", partial: "مسدد جزئيًا", unpaid: "غير مسدد", none: "بلا مستحقات للعام" };
 const stateOf = (a: Acc) => (!a.hasObs || a.net === 0 ? "none" : a.remaining === 0 ? "full" : a.recorded > 0 ? "partial" : "unpaid");
 
-export const Accounts: React.FC<P & { mode: "accounts" | "collect" }> = ({ school, year, openStudent, mode }) => {
+export const Accounts: React.FC<P & { mode: "accounts" | "collect" | "statements"; openStatement?: (id: string) => void }> = ({ school, year, openStudent, mode, openStatement }) => {
   const q = useLoad(() => sfReport(school, year), [school, year]);
   const match = useStudentSearch(school);
   const [search, setSearch] = useState(""); const [st, setSt] = useState(mode === "collect" ? "due" : ""); const [flag, setFlag] = useState(""); const [limit, setLimit] = useState(30);
@@ -81,17 +81,17 @@ export const Accounts: React.FC<P & { mode: "accounts" | "collect" }> = ({ schoo
   const total = shown.reduce((a, r) => ({ previous: a.previous + r.previous, net: a.net + r.net, discount: a.discount + r.discount, recorded: a.recorded + r.recorded, remaining: a.remaining + r.remaining, credit: a.credit + r.credit + r.prevCredit }), { previous: 0, net: 0, discount: 0, recorded: 0, remaining: 0, credit: 0 });
   return (
     <>
-      <SSection title={mode === "collect" ? "التحصيل والسداد" : "الحسابات المالية للطلاب"} />
+      <SSection title={mode === "collect" ? "التحصيل والسداد" : mode === "statements" ? "كشوف الحسابات" : "الحسابات المالية للطلاب"} />
       <Facts items={[["الأرصدة السابقة", money(total.previous)], ["صافي رسوم العام", money(total.net)], ["الخصومات", money(total.discount)], ["المسدد", money(total.recorded)], ["المتبقي من العام", money(total.remaining)], ["الأرصدة الدائنة", money(total.credit)]]} />
       <SSearch value={search} onChange={(v) => { setSearch(v); setLimit(30); }} placeholder={SEARCH_HINT} label="بحث" />
       <SelectField label="حالة السداد" value={st} onChange={setSt} options={[{ value: "", label: "كل حالات السداد" }, { value: "due", label: "عليهم مبالغ (العام أو سابق)" }, ...Object.entries(STATE).map(([value, label]) => ({ value, label }))]} />
       <SelectField label="تصفية إضافية" value={flag} onChange={setFlag} options={[{ value: "", label: "بدون تصفية إضافية" }, { value: "previous", label: "لديهم رصيد سابق" }, { value: "credit", label: "لديهم رصيد دائن" }, { value: "overdue", label: "لديهم متأخرات" }, { value: "none", label: "بلا مستحقات" }]} />
       <AppText color="#6B7F79" style={{ fontSize: 12 }}>{cnt(shown.length)} طالبًا · أرقام تشغيلية من ركاز؛ الاعتماد المحاسبي الرسمي عبر وافق بعد تفعيل الربط.</AppText>
       <StaffList loading={q.loading} error={q.error} rows={shown.slice(0, limit)} emptyTitle="لا توجد حسابات مطابقة لهذا العام." onRetry={q.reload} render={(r: Acc) => (
-        <StaffRow key={r.id} icon={UserRound} tone={r.remaining + r.previous > 0 ? (r.overdue ? "danger" : "amber") : "mint"} title={r.name} onPress={() => openStudent(r.id)}
+        <StaffRow key={r.id} icon={UserRound} tone={r.remaining + r.previous > 0 ? (r.overdue ? "danger" : "amber") : "mint"} title={r.name} onPress={() => (mode === "statements" && openStatement ? openStatement(r.id) : openStudent(r.id))}
           chips={[{ label: STATE[stateOf(r)] ?? "" }, ...(r.overdue ? [{ label: "متأخر", tone: "danger" as const }] : [])]}
           lines={[r.grade || (r.placed ? "—" : "غير مسكّن"), `صافي الرسوم ${money(r.net)} · المسدد ${money(r.recorded)}`, `المتبقي ${money(r.remaining)}${r.previous > 0 ? ` · رصيد سابق ${money(r.previous)}` : ""}`]}>
-          {r.remaining + r.previous > 0 ? <StaffActions><Button title="سداد" onPress={() => openStudent(r.id, true)} /></StaffActions> : null}
+          {mode === "statements" ? <StaffActions><Button title="كشف الحساب" variant="secondary" onPress={() => openStatement?.(r.id)} /></StaffActions> : r.remaining + r.previous > 0 ? <StaffActions><Button title="سداد" onPress={() => openStudent(r.id, true)} /></StaffActions> : null}
         </StaffRow>
       )} />
       {shown.length > limit ? <StaffActions><Button title={`عرض المزيد (${cnt(shown.length - limit)})`} variant="secondary" onPress={() => setLimit(limit + 30)} /></StaffActions> : null}
