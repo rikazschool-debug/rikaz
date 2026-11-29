@@ -13,3 +13,8 @@ export function canApproveAttendance(role: Role, p: SchoolPerms | null | undefin
 export function canOperateGate(role: Role, p: SchoolPerms | null | undefined): boolean {
   return p ? has(p, "gate.operate") || canApproveAttendance(role, p) : role !== "teacher" && role !== "counselor";
 }
+
+/** تحقق عام من مفتاح صلاحية مرنة (مثل "hr_leave.approve") مع حجب أدوات الدور المتوقفة. المالك والأدوار الافتراضية تُحسم بدوال القسم أعلاه. */
+export function permOn(p: SchoolPerms | null | undefined, ...keys: string[]): boolean {
+  return keys.some((k) => !!p?.[k]);
+}
