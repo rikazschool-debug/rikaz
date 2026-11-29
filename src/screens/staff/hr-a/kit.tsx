@@ -1,5 +1,6 @@
 import React from "react";
-import { Pressable, Share, StyleSheet, Switch, View } from "react-native";
+import { useExport } from "../../../components/staff/useExport";
+import { Pressable, StyleSheet, Switch, View } from "react-native";
 import { SBadge, SCard } from "../../../components/student/SKit";
 import { DataState } from "../../../components/StudentKit";
 import { useChoose } from "../../../components/ChoiceSheet";
@@ -118,9 +119,10 @@ const st = StyleSheet.create({
   line: { gap: 1 },
 });
 
-/** تصدير كنص عبر مشاركة النظام (بديل Excel/PDF/الطباعة في الويب): سطر لكل صف، مفصولة بـ « | ». */
-export const ShareText: React.FC<{ title: string; header: string[]; rows: (string | number | null | undefined)[][]; label?: string }> = ({ title, header, rows, label = "مشاركة القائمة كنص" }) => {
+/** تصدير جدول (Excel / PDF / CSV) عبر ورقة اختيار الصيغة؛ نفس الأعمدة والبيانات كتصدير الويب. */
+export const ShareText: React.FC<{ title: string; header: string[]; rows: (string | number | null | undefined)[][]; label?: string }> = ({ title, header, rows, label = "تصدير القائمة" }) => {
+  const { exportTable, node } = useExport();
   if (!rows.length) return null;
-  const msg = [`${title} (${rows.length})`, header.join(" | "), ...rows.map((r) => r.map((v) => (v === null || v === undefined || v === "" ? "-" : String(v))).join(" | "))].join("\n");
-  return <StaffActions><StaffBtn title={label} variant="ghost" onPress={() => void Share.share({ message: msg })} /></StaffActions>;
+  const clean = rows.map((r) => r.map((v) => (v === null || v === undefined || v === "" ? "-" : v)));
+  return <><StaffActions><StaffBtn title={label} variant="ghost" onPress={() => void exportTable(title, header, clean)} /></StaffActions>{node}</>;
 };
