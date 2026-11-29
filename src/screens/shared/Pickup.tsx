@@ -1,13 +1,13 @@
 import React, { useEffect, useState } from "react";
 import { Alert, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
-import { Car, Check, ChevronDown, Clock, DoorOpen, Send, ShieldCheck } from "lucide-react-native"; (Student pickup (41): today plan card, today path with request states, early-dismissal request form [skip eas])
+import { Car, Check, ChevronDown, Clock, DoorOpen, Send, ShieldCheck } from "lucide-react-native";
 import { SSection, SSubPage } from "../../components/student/SKit";
 import { GAvatar, GCta, GHeader, GKids, GPill, GSection, GTONE } from "../../components/guardian/GSub";
 import { AppText, Button, Notice, TextField } from "../../components/ui";
 import { Chips, DataState, Panel, Pill, SegmentTabs, SubScreen } from "../../components/StudentKit";
 import {
   CANCELLABLE, cancelPickup, fetchAuthorizedPickups, fetchMyPickupRequests, fetchPickupChildren, fetchSelfStudent, fetchTimeline, fetchTodayPath, fetchTodayPickupPlan,
-  PICKUP_KIND, PICKUP_STATUS, plannedAt, recipientError, submitPickup, type PickupChild, type PickupRequest, type Recipient, type TodayPathItem, (Student pickup (41): today plan card, today path with request states, early-dismissal request form [skip eas])
+  PICKUP_KIND, PICKUP_STATUS, plannedAt, recipientError, submitPickup, type PickupChild, type PickupRequest, type Recipient, type TodayPathItem,
 } from "../../api/family";
 import { useAuth } from "../../hooks/useAuth";
 import { errorText, useLoad } from "../../hooks/useLoad";
@@ -316,7 +316,7 @@ const styles = StyleSheet.create({
   fieldLabel: { fontSize: 13, lineHeight: 19 },
   select: { flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#E3EEE9", borderRadius: 18, paddingHorizontal: 14, minHeight: 52 },
   selectText: { flex: 1, fontSize: 14, lineHeight: 20 },
-  textarea: { backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#E3EEE9", borderRadius: 18, padding: 12, minHeight: 92, textAlignVertical: "top", fontSize: 14, lineHeight: 22, color: "#0F2A25", textAlign: "right" }, (Student pickup (41): today plan card, today path with request states, early-dismissal request form [skip eas])
+  textarea: { backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#E3EEE9", borderRadius: 18, padding: 12, minHeight: 92, textAlignVertical: "top", fontSize: 14, lineHeight: 22, color: "#0F2A25", textAlign: "right" },
   kid: { flexDirection: "row", alignItems: "center", gap: 8, minHeight: 48, borderRadius: 24, backgroundColor: "#F3F9F6", paddingHorizontal: 12 },
   kidOn: { backgroundColor: "#0F5145" },
   kidAv: { width: 30, height: 30, borderRadius: 15, backgroundColor: "#E1F1EA", alignItems: "center", justifyContent: "center" },

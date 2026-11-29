@@ -28,7 +28,7 @@ import { AttendanceView } from "../screens/student/StudentAttendance";
 import { HomeworkListView } from "../screens/student/StudentHomework";
 import { HeroS } from "../screens/shared/HomeworkDetail";
 import { NotificationsList, NotificationsPage } from "../screens/shared/Notifications";
-import { SSubPage, SubChromeContext } from "../components/student/SKit";
+import { SSubPage } from "../components/student/SKit";
 import { StudentAccount } from "../screens/student/StudentAccount";
 import { TeacherHome } from "../screens/teacher/TeacherHome";
 import { TeacherServices } from "../screens/teacher/TeacherShell";
@@ -90,6 +90,31 @@ const CASE_DATA: Record<string, { NOW?: number | null; MOCKS?: Record<string, un
   "g-hwd": {
     TBL: {
       homework_grades: [{ id: "gr1", status: "graded", score: null, feedback: "سارة متميزة، أرجو التركيز على كتابة خطوات الحل بشكل مرتب.", published_at: "2026-11-29T05:20:00Z" }],
+    },
+  },
+  "g-home": {
+    MOCKS: {
+      "family_attendance_range:1": { today: "2026-11-29", rows: [{ date: "2026-11-29", status: "present", note: null }, ...Array.from({ length: 24 }, (_, i) => ({ date: `2026-11-${String(i + 1).padStart(2, "0")}`, status: i === 3 ? "absent" : "present", note: null }))] },
+      "family_attendance_range:2": { today: "2026-11-29", rows: [{ date: "2026-11-29", status: "present", note: null }, ...Array.from({ length: 49 }, (_, i) => ({ date: "2026-11-01", status: i === 7 ? "absent" : "present", note: null }))] },
+      "student_homework:1": [
+        { id: "gh1", title: "واجب الرياضيات", subject: "الرياضيات", kind: "homework", status: "published", sub_status: "none", due_at: "2026-12-01T20:00:00Z", effective_due: "2026-12-01T20:00:00Z" },
+        { id: "gh2", title: "واجب العلوم", subject: "العلوم", kind: "homework", status: "published", sub_status: "none", due_at: "2026-12-02T20:00:00Z", effective_due: "2026-12-02T20:00:00Z" },
+        { id: "gh3", title: "واجب سابق", subject: "اللغة العربية", kind: "homework", status: "published", sub_status: "submitted", due_at: "2026-11-25T20:00:00Z", effective_due: "2026-11-25T20:00:00Z" },
+      ],
+      "student_homework:2": [
+        { id: "gh4", title: "واجب الرياضيات", subject: "الرياضيات", kind: "homework", status: "published", sub_status: "none", due_at: "2026-12-01T20:00:00Z", effective_due: "2026-12-01T20:00:00Z" },
+        { id: "gh5", title: "واجب سابق", subject: "اللغة العربية", kind: "homework", status: "published", sub_status: "submitted", due_at: "2026-11-25T20:00:00Z", effective_due: "2026-11-25T20:00:00Z" },
+      ],
+      "family_child:1": { student: { id: "1", name: "سارة أحمد السيد", school: "مدرسة الاختبار", section: "أ", grade: "الثالث" }, timetable: [{ day: 0, period: "الرابعة", sort: 4, start: "08:30:00", end: "09:15:00", subject: "العلوم", teacher: "نورة العتيبي" }] },
+      "family_child:2": { student: { id: "2", name: "يوسف أحمد السيد", school: "مدرسة الاختبار", section: "ب", grade: "الخامس" }, timetable: [{ day: 0, period: "الرابعة", sort: 4, start: "08:30:00", end: "09:15:00", subject: "العلوم", teacher: "خالد العتيبي" }] },
+    },
+    TBL: {
+      "grade_results:1": [{ id: "gr1", student_id: "1", subject_name: "الرياضيات", period_name: "الفصل الأول", section_name: null, items: [], total: 89, max_total: 100, version: 1, published_at: "2026-11-20T09:00:00Z", note: null, change_note: null }],
+      "grade_results:2": [{ id: "gr2", student_id: "2", subject_name: "الرياضيات", period_name: "الفصل الأول", section_name: null, items: [], total: 93, max_total: 100, version: 1, published_at: "2026-11-20T09:00:00Z", note: null, change_note: null }],
+      notifications: [
+        { id: "gn1", title: "تم تسجيل حضور سارة", body: "وصلت إلى المدرسة الساعة 6:52 صباحاً", link: null, created_at: "2026-11-29T03:52:00.000Z", read_at: null },
+        { id: "gn2", title: "تعميم: جدول الاختبارات القصيرة", body: "من إدارة المدرسة", link: null, created_at: "2026-11-28T13:00:00.000Z", read_at: null },
+      ],
     },
   },
   "s-pickup": {
@@ -204,8 +229,8 @@ let CURRENT_CASE = "";
 const MOCKS: Record<string, unknown> = {
   my_profile: { full_name: "أحمد السيد", national_id: null, phone: "0512345678", email: null, section: null },
   family_children: [
-    { student_id: "1", student: "سارة أحمد", school_id: "1", grade: "الثالث", section: "أ", verified: true, can_follow: true },
-    { student_id: "2", student: "يوسف أحمد", school_id: "1", grade: "الخامس", section: "ب", verified: true, can_follow: true },
+    { student_id: "1", student: "سارة أحمد السيد", school_id: "1", grade: "الصف الثالث", section: "شعبة أ", verified: true, can_follow: true },
+    { student_id: "2", student: "يوسف أحمد السيد", school_id: "1", grade: "الصف الخامس", section: "شعبة ب", verified: true, can_follow: true }
   ],
   edu_find: { total: 3, rows: [
     { id: "e1", person: "نورة العتيبي", course: "3/أ", title: "برنامج إثراء الرياضيات", description: "", record_date: "2026-11-24", goals: [], status: "active", priority: "normal", due_date: null, goals_done: 0, actions: "", rating: null },
@@ -304,13 +329,15 @@ globalThis.fetch = ((input: RequestInfo | URL, init?: RequestInit) => {
   if (m) {
     const fn = m[1]!;
     let body: Record<string, unknown> = {}; try { body = JSON.parse(String(init?.body ?? "{}")) as Record<string, unknown>; } catch { /* ignore */ }
-    let v: unknown = fn === "family_contacts" ? (FAMILY_CONTACTS[String(body._student ?? "")] ?? []) : ((OV.MOCKS ?? {})[fn] ?? MOCKS[fn]);
+    let v: unknown = fn === "family_contacts" ? (FAMILY_CONTACTS[String(body._student ?? "")] ?? []) : ((OV.MOCKS ?? {})[`${fn}:${String(body._student ?? "")}`] ?? (OV.MOCKS ?? {})[fn] ?? MOCKS[`${fn}:${String(body._student ?? "")}`] ?? MOCKS[fn]);
     if (fn === "homework_list" && Array.isArray(v)) v = (v as { kind?: string }[]).filter((r) => !body._kind || r.kind === body._kind);
     return Promise.resolve(new Response(JSON.stringify(v ?? null), { status: 200, headers: { "content-type": "application/json" } }));
   }
   const tb = url.match(/\/rest\/v1\/(\w+)\?/);
   if (tb) {
-    const tv = (OV.TBL ?? {})[tb[1]!] ?? TBL[tb[1]!];
+    const sq = url.match(/[?&]student_id=eq\.([^&]+)/);
+    const keyed = sq ? ((OV.TBL ?? {})[`${tb[1]!}:${sq[1]!}`] ?? TBL[`${tb[1]!}:${sq[1]!}`]) : undefined;
+    const tv = keyed ?? (OV.TBL ?? {})[tb[1]!] ?? TBL[tb[1]!];
     if (tv !== undefined) return Promise.resolve(new Response(JSON.stringify(tv), { status: 200, headers: { "content-type": "application/json" } }));
   }
   if (/\/rest\/v1\/circulars\?/.test(url)) return Promise.resolve(new Response(JSON.stringify([
@@ -461,7 +488,7 @@ const Screen: React.FC<{ name: string }> = ({ name }) => {
   if (name === "g-hw") return <FontSetContext.Provider value={READEX}><SubChromeContext.Provider value={{ unread: true, onBell: noop }}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><StudentScope studentId="1" schoolId="1"><GuardianHomework onBack={noop} childName="سارة · الثالث أ" kids={KIDS} kid="k1" onKid={noop} /></StudentScope></View></SubChromeContext.Provider></FontSetContext.Provider>;
   if (name === "g-hwd") return <FontSetContext.Provider value={READEX}><SubChromeContext.Provider value={{ unread: true, onBell: noop }}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><StudentScope studentId="1" schoolId="1"><HomeworkDetail id="h1" role="guardian" onBack={noop} childName="سارة" onMessageTeacher={noop} /></StudentScope></View></SubChromeContext.Provider></FontSetContext.Provider>;
   if (name === "g-services") { const gctx = { key: "g", role: "guardian", personName: "أحمد السيد", orgId: "o", orgName: "مدرسة الاختبار", schoolId: "1", schoolName: "مدرسة الاختبار", departmentId: null }; return <FontSetContext.Provider value={READEX}><AuthPreviewContext.Provider value={{ fullName: "أحمد السيد", contexts: [gctx], active: gctx, chooseContext: async () => {}, contextsLoading: false, contextsError: false, reloadContexts: async () => {}, signOut: async () => true } as never}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><GuardianShell onSwitch={noop} initialTab="more" /></View></AuthPreviewContext.Provider></FontSetContext.Provider>; }
-  if (name.startsWith("g-home")) return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><GuardianShell onSwitch={noop} /></View></FontSetContext.Provider>;
+  if (name.startsWith("g-home")) return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><GuardianShell onSwitch={noop} previewName="أحمد السيد" previewSchool="مدرسة الاختبار" /></View></FontSetContext.Provider>;
   if (name === "t-lessons") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><STopBar hideAvatar title="تحضير الحصص" subtitle="رصد حضور حصص اليوم" unread onBell={noop} onAccount={noop} /><View style={{ flex: 1 }}><SScreen><TodayLessons embedded onOpen={noop} /></SScreen></View><BottomBar items={bar as never} value="home" onChange={noop} palette={BAR} /></View></FontSetContext.Provider>;
   if (name === "t-att") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><LessonAttendance lesson={{ slot_id: "s1", start: "07:30:00", end: "08:15:00", period: "الأولى", subject: "رياضيات", section: "3/أ", room: "12", session_id: "x", status: "draft", present: 24, absent: 2, late: 1, total: 27 }} onBack={noop} /></View></FontSetContext.Provider>;
   if (name === "t-comm") {
@@ -482,7 +509,7 @@ const Screen: React.FC<{ name: string }> = ({ name }) => {
   if (name === "notifs2") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><NotificationsPage onBack={noop} previewRows={nrows} /></View></FontSetContext.Provider>;
   if (name === "notifs-empty") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><NotificationsPage onBack={noop} previewRows={[]} /></View></FontSetContext.Provider>;
   if (name === "s-notifs") return <FontSetContext.Provider value={READEX}><SubChromeContext.Provider value={{ unread: true, onBell: noop }}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><SSubPage title="الإشعارات" subtitle="3 غير مقروءة" onBack={noop}><NotificationsList cards previewRows={srows} /></SSubPage><BottomBar items={bar as never} value="more" onChange={noop} palette={BAR} /></View></SubChromeContext.Provider></FontSetContext.Provider>;
-  if (name === "g-nchat1") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><NewChat role="guardian" onBack={noop} onCreated={noop} previewKids={G1KID} previewContacts={G1CONTACTS} previewTo="m3" /></View></FontSetContext.Provider>; (Student pickup (41): today plan card, today path with request states, early-dismissal request form [skip eas])
+  if (name === "g-nchat1") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><NewChat role="guardian" onBack={noop} onCreated={noop} previewKids={G1KID} previewContacts={G1CONTACTS} previewTo="m3" /></View></FontSetContext.Provider>;
   if (name === "g-nchat") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><NewChat role="guardian" onBack={noop} onCreated={noop} previewKids={GKIDS} previewContacts={GCONTACTS} previewTo="t1" /></View></FontSetContext.Provider>;
   if (name === "hwd") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><SSubBar title="تفاصيل الواجب" subtitle="الرياضيات" onBack={noop} /><ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40, gap: 16 }}><HeroS h={hd} /></ScrollView></View></FontSetContext.Provider>;
   if (name === "homework") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><SSubBar title="الواجبات والاختبارات" subtitle="4 مطلوبة" onBack={noop} /><ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40, gap: 16 }}><HomeworkListView rows={hw} tab="all" onTab={noop} now={new Date("2026-11-28T09:00:00Z").getTime()} onOpen={noop} /></ScrollView></View></FontSetContext.Provider>;

@@ -48,11 +48,11 @@ export const TTopBar: React.FC<{ name: string; school?: string; title?: string; 
 };
 
 /** بطاقة خدمة: أيقونة في بئر هادئ، عنوان، ووصف قصير، وشارة اختيارية. */
-export const TTile: React.FC<{ icon: LucideIcon; title: string; hint?: string; onPress: () => void; compact?: boolean; tone?: "mint" | "amber" | "blue" | "violet" | "danger" | "muted" }> = ({ icon, title, hint, onPress, compact, tone }) => {
+export const TTile: React.FC<{ icon: LucideIcon; title: string; hint?: string; onPress: () => void; compact?: boolean; tone?: "mint" | "amber" | "blue" | "violet" | "danger" | "muted"; style?: object }> = ({ icon, title, hint, onPress, compact, tone, style }) => {
   const reduced = useReducedMotion();
   return (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={title}
-      style={({ pressed }) => [s.tile, compact ? s.tileCompact : s.tileWide, pressed && s.pressed, { transform: [{ scale: pressScale(pressed, reduced) }] }]}>
+      style={({ pressed }) => [s.tile, compact ? s.tileCompact : s.tileWide, style, pressed && s.pressed, { transform: [{ scale: pressScale(pressed, reduced) }] }]}>
       <SWell icon={icon} tone={tone} round size={compact ? 56 : 50} />
       <AppText variant={compact ? "label" : "bodyStrong"} weight="bold" color={T.ink} align={compact ? "center" : undefined} numberOfLines={2} style={compact ? { fontSize: 13, lineHeight: 19 } : undefined}>{title}</AppText>
       {hint ? <AppText variant="micro" color={T.text2} style={compact ? { fontSize: 10, lineHeight: 15 } : undefined} align={compact ? "center" : undefined} numberOfLines={2}>{hint}</AppText> : null}

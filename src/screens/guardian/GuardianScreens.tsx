@@ -8,7 +8,7 @@ import { BottomBar, type BottomItem } from "../../components/BottomBar";
 import { AppText, Button, Notice } from "../../components/ui";
 import { openSection } from "../../components/StudentKit";
 import { fetchMyProfile, type MyProfile } from "../../api/profile";
-import { canFollow, fetchFamilyChildren, type FamilyChild } from "../../api/student";
+import { canFollow, fetchAttendance, fetchFamilyChildren, fetchHomework, fetchResults, type FamilyChild } from "../../api/student";
 import { fetchConversations, type Conversation } from "../../api/family";
 import { useAuth } from "../../hooks/useAuth";
 import { maskNationalId, maskPhone } from "../../lib/mask";
@@ -30,8 +30,9 @@ import { SBadge, SCard, SChips, SCircleButton, SHeader, SSearch, SScreen, SSecti
 import { GRow, LogoutButton, PrivacyRows, ProfileHero, VersionLine } from "../../components/guardian/GKit";
 import { GuardianComm, type GuardianCommTab } from "./GuardianComm";
 import { GuardianSchedule } from "./GuardianSchedule";
-import { fetchHomework, fetchOverview } from "../../api/student";
+import { fetchOverview } from "../../api/student";
 import { fetchCirculars, needsAck } from "../../api/family";
+import { fetchNotifications } from "../../api/notifications";
 import { useLoad } from "../../hooks/useLoad";
 import { currentOrNext, riyadhMinutes } from "../../lib/studentDay";
 import { lessonsOn, riyadhWeekday, hm, riyadhToday, schoolDate } from "../../lib/studentData";
@@ -66,15 +67,15 @@ const SUB: Record<Exclude<Sub, "thread" | "newchat">, { label: string; hint: str
   evaluation: { label: "الدرجات والتقييم", hint: "نتائج الأبناء", icon: Award, child: true },
   remedial: { label: "الخطط العلاجية", hint: "خطط دعم أبنائك", icon: BookOpen },
 };
-const QUICK: (keyof typeof SUB)[] = ["attendance", "homework", "requests", "visits", "pickup", "schedule"];
-const QUICK_TXT: Partial<Record<keyof typeof SUB, [string, string]>> = { attendance: ["الحضور", "سجل الأيام"], homework: ["الواجبات", "المهام والتسليم"], requests: ["الطلبات", "إجازة واستئذان"], visits: ["الزيارات", "احجز مع المعلم"], pickup: ["الاستلام", "طلب وتتبع"], schedule: ["الجدول", "حصص اليوم"] };
+const QUICK: (keyof typeof SUB)[] = ["attendance", "evaluation", "homework", "pickup", "visits", "requests"];
+const QUICK_TXT: Partial<Record<keyof typeof SUB, [string, string]>> = { attendance: ["الحضور والغياب", "سجل الأيام"], evaluation: ["الدرجات", "التقييم والنتائج"], homework: ["الواجبات", "المهام والتسليم"], requests: ["الطلبات", "إجازة واستئذان"], visits: ["الزيارات", "احجز مع المعلم"], pickup: ["الاستلام", "طلب وتتبع"] };
 const MORE: { title: string; keys: (keyof typeof SUB)[] }[] = [
   { title: "اليوم الدراسي", keys: ["attendance", "schedule", "homework", "classrooms", "pickup"] },
   { title: "المتابعة والطلبات", keys: ["visits", "requests", "finance", "events", "evaluation", "remedial"] },
 ];
 
 /** ولي الأمر: أبناؤه الموثّقون في المدرسة النشطة كما تعيدهم المنصة؛ لا أسماء أو أرقام مصطنعة. */
-export function GuardianShell({ onSwitch, initialTab }: { onSwitch: () => void; initialTab?: GuardianTab }) {
+export function GuardianShell({ onSwitch, initialTab, previewName, previewSchool }: { onSwitch: () => void; initialTab?: GuardianTab; previewName?: string; previewSchool?: string }) {
   const { active, fullName, contexts, signOut } = useAuth();
   const [tab, setTabRaw] = useState<GuardianTab>(initialTab ?? "home");
   const [sub, setSub] = useState<Sub | null>(null);
@@ -125,7 +126,11 @@ export function GuardianShell({ onSwitch, initialTab }: { onSwitch: () => void; 
     return () => h.remove();
   }, [tab, sub]);
 
-  const name = profile?.full_name || fullName || "ولي الأمر";
+  const kidIds = kids.map((k) => k.student_id).join(",");
+  const todayAtt = useLoad(() => Promise.all(kids.map((k) => fetchAttendance(k.student_id, riyadhToday(), riyadhToday()).then((r) => r.rows.some((x) => x.status === "present" || x.status === "late")).catch(() => false))), [kidIds]);
+  const presentToday = (todayAtt.data ?? []).filter(Boolean).length;
+  const notifs = useLoad(() => fetchNotifications().catch(() => []), []);
+  const name = profile?.full_name || fullName || previewName || "ولي الأمر";
   const wkday = new Date(`${riyadhToday()}T12:00:00+03:00`).toLocaleDateString("ar-SA-u-ca-gregory-nu-latn", { weekday: "long", timeZone: "Asia/Riyadh" });
   const weekLabel = new Date(`${riyadhToday()}T12:00:00+03:00`).toLocaleDateString("ar-SA-u-ca-gregory-nu-latn", { day: "numeric", month: "long", timeZone: "Asia/Riyadh" });
   const back = () => { setSub(null); setConv(null); };
@@ -158,25 +163,29 @@ export function GuardianShell({ onSwitch, initialTab }: { onSwitch: () => void; 
   const showComm=(value:GuardianCommTab)=>{setCommTab(value);setTab("comm");};
 
   return <FontSetContext.Provider value={READEX}><View style={styles.flex}>
-    {!screen&&tab!=="comm"?<STopBar hideAvatar={tab==="more"||tab==="account"||tab==="kids"} title={tab==="home"?name:titles[tab]} subtitle={tab==="home"?`ولي أمر · ${active?.schoolName??""}`:tab==="kids"?`الأسبوع الدراسي · ${weekLabel}`:tab==="more"?"كل ما يخص أبناءك في مكان واحد":tab==="account"?"إدارة بياناتك وخصوصيتك":undefined} onBell={()=>showComm("feed")} onAccount={()=>setTab("account")} accountActive={tab==="account"}/>:null}
+    {!screen&&tab!=="comm"?<STopBar hideAvatar={tab==="more"||tab==="account"||tab==="kids"} title={tab==="home"?name:titles[tab]} subtitle={tab==="home"?`ولي أمر · ${active?.schoolName??previewSchool??""}`:tab==="kids"?`الأسبوع الدراسي · ${weekLabel}`:tab==="more"?"كل ما يخص أبناءك في مكان واحد":tab==="account"?"إدارة بياناتك وخصوصيتك":undefined} onBell={()=>showComm("feed")} onAccount={()=>setTab("account")} accountActive={tab==="account"}/>:null}
     <View style={styles.flex}>{screen??(tab==="kids"&&child?<GuardianSchedule kids={kids} child={child} onSelect={setSelected}/>:<SScreen refresh={<RefreshControl refreshing={loading} onRefresh={()=>setRevision(v=>v+1)} tintColor={G.primary}/> }>
       {failed?<><Notice tone="warning">تعذر تحميل بياناتك الآن.</Notice><Button title="إعادة المحاولة" variant="secondary" onPress={()=>setRevision(v=>v+1)}/></>:null}
       {!loading&&!failed&&!kids.length&&tab!=="account"&&tab!=="comm"?<Notice tone="info">{pending.length?"ستظهر بيانات أبنائك بعد توثيق المدرسة للعلاقة.":"لا يوجد أبناء مرتبطون بحسابك في هذه المدرسة. تواصل مع المدرسة لربطهم."}</Notice>:null}
       {tab==="home"?<>
-        <View style={[styles.hero,styles.heroLight]}><View pointerEvents="none" style={styles.circA}/><View pointerEvents="none" style={styles.circB}/>
+        <View style={[styles.hero,styles.heroLight,{padding:16,gap:10}]}><View pointerEvents="none" style={styles.circA}/><View pointerEvents="none" style={styles.circB}/>
           <View style={{flexDirection:"row",justifyContent:"flex-start"}}><SBadge label={`${wkday} ${schoolDate(riyadhToday())}`} icon={CalendarDays} tone="primary"/></View>
           <View style={styles.row}><View style={styles.flex}><AppText variant="title" weight="bold" color={G.ink}>{`أهلاً بك، ${name.split(/\s+/)[0]}`}</AppText><AppText variant="caption" color={G.text2}>نتمنى لأبنائك يوماً دراسياً موفقاً</AppText></View><View style={{width:64,height:64,borderRadius:24,backgroundColor:G.primary,alignItems:"center",justifyContent:"center"}}><GraduationCap size={30} color={G.onPrimary}/></View></View>
           <View style={{height:1,backgroundColor:"#CFE6DC"}}/>
-          <View style={[styles.row,{justifyContent:"space-between"}]}><View style={styles.row}><Users size={18} color={G.primary}/><AppText variant="label" weight="bold" color={G.primary}>أبنائي المسجّلون</AppText></View><AppText variant="caption" color={G.text2}>{`${kids.length} ${kids.length===1?"ابن":"أبناء"}`}</AppText></View>
+          <View style={[styles.row,{justifyContent:"space-between"}]}><View style={styles.row}><Users size={18} color={G.primary}/><AppText variant="label" weight="bold" color={G.primary}>أبنائي المسجّلون</AppText></View><AppText variant="caption" weight="bold" color={G.primary}>{`${presentToday} من ${kids.length} حاضرون`}</AppText></View>
+          <View style={styles.progressTrack}><View style={[styles.progressFill,{width:`${kids.length?Math.round(100*presentToday/kids.length):0}%`}]}/></View>
         </View>
         <SSection title="وصول سريع" end={<Pressable onPress={()=>setTab("more")} hitSlop={8}><AppText variant="caption" weight="semibold" color={G.primary}>جميع الخدمات</AppText></Pressable>}/>
-        <View style={styles.grid}>{QUICK.map((k)=>{const item=SUB[k];const off=!!item.child&&!child;return <TTile key={k} compact icon={item.icon} tone={k==="homework"?"amber":k==="pickup"?"danger":k==="visits"?"mint":k==="requests"?"violet":k==="schedule"?"blue":"mint"} title={QUICK_TXT[k]?.[0]??item.label} hint={QUICK_TXT[k]?.[1]??item.hint} onPress={off?()=>undefined:()=>go(k)}/>;})}</View>
-        {kids.length?<><SSection title="أبنائي"/>{kids.map((k)=>(
-          <SCard key={k.student_id} onPress={()=>{setSelected(k.student_id);setTab("kids");}} label={k.student??""} style={{gap:12,borderRadius:28}}>
-            <View style={styles.row}><View style={{width:56,height:56,borderRadius:28,backgroundColor:"#E0F1EB",alignItems:"center",justifyContent:"center"}}><AppText weight="extrabold" color={G.primary} style={{fontSize:22,lineHeight:30}}>{(k.student??"؟").trim().charAt(0)}</AppText></View><View style={styles.flex}><AppText weight="extrabold" color={G.ink} style={{fontSize:17,lineHeight:24}}>{k.student}</AppText><AppText variant="caption" color={G.text2}>{[k.grade,k.section].filter(Boolean).join(" · ")}</AppText></View></View>
-            {child?.student_id===k.student_id&&next?<View style={[styles.row,{gap:6}]}><Clock3 size={16} color={G.text2}/><AppText variant="caption" color={G.text2}>{`الحصة ${next.live?"الحالية":"القادمة"}: ${next.slot.subject}`}</AppText></View>:null}
-            <Pressable onPress={()=>{setSelected(k.student_id);setTab("kids");}} hitSlop={8} style={[styles.row,{gap:4}]}><AppText variant="label" weight="bold" color={G.primary}>عرض التفاصيل</AppText><ChevronLeft size={18} color={G.primary}/></Pressable>
-          </SCard>))}</>:null}
+        <View style={styles.grid}>{QUICK.map((k)=>{const item=SUB[k];const off=!!item.child&&!child;return <TTile key={k} compact icon={item.icon} tone={k==="homework"?"amber":k==="pickup"?"danger":k==="visits"?"mint":k==="requests"?"violet":k==="evaluation"?"amber":"mint"} title={QUICK_TXT[k]?.[0]??item.label} hint={QUICK_TXT[k]?.[1]??item.hint} onPress={off?()=>undefined:()=>go(k)} style={{minHeight:116,paddingVertical:12}}/>;})}</View>
+        {kids.length?<><SSection title="أبنائي"/>{kids.map((k,i)=>(
+          <KidCard key={k.student_id} kid={k} tint={i%2===1} schoolId={schoolId} onOpen={()=>{setSelected(k.student_id);setTab("kids");}}/>))}</>:null}
+        {notifs.data?.length?<><SSection title="آخر التنبيهات" end={<Pressable onPress={()=>showComm("feed")} hitSlop={8}><AppText variant="caption" weight="semibold" color={G.primary}>عرض الكل</AppText></Pressable>}/>
+        <SCard style={{gap:0,borderRadius:28,paddingVertical:4}}>{notifs.data.slice(0,2).map((n,i,arr)=>(
+          <View key={n.id} style={[styles.row,{paddingVertical:10,gap:12},i<arr.length-1&&{borderBottomWidth:1,borderBottomColor:"#EEF4F1"}]}>
+            <SWell icon={/حضور|غياب/.test(n.title)?CalendarCheck:Bell} tone={/حضور|غياب/.test(n.title)?"mint":"amber"} size={40}/>
+            <View style={styles.flex}><AppText weight="extrabold" color={G.ink} style={{fontSize:14,lineHeight:20}}>{n.title}</AppText>{n.body?<AppText variant="caption" color={G.text2} numberOfLines={1}>{n.body}</AppText>:null}</View>
+            <AppText variant="caption" color={G.text2}>{notifDay(n.created_at)}</AppText>
+          </View>))}</SCard></>:null}
       </>:null}
       {tab==="kids"&&!child?<><SHeader title="أبنائي"/>{pending.map(k=><SCard key={k.student_id}><GRow first icon={Users} title={k.student??"بانتظار توثيق العلاقة"} subtitle="ستظهر البيانات بعد توثيق المدرسة للعلاقة"/></SCard>)}</>:null}
       {tab==="comm"?<GuardianComm tab={commTab} onTab={setCommTab} onOpen={c=>{setConv(c);setSub("thread");}} onNew={()=>setSub("newchat")}/>:null}
@@ -188,11 +197,50 @@ export function GuardianShell({ onSwitch, initialTab }: { onSwitch: () => void; 
     </SScreen>)}</View><BottomBar items={TABS} value={tab} onChange={setTab} palette={BAR}/>
   </View></FontSetContext.Provider>;
 }
+
+const notifDay = (v: string) => { const d = new Date(v).toLocaleDateString("en-CA", { timeZone: "Asia/Riyadh" }); const t = riyadhToday(); if (d === t) return "اليوم"; const y = new Date(Date.now() - 86400000).toLocaleDateString("en-CA", { timeZone: "Asia/Riyadh" }); return d === y ? "أمس" : d; };
+
+/** بطاقة ابن في الرئيسية: شارة حضور اليوم، واجبات معلقة، المعدل ونسبة الحضور، والحصة الحالية. */
+const KidCard: React.FC<{ kid: FamilyChild; tint?: boolean; schoolId: string | null | undefined; onOpen: () => void }> = ({ kid, tint, schoolId, onOpen }) => {
+  const monthStart = `${riyadhToday().slice(0, 8)}01`;
+  const att = useLoad(() => fetchAttendance(kid.student_id, monthStart, riyadhToday()).catch(() => null), [kid.student_id]);
+  const hw = useLoad(() => fetchHomework(kid.student_id).catch(() => []), [kid.student_id]);
+  const res = useLoad(() => fetchResults(schoolId ?? "", kid.student_id).catch(() => []), [schoolId, kid.student_id]);
+  const ov = useLoad(() => fetchOverview(kid.student_id).catch(() => null), [kid.student_id]);
+  const rows = att.data?.rows ?? [];
+  const todayRow = rows.find((r) => r.date === (att.data?.today ?? riyadhToday()));
+  const present = !!todayRow && (todayRow.status === "present" || todayRow.status === "late");
+  const pct = rows.length ? Math.round((100 * rows.filter((r) => r.status === "present" || r.status === "late").length) / rows.length) : null;
+  const pending = (hw.data ?? []).filter((h) => !h.removed && h.sub_status === "none").length;
+  const graded = (res.data ?? []).filter((r) => r.total !== null && r.max_total);
+  const gpa = graded.length ? Math.round(graded.reduce((a, r) => a + (100 * (r.total ?? 0)) / (r.max_total || 100), 0) / graded.length) : null;
+  const now = new Date();
+  const lesson = currentOrNext(lessonsOn(ov.data?.timetable ?? [], riyadhWeekday(now)), riyadhMinutes(now));
+  return (
+    <SCard onPress={onOpen} label={kid.student ?? ""} style={{gap:12,borderRadius:28}}>
+      <View style={styles.row}>
+        <View style={{width:56,height:56,borderRadius:28,backgroundColor:tint?"#FDEBD3":"#E0F1EB",alignItems:"center",justifyContent:"center"}}><AppText weight="extrabold" color={tint?"#C46A0A":G.primary} style={{fontSize:22,lineHeight:30}}>{(kid.student??"؟").trim().charAt(0)}</AppText></View>
+        <View style={styles.flex}><AppText weight="extrabold" color={G.ink} style={{fontSize:17,lineHeight:24}}>{kid.student}</AppText><AppText variant="caption" color={G.text2}>{[kid.grade,kid.section].filter(Boolean).join(" · ")}</AppText></View>
+        {present?<View style={styles.presentBadge}><AppText weight="bold" color="#17855E" style={{fontSize:11,lineHeight:16}}>حاضر اليوم ✓</AppText></View>:null}
+      </View>
+      <View style={styles.row}>
+        <View style={styles.stat}><AppText weight="extrabold" color="#C46A0A" style={{fontSize:18,lineHeight:26}}>{pending}</AppText><AppText variant="caption" color={G.text2}>واجبات معلقة</AppText></View>
+        <View style={styles.stat}><AppText weight="extrabold" color="#2F5BD3" style={{fontSize:18,lineHeight:26}}>{gpa!==null?`${gpa}%`:"—"}</AppText><AppText variant="caption" color={G.text2}>المعدل العام</AppText></View>
+        <View style={styles.stat}><AppText weight="extrabold" color="#17855E" style={{fontSize:18,lineHeight:26}}>{pct!==null?`${pct}%`:"—"}</AppText><AppText variant="caption" color={G.text2}>نسبة الحضور</AppText></View>
+      </View>
+      <View style={[styles.row,{justifyContent:"space-between"}]}>
+        <Pressable onPress={onOpen} hitSlop={8} style={[styles.row,{gap:4}]}><AppText variant="label" weight="bold" color={G.primary}>عرض التفاصيل</AppText><ChevronLeft size={18} color={G.primary}/></Pressable>
+        {lesson?<View style={[styles.row,{gap:6}]}><Clock3 size={15} color={G.text2}/><AppText variant="caption" color={G.text2}>{`الحصة ${lesson.live?"الحالية":"القادمة"}: ${lesson.slot.subject}`}</AppText></View>:null}
+      </View>
+    </SCard>
+  );
+};
+
 const styles=StyleSheet.create({
  flex:{flex:1,},row:{flexDirection:"row",alignItems:"center",gap:SPACING.md},
  hero:{backgroundColor:G.primary,borderRadius:GR.card,padding:SPACING.xl,gap:SPACING.lg,...GSHADOW.l2},
  avatar:{width:68,height:68,borderRadius:34,backgroundColor:G.mintStrong,alignItems:"center",justifyContent:"center"},initial:{fontSize:30,lineHeight:44},
- grid:{flexDirection:"row",flexWrap:"wrap",gap:SPACING.md},tileWrap:{flexBasis:"46%",flexGrow:1},tileBadge:{position:"absolute",top:12,end:12,minWidth:26,height:26,borderRadius:13,backgroundColor:G.primary,alignItems:"center",justifyContent:"center",paddingHorizontal:6},tile:{minHeight:156,gap:SPACING.sm},disabled:{opacity:0.5},
+ grid:{flexDirection:"row",flexWrap:"wrap",gap:SPACING.md},tileWrap:{flexBasis:"46%",flexGrow:1},tileBadge:{position:"absolute",top:12,end:12,minWidth:26,height:26,borderRadius:13,backgroundColor:G.primary,alignItems:"center",justifyContent:"center",paddingHorizontal:6},tile:{minHeight:156,gap:SPACING.sm},disabled:{opacity:0.5},progressTrack:{height:8,borderRadius:4,backgroundColor:"#D8EAE2",overflow:"hidden"},progressFill:{height:8,borderRadius:4,backgroundColor:G.primary},presentBadge:{backgroundColor:"#DDF3E8",borderRadius:999,paddingHorizontal:10,paddingVertical:4},stat:{flex:1,alignItems:"center",gap:2,backgroundColor:"#F6FAF8",borderRadius:16,paddingVertical:8},
  listGroup:{backgroundColor:G.surface,paddingHorizontal:SPACING.lg,borderRadius:GR.tile},group:{gap:SPACING.md},
  profileHero:{alignItems:"center"},circA:{position:"absolute",top:-50,start:-40,width:150,height:150,borderRadius:75,backgroundColor:"#DDF0E8",opacity:0.8},circB:{position:"absolute",bottom:-60,end:60,width:130,height:130,borderRadius:65,backgroundColor:"#DDF0E8",opacity:0.6},heroLight:{backgroundColor:"#EAF6F1",borderWidth:1,borderColor:"#D6ECE3",borderRadius:28,overflow:"hidden",...GSHADOW.l1},ltr:{writingDirection:"ltr",textAlign:"right",flexShrink:1},empty:{paddingVertical:SPACING.lg},academicHeader:{padding:SPACING.lg,gap:SPACING.md,backgroundColor:G.canvas}
 });
