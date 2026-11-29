@@ -49,14 +49,14 @@ const BAR={active:G.primary,inactive:"#7C908A",surface:"#FFFFFF",gradient:["#176
 /** أقسام داخل التطبيق؛ «ابن» = تخص الابن المختار. */
 type Sub = "evaluation" | "remedial" | "attendance" | "schedule" | "homework" | "classrooms" | "finance" | "pickup" | "visits" | "requests" | "events" | "thread" | "newchat";
 const SUB: Record<Exclude<Sub, "thread" | "newchat">, { label: string; hint: string; icon: LucideIcon; child?: boolean }> = {
-  attendance: { label: "الحضور والغياب", hint: "تقويم المواظبة", icon: CalendarCheck, child: true },
+  attendance: { label: "الحضور والغياب", hint: "سجل أيام الحضور", icon: CalendarCheck, child: true },
   schedule: { label: "الجدول", hint: "حصص اليوم والأسبوع", icon: CalendarDays, child: true },
-  homework: { label: "الواجبات والاختبارات", hint: "المطلوب والمسلّم", icon: ClipboardList, child: true },
+  homework: { label: "الواجبات", hint: "المهام والتسليم", icon: ClipboardList, child: true },
   classrooms: { label: "الفصول الرقمية", hint: "الدروس والمنشورات", icon: School },
-  finance: { label: "البيانات المالية", hint: "الرصيد والمدفوعات", icon: Wallet, child: true },
-  pickup: { label: "الخروج والاستئذان", hint: "استلام واستئذان", icon: DoorOpen },
-  visits: { label: "الزيارات", hint: "مواعيد المدرسة", icon: CalendarDays },
-  requests: { label: "طلبات ولي الأمر", hint: "طلباتك للمدرسة", icon: ClipboardList },
+  finance: { label: "الرسوم والمدفوعات", hint: "الرصيد والمدفوعات", icon: Wallet, child: true },
+  pickup: { label: "الاستلام", hint: "طلب وتتبع حالة", icon: DoorOpen },
+  visits: { label: "الزيارات", hint: "احجز موعداً مع المعلم", icon: Users },
+  requests: { label: "الطلبات الأسرية", hint: "إجازة واستئذان", icon: ClipboardList },
   events: { label: "الأنشطة والفعاليات", hint: "الرحلات والموافقات", icon: PartyPopper },
   evaluation: { label: "تقييم المعلمين", hint: "قيّم معلمي ابنك", icon: Award },
   remedial: { label: "الخطط العلاجية", hint: "خطط دعم أبنائك", icon: BookOpen },
@@ -149,7 +149,8 @@ export function GuardianShell({ onSwitch }: { onSwitch: () => void }) {
   const go = (k: keyof typeof SUB) => setSub(k);
   const tile = (k: keyof typeof SUB) => {
     const item=SUB[k]; const off=!!item.child&&!child;
-    return <View key={k} style={styles.tileWrap}><SCard onPress={off?undefined:()=>go(k)} label={item.label} style={[styles.tile,off&&styles.disabled]}><SWell icon={item.icon} tone={k==="homework"?"amber":"mint"} round/><AppText variant="bodyStrong" weight="bold" color={G.ink}>{item.label}</AppText><AppText variant="caption" color={G.text2}>{item.hint}</AppText></SCard></View>;
+    const tone=k==="homework"?"amber":k==="pickup"?"danger":k==="requests"?"violet":k==="finance"?"blue":k==="events"?"amber":"mint";
+    return <View key={k} style={styles.tileWrap}><SCard onPress={off?undefined:()=>go(k)} label={item.label} style={[styles.tile,{borderRadius:28,gap:6},off&&styles.disabled]}><SWell icon={item.icon} tone={tone} size={56}/><AppText weight="extrabold" color={G.ink} style={{fontSize:17,lineHeight:24}}>{item.label}</AppText><AppText variant="caption" color={G.text2}>{item.hint}</AppText></SCard></View>;
   };
   const childPicker=kids.length>1?<SChips label="الأبناء" value={selected} onChange={setSelected} items={kids.map(k=>({key:k.student_id,label:k.student??""}))}/>:null;
   const titles={home:"أبنائي",kids:"الجدول والحضور",comm:"التواصل",more:"الخدمات",account:"حسابي"};
@@ -157,7 +158,7 @@ export function GuardianShell({ onSwitch }: { onSwitch: () => void }) {
   const showComm=(value:GuardianCommTab)=>{setCommTab(value);setTab("comm");};
 
   return <FontSetContext.Provider value={READEX}><View style={styles.flex}>
-    {!screen?<STopBar title={tab==="home"?name:titles[tab]} subtitle={tab==="home"?`ولي أمر · ${active?.schoolName??""}`:undefined} onBell={()=>showComm("notifications")} onAccount={()=>setTab("account")} accountActive={tab==="account"}/>:null}
+    {!screen?<STopBar hideAvatar={tab==="more"||tab==="account"} title={tab==="home"?name:titles[tab]} subtitle={tab==="home"?`ولي أمر · ${active?.schoolName??""}`:tab==="more"?"كل ما يخص أبناءك في مكان واحد":tab==="account"?"إدارة بياناتك وخصوصيتك":undefined} onBell={()=>showComm("notifications")} onAccount={()=>setTab("account")} accountActive={tab==="account"}/>:null}
     <View style={styles.flex}>{screen??(tab==="kids"&&child?<View style={styles.flex}>
       <View style={styles.academicHeader}>{childPicker}{childHeader}<SChips label="المتابعة الدراسية" value={academic} onChange={setAcademic} items={[{key:"attendance",label:"الحضور والغياب"},{key:"schedule",label:"الجدول الدراسي"},{key:"homework",label:"الواجبات والاختبارات"}]}/></View>
       <StudentScope key={child.student_id} studentId={child.student_id} schoolId={child.school_id}>{academic==="attendance"?<GuardianAttendance onBack={()=>setTab("home")}/>:academic==="schedule"?<StudentSchedule onBack={()=>setTab("home")}/>:<GuardianHomework onBack={()=>setTab("home")}/>}</StudentScope>
@@ -182,10 +183,8 @@ export function GuardianShell({ onSwitch }: { onSwitch: () => void }) {
       </>:null}
       {tab==="kids"&&!child?<><SHeader title="أبنائي"/>{pending.map(k=><SCard key={k.student_id}><GRow first icon={Users} title={k.student??"بانتظار توثيق العلاقة"} subtitle="ستظهر البيانات بعد توثيق المدرسة للعلاقة"/></SCard>)}</>:null}
       {tab==="comm"?<GuardianComm tab={commTab} onTab={setCommTab} onOpen={c=>{setConv(c);setSub("thread");}} onNew={()=>setSub("newchat")}/>:null}
-      {tab==="more"?<><SHeader eyebrow="كل ما يخص أبناءك في مكان واحد" title="الخدمات"/>
-        <SCard style={[styles.row,{borderRadius:28,gap:14}]}><View style={{width:64,height:64,borderRadius:22,backgroundColor:G.primary,alignItems:"center",justifyContent:"center"}}><Users size={28} color={G.onPrimary}/></View><View style={styles.flex}><AppText weight="extrabold" color={G.ink} style={{fontSize:17,lineHeight:24}}>{`أبناؤك في ${active?.schoolName??"المدرسة"}`}</AppText><AppText variant="caption" color={G.text2}>{here.map(k=>[k.student,[k.grade,k.section].filter(Boolean).join("/")].filter(Boolean).join(" ")).join(" · ")}</AppText></View></SCard>
-        {childPicker}
-        <SSection title="جميع الخدمات"/><View style={styles.grid}>{MORE.flatMap(g=>g.keys).map(tile)}</View>
+      {tab==="more"?<>        <SCard style={[styles.row,{borderRadius:28,gap:14}]}><View style={{width:64,height:64,borderRadius:22,backgroundColor:G.primary,alignItems:"center",justifyContent:"center"}}><Users size={28} color={G.onPrimary}/></View><View style={styles.flex}><AppText weight="extrabold" color={G.ink} style={{fontSize:17,lineHeight:24}}>{`أبناؤك في ${active?.schoolName||"المدرسة"}`}</AppText><AppText variant="caption" color={G.text2}>{here.map(k=>[k.student,[k.grade,k.section].filter(Boolean).join("/")].filter(Boolean).join(" ")).join(" · ")}</AppText></View></SCard>
+        <SSection title="جميع الخدمات"/><View style={styles.grid}>{(["attendance","homework","requests","visits","pickup","finance","events","schedule","classrooms","evaluation","remedial"] as (keyof typeof SUB)[]).map(tile)}</View>
       </>:null}
       {tab==="account"?<>
         <ProfileHero name={name} subtitle={`ولي أمر · ${active?.schoolName??""}`} badge={<SBadge label="ولي أمر" icon={ShieldCheck}/>} stats={[{icon:Users,label:"الأبناء المرتبطون",value:`${here.length} ${here.length===1?"ابن":"أبناء"}`},{icon:School,label:"المدرسة",value:active?.schoolName||"غير مسجلة"}]}/>
