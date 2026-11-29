@@ -147,7 +147,7 @@ export const PICKUP_STATUS: Record<string, string> = {
 };
 export const MOVE_LABEL: Record<string, string> = { in: "دخول", out: "خروج", return: "عودة" };
 export const CANCELLABLE = ["submitted", "under_review", "approved", "arrived"];
-export type PickupRequest = { id: string; student_id: string; kind: string; status: string; reason: string | null; pickup_name: string | null; planned_at: string | null; created_at: string; decision_note: string | null; handed_at: string | null; students?: { full_name: string } | null };
+export type PickupRequest = { id: string; student_id: string; kind: string; status: string; reason: string | null; pickup_name: string | null; planned_at: string | null; created_at: string; decision_note: string | null; handed_at: string | null; decided_at?: string | null; en_route_at?: string | null; students?: { full_name: string } | null };
 export type PickupChild = { student_id: string; can_pickup: boolean; name: string };
 export type TimelineItem = { at: string; kind: "attendance" | "gate" | "pickup"; label: string; note?: string | null };
 
@@ -260,9 +260,9 @@ export const openCircular = (id: string) => rpc<unknown>("open_circular", { _id:
 export const ackCircular = (id: string) => rpc<unknown>("ack_circular", { _id: id });
 
 /* ---------- طلبات ولي الأمر ---------- */
-export const REQ_KIND: Record<string, string> = { mother_account: "إضافة حساب دخول للأم", withdrawal: "طلب انسحاب", data_change: "طلب تعديل بيانات", other: "أخرى" };
-export const REQ_STATUS: Record<string, string> = { processing: "جارٍ المعالجة", accepted: "مقبول", rejected: "مرفوض" };
-export type FamilyRequest = { id: string; ref: string | null; kind: string; body: string; status: string; response: string | null; rejection_reason: string | null; created_at: string; students?: { full_name: string } | null };
+export const REQ_KIND: Record<string, string> = { leave: "طلب إجازة", early_leave: "استئذان انصراف مبكر", mother_account: "إضافة حساب دخول للأم", withdrawal: "طلب انسحاب", data_change: "طلب تعديل بيانات", section_change: "طلب تغيير الشعبة", other: "أخرى" };
+export const REQ_STATUS: Record<string, string> = { review: "قيد المراجعة", processing: "قيد المراجعة", accepted: "مقبول", rejected: "مرفوض" };
+export type FamilyRequest = { id: string; ref: string | null; kind: string; body: string; status: string; response: string | null; rejection_reason: string | null; created_at: string; title?: string | null; date_from?: string | null; date_to?: string | null; students?: { full_name: string } | null };
 export async function fetchFamilyRequests(orgId: string): Promise<FamilyRequest[]> {
   const me = await uid();
   if (!me) return [];
@@ -277,7 +277,7 @@ export const createFamilyRequest = (student: string, kind: string, body: string)
 export const VISIT_STATUS: Record<string, string> = { pending: "بانتظار التأكيد", proposed: "مقترح تعديل", confirmed: "مؤكدة", rejected: "مرفوضة", cancelled: "ملغاة", arrived: "حضر", no_show: "لم يحضر", completed: "مكتملة", expired: "انقضى الموعد" };
 export const VISIT_REASON: Record<string, string> = { academic: "أكاديمي", behavior: "سلوكي", attendance: "الحضور والغياب", health: "صحي", admin: "إداري", other: "أخرى" };
 export const VISIT_SOURCE: Record<string, string> = { school: "استدعاء من المدرسة", guardian: "طلب من ولي الأمر" };
-export type Visit = { id: string; rev: number; school_id: string; student_id: string; student: string | null; guardian?: string | null; section?: string | null; host: string | null; slot_date: string; slot_time: string; status: string; source: string; reason_cat: string | null; details: string | null; awaiting: string | null; conf_date: string | null; conf_time: string | null; decision_reason: string | null };
+export type Visit = { id: string; rev: number; school_id: string; student_id: string; student: string | null; guardian?: string | null; section?: string | null; host: string | null; host_subject?: string | null; slot_date: string; slot_time: string; status: string; source: string; reason_cat: string | null; details: string | null; awaiting: string | null; conf_date: string | null; conf_time: string | null; decision_reason: string | null };
 export const ACTIVE_VISIT = ["pending", "proposed", "confirmed"];
 export async function fetchVisits(schoolId: string): Promise<Visit[]> {
   try { await rpc<unknown>("gv_expire_due", { _school: null }); } catch { /* اختياري كما في المنصة */ }

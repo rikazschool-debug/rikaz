@@ -1,21 +1,33 @@
 import React, { useEffect, useState } from "react";
-import { Linking, Pressable, StyleSheet, View } from "react-native";
+import { Linking, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { AppText, Button, Notice, TextField } from "../../components/ui";
-import { Chips, DataState, Panel, Pill, SubScreen } from "../../components/StudentKit";
+import { DataState, Panel, Pill } from "../../components/StudentKit";
 import {
   ackCircular, createFamilyRequest, createVisit, fetchCirculars, fetchFamilyRequests, fetchSlots, fetchVisits, needsAck, openCircular,
-  REQ_KIND, REQ_STATUS, VISIT_REASON, VISIT_SOURCE, VISIT_STATUS, visitAction, visitActions, type Circular, type Visit,
+  REQ_KIND, REQ_STATUS, VISIT_STATUS, visitAction, visitActions, type Circular, type FamilyRequest, type Visit,
 } from "../../api/family";
 import { fetchOverview, type FamilyChild } from "../../api/student";
 import { useAuth } from "../../hooks/useAuth";
 import { errorText, useLoad } from "../../hooks/useLoad";
 import { daysAgo, riyadhToday, schoolDate, schoolTime } from "../../lib/studentData";
-import { CalendarCheck, CalendarDays, Check, ChevronRight, DoorOpen, FileText, Info, Megaphone, Plus, School, Users } from "lucide-react-native";
+import { CalendarCheck, CalendarDays, Check, ChevronRight, Clock, CreditCard, DoorOpen, Download, FileText, Info, Megaphone, Plus, School, Send, Users, Wallet } from "lucide-react-native";
 import { SBadge, SChips, SSection, SWell } from "../../components/student/SKit";
+import { G, GAvatar, GCta, GHeader, GKids, GPill, GSection, GTONE, GWell, type GTone } from "../../components/guardian/GSub";
 import { COLORS, SPACING } from "../../theme/tokens";
 
 const dmFmt = (() => { try { return new Intl.DateTimeFormat("ar-SA-u-ca-gregory-nu-latn", { timeZone: "Asia/Riyadh", day: "numeric", month: "long" }); } catch { return null; } })();
+const wdFmt = (() => { try { return new Intl.DateTimeFormat("ar-SA-u-ca-gregory-nu-latn", { timeZone: "Asia/Riyadh", weekday: "long", day: "numeric", month: "long" }); } catch { return null; } })();
 const dayMonth = (v: string) => { const d = new Date(v); return dmFmt && !Number.isNaN(d.getTime()) ? dmFmt.format(d) : schoolDate(v); };
+const weekDay = (v: string) => { const d = new Date(v.length === 10 ? `${v}T12:00:00+03:00` : v); return wdFmt && !Number.isNaN(d.getTime()) ? wdFmt.format(d) : schoolDate(v); };
+const riyadhDay = (v: string) => { try { return new Date(v).toLocaleDateString("en-CA", { timeZone: "Asia/Riyadh" }); } catch { return v.slice(0, 10); } };
+const mer = (t: string) => { const h = Number.parseInt(t, 10); return `${h % 12 || 12}:${t.slice(3, 5)} ${h < 12 ? "ص" : "م"}`; };
+const WK = ["الأحد", "الإثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
+const wk = (d: string) => WK[new Date(d + "T00:00:00Z").getUTCDay()] ?? "";
+const wdOnly = (() => { try { return new Intl.DateTimeFormat("ar-SA-u-ca-gregory-nu-latn", { timeZone: "Asia/Riyadh", weekday: "long" }); } catch { return null; } })();
+const hmFmt = (() => { try { return new Intl.DateTimeFormat("ar-SA-u-ca-gregory-nu-latn", { timeZone: "Asia/Riyadh", hour: "numeric", minute: "2-digit", hour12: true }); } catch { return null; } })();
+const hm = (v: string) => { const d = new Date(v); return hmFmt && !Number.isNaN(d.getTime()) ? hmFmt.format(d) : ""; };
+const wdDay = (v: string) => { const d = new Date(v.length === 10 ? `${v}T12:00:00+03:00` : v); return wdOnly && dmFmt && !Number.isNaN(d.getTime()) ? `${wdOnly.format(d)} ${dmFmt.format(d)}` : weekDay(v); };
+
 /* ---------- التعاميم ---------- */
 const isUnreadCirc = (c: Circular, me: string | null) => !!c.circular_recipients?.find((x) => x.user_id === me && !x.opened_at);
 export const Circulars: React.FC<{ onOpen?: (c: Circular, me: string | null) => void }> = ({ onOpen }) => {
@@ -113,242 +125,429 @@ export const CircularDetail: React.FC<{ c: Circular; me: string | null; onBack?:
   );
 };
 
-/* ---------- طلبات ولي الأمر ---------- */
-export const FamilyRequests: React.FC<{ kids: FamilyChild[]; onBack: () => void }> = ({ kids, onBack }) => {
+/* ---------- طلبات ولي الأمر (التصميم 53) ---------- */
+const reqClass = (s: string) => (s === "accepted" ? "accepted" : s === "rejected" ? "rejected" : "review") as "accepted" | "rejected" | "review";
+const REQ_TONE: Record<string, GTone> = { review: GTONE.amber, accepted: GTONE.mint, rejected: GTONE.danger };
+const reqIcon = (kind: string) => (kind === "leave" ? CalendarDays : kind === "early_leave" ? DoorOpen : FileText);
+const QUICK: { k: string; label: string; icon: typeof CalendarDays; tone: GTone }[] = [
+  { k: "leave", label: "طلب إجازة", icon: CalendarDays, tone: GTONE.amber },
+  { k: "early_leave", label: "استئذان", icon: DoorOpen, tone: GTONE.teal },
+  { k: "other", label: "طلب آخر", icon: FileText, tone: GTONE.blue },
+];
+const KIND_LABEL: Record<string, string> = { leave: "طلب إجازة", early_leave: "استئذان", other: "أخرى" };
+
+const reqWhen = (r: FamilyRequest) => {
+  if (r.date_from) {
+    if (r.date_to && r.date_to !== r.date_from) return `${Number(r.date_from.slice(8, 10))} - ${dayMonth(r.date_to)}`;
+    return wdDay(r.date_from);
+  }
+  if (r.body) return r.body;
+  return wdDay(r.created_at);
+};
+const reqSent = (r: FamilyRequest) => (riyadhDay(r.created_at) === riyadhToday() ? `أُرسل اليوم ${hm(r.created_at)}` : `أُرسل ${dayMonth(r.created_at)}`);
+
+export type FamPreview = { rows?: FamilyRequest[]; form?: boolean; kind?: string; body?: string };
+
+export const FamilyRequests: React.FC<{ kids: FamilyChild[]; onBack: () => void; preview?: FamPreview }> = ({ kids, onBack, preview }) => {
   const { active } = useAuth();
   const q = useLoad(() => fetchFamilyRequests(active?.orgId ?? ""), [active?.orgId]);
-  const [form, setForm] = useState(false);
+  const [form, setForm] = useState(!!preview?.form);
   const [kid, setKid] = useState(kids[0]?.student_id ?? "");
-  const [kind, setKind] = useState("data_change");
-  const [body, setBody] = useState("");
+  const [kind, setKind] = useState(preview?.kind ?? "leave");
+  const [body, setBody] = useState(preview?.body ?? "");
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ tone: "error" | "success"; text: string } | null>(null);
+  const rows = preview?.rows ?? q.data ?? [];
+  const counts: Record<string, number> = { review: 0, accepted: 0, rejected: 0 };
+  for (const r of rows) counts[reqClass(r.status)]! += 1;
   const submit = async () => {
     setBusy(true); setMsg(null);
     try { await createFamilyRequest(kid, kind, body.trim()); setMsg({ tone: "success", text: "تم تقديم الطلب" }); setForm(false); setBody(""); q.reload(); } catch (e) { setMsg({ tone: "error", text: errorText(e) }); } finally { setBusy(false); }
   };
   return (
-    <SubScreen title="الطلبات الأسرية" eyebrow="تعديل بيانات وطلبات أخرى للمدرسة" onBack={onBack} refreshing={q.loading} onRefresh={q.reload}>
-      {msg ? <Notice tone={msg.tone}>{msg.text}</Notice> : null}
-      {!form ? (
-        <View style={styles.hero}>
-          <View style={styles.row}>
-            <View style={styles.flex}>
-              <AppText weight="extrabold" style={{ fontSize: 18, lineHeight: 26 }}>طلب جديد</AppText>
-              <AppText color={COLORS.mutedForeground} style={{ fontSize: 12, lineHeight: 18 }}>أرسل طلبك وتابع حالته لحظة بلحظة</AppText>
+    <View style={styles.screen}>
+      <GHeader title={form ? "طلب جديد" : "الطلبات الأسرية"} subtitle={form ? "أرسل طلبك إلى إدارة المدرسة" : "إجازة واستئذان وطلبات أخرى"} onBack={() => (form && !preview?.form ? setForm(false) : onBack())} />
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
+        {msg ? <Notice tone={msg.tone}>{msg.text}</Notice> : null}
+        {form ? (
+          <>
+            <AppText weight="bold" color={G.ink} style={styles.label}>الابن</AppText>
+            <GKids kids={kids.map((k) => ({ id: k.student_id, name: k.student ?? "" }))} value={kid} onChange={setKid} />
+            <AppText weight="bold" color={G.ink} style={styles.label}>نوع الطلب</AppText>
+            <View style={styles.kinds}>
+              {QUICK.map((t) => {
+                const on = kind === t.k;
+                return (
+                  <Pressable key={t.k} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => setKind(t.k)}
+                    style={[styles.kindChip, on && styles.kindChipOn]}>
+                    {on ? <t.icon size={17} color={G.primary} /> : null}
+                    <AppText weight={on ? "extrabold" : "semibold"} color={on ? G.primary : G.ink} style={{ fontSize: 14 }}>{KIND_LABEL[t.k] ?? t.label}</AppText>
+                  </Pressable>
+                );
+              })}
             </View>
-            <Pressable accessibilityRole="button" accessibilityLabel="طلب جديد" disabled={!kids.length} onPress={() => setForm(true)} style={styles.plus}><Plus size={26} color="#FFFFFF" /></Pressable>
-          </View>
-          <View style={styles.row}>{(["data_change", "mother_account", "withdrawal", "other"] as const).map((k) => (
-            <Pressable key={k} accessibilityRole="button" disabled={!kids.length} onPress={() => { setKind(k); setForm(true); }} style={styles.quick}>
-              <SWell icon={k === "data_change" ? FileText : k === "mother_account" ? Users : k === "withdrawal" ? DoorOpen : FileText} tone={k === "withdrawal" ? "amber" : k === "mother_account" ? "violet" : "blue"} size={40} />
-              <AppText weight="bold" align="center" style={{ fontSize: 12, lineHeight: 17 }} numberOfLines={2}>{REQ_KIND[k]}</AppText>
-            </Pressable>
-          ))}</View>
-        </View>
-      ) : (
-        <View style={{ gap: SPACING.md }}>
-          <AppText variant="label" weight="bold">الابن</AppText>
-          <Chips label="الأبناء" value={kid} onChange={setKid} items={kids.map((k) => ({ key: k.student_id, label: k.student ?? "" }))} />
-          <AppText variant="label" weight="bold">نوع الطلب</AppText>
-          <Chips label="نوع الطلب" value={kind} onChange={setKind} items={Object.entries(REQ_KIND).map(([key, label]) => ({ key, label }))} />
-          <TextField label="سبب الطلب" value={body} onChangeText={setBody} multiline maxLength={4000} />
-          <View style={styles.row}>
-            <View style={styles.flex}><Button title="إرسال الطلب" onPress={() => void submit()} loading={busy} disabled={!kid || body.trim().length < 3} /></View>
-            <View style={styles.flex}><Button title="إلغاء" variant="secondary" onPress={() => setForm(false)} /></View>
-          </View>
-        </View>
-      )}
-      <DataState loading={q.loading && !q.data} error={q.error} empty={!q.data?.length} emptyTitle="لا توجد طلبات" onRetry={q.reload}>
-        <View style={{ gap: SPACING.md }}>
-          <View style={styles.row}>{([["review","قيد المراجعة","#C2610C"],["accepted","مقبولة","#0F5145"],["rejected","مرفوضة","#C93B33"]] as const).map(([st,label,color]) => (
-            <View key={st} style={styles.stat}><AppText weight="extrabold" color={color} style={{ fontSize: 24, lineHeight: 32 }}>{String((q.data ?? []).filter((r) => (st === "review" ? r.status !== "accepted" && r.status !== "rejected" : r.status === st)).length)}</AppText><AppText variant="caption" weight="semibold" color={COLORS.mutedForeground}>{label}</AppText></View>
-          ))}</View>
-          <SSection title="طلباتي" />
-          <View style={styles.group}>
-            {(q.data ?? []).map((r, i) => (
-              <View key={r.id} style={[styles.reqRow, i > 0 && styles.border]}>
-                <SWell icon={r.kind === "leave" ? CalendarDays : r.kind === "early_leave" ? DoorOpen : FileText} tone={r.status === "rejected" ? "danger" : r.status === "accepted" ? "mint" : "amber"} size={52} />
+            <AppText weight="bold" color={G.ink} style={styles.label}>سبب الطلب</AppText>
+            <TextField label="" value={body} onChangeText={setBody} multiline maxLength={4000}
+              colors={{ inputBackground: "#FFFFFF", border: "#E7F0EB", foreground: G.ink, mutedForeground: G.faint }}
+              inputStyle={{ borderRadius: 20, minHeight: 120, textAlignVertical: "top", paddingTop: 16, fontSize: 14, lineHeight: 24 }} />
+          </>
+        ) : (
+          <>
+            <View style={styles.hero}>
+              <View style={styles.heroRow}>
                 <View style={styles.flex}>
-                  <AppText weight="extrabold" style={{ fontSize: 16, lineHeight: 24 }}>{REQ_KIND[r.kind] ?? r.kind}</AppText>
-                  <AppText variant="caption" color={COLORS.mutedForeground}>{[r.students?.full_name, schoolDate(r.created_at)].filter(Boolean).join(" · ")}</AppText>
-                  {r.body ? <AppText variant="caption">{r.body}</AppText> : null}
-                  {r.response ? <AppText variant="caption" style={styles.note}>{`رد المدرسة: ${r.response}`}</AppText> : null}
-                  {r.rejection_reason ? <AppText variant="caption" color={COLORS.destructive}>{`سبب الرفض: ${r.rejection_reason}`}</AppText> : null}
+                  <AppText weight="extrabold" color={G.ink} style={{ fontSize: 18, lineHeight: 26 }}>طلب جديد</AppText>
+                  <AppText color={G.muted} style={{ fontSize: 12, lineHeight: 18 }}>أرسل طلبك وتابع حالته لحظة بلحظة</AppText>
                 </View>
-                <Pill label={REQ_STATUS[r.status] ?? r.status} tone={r.status === "accepted" ? "success" : r.status === "rejected" ? "danger" : "primary"} />
+                <Pressable accessibilityRole="button" accessibilityLabel="طلب جديد" disabled={!kids.length} onPress={() => setForm(true)} style={styles.plus}>
+                  <Plus size={28} color="#FFFFFF" />
+                </Pressable>
               </View>
-            ))}
-          </View>
-        </View>
-      </DataState>
-    </SubScreen>
-  );
-};
-
-/* ---------- الزيارات ---------- */
-export const Visits: React.FC<{ kids: FamilyChild[]; onBack: () => void }> = ({ kids, onBack }) => {
-  const { active } = useAuth();
-  const q = useLoad(() => fetchVisits(active?.schoolId ?? ""), [active?.schoolId]);
-  const [form, setForm] = useState(false);
-  const [msg, setMsg] = useState<{ tone: "error" | "success"; text: string } | null>(null);
-  const [reasonFor, setReasonFor] = useState<{ v: Visit; a: "decline" | "cancel" } | null>(null);
-  const [reason, setReason] = useState("");
-  const act = async (v: Visit, a: "confirm" | "decline" | "cancel", why?: string) => {
-    setMsg(null);
-    try { await visitAction(v, a, why); setReasonFor(null); setReason(""); q.reload(); } catch (e) { setMsg({ tone: "error", text: errorText(e) }); q.reload(); }
-  };
-  return (
-    <SubScreen title="الزيارات" eyebrow="احجز موعداً مع المعلم" onBack={onBack} refreshing={q.loading} onRefresh={q.reload}>
-      {msg ? <Notice tone={msg.tone}>{msg.text}</Notice> : null}
-      {(q.data ?? []).length ? <SSection title="زيارتي القادمة" /> : null}
-      <DataState loading={q.loading && !q.data} error={q.error} empty={!q.data?.length} emptyTitle="لا توجد زيارات قادمة" onRetry={q.reload}>
-        <View style={styles.list}>
-          {(q.data ?? []).map((v) => (
-            <Panel key={v.id} style={[styles.card, { borderRadius: 28, gap: SPACING.sm }]}>
-              <View style={styles.row}>
-                <SWell icon={Users} tone={v.status === "confirmed" || v.status === "completed" ? "mint" : "amber"} size={52} />
-                <AppText weight="extrabold" style={[styles.flex, { fontSize: 16, lineHeight: 24 }]}>{`زيارة ${v.student ?? ""}`}</AppText>
-                <Pill label={VISIT_STATUS[v.status] ?? v.status} tone={v.status === "confirmed" || v.status === "completed" ? "success" : ["rejected", "cancelled", "no_show", "expired"].includes(v.status) ? "muted" : "accent"} />
+              <View style={styles.tiles}>
+                {QUICK.map((t) => (
+                  <Pressable key={t.k} accessibilityRole="button" disabled={!kids.length} onPress={() => { setKind(t.k); setForm(true); }} style={styles.tile}>
+                    <GWell icon={t.icon} tone={t.tone} size={56} />
+                    <AppText weight="bold" color={G.ink} align="center" style={{ fontSize: 13, lineHeight: 18 }}>{t.label}</AppText>
+                  </Pressable>
+                ))}
               </View>
-              <AppText variant="caption">{`${v.status === "proposed" ? "الموعد المقترح" : "الموعد"}: ${v.slot_date} — ${String(v.slot_time).slice(0, 5)}`}</AppText>
-              <AppText variant="micro" color={COLORS.mutedForeground}>{[VISIT_SOURCE[v.source], v.reason_cat ? VISIT_REASON[v.reason_cat] : null, v.host ? `يقابلك: ${v.host}` : null].filter(Boolean).join(" · ")}</AppText>
-              {v.details ? <AppText variant="caption">{v.details}</AppText> : null}
-              {v.decision_reason ? <AppText variant="micro" color={COLORS.mutedForeground}>{`ملاحظة: ${v.decision_reason}`}</AppText> : null}
-              {reasonFor?.v.id === v.id ? (
-                <>
-                  <TextField label={reasonFor.a === "cancel" ? "سبب إلغاء الزيارة" : "سبب الاعتذار"} value={reason} onChangeText={setReason} />
-                  <View style={styles.row}>
-                    <View style={styles.flex}><Button title="تأكيد" variant="destructive" disabled={!reason.trim()} onPress={() => void act(v, reasonFor.a, reason.trim())} /></View>
-                    <View style={styles.flex}><Button title="رجوع" variant="secondary" onPress={() => setReasonFor(null)} /></View>
-                  </View>
-                </>
-              ) : (
-                <View style={styles.row}>
-                  {visitActions(v).map((a) => (
-                    <View key={a} style={styles.flex}>
-                      <Button title={a === "confirm" ? (v.status === "proposed" ? "قبول الموعد" : "تأكيد الموعد") : a === "decline" ? "اعتذار" : "إلغاء الزيارة"} variant={a === "confirm" ? "primary" : "secondary"} onPress={() => (a === "confirm" ? void act(v, a) : setReasonFor({ v, a }))} />
+            </View>
+            <View style={styles.stats}>
+              {([["review", "قيد المراجعة", "#C2610C"], ["accepted", "مقبولة", "#0F5145"], ["rejected", "مرفوضة", "#C93B33"]] as const).map(([st, label, color]) => (
+                <View key={st} style={styles.stat}>
+                  <AppText weight="extrabold" color={color} style={{ fontSize: 24, lineHeight: 32 }}>{String(counts[st])}</AppText>
+                  <AppText weight="semibold" color={G.muted} style={{ fontSize: 12, lineHeight: 18 }}>{label}</AppText>
+                </View>
+              ))}
+            </View>
+            <GSection title="طلباتي" />
+            <DataState loading={q.loading && !preview?.rows && !q.data} error={preview?.rows ? false : q.error} empty={!rows.length} emptyTitle="لا توجد طلبات" onRetry={q.reload}>
+              <View style={styles.group}>
+                {rows.map((r, i) => {
+                  const cls = reqClass(r.status);
+                  return (
+                    <View key={r.id} style={[styles.reqRow, i > 0 && styles.sep]}>
+                      <GWell icon={reqIcon(r.kind)} tone={REQ_TONE[cls]!} size={52} />
+                      <View style={styles.flex}>
+                        <AppText weight="extrabold" color={G.ink} numberOfLines={1} style={{ fontSize: 15, lineHeight: 22 }}>{r.title ?? REQ_KIND[r.kind] ?? r.kind}</AppText>
+                        <AppText color={G.muted} style={{ fontSize: 12, lineHeight: 18 }}>{`${(r.students?.full_name ?? "").split(/\s+/)[0]} · ${reqWhen(r)}`}</AppText>
+                        <AppText color={G.muted} style={{ fontSize: 12, lineHeight: 18 }}>{reqSent(r)}</AppText>
+                        {r.response ? <AppText variant="caption" style={styles.note}>{`رد المدرسة: ${r.response}`}</AppText> : null}
+                        {r.rejection_reason ? <AppText variant="caption" color={COLORS.destructive}>{`سبب الرفض: ${r.rejection_reason}`}</AppText> : null}
+                      </View>
+                      <GPill label={REQ_STATUS[r.status] ?? "قيد المراجعة"} tone={REQ_TONE[cls]!} />
                     </View>
-                  ))}
-                </View>
-              )}
-            </Panel>
-          ))}
-        </View>
-      </DataState>
-      <SSection title="حجز زيارة جديدة" />
-      <VisitForm kids={kids} onClose={() => undefined} onDone={() => { setMsg({ tone: "success", text: "أُرسل طلب الزيارة للمدرسة" }); q.reload(); }} />
-    </SubScreen>
-  );
-};
-
-const VisitForm: React.FC<{ kids: FamilyChild[]; onClose: () => void; onDone: () => void }> = ({ kids, onClose, onDone }) => {
-  const [kid, setKid] = useState(kids[0]?.student_id ?? "");
-  const school = kids.find((k) => k.student_id === kid)?.school_id ?? "";
-  const slots = useLoad(() => (school ? fetchSlots(school, riyadhToday(), daysAgo(-21)) : Promise.resolve([])), [school]);
-  const days = [...new Set((slots.data ?? []).filter((s) => s.free).map((s) => s.day))];
-  const [day, setDay] = useState("");
-  const [time, setTime] = useState("");
-  useEffect(() => { setDay(""); setTime(""); }, [school]);
-  const cat = "academic";
-  const [details, setDetails] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState<string | null>(null);
-  const save = async () => {
-    setBusy(true); setErr(null);
-    try { await createVisit({ student: kid, reason: cat, details: details.trim(), date: day, time }); onDone(); } catch (e) { setErr(errorText(e)); } finally { setBusy(false); }
-  };
-  const wk = (d: string) => ["الأحد", "الإثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"][new Date(d + "T00:00:00Z").getUTCDay()] ?? "";
-  const mer = (t: string) => { const h = Number.parseInt(t, 10); return `${h % 12 || 12}:${t.slice(3, 5)} ${h < 12 ? "ص" : "م"}`; };
-  const allDay = [...new Set((slots.data ?? []).map((x) => x.day))].slice(0, 7);
-  return (
-    <View style={{ gap: SPACING.md }}>
-      {kids.length > 1 ? <SChips label="الأبناء" value={kid} onChange={setKid} items={kids.map((k) => ({ key: k.student_id, label: k.student ?? "" }))} /> : null}
-      <AppText weight="bold" color={COLORS.mutedForeground} style={{ fontSize: 13 }}>التاريخ</AppText>
-      <DataState loading={slots.loading} error={slots.error} empty={!allDay.length} emptyTitle="لا توجد مواعيد متاحة خلال الأسابيع القادمة" onRetry={slots.reload}>
-        <View style={styles.row}>{allDay.slice(0, 5).map((d) => (
-          <Pressable key={d} accessibilityRole="button" accessibilityState={{ selected: day === d }} onPress={() => { setDay(d); setTime(""); }} style={[styles.dayBox, day === d && styles.dayOn]}>
-            <AppText color={day === d ? "#FFFFFF" : "#6B7F79"} style={{ fontSize: 12, lineHeight: 18 }}>{wk(d)}</AppText>
-            <AppText weight="extrabold" color={day === d ? "#FFFFFF" : "#0F2A25"} style={{ fontSize: 22, lineHeight: 30 }}>{Number(d.slice(8))}</AppText>
-          </Pressable>
-        ))}</View>
-        {day ? <>
-          <AppText weight="bold" color={COLORS.mutedForeground} style={{ fontSize: 13 }}>الوقت المتاح</AppText>
-          <View style={styles.slotsWrap}>{(slots.data ?? []).filter((x) => x.day === day).map((x) => (
-            <Pressable key={x.at} disabled={!x.free} accessibilityRole="button" accessibilityState={{ selected: time === x.at, disabled: !x.free }} onPress={() => setTime(x.at)} style={[styles.slot, time === x.at && styles.dayOn, !x.free && styles.slotOff]}>
-              <AppText weight="extrabold" color={time === x.at ? "#FFFFFF" : "#0F2A25"} style={[{ fontSize: 15 }, !x.free && { textDecorationLine: "line-through", color: "#9AAAA5" }]}>{mer(String(x.at))}</AppText>
-            </Pressable>
-          ))}</View>
-        </> : null}
-      </DataState>
-      <TextField label="سبب الزيارة" value={details} onChangeText={setDetails} />
-      {err ? <Notice tone="error">{err}</Notice> : null}
-      <Button title="تأكيد الحجز" icon={CalendarCheck} onPress={() => void save()} loading={busy} disabled={!kid || !day || !time} />
+                  );
+                })}
+              </View>
+            </DataState>
+          </>
+        )}
+      </ScrollView>
+      {form
+        ? <GCta title="إرسال الطلب" icon={Send} onPress={() => void submit()} loading={busy} disabled={!kid || body.trim().length < 3} />
+        : <GCta title="طلب جديد" icon={Plus} onPress={() => setForm(true)} disabled={!kids.length} />}
     </View>
   );
 };
 
-/* ---------- البيانات المالية للابن ---------- */
-export const ChildFinance: React.FC<{ studentId: string; name: string; onBack: () => void }> = ({ studentId, name, onBack }) => {
+/* ---------- الزيارات (التصميم 54) ---------- */
+export type VisitTeacher = { id: string; name: string; subject: string; tone: GTone };
+export type VisitPreview = { visits?: Visit[]; teachers?: VisitTeacher[]; teacher?: string; day?: string; time?: string; details?: string };
+
+const visitBadge = (v: Visit): { label: string; tone: GTone } =>
+  v.status === "confirmed" || v.status === "completed"
+    ? { label: "مؤكدة", tone: GTONE.mint }
+    : ["rejected", "cancelled", "no_show", "expired"].includes(v.status)
+      ? { label: VISIT_STATUS[v.status] ?? v.status, tone: GTONE.danger }
+      : { label: VISIT_STATUS[v.status] ?? v.status, tone: GTONE.amber };
+
+export const Visits: React.FC<{ kids: FamilyChild[]; onBack: () => void; preview?: VisitPreview }> = ({ kids, onBack, preview }) => {
+  const { active } = useAuth();
+  const q = useLoad(() => fetchVisits(active?.schoolId ?? ""), [active?.schoolId]);
+  const [msg, setMsg] = useState<{ tone: "error" | "success"; text: string } | null>(null);
+  const visits = preview?.visits ?? q.data ?? [];
+  const act = async (v: Visit, a: "confirm" | "decline" | "cancel", why?: string) => {
+    setMsg(null);
+    try { await visitAction(v, a, why); q.reload(); } catch (e) { setMsg({ tone: "error", text: errorText(e) }); q.reload(); }
+  };
+  void act; void visitActions;
+  return (
+    <View style={styles.screen}>
+      <GHeader title="الزيارات" subtitle="احجز موعداً مع المعلم" onBack={onBack} />
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
+        {msg ? <Notice tone={msg.tone}>{msg.text}</Notice> : null}
+        <DataState loading={q.loading && !preview?.visits && !q.data} error={preview?.visits ? false : q.error} empty={false} onRetry={q.reload}>
+          {visits.length ? (
+            <>
+              <GSection title="زيارتي القادمة" />
+              {visits.map((v) => {
+                const b = visitBadge(v);
+                const date = v.conf_date ?? v.slot_date;
+                const time = v.conf_time ?? v.slot_time;
+                return (
+                  <View key={v.id} style={styles.visitCard}>
+                    <View style={styles.row}>
+                      <GAvatar letter={(v.host ?? v.student ?? "؟").trim().slice(0, 1)} tone={GTONE.amber} size={60} />
+                      <View style={styles.flex}>
+                        <AppText weight="extrabold" color={G.ink} style={{ fontSize: 16, lineHeight: 23 }}>{v.host ?? `زيارة ${v.student ?? ""}`}</AppText>
+                        <AppText color={G.muted} style={{ fontSize: 12, lineHeight: 18 }}>{[v.host_subject ? `معلمة ${v.host_subject}` : null, v.student ? v.student.split(/\s+/)[0] : null].filter(Boolean).join(" · ")}</AppText>
+                      </View>
+                      <View style={[styles.badgeRow, { backgroundColor: b.tone.bg }]}>
+                        {v.status === "confirmed" || v.status === "completed" ? <Check size={12} color={b.tone.fg} /> : null}
+                        <AppText weight="bold" color={b.tone.fg} style={{ fontSize: 11.5, lineHeight: 16 }}>{b.label}</AppText>
+                      </View>
+                    </View>
+                    <View style={styles.chipsRow}>
+                      <View style={styles.infoChip}>
+                        <CalendarDays size={17} color={G.primary} />
+                        <AppText weight="bold" color={G.ink} style={{ fontSize: 13 }}>{wdDay(date)}</AppText>
+                      </View>
+                      <View style={styles.infoChip}>
+                        <Clock size={17} color={G.primary} />
+                        <AppText weight="bold" color={G.ink} style={{ fontSize: 13 }}>{mer(String(time).slice(0, 5))}</AppText>
+                      </View>
+                    </View>
+                  </View>
+                );
+              })}
+            </>
+          ) : null}
+          <GSection title="حجز زيارة جديدة" />
+          <VisitForm kids={kids} preview={preview} onDone={() => { setMsg({ tone: "success", text: "أُرسل طلب الزيارة للمدرسة" }); q.reload(); }} />
+        </DataState>
+      </ScrollView>
+    </View>
+  );
+};
+
+const VisitForm: React.FC<{ kids: FamilyChild[]; preview?: VisitPreview; onDone: () => void }> = ({ kids, preview, onDone }) => {
+  const [kid] = useState(kids[0]?.student_id ?? "");
+  const school = kids.find((k) => k.student_id === kid)?.school_id ?? "";
+  const slots = useLoad(() => (school ? fetchSlots(school, riyadhToday(), daysAgo(-21)) : Promise.resolve([])), [school]);
+  const [teacher, setTeacher] = useState(preview?.teacher ?? preview?.teachers?.[0]?.id ?? "");
+  const [day, setDay] = useState(preview?.day ?? "");
+  const [time, setTime] = useState(preview?.time ?? "");
+  const [details, setDetails] = useState(preview?.details ?? "");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  useEffect(() => { if (!preview?.day) { setDay(""); setTime(""); } }, [school]);
+  const save = async () => {
+    setBusy(true); setErr(null);
+    try { await createVisit({ student: kid, reason: "academic", details: details.trim(), date: day, time }); onDone(); } catch (e) { setErr(errorText(e)); } finally { setBusy(false); }
+  };
+  const teachers = preview?.teachers ?? [];
+  const allDay = [...new Set((slots.data ?? []).map((x) => x.day))].slice(0, 5);
+  return (
+    <View style={{ gap: SPACING.md }}>
+      {teachers.length ? (
+        <>
+          <AppText weight="bold" color={G.ink} style={styles.label}>المعلم</AppText>
+          <View style={styles.teachers}>
+            {teachers.map((t) => {
+              const on = teacher === t.id;
+              return (
+                <Pressable key={t.id} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => setTeacher(t.id)}
+                  style={[styles.teacherCard, on && styles.teacherOn]}>
+                  <GAvatar letter={t.name.trim().slice(0, 1)} tone={t.tone} size={56} />
+                  <AppText weight="extrabold" color={G.ink} align="center" style={{ fontSize: 13.5, lineHeight: 19 }}>{t.name.split(/\s+/)[0]}</AppText>
+                  <AppText color={G.muted} align="center" style={{ fontSize: 11, lineHeight: 16 }}>{t.subject}</AppText>
+                </Pressable>
+              );
+            })}
+          </View>
+        </>
+      ) : null}
+      <AppText weight="bold" color={G.ink} style={styles.label}>التاريخ</AppText>
+      <DataState loading={slots.loading} error={slots.error} empty={!allDay.length} emptyTitle="لا توجد مواعيد متاحة خلال الأسابيع القادمة" onRetry={slots.reload}>
+        <View style={styles.days}>
+          {allDay.map((d) => {
+            const on = day === d;
+            return (
+              <Pressable key={d} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => { setDay(d); setTime(""); }}
+                style={[styles.dayBox, on && styles.dayOn]}>
+                <AppText color={on ? "#FFFFFF" : G.muted} style={{ fontSize: 12, lineHeight: 18 }}>{wk(d)}</AppText>
+                <AppText weight="extrabold" color={on ? "#FFFFFF" : G.ink} style={{ fontSize: 20, lineHeight: 28 }}>{Number(d.slice(8))}</AppText>
+              </Pressable>
+            );
+          })}
+        </View>
+        {day ? (
+          <>
+            <AppText weight="bold" color={G.ink} style={styles.label}>الوقت المتاح</AppText>
+            <View style={styles.slotsWrap}>
+              {(slots.data ?? []).filter((x) => x.day === day).map((x) => {
+                const on = time === x.at;
+                return (
+                  <Pressable key={x.at} disabled={!x.free} accessibilityRole="button" accessibilityState={{ selected: on, disabled: !x.free }}
+                    onPress={() => setTime(x.at)} style={[styles.slot, on && styles.dayOn, !x.free && styles.slotOff]}>
+                    <AppText weight="extrabold" color={on ? "#FFFFFF" : "#0F2A25"} style={[{ fontSize: 14 }, !x.free && { textDecorationLine: "line-through", color: "#9AAAA5" }]}>{mer(String(x.at))}</AppText>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </>
+        ) : null}
+      </DataState>
+      <AppText weight="bold" color={G.ink} style={styles.label}>سبب الزيارة</AppText>
+      <TextField label="" value={details} onChangeText={setDetails}
+        colors={{ inputBackground: "#FFFFFF", border: "#E7F0EB", foreground: G.ink, mutedForeground: G.faint }}
+        inputStyle={{ borderRadius: 18, fontSize: 14 }} />
+      {err ? <Notice tone="error">{err}</Notice> : null}
+      <View style={{ height: 8 }} />
+      <GCta title="تأكيد الحجز" icon={CalendarCheck} onPress={() => void save()} loading={busy} disabled={!kid || !day || !time} />
+    </View>
+  );
+};
+
+/* ---------- البيانات المالية للابن (التصميم 56) ---------- */
+export type FinPreview = { kids?: { id: string; name: string }[] };
+
+const acadYear = () => {
+  const now = new Date();
+  const y = Number(now.toLocaleDateString("en-CA", { timeZone: "Asia/Riyadh", year: "numeric" }));
+  const m = Number(now.toLocaleDateString("en-CA", { timeZone: "Asia/Riyadh", month: "numeric" }));
+  return m >= 8 ? `${y}/${y + 1}` : `${y - 1}/${y}`;
+};
+const money = (n: number) => Number(n ?? 0).toLocaleString("en-US");
+
+export const ChildFinance: React.FC<{ studentId: string; name: string; onBack: () => void; kids?: { id: string; name: string }[]; onSwitch?: (id: string) => void }> = ({ studentId, name, onBack, kids, onSwitch }) => {
   const q = useLoad(() => fetchOverview(studentId), [studentId]);
   const f = q.data?.finance;
+  const paid = (f?.payments ?? []).reduce((a, p) => a + Number(p.amount || 0), 0);
+  const balance = Number(f?.balance ?? 0);
+  const total = paid + balance;
+  const dueInst = (f?.installments ?? []).find((i) => !i.paid_at);
   return (
-    <SubScreen title="الرسوم والمدفوعات" eyebrow={name} onBack={onBack}>
-      <DataState loading={q.loading} error={q.error} empty={!f} emptyTitle="لا توجد بيانات مالية" onRetry={q.reload}>
-        {f && !f.linked ? <Notice tone="info">لم يُربط الحساب المالي لهذا الابن بعد.</Notice> : null}
-        {f?.linked ? (
-          <Panel style={[styles.card, { borderRadius: 28, backgroundColor: "#EAF6F0", padding: SPACING.lg, gap: SPACING.sm }]}>
-            <AppText variant="label" weight="semibold" color={COLORS.mutedForeground}>المتبقي من الرسوم</AppText>
-            <AppText weight="extrabold" color="#0F2A25" style={{ fontSize: 34, lineHeight: 44 }}>{`${Number(f.balance ?? 0).toLocaleString("en-US")} ${f.currency ?? "ر.س"}`}</AppText>
-            {f.synced_at ? <AppText variant="caption" color={COLORS.mutedForeground}>{`آخر تحديث ${schoolTime(f.synced_at)}`}</AppText> : null}
-          </Panel>
-        ) : null}
-        {f?.payments?.length ? (
-          <><View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}><View style={{ width: 4, height: 24, borderRadius: 2, backgroundColor: "#1FA67A" }} /><AppText weight="extrabold" style={{ fontSize: 20, lineHeight: 28 }}>سجل المدفوعات</AppText></View>
-          <View style={styles.group}>
-            {f.payments.map((p, i) => (
-              <View key={i} style={[styles.reqRow, i > 0 && styles.border]}>
-                <SWell icon={FileText} tone="blue" size={52} />
+    <View style={styles.screen}>
+      <GHeader title="الرسوم والمدفوعات" subtitle={`${name.split(/\s+/)[0]} · العام الدراسي ${acadYear()}`} onBack={onBack} />
+      <ScrollView contentContainerStyle={styles.content}>
+        {kids && kids.length > 1 ? <GKids kids={kids} value={studentId} onChange={(id) => onSwitch?.(id)} /> : null}
+        <DataState loading={q.loading} error={q.error} empty={!f} emptyTitle="لا توجد بيانات مالية" onRetry={q.reload}>
+          {f && !f.linked ? <Notice tone="info">لم يُربط الحساب المالي لهذا الابن بعد.</Notice> : null}
+          {f?.linked ? (
+            <View style={styles.finHero}>
+              <View style={styles.row}>
                 <View style={styles.flex}>
-                  <AppText weight="extrabold" style={{ fontSize: 16, lineHeight: 24 }}>{p.ref ? `إيصال رقم ${p.ref}` : "دفعة"}</AppText>
-                  <AppText variant="caption" color={COLORS.mutedForeground}>{schoolDate(p.paid_at)}</AppText>
+                  <AppText weight="semibold" color={G.muted} style={{ fontSize: 13, lineHeight: 19 }}>المتبقي من الرسوم</AppText>
                 </View>
-                <AppText weight="extrabold" style={{ fontSize: 16 }}>{`${Number(p.amount).toLocaleString("en-US")} ${f.currency ?? "ر.س"}`}</AppText>
+                {f.due ? (
+                  <View style={[styles.badgeRow, { backgroundColor: GTONE.amber.bg }]}>
+                    <Clock size={12} color={GTONE.amber.fg} />
+                    <AppText weight="bold" color={GTONE.amber.fg} style={{ fontSize: 11.5, lineHeight: 16 }}>{`الاستحقاق ${dayMonth(f.due)}`}</AppText>
+                  </View>
+                ) : null}
               </View>
-            ))}
-          </View></>
-        ) : null}
-        {f?.banks?.length ? (
-          <Panel style={styles.card}>
-            <AppText variant="bodyStrong" weight="extrabold">الحسابات البنكية للمدرسة</AppText>
-            {f.banks.map((b, i) => <AppText key={i} variant="caption" selectable>{`${b.bank} — ${b.holder}\n${b.iban}`}</AppText>)}
-          </Panel>
-        ) : null}
-        {f?.links?.length ? f.links.map((l, i) => <Button key={i} title={l.label} variant="secondary" onPress={() => void Linking.openURL(l.url)} />) : null}
-        {f?.note ? <AppText variant="caption" color={COLORS.mutedForeground}>{f.note}</AppText> : null}
-      </DataState>
-    </SubScreen>
+              <View style={[styles.row, { gap: 6 }]}>
+                <AppText weight="extrabold" color={G.ink} style={{ fontSize: 32, lineHeight: 42 }}>{money(balance)}</AppText>
+                <AppText weight="bold" color={G.muted} style={{ fontSize: 14, lineHeight: 42 }}>{f.currency ?? "ر.س"}</AppText>
+              </View>
+              <View style={styles.track}>
+                <View style={[styles.fill, { width: total > 0 ? `${Math.min(100, Math.round((paid / total) * 100))}%` : "0%" }]} />
+              </View>
+              <View style={styles.row}>
+                <AppText weight="semibold" color={G.ink} style={[styles.flex, { fontSize: 12.5 }]}>{`المدفوع ${money(paid)} ${f.currency ?? "ر.س"}`}</AppText>
+                <AppText weight="semibold" color={G.muted} style={{ fontSize: 12.5 }}>{`الإجمالي ${money(total)} ${f.currency ?? "ر.س"}`}</AppText>
+              </View>
+            </View>
+          ) : null}
+          {f?.installments?.length ? (
+            <>
+              <GSection title="الأقساط" />
+              <View style={styles.group}>
+                {f.installments.map((it, i) => {
+                  const isPaid = !!it.paid_at;
+                  return (
+                    <View key={i} style={[styles.reqRow, i > 0 && styles.sep]}>
+                      <GWell icon={isPaid ? Check : Wallet} tone={isPaid ? GTONE.teal : GTONE.amber} size={52} round />
+                      <View style={styles.flex}>
+                        <AppText weight="extrabold" color={G.ink} style={{ fontSize: 15, lineHeight: 22 }}>{it.title}</AppText>
+                        <AppText color={G.muted} style={{ fontSize: 12, lineHeight: 18 }}>
+                          {isPaid ? dayMonth(`${String(it.paid_at).slice(0, 10)}T00:00:00Z`).replace(/^\d+\s/, "") + ` ${String(it.paid_at).slice(0, 4)}` : it.due_date ? `يستحق ${dayMonth(it.due_date)} ${String(it.due_date).slice(0, 4)}` : ""}
+                        </AppText>
+                      </View>
+                      <View style={{ alignItems: "flex-start", gap: 4 }}>
+                        <AppText weight="extrabold" color={G.ink} style={{ fontSize: 15 }}>{`${money(it.amount)} ${f.currency ?? "ر.س"}`}</AppText>
+                        <GPill label={isPaid ? "مدفوع" : "مستحق"} tone={isPaid ? GTONE.teal : GTONE.amber} />
+                      </View>
+                    </View>
+                  );
+                })}
+              </View>
+            </>
+          ) : null}
+          {f?.payments?.length ? (
+            <>
+              <GSection title="سجل المدفوعات" />
+              <View style={styles.group}>
+                {f.payments.map((p, i) => (
+                  <View key={i} style={[styles.reqRow, i > 0 && styles.sep]}>
+                    <GWell icon={FileText} tone={GTONE.blue} size={52} />
+                    <View style={styles.flex}>
+                      <AppText weight="extrabold" color={G.ink} style={{ fontSize: 15, lineHeight: 22 }}>{p.ref ? `إيصال رقم ${p.ref}` : "دفعة"}</AppText>
+                      <AppText color={G.muted} style={{ fontSize: 12, lineHeight: 18 }}>{[p.method, `${dayMonth(p.paid_at)} ${new Date(p.paid_at).getUTCFullYear()}`].filter(Boolean).join(" · ")}</AppText>
+                    </View>
+                    <Download size={22} color={G.primary} />
+                  </View>
+                ))}
+              </View>
+            </>
+          ) : null}
+          {f?.banks?.length ? (
+            <Panel style={styles.card}>
+              <AppText variant="bodyStrong" weight="extrabold">الحسابات البنكية للمدرسة</AppText>
+              {f.banks.map((b, i) => <AppText key={i} variant="caption" selectable>{`${b.bank} — ${b.holder}\n${b.iban}`}</AppText>)}
+            </Panel>
+          ) : null}
+          {f?.note ? <AppText variant="caption" color={COLORS.mutedForeground}>{f.note}</AppText> : null}
+        </DataState>
+      </ScrollView>
+      {f?.linked && balance > 0 ? (
+        <GCta title={`سداد ${money(dueInst && !dueInst.paid_at ? dueInst.amount : balance)} ${f.currency ?? "ر.س"}`} icon={CreditCard}
+          onPress={() => { const l = f.links?.[0]; if (l) void Linking.openURL(l.url); }} />
+      ) : null}
+    </View>
   );
 };
 
 const styles = StyleSheet.create({
-  dayBox: { flex: 1, minHeight: 70, borderRadius: 22, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center" },
-  dayOn: { backgroundColor: "#0F5145" },
-  slotsWrap: { flexDirection: "row", flexWrap: "wrap", gap: SPACING.sm },
-  slot: { width: "31%", flexGrow: 1, minHeight: 52, borderRadius: 18, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center" },
-  slotOff: { backgroundColor: "#ECF1EF" },
-  hero: { backgroundColor: "#E9F4EF", borderRadius: 28, padding: SPACING.lg, gap: SPACING.md, borderWidth: 1, borderColor: "#D5E8DF" },
-  plus: { width: 56, height: 56, borderRadius: 20, backgroundColor: "#0F5145", alignItems: "center", justifyContent: "center" },
-  quick: { flex: 1, backgroundColor: "#FFFFFF", borderRadius: 20, paddingVertical: SPACING.md, paddingHorizontal: 4, alignItems: "center", gap: 6, minHeight: 96 },
+  screen: { flex: 1, backgroundColor: G.canvas },
+  content: { paddingHorizontal: 16, paddingTop: 4, paddingBottom: 24, gap: 16 },
+  label: { fontSize: 13, lineHeight: 19, marginBottom: -6 },
   flex: { flex: 1 },
   row: { flexDirection: "row", alignItems: "center", gap: SPACING.sm },
   list: { gap: SPACING.md },
   card: { paddingVertical: SPACING.md, gap: SPACING.xs },
-  unread: { borderColor: COLORS.primary },
-  note: { backgroundColor: COLORS.muted, borderRadius: 10, padding: SPACING.sm },
-  pay: { flexDirection: "row", alignItems: "center", gap: SPACING.sm, paddingVertical: SPACING.md },
-  stat: { flex: 1, alignItems: "center", backgroundColor: "#fff", borderRadius: 24, paddingVertical: SPACING.md, gap: 2 },
-  group: { backgroundColor: "#fff", borderRadius: 28, overflow: "hidden" },
-  reqRow: { flexDirection: "row", alignItems: "center", gap: SPACING.md, padding: SPACING.md },
-  border: { borderTopWidth: 1, borderTopColor: COLORS.border },
+  note: { backgroundColor: COLORS.muted, borderRadius: 10, padding: SPACING.sm, marginTop: 4 },
+  group: { backgroundColor: "#FFFFFF", borderRadius: 24, overflow: "hidden" },
+  reqRow: { flexDirection: "row", alignItems: "center", gap: 12, padding: 14 },
+  sep: { borderTopWidth: 1, borderTopColor: G.hairline },
+  hero: { backgroundColor: "#EDF6F1", borderRadius: 24, padding: 16, gap: 14, borderWidth: 1, borderColor: "#DEEDE5" },
+  heroRow: { flexDirection: "row", alignItems: "center", gap: 12 },
+  plus: { width: 58, height: 58, borderRadius: 20, backgroundColor: G.primary, alignItems: "center", justifyContent: "center", shadowColor: "#0F5145", shadowOpacity: 0.25, shadowRadius: 10, shadowOffset: { width: 0, height: 5 }, elevation: 3 },
+  tiles: { flexDirection: "row", gap: 10 },
+  tile: { flex: 1, backgroundColor: "#FFFFFF", borderRadius: 18, paddingVertical: 14, paddingHorizontal: 4, alignItems: "center", gap: 8, minHeight: 108, justifyContent: "center" },
+  stats: { flexDirection: "row", gap: 10 },
+  stat: { flex: 1, alignItems: "center", backgroundColor: "#FFFFFF", borderRadius: 20, paddingVertical: 14, gap: 2 },
+  kinds: { flexDirection: "row", gap: 10 },
+  kindChip: { flexDirection: "row", alignItems: "center", gap: 6, minHeight: 50, borderRadius: 25, borderWidth: 1.5, borderColor: "transparent", backgroundColor: "#FFFFFF", paddingHorizontal: 18, shadowColor: "#0F5145", shadowOpacity: 0.06, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 1 },
+  kindChipOn: { borderColor: G.primary },
+  chip: { minHeight: 40, borderRadius: 20, paddingHorizontal: 16, alignItems: "center", justifyContent: "center", backgroundColor: "#FFFFFF" },
+  chipOn: { backgroundColor: "#E6F4EE", borderWidth: 1.5, borderColor: G.primary },
+  badgeRow: { flexDirection: "row", alignItems: "center", gap: 5, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5 },
+  visitCard: { backgroundColor: "#FFFFFF", borderRadius: 24, padding: 16, gap: 14 },
+  chipsRow: { flexDirection: "row", gap: 10 },
+  infoChip: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, minHeight: 52, borderRadius: 16, backgroundColor: "#F4F9F6" },
+  teachers: { flexDirection: "row", gap: 8 },
+  teacherCard: { flex: 1, backgroundColor: "#FFFFFF", borderRadius: 20, borderWidth: 1.5, borderColor: "transparent", paddingVertical: 14, paddingHorizontal: 2, alignItems: "center", gap: 6 },
+  teacherOn: { borderColor: G.primary },
+  days: { flexDirection: "row", gap: 8 },
+  dayBox: { flex: 1, minHeight: 72, borderRadius: 18, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center", gap: 2 },
+  dayOn: { backgroundColor: G.primary },
+  slotsWrap: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
+  slot: { width: "30%", flexGrow: 1, minHeight: 54, borderRadius: 16, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center" },
+  slotOff: { backgroundColor: "#EDF2F0" },
+  finHero: { backgroundColor: "#FFFFFF", borderRadius: 24, padding: 18, gap: 8 },
+  track: { height: 8, borderRadius: 4, backgroundColor: "#E3EEE9", overflow: "hidden", marginVertical: 6 },
+  fill: { height: 8, borderRadius: 4, backgroundColor: G.primary },
 });

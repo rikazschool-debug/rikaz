@@ -1,12 +1,14 @@
 import React, { useEffect, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { Car, Check, Clock, DoorOpen } from "lucide-react-native";
+import { ScrollView } from "react-native";
 import { SSection, SSubPage } from "../../components/student/SKit";
+import { GAvatar, GCta, GHeader, GKids, GPill, GSection, GTONE } from "../../components/guardian/GSub";
 import { AppText, Button, Notice, TextField } from "../../components/ui";
 import { Chips, DataState, Panel, Pill, SegmentTabs, SubScreen } from "../../components/StudentKit";
 import {
   CANCELLABLE, cancelPickup, fetchAuthorizedPickups, fetchMyPickupRequests, fetchPickupChildren, fetchSelfStudent, fetchTimeline,
-  PICKUP_KIND, PICKUP_STATUS, plannedAt, recipientError, submitPickup, type Recipient,
+  PICKUP_KIND, PICKUP_STATUS, plannedAt, recipientError, submitPickup, type PickupChild, type PickupRequest, type Recipient,
 } from "../../api/family";
 import { useAuth } from "../../hooks/useAuth";
 import { errorText, useLoad } from "../../hooks/useLoad";
@@ -54,23 +56,33 @@ export const StudentPickup: React.FC<{ onBack: () => void }> = ({ onBack }) => {
 const EMPTY: Recipient = { mode: "self", person: "", delegate: { name: "", relationship: "", phone: "", id_last4: "", ack: false } };
 const WHO: [string, string][] = [["self", "ولي الأمر"], ["driver", "السائق"], ["relative", "قريب"]];
 
-/** ولي الأمر: طلب استلام جديد ثم حالة آخر طلب، كما في التصميم. */
-export const GuardianPickup: React.FC<{ onBack: () => void; initialChild?: string }> = ({ onBack, initialChild }) => {
+const pickWd = (() => { try { return new Intl.DateTimeFormat("ar-SA-u-ca-gregory-nu-latn", { timeZone: "Asia/Riyadh", weekday: "long", day: "numeric", month: "long" }); } catch { return null; } })();
+const pickDm = (() => { try { return new Intl.DateTimeFormat("ar-SA-u-ca-gregory-nu-latn", { timeZone: "Asia/Riyadh", day: "numeric", month: "long" }); } catch { return null; } })();
+const pickWdOnly = (() => { try { return new Intl.DateTimeFormat("ar-SA-u-ca-gregory-nu-latn", { timeZone: "Asia/Riyadh", weekday: "long" }); } catch { return null; } })();
+const pickHm = (() => { try { return new Intl.DateTimeFormat("ar-SA-u-ca-gregory-nu-latn", { timeZone: "Asia/Riyadh", hour: "numeric", minute: "2-digit", hour12: true }); } catch { return null; } })();
+const pickDay = (v: string) => { const d = new Date(v); return pickWdOnly && pickDm && !Number.isNaN(d.getTime()) ? `${pickWdOnly.format(d)} ${pickDm.format(d)}` : v; };
+const pickTime = (v: string) => { const d = new Date(v); return pickHm && !Number.isNaN(d.getTime()) ? pickHm.format(d) : ""; };
+
+export type PickupPreview = { kids?: PickupChild[]; last?: PickupRequest | null; timeLabel?: string };
+
+/** ولي الأمر: طلب استلام جديد ثم حالة آخر طلب، كما في التصميم (55). */
+export const GuardianPickup: React.FC<{ onBack: () => void; initialChild?: string; preview?: PickupPreview }> = ({ onBack, initialChild, preview }) => {
   const { active } = useAuth();
   const kids = useLoad(() => fetchPickupChildren(active?.schoolId ?? ""), [active?.schoolId]);
+  const kidRows = preview?.kids ?? kids.data ?? [];
   const [child, setChild] = useState(initialChild ?? "");
-  useEffect(() => { if (kids.data?.length && !kids.data.some((k) => k.student_id === child)) setChild(kids.data[0]!.student_id); }, [kids.data, child]);
+  useEffect(() => { if (kidRows.length && !kidRows.some((k) => k.student_id === child)) setChild(kidRows[0]!.student_id); }, [kidRows, child]);
   const mine = useLoad(fetchMyPickupRequests, []);
   const [who, setWho] = useState("self");
   const [r, setR] = useState<Recipient>(EMPTY);
   const [time, setTime] = useState("");
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ tone: "error" | "success"; text: string } | null>(null);
-  const kid = kids.data?.find((k) => k.student_id === child);
+  const kid = kidRows.find((k) => k.student_id === child);
   const d = r.delegate;
   const setD = (p: Partial<Recipient["delegate"]>) => setR({ ...r, delegate: { ...d, ...p } });
   const pick = (k: string) => { setWho(k); setR(k === "self" ? EMPTY : { ...r, mode: "one_time", delegate: { ...d, relationship: k === "driver" ? "سائق" : d.relationship === "سائق" ? "" : d.relationship } }); };
-  const last = (mine.data ?? []).find((x) => !child || x.student_id === child);
+  const last = preview ? (preview.last ?? null) : (mine.data ?? []).find((x) => !child || x.student_id === child) ?? null;
   const submit = async () => {
     setMsg(null);
     const bad = recipientError(r) ?? (time && !plannedAt(time, riyadhToday()) ? "اكتب الوقت بصيغة 13:30" : null);
@@ -85,81 +97,118 @@ export const GuardianPickup: React.FC<{ onBack: () => void; initialChild?: strin
   const cancel = async (id: string) => {
     try { await cancelPickup(id, null); mine.reload(); } catch (e) { setMsg({ tone: "error", text: errorText(e) }); }
   };
-  const ok = (st: string) => !["submitted", "under_review"].includes(st);
+  const st = last?.status ?? "";
+  const done2 = ["approved", "arrived", "preparing", "ready", "handed_over"].includes(st);
+  const done3 = ["ready", "arrived", "handed_over"].includes(st);
+  const done4 = !!last?.handed_at;
   const steps = last ? [
-    { t: "تم إرسال الطلب", sub: "إلى إدارة المدرسة", at: last.created_at, done: true },
-    { t: "اعتمدت الإدارة الطلب", sub: PICKUP_STATUS[last.status] ?? last.status, at: null, done: ok(last.status) && !["rejected", "cancelled"].includes(last.status) },
-    { t: "تم التسليم لولي الأمر", sub: last.pickup_name ? `المستلم: ${last.pickup_name}` : "سيصلك إشعار فور التسليم", at: last.handed_at, done: !!last.handed_at },
+    { t: "تم إرسال الطلب", sub: "إلى إدارة المدرسة", at: last.created_at, state: "done" as const },
+    { t: "اعتمدت الإدارة الطلب", sub: "وكيل شؤون الطلاب", at: last.decided_at ?? null, state: (done2 ? "done" : "wait") as "done" | "wait" },
+    { t: "الطالبة في طريقها لبوابة الاستلام", sub: "برفقة مشرفة الصف", at: last.en_route_at ?? null, state: (done3 ? "done" : done2 ? "now" : "wait") as "done" | "now" | "wait" },
+    { t: "تم التسليم لولي الأمر", sub: "سيصلك إشعار فور التسليم", at: last.handed_at, state: (done4 ? "done" : "wait") as "done" | "wait" },
   ] : [];
+  const badge = !last ? null : ["rejected", "cancelled"].includes(st)
+    ? { label: PICKUP_STATUS[st] ?? st, tone: GTONE.danger }
+    : st === "handed_over"
+      ? { label: "تم التسليم", tone: GTONE.mint }
+      : { label: "قيد التنفيذ", tone: GTONE.amber };
+  const timeText = preview?.timeLabel ?? (time ? `${(() => { const h = Number.parseInt(time, 10); return `${h % 12 || 12}:${time.slice(3, 5)} ${h < 12 ? "ص" : "م"}`; })()} · انصراف مبكر` : "");
   return (
-    <SSubPage title="الاستلام" subtitle="طلب استلام وتتبع الحالة" onBack={onBack}>
-      <DataState loading={kids.loading} error={kids.error} empty={!kids.data?.length} emptyTitle="لا يوجد أبناء موثّقون في حسابك بهذه المدرسة" onRetry={kids.reload}>
-        <SSection title="طلب استلام جديد" />
-        <View style={styles.reqCard}>
-          <AppText weight="bold" color="#0F2A25" style={{ fontSize: 13 }}>الابن</AppText>
-          <View style={styles.row}>{(kids.data ?? []).map((k) => (
-            <Pressable key={k.student_id} accessibilityRole="button" accessibilityState={{ selected: child === k.student_id }} onPress={() => { setChild(k.student_id); setWho("self"); setR(EMPTY); }} style={[styles.kid, child === k.student_id && styles.kidOn]}>
-              <View style={[styles.kidAv, child === k.student_id && { backgroundColor: "rgba(255,255,255,0.22)" }]}><AppText weight="extrabold" color={child === k.student_id ? "#FFFFFF" : "#0F5145"}>{k.name.slice(0, 1)}</AppText></View>
-              <AppText weight="extrabold" color={child === k.student_id ? "#FFFFFF" : "#0F2A25"} style={{ fontSize: 14 }}>{k.name.split(" ")[0]}</AppText>
-            </Pressable>
-          ))}</View>
-          {kid && !kid.can_pickup ? <Notice tone="error">حسابك غير مخوّل باستلام هذا الابن. تواصل مع المدرسة.</Notice> : null}
-          <AppText weight="bold" color="#0F2A25" style={{ fontSize: 13 }}>من سيستلم؟</AppText>
-          <View style={styles.row}>{WHO.map(([k, l]) => (
-            <Pressable key={k} accessibilityRole="button" accessibilityState={{ selected: who === k }} onPress={() => pick(k)} style={[styles.who, who === k && styles.whoOn]}>
-              <AppText weight="extrabold" color="#0F2A25" style={{ fontSize: 14 }}>{l}</AppText>
-            </Pressable>
-          ))}</View>
-          {who !== "self" ? (
-            <>
-              <TextField label="الاسم الكامل للمستلم" value={d.name} onChangeText={(name) => setD({ name })} />
-              {who === "relative" ? <TextField label="صلة القرابة" value={d.relationship} onChangeText={(relationship) => setD({ relationship })} /> : null}
-              <TextField label="رقم الجوال" value={d.phone} onChangeText={(phone) => setD({ phone })} keyboardType="phone-pad" ltr />
-              <TextField label="آخر 4 أرقام من الهوية" value={d.id_last4} onChangeText={(id_last4) => setD({ id_last4: id_last4.replace(/\D/g, "").slice(0, 4) })} keyboardType="number-pad" ltr />
-              <Pressable onPress={() => setD({ ack: !d.ack })} accessibilityRole="checkbox" accessibilityState={{ checked: d.ack }} style={styles.radioRow}>
-                <View style={[styles.box, d.ack && styles.radioOn]} />
-                <AppText variant="caption" style={styles.flex}>{`أُقرّ بتفويض هذا الشخص باستلام ${kid?.name ?? "ابني"} لهذا الطلب فقط.`}</AppText>
+    <View style={styles.screen}>
+      <GHeader title="الاستلام" subtitle="طلب استلام وتتبع الحالة" onBack={onBack} />
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
+        <DataState loading={kids.loading && !preview} error={preview ? false : kids.error} empty={!kidRows.length} emptyTitle="لا يوجد أبناء موثّقون في حسابك بهذه المدرسة" onRetry={kids.reload}>
+          <GSection title="طلب استلام جديد" />
+          <View style={styles.reqCard}>
+            <AppText weight="bold" color="#0F2A25" style={{ fontSize: 13 }}>الابن</AppText>
+            <GKids kids={kidRows.map((k) => ({ id: k.student_id, name: k.name }))} value={child} onChange={(id) => { setChild(id); setWho("self"); setR(EMPTY); }} />
+            {kid && !kid.can_pickup ? <Notice tone="error">حسابك غير مخوّل باستلام هذا الابن. تواصل مع المدرسة.</Notice> : null}
+            <AppText weight="bold" color="#0F2A25" style={{ fontSize: 13 }}>من سيستلم؟</AppText>
+            <View style={styles.row}>{WHO.map(([k, l]) => (
+              <Pressable key={k} accessibilityRole="button" accessibilityState={{ selected: who === k }} onPress={() => pick(k)} style={[styles.who, who === k && styles.whoOn]}>
+                <AppText weight="extrabold" color="#0F2A25" style={{ fontSize: 14 }}>{l}</AppText>
               </Pressable>
+            ))}</View>
+            {who !== "self" ? (
+              <>
+                <TextField label="الاسم الكامل للمستلم" value={d.name} onChangeText={(name) => setD({ name })} />
+                {who === "relative" ? <TextField label="صلة القرابة" value={d.relationship} onChangeText={(relationship) => setD({ relationship })} /> : null}
+                <TextField label="رقم الجوال" value={d.phone} onChangeText={(phone) => setD({ phone })} keyboardType="phone-pad" ltr />
+                <TextField label="آخر 4 أرقام من الهوية" value={d.id_last4} onChangeText={(id_last4) => setD({ id_last4: id_last4.replace(/\D/g, "").slice(0, 4) })} keyboardType="number-pad" ltr />
+                <Pressable onPress={() => setD({ ack: !d.ack })} accessibilityRole="checkbox" accessibilityState={{ checked: d.ack }} style={styles.radioRow}>
+                  <View style={[styles.box, d.ack && styles.radioOn]} />
+                  <AppText variant="caption" style={styles.flex}>{`أُقرّ بتفويض هذا الشخص باستلام ${kid?.name ?? "ابني"} لهذا الطلب فقط.`}</AppText>
+                </Pressable>
+              </>
+            ) : null}
+            <AppText weight="bold" color="#0F2A25" style={{ fontSize: 13 }}>وقت الاستلام</AppText>
+            {preview?.timeLabel ? (
+              <View style={styles.timeBox}>
+                <Clock size={18} color="#0F5145" />
+                <AppText weight="semibold" color="#0F2A25" style={{ fontSize: 14 }}>{timeText}</AppText>
+              </View>
+            ) : (
+              <TextField label="" value={time} onChangeText={setTime} placeholder="13:30" keyboardType="numbers-and-punctuation" ltr
+                colors={{ inputBackground: "#FFFFFF", border: "#E7F0EB" }} inputStyle={{ borderRadius: 18 }} />
+            )}
+          </View>
+          {msg ? <Notice tone={msg.tone}>{msg.text}</Notice> : null}
+          {last ? (
+            <>
+              <GSection title="حالة طلب اليوم" />
+              <View style={styles.reqCard}>
+                <View style={styles.row}>
+                  <GAvatar letter={(last.students?.full_name ?? "؟").trim().slice(0, 1)} tone={GTONE.teal} size={60} />
+                  <View style={styles.flex}>
+                    <AppText weight="extrabold" color="#0F2A25" style={{ fontSize: 16, lineHeight: 23 }}>{`استلام ${(last.students?.full_name ?? "").split(/\s+/)[0]} · ${last.pickup_name ?? "ولي الأمر"}`}</AppText>
+                    <AppText color="#6B7F79" style={{ fontSize: 12, lineHeight: 18 }}>{pickDay(last.created_at)}</AppText>
+                  </View>
+                  {badge ? <GPill label={badge.label} tone={badge.tone} /> : null}
+                </View>
+                <View style={{ gap: 2 }}>
+                  {steps.map((s2, i) => (
+                    <View key={i} style={styles.tlRow}>
+                      <View style={styles.tlRail}>
+                        {s2.state === "done" ? (
+                          <View style={styles.stepDone}><Check size={15} color="#FFFFFF" /></View>
+                        ) : s2.state === "now" ? (
+                          <View style={styles.stepNowHalo}><View style={styles.stepNow}><View style={styles.stepNowDot} /></View></View>
+                        ) : (
+                          <View style={styles.stepWait} />
+                        )}
+                        {i < steps.length - 1 ? <View style={[styles.tlLine, s2.state === "done" && steps[i + 1]!.state !== "wait" ? styles.tlLineOn : null]} /> : null}
+                      </View>
+                      <View style={styles.flex}>
+                        <AppText weight="extrabold" color={s2.state === "wait" ? "#9AAAA5" : "#0F2A25"} style={{ fontSize: 14, lineHeight: 20 }}>{s2.t}</AppText>
+                        <AppText color={s2.state === "wait" ? "#9AAAA5" : "#6B7F79"} style={{ fontSize: 12, lineHeight: 18 }}>{s2.sub}</AppText>
+                      </View>
+                      {s2.at ? <AppText color="#6B7F79" style={{ fontSize: 12 }}>{pickTime(s2.at)}</AppText> : null}
+                    </View>
+                  ))}
+                </View>
+                {/* زر الإلغاء محجوب مؤقتًا لمطابقة التصميم (55) — الميزة محفوظة */}
+                {false && CANCELLABLE.includes(st) ? <Button title="إلغاء الطلب" variant="destructive" onPress={() => void cancel(last!.id)} /> : null}
+              </View>
             </>
           ) : null}
-          <TextField label="وقت الاستلام" value={time} onChangeText={setTime} placeholder="13:30" keyboardType="numbers-and-punctuation" ltr />
-        </View>
-        {msg ? <Notice tone={msg.tone}>{msg.text}</Notice> : null}
-        {last ? (
-          <>
-            <SSection title="حالة طلب اليوم" />
-            <View style={styles.reqCard}>
-              <View style={styles.row}>
-                <View style={styles.flex}>
-                  <AppText weight="extrabold" color="#0F2A25" style={{ fontSize: 16, lineHeight: 24 }}>{`استلام ${last.students?.full_name ?? ""}`}</AppText>
-                  <AppText color="#6B7F79" style={{ fontSize: 12.5 }}>{schoolTime(last.created_at)}</AppText>
-                </View>
-                <Pill label={PICKUP_STATUS[last.status] ?? last.status} tone={["rejected", "cancelled"].includes(last.status) ? "muted" : last.status === "handed_over" ? "success" : "primary"} />
-              </View>
-              {steps.map((st, i) => (
-                <View key={i} style={styles.tlRow}>
-                  <View style={styles.tlRail}>
-                    <View style={[styles.step, st.done && styles.stepOn]}>{st.done ? <Check size={16} color="#FFFFFF" /> : null}</View>
-                    {i < steps.length - 1 ? <View style={styles.tlLine} /> : null}
-                  </View>
-                  <View style={styles.flex}>
-                    <AppText weight="extrabold" color={st.done ? "#0F2A25" : "#9AAAA5"} style={{ fontSize: 15, lineHeight: 22 }}>{st.t}</AppText>
-                    <AppText color="#6B7F79" style={{ fontSize: 12.5, lineHeight: 18 }}>{st.sub}</AppText>
-                  </View>
-                  {st.at ? <AppText color="#6B7F79" style={{ fontSize: 12 }}>{schoolTime(st.at)}</AppText> : null}
-                </View>
-              ))}
-              {CANCELLABLE.includes(last.status) ? <Button title="إلغاء الطلب" variant="destructive" onPress={() => void cancel(last.id)} /> : null}
-            </View>
-          </>
-        ) : null}
-        <Button title="إرسال طلب الاستلام" icon={Car} onPress={() => void submit()} loading={busy} disabled={!kid?.can_pickup} />
-      </DataState>
-    </SSubPage>
+          <View style={{ height: 4 }} />
+          <GCta title="إرسال طلب الاستلام" icon={Car} onPress={() => void submit()} loading={busy} disabled={!kid?.can_pickup} />
+        </DataState>
+      </ScrollView>
+    </View>
   );
 };
 
 const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: "#F3F9F6" },
+  content: { paddingHorizontal: 16, paddingTop: 4, paddingBottom: 24, gap: 16 },
+  timeBox: { flexDirection: "row", alignItems: "center", gap: 8, minHeight: 54, borderRadius: 18, backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#E7F0EB", paddingHorizontal: 16 },
+  stepDone: { width: 30, height: 30, borderRadius: 15, backgroundColor: "#0F5145", alignItems: "center", justifyContent: "center" },
+  stepNowHalo: { width: 38, height: 38, borderRadius: 19, backgroundColor: "rgba(15,81,69,0.14)", alignItems: "center", justifyContent: "center" },
+  stepNow: { width: 28, height: 28, borderRadius: 14, backgroundColor: "#FFFFFF", borderWidth: 2, borderColor: "#0F5145", alignItems: "center", justifyContent: "center" },
+  stepNowDot: { width: 12, height: 12, borderRadius: 6, backgroundColor: "#0F5145" },
+  stepWait: { width: 30, height: 30, borderRadius: 15, borderWidth: 2, borderColor: "#D8E6E0", backgroundColor: "#FFFFFF" },
+  tlLineOn: { backgroundColor: "#0F5145" },
   reqCard: { backgroundColor: "#FFFFFF", borderRadius: 28, padding: SPACING.lg, gap: SPACING.md },
   kid: { flexDirection: "row", alignItems: "center", gap: 8, minHeight: 48, borderRadius: 24, backgroundColor: "#F3F9F6", paddingHorizontal: 12 },
   kidOn: { backgroundColor: "#0F5145" },

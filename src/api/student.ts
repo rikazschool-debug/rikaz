@@ -11,7 +11,9 @@ export interface StudentOverview {
   visits?: { id: string; status: string; date: string; time: string | null; source: string | null }[] | null;
   finance?: {
     linked: boolean; balance: number | null; currency: string | null; synced_at: string | null;
-    payments: { amount: number; paid_at: string; ref: string | null }[];
+    payments: { amount: number; paid_at: string; ref: string | null; method?: string | null }[];
+    due?: string | null;
+    installments?: { title: string; amount: number; due_date: string | null; paid_at: string | null }[];
     banks: { bank: string; holder: string; iban: string }[]; links: { label: string; url: string }[]; note: string | null;
   } | null;
 }
