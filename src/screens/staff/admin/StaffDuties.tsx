@@ -16,7 +16,7 @@ import { canEditDutySetup, canManageDutyRosters, canViewDutyRosters, canViewDuty
 import {
   DAY_NAMES, DUTY_KIND, DUTY_STATUS, EXEC_STATUS, STAFF_ROLES, addDays, dayName, dutyAck, dutyAssign, dutyChangeList, dutyDecideChange, dutyExec,
   dutyLoad, dutyRemove, dutyRequestChange, dutySavePost, dutySaveSettings, dutySetExempt, dutySubstitute, fetchCoverage, fetchDuties, fetchDutyExempt,
-  fetchDutyPosts, fetchDutySettings, fetchRoster, fmtTs, hm, rosterOpen, rosterPreview, rosterPublish, rosterSuggest, weekStartOf,
+  fetchDutyPosts, fetchDutySettings, fetchRoster, fetchStaffDirectory, fmtTs, hm, rosterOpen, rosterPreview, rosterPublish, rosterSuggest, weekStartOf,
   type DutyPost, type DutyRow,
 } from "../../../api/staff-admin";
 import { AdmTabs, Pager, PeoplePick, Timeline } from "./kit";
@@ -386,6 +386,8 @@ function Setup({ school, canEdit }: { school: string; canEdit: boolean }) {
   const settings = useLoad(() => fetchDutySettings(school), [school]);
   const posts = useLoad(() => fetchDutyPosts(school), [school]);
   const ex = useLoad(() => fetchDutyExempt(school), [school]);
+  const dir = useLoad(() => fetchStaffDirectory(school), [school]);
+  const dirName = (id: string) => (dir.data ?? []).find((p) => p.user_id === id)?.full_name ?? id;
   const { busy, run, node } = useRunner();
   const [cap, setCap] = useState("");
   const [lw, setLw] = useState("");
@@ -458,7 +460,7 @@ function Setup({ school, canEdit }: { school: string; canEdit: boolean }) {
           <DateField label="حتى (اختياري)" value={exD} onChange={setExD} />
           <Button title="إضافة" disabled={busy || !exU} onPress={() => void addExempt()} />
           <StaffList loading={ex.loading} error={ex.error} rows={ex.data} emptyTitle="لا توجد استثناءات" onRetry={ex.reload} render={(x) => (
-            <StaffRow key={x.user_id} icon={ShieldCheck} tone="amber" title={x.user_id}
+            <StaffRow key={x.user_id} icon={ShieldCheck} tone="amber" title={dirName(x.user_id)}
               lines={[`${x.reason ?? ""}${x.until ? ` (حتى ${x.until})` : ""}`]}>
               <StaffActions>
                 <Button title="إزالة" variant="secondary" disabled={busy} onPress={() => void run(() => dutySetExempt(school, x.user_id, null, null, true), "أُزيل الاستثناء", ex.reload)} />

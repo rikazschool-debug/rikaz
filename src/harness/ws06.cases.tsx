@@ -39,7 +39,7 @@ const REQUESTS = [
 ];
 
 const FORMS = [
-  { id: "f1", name: "طلب إجازة اضطرارية", description: "للظروف الطارئة خلال يومين كحد أقصى", version: 2, status: "active", audience: ["principal", "vice", "teacher"], allow_files: true, purpose: "leave", handler_user: "u1", fields: [{ label: "تاريخ البداية", type: "date", required: true, options: [] }, { label: "السبب", type: "text", required: true, options: [] }] },
+  { id: "f1", name: "طلب إجازة اضطرارية", description: "للظروف الطارئة خلال يومين كحد أقصى", version: 2, status: "active", audience: ["principal", "vice_principal", "teacher"], allow_files: true, purpose: "leave", handler_user: "u1", fields: [{ label: "تاريخ البداية", type: "date", required: true, options: [] }, { label: "السبب", type: "text", required: true, options: [] }] },
   { id: "f2", name: "طلب صيانة قاعة", description: null, version: 3, status: "active", audience: ["teacher", "principal"], allow_files: true, purpose: "maintenance", handler_user: "u9", fields: [{ label: "القاعة", type: "select", required: true, options: ["قاعة 3", "قاعة 5", "المعمل"] }] },
   { id: "f3", name: "طلب بدل تالف", description: null, version: 1, status: "archived", audience: ["teacher"], allow_files: false, purpose: "general", handler_user: "u1", fields: [] },
 ];
@@ -86,8 +86,8 @@ const MEMBERS = [
 const MINUTES = [{ id: "min1", meeting_id: "m1", version: 1, status: "draft", rev: 1, topics: [{ title: "جدول المراقبة", discussion: "اعتمد التوزيع الأولي مع تعديل يوم الأربعاء" }], present: ["u1", "u2"], absent: ["u3"], written_by: "u2", saved_at: "2026-12-01T09:50:00+03:00", confirmed_at: null, confirmed_by: null }];
 
 const DECISIONS = [
-  { id: "dc1", body: "اعتماد جدول المراقبة بعد تعديل يوم الأربعاء", assignee_name: "أ. نورة العتيبي", due_date: "2026-12-03", priority: "high", status: "open", overdue: false, meeting_title: "اجتماع التحضير للاختبارات النهائية", task_id: null, total: 2 },
-  { id: "dc2", body: "تجهيز نموذج رصد الدرجات الموحد", assignee_name: "أ. خالد المطيري", due_date: "2026-11-28", priority: "normal", status: "open", overdue: true, meeting_title: "مراجعة خطة الأنشطة الفصلية", task_id: "t3", total: 2 },
+  { id: "dc1", body: "اعتماد جدول المراقبة بعد تعديل يوم الأربعاء", assignee_name: "أ. نورة العتيبي", due_date: "2026-12-03", priority: "high", status: "new", overdue: false, meeting_title: "اجتماع التحضير للاختبارات النهائية", task_id: null, total: 2 },
+  { id: "dc2", body: "تجهيز نموذج رصد الدرجات الموحد", assignee_name: "أ. خالد المطيري", due_date: "2026-11-28", priority: "normal", status: "new", overdue: true, meeting_title: "مراجعة خطة الأنشطة الفصلية", task_id: "t3", total: 2 },
 ];
 
 const NAMES = [
@@ -154,10 +154,10 @@ export const WS06_CASES: Record<string, { NOW?: number | null; MOCKS?: Record<st
     { id: "e1", entity: "duty", entity_id: "ro1", action: "published", details: { note: "نشر الإصدار 3" }, created_at: "2026-11-28T10:00:00Z" },
   ] } },
   "w06-duties-mine": { NOW, MOCKS: { adm_duty_list: DUTIES_MINE } },
-  "w06-duties-setup": { NOW, TBL: {
+  "w06-duties-setup": { NOW, MOCKS: { staff_directory: NAMES.map((n) => ({ user_id: n.user_id, full_name: n.full_name, role: "teacher" })).concat([{ user_id: "u9", full_name: "أ. سعد المطيري", role: "teacher" }]) }, TBL: {
     adm_duty_settings: [{ school_id: "s1", max_per_week: 3, load_weeks: 4 }],
     adm_duty_posts: [
-      { id: "p1", school_id: "s1", name: "الفناء الرئيسي", kind: "corridor", days: [0, 1, 2, 3, 4], start_time: "06:45", end_time: "07:30", required: 2, eligible_roles: ["teacher", "vice"], active: true },
+      { id: "p1", school_id: "s1", name: "الفناء الرئيسي", kind: "corridor", days: [0, 1, 2, 3, 4], start_time: "06:45", end_time: "07:30", required: 2, eligible_roles: ["teacher", "vice_principal"], active: true },
       { id: "p2", school_id: "s1", name: "الانصراف - البوابة الشمالية", kind: "gate", days: [0, 1, 2, 3, 4], start_time: "13:00", end_time: "13:45", required: 2, eligible_roles: ["teacher"], active: true },
     ],
     adm_duty_exempt: [{ user_id: "u9", reason: "مهمة رسمية خارج المدرسة", until: "2026-12-15" }],

@@ -118,21 +118,21 @@ export const AdminFilesPanel: React.FC<{ entity: "task" | "request" | "meeting" 
 /** اختيار الأشخاص عبر people_pick / people_pick_task: بحث وفلترة بالفئة والقسم، واختيار مفرد أو متعدد. */
 export const PeoplePick: React.FC<{
   purpose: PickPurpose; school: string; label: string; value: string[]; onChange: (v: string[]) => void;
-  single?: boolean; exclude?: string[]; post?: string | null;
-}> = ({ purpose, school, label, value, onChange, single, exclude = [], post = null }) => {
+  single?: boolean; exclude?: string[]; post?: string | null; org?: string | null;
+}> = ({ purpose, school, label, value, onChange, single, exclude = [], post = null, org = null }) => {
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
   const [role, setRole] = useState("");
   const [dept, setDept] = useState("");
   const task = purpose === "task";
-  const chosen = useLoad(() => peoplePickByIds(purpose, school, value, null, post), [purpose, school, post, value.join(",")]);
-  const facets = useLoad(async () => (open ? (task ? peoplePickTaskFacets(school) : peoplePickFacets(purpose, school, null, post)) : []), [open, task, purpose, school, post]);
+  const chosen = useLoad(() => peoplePickByIds(purpose, school, value, org, post), [purpose, school, post, org, value.join(",")]);
+  const facets = useLoad(async () => (open ? (task ? peoplePickTaskFacets(school) : peoplePickFacets(purpose, school, org, post)) : []), [open, task, purpose, school, post, org]);
   const list = useLoad(async () => {
     if (!open) return [];
     return task
       ? peoplePickTask(school, { q: q.trim(), role, dept, exclude })
-      : peoplePick(purpose, school, { q: q.trim(), role, dept, post });
-  }, [open, task, purpose, school, post, q, role, dept]);
+      : peoplePick(purpose, school, { q: q.trim(), role, dept, org, post });
+  }, [open, task, purpose, school, post, org, q, role, dept]);
   const names = useMemo(() => new Map((chosen.data ?? []).map((p) => [p.user_id, p])), [chosen.data]);
   const rows = (list.data ?? []).filter((p) => !exclude.includes(p.user_id));
   const roles = (facets.data ?? []).filter((f) => f.kind === "role");

@@ -124,6 +124,17 @@ export const peoplePickTaskFacets = (school: string) =>
 export const peoplePickFacets = (purpose: PickPurpose, school: string, org?: string | null, post?: string | null) =>
   rpc<{ kind: string; id: string; label: string }[]>("people_pick_facets", pickArgs(purpose, school, org, post)).then((r) => r ?? []);
 
+/* ---------- فروع المؤسسة وأقسامها (نطاق الاجتماعات بين الفروع) ---------- */
+export type OrgSchool = { id: string; name: string };
+export async function fetchOrgSchools(org: string): Promise<OrgSchool[]> {
+  const { data, error } = await supabase.from("schools" as never).select("id, name").eq("org_id", org).order("name");
+  if (error) throw error;
+  return (data ?? []) as unknown as OrgSchool[];
+}
+export type DeptRow = { id: string; name: string; school_id: string; school_name: string; people: { user_id: string; name: string; role: string }[] };
+export const hubDeptPeople = (org: string, schools: string[]) =>
+  rpc<DeptRow[]>("hub_dept_people" as never, { _org: org, _schools: [...schools].sort() } as never).then((r) => r ?? []);
+
 /* ---------- التكليفات ---------- */
 export type TaskRow = {
   id: string; title: string; status: string; priority: string; start_date: string | null; progress: number | null;

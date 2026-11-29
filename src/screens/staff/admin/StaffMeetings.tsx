@@ -15,8 +15,8 @@ import { canOrganizeMeeting } from "../../../lib/staffCaps.admin";
 import {
   MEETING_STATUS, PRIORITY, RSVP, TASK_STATUS, decisionCreate, fetchDecisions, fetchMeetings, fetchMeeting, fmtTs, meetingAttendance,
   meetingAudiencePreview, meetingCancel, meetingConflicts, meetingLiveLabel, meetingRsvp, meetingSave, meetingSend, meetingSetAudience,
-  minutesConfirm, minutesSave, peoplePickByIds, riyadhDate, riyadhTime,
-  type AudienceTarget, type MeetingDetail, type MeetingMember, type MeetingRow, type MinutesRow,
+  minutesConfirm, minutesSave, peoplePickByIds, riyadhDate, riyadhTime, fetchOrgSchools, hubDeptPeople,
+  type AudienceTarget, type DeptRow, type MeetingDetail, type MeetingMember, type MeetingRow, type MinutesRow, type OrgSchool,
 } from "../../../api/staff-admin";
 import { AdmTabs, Pager, PeoplePick, Timeline, AdminFilesPanel, FilterSelect } from "./kit";
 import { StaffTaskDetail } from "./TaskDetail";
@@ -123,13 +123,45 @@ function DecisionsTab({ school, onOpenTask }: { school: string; onOpenTask: (id:
   );
 }
 
+/* ---------- منتقي الأقسام (مثل DeptPicker في المنصة) ---------- */
+function DeptPick({ org, schools, value, onChange }: { org: string; schools: string[]; value: string[]; onChange: (v: string[]) => void }) {
+  const key = [...schools].sort().join(",");
+  const q2 = useLoad(() => (org && schools.length ? hubDeptPeople(org, schools) : Promise.resolve([] as DeptRow[])), [org, key]);
+  if (!schools.length) return null;
+  if (q2.loading) return <AppText color={T.text2} style={{ fontSize: 11.5 }}>جارٍ تحميل الأقسام…</AppText>;
+  const rows = q2.data ?? [];
+  if (!rows.length) return <AppText color={T.text2} style={{ fontSize: 11.5 }}>لا توجد أقسام في الفروع المختارة.</AppText>;
+  const byBranch = new Map<string, DeptRow[]>();
+  for (const dep of rows) byBranch.set(dep.school_name, [...(byBranch.get(dep.school_name) ?? []), dep]);
+  return (
+    <View style={{ gap: 8 }}>
+      {[...byBranch.entries()].map(([branch, ds]) => (
+        <View key={branch} style={st.panel}>
+          <AppText weight="bold" color={T.text2} style={{ fontSize: 12 }}>{branch}</AppText>
+          <View style={st.rowWrap}>
+            {ds.map((dep) => (
+              <Pressable key={dep.id} accessibilityRole="button" accessibilityState={{ checked: value.includes(dep.id) }}
+                onPress={() => onChange(value.includes(dep.id) ? value.filter((x) => x !== dep.id) : [...value, dep.id])}
+                style={[st.catChip, value.includes(dep.id) && st.catChipOn]}>
+                <AppText weight="semibold" color={value.includes(dep.id) ? "#FFFFFF" : "#34544C"} style={{ fontSize: 12 }}>{`${dep.name} (${dep.people?.length ?? 0})`}</AppText>
+              </Pressable>
+            ))}
+          </View>
+        </View>
+      ))}
+    </View>
+  );
+}
+
 /* ---------- إنشاء/تعديل اجتماع ---------- */
 function MeetingForm({ school, meeting, members, onDone, onCancel }: {
   school: string; meeting?: MeetingDetail | null; members?: MeetingMember[];
   onDone: (id: string) => void; onCancel: () => void;
 }) {
-  const { session } = useAuth();
+  const { session, active } = useAuth();
   const me = session?.user?.id ?? "";
+  const owner = active?.role === "org_owner";
+  const orgId = active?.orgId ?? "";
   const [clientId] = useState(newKey);
   const start = meeting ? riyadhTime(meeting.starts_at) : "";
   const [d, setD] = useState({
@@ -139,19 +171,21 @@ function MeetingForm({ school, meeting, members, onDone, onCancel }: {
     members: members?.map((x) => x.user_id) ?? ([] as string[]), mode: meeting?.mode ?? "in_person", scope: meeting?.scope ?? "school", host: meeting?.school_id ?? school, change_reason: "",
   });
   const a0 = meeting?.audience;
-  const [aud, setAud] = useState({ on: !!a0, all_schools: !!a0?.all_schools, schools: (a0?.schools ?? []) as string[], categories: (a0?.categories ?? []) as string[] });
+  const [aud, setAud] = useState({ on: !!a0, all_schools: !!a0?.all_schools, schools: (a0?.schools ?? []) as string[], categories: (a0?.categories ?? []) as string[], departments: (a0?.departments ?? []) as string[] });
   const { busy, run, node } = useRunner();
   const host = d.host || school;
   const canAud = !meeting || meeting.status === "draft";
-  const target: AudienceTarget | null = aud.on && canAud ? { mode: "all", all_schools: aud.all_schools, schools: [host], categories: aud.categories, departments: [] } : null;
+  const schools = useLoad(() => (owner && orgId ? fetchOrgSchools(orgId) : Promise.resolve([] as OrgSchool[])), [owner, orgId]);
+  const audSchools = d.scope === "school" ? [host] : aud.all_schools ? (schools.data ?? []).map((x) => x.id) : aud.schools;
+  const target: AudienceTarget | null = aud.on && canAud ? { mode: "all", all_schools: aud.all_schools, schools: d.scope === "school" ? [host] : aud.schools, categories: aud.categories, departments: aud.departments } : null;
   const preview = useLoad(async () => {
-    if (!target || !host || !aud.categories.length) return null;
+    if (!target || !host || !aud.categories.length || (d.scope === "org" && !audSchools.length)) return null;
     return meetingAudiencePreview(host, d.scope, target, d.members);
   }, [target ? JSON.stringify(target) : "", host, d.scope, d.members.join(",")]);
   const chosen = useLoad(async () => {
     const ids = [d.minutes_writer].filter(Boolean);
-    return ids.length ? peoplePickByIds("meeting", host, ids) : [];
-  }, [host, d.minutes_writer]);
+    return ids.length ? peoplePickByIds("meeting", host, ids, d.scope === "org" ? orgId : null) : [];
+  }, [host, d.minutes_writer, d.scope, orgId]);
   const instant = () => {
     const now = new Date(Date.now() + 3 * 3600e3);
     const t = now.toISOString().slice(11, 16);
@@ -181,6 +215,14 @@ function MeetingForm({ school, meeting, members, onDone, onCancel }: {
         <SelectField label="نوع الاجتماع" value={d.mode} onChange={(v) => setD({ ...d, mode: v })}
           options={[{ value: "in_person", label: "حضوري" }, { value: "virtual", label: "افتراضي — صوت ومشاركة شاشة" }]} />
         {!meeting ? <Button title="اجتماع أونلاين فوري (يبدأ الآن)" variant="secondary" onPress={instant} /> : null}
+        {owner ? (
+          <>
+            <SelectField label="نطاق المدعوين" value={d.scope} onChange={(v) => setD({ ...d, scope: v, members: [], minutes_writer: "" })}
+              options={[{ value: "school", label: "فرع واحد (الفرع المستضيف)" }, { value: "org", label: "عدة فروع داخل المؤسسة" }]} />
+            <SelectField label="الفرع المستضيف" value={d.host} onChange={(v) => setD({ ...d, host: v, members: d.scope === "school" ? [] : d.members })}
+              options={[{ value: "", label: "اختر الفرع" }, ...(schools.data ?? []).map((x) => ({ value: x.id, label: x.name }))]} />
+          </>
+        ) : null}
         <DateField label="التاريخ" value={d.date} onChange={(v) => setD({ ...d, date: v })} />
         <TimeField label="البداية (الرياض)" value={d.time} onChange={(v) => setD({ ...d, time: v, end: d.end || (v ? addMin(v, 60) : "") })} />
         <TimeField label="النهاية (الرياض)" value={d.end} onChange={(v) => setD({ ...d, end: v })} />
@@ -194,7 +236,7 @@ function MeetingForm({ school, meeting, members, onDone, onCancel }: {
           options={[{ value: "normal", label: "عادي (تراه إدارة المدرسة المستضيفة)" }, { value: "restricted", label: "مقيد (المنظم والمدعوون وكاتب المحضر فقط)" }]} />
         <SelectField label="كاتب المحضر" value={d.minutes_writer} onChange={(v) => setD({ ...d, minutes_writer: v })}
           options={[{ value: "", label: "أنا (المنظم)" }, ...memberIds.map((u) => ({ value: u, label: (chosen.data ?? []).find((p) => p.user_id === u)?.full_name ?? "مستخدم" }))]} />
-        <PeoplePick purpose="meeting" school={host} label="المدعوون" exclude={[me]} value={d.members}
+        <PeoplePick purpose="meeting" school={host} org={d.scope === "org" ? orgId : null} label="المدعوون" exclude={[me]} value={d.members}
           onChange={(v) => setD({ ...d, members: v, minutes_writer: v.includes(d.minutes_writer) ? d.minutes_writer : "" })} />
         <AppText color={T.text2} style={{ fontSize: 11.5 }}>كل شخص يُدعى مرة واحدة ولو تعددت أدواره. اختيار الفئة يعرض أسماءها فقط، ولا يُدعى أحد حتى تختاره.</AppText>
         {canAud ? (
@@ -204,6 +246,25 @@ function MeetingForm({ school, meeting, members, onDone, onCancel }: {
               options={[{ value: "picks", label: "اختيار أشخاص بالاسم فقط" }, { value: "all", label: "جميع المطابقين" }]} />
             {aud.on ? (
               <>
+                {d.scope === "org" ? (
+                  <>
+                    <AppText variant="label" color={T.ink}>فروع الدعوة</AppText>
+                    <View style={st.rowWrap}>
+                      <Pressable accessibilityRole="button" accessibilityState={{ checked: aud.all_schools }}
+                        onPress={() => setAud({ ...aud, all_schools: !aud.all_schools, departments: [] })}
+                        style={[st.catChip, aud.all_schools && st.catChipOn]}>
+                        <AppText weight="semibold" color={aud.all_schools ? "#FFFFFF" : "#34544C"} style={{ fontSize: 12 }}>جميع الفروع</AppText>
+                      </Pressable>
+                      {!aud.all_schools ? (schools.data ?? []).map((x) => (
+                        <Pressable key={x.id} accessibilityRole="button" accessibilityState={{ checked: aud.schools.includes(x.id) }}
+                          onPress={() => setAud({ ...aud, schools: aud.schools.includes(x.id) ? aud.schools.filter((s2) => s2 !== x.id) : [...aud.schools, x.id], departments: [] })}
+                          style={[st.catChip, aud.schools.includes(x.id) && st.catChipOn]}>
+                          <AppText weight="semibold" color={aud.schools.includes(x.id) ? "#FFFFFF" : "#34544C"} style={{ fontSize: 12 }}>{x.name}</AppText>
+                        </Pressable>
+                      )) : null}
+                    </View>
+                  </>
+                ) : null}
                 <AppText variant="label" color={T.ink}>فئات الدعوة</AppText>
                 <View style={st.rowWrap}>
                   {[["guardian", "أولياء الأمور"], ["teacher", "المعلمون"], ["staff", "الإداريون"], ["maint_school", "صيانة المدارس"], ["maint_bus", "صيانة الباصات"]].map(([k, l]) => (
@@ -214,10 +275,12 @@ function MeetingForm({ school, meeting, members, onDone, onCancel }: {
                     </Pressable>
                   ))}
                 </View>
+                <AppText color={T.text2} style={{ fontSize: 11.5 }}>الأقسام والأشخاص المرتبطون بها (اختياري):</AppText>
+                <DeptPick org={orgId} schools={audSchools} value={aud.departments} onChange={(v) => setAud({ ...aud, departments: v })} />
                 <Notice tone="info">
                   {preview.loading ? "جارٍ حساب المدعوين…" : preview.error ? "تعذّر حساب العدد" : preview.data
                     ? `عدد المدعوين الفريدين: ${(preview.data as { count?: number }).count ?? 0}${Object.entries((preview.data as { by_school?: Record<string, number> }).by_school ?? {}).map(([n, k]) => ` — ${n}: ${k}`).join("")}`
-                    : "اختر الفئات لعرض العدد."}
+                    : "اختر الفروع والفئات لعرض العدد."}
                 </Notice>
                 <AppText color={T.text2} style={{ fontSize: 11.5 }}>يتحقق الخادم من القائمة عند إرسال الدعوات، ويرفض الإرسال إذا تغيّرت بعد الحفظ. الطلاب لا يُدعون.</AppText>
               </>
