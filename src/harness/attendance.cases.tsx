@@ -6,11 +6,14 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { Tajawal_400Regular, Tajawal_500Medium, Tajawal_700Bold, Tajawal_800ExtraBold, useFonts } from "@expo-google-fonts/tajawal";
 import { FontSetContext, READEX } from "../theme/fontSet";
 import { AuthPreviewContext } from "../hooks/useAuth";
+import { CorrectionForm, TimelineSheet } from "../screens/staff/attendance/RecordsTab";
+import { Sheet } from "../screens/staff/students/kit";
 import { StaffAttendance } from "../screens/staff/StaffAttendance";
 
 const rawHash = typeof window !== "undefined" ? decodeURIComponent(window.location.hash.replace("#", "")) : "";
 const parts = rawHash.split("@");
 const view = parts[0]!.endsWith("-view");
+const base = parts[0]!.split("-")[0];
 if (typeof document !== "undefined") document.documentElement.dir = "rtl";
 parts.slice(1).forEach((txt, i) => typeof window !== "undefined" && setTimeout(() => {
   const els = [...document.querySelectorAll("div")].filter((d) => d.children.length === 0 && d.textContent?.trim() === txt);
@@ -73,6 +76,6 @@ export default function Harness() {
   const [ok, err] = useFonts({ Tajawal_400Regular, Tajawal_500Medium, Tajawal_700Bold, Tajawal_800ExtraBold });
   return <SafeAreaProvider><View style={{ flex: 1 }} {...({ dir: "rtl" } as object)}>{ok || err ? (
     <FontSetContext.Provider value={READEX}><AuthPreviewContext.Provider value={{ fullName: "عبدالله الراشد", contexts: [sctx], active: sctx, perms, chooseContext: async () => {}, contextsLoading: false, contextsError: false, reloadContexts: async () => {}, signOut: async () => true } as never}>
-      <View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><StaffAttendance onBack={() => undefined} /></View>
+      <View style={{ flex: 1, backgroundColor: "#F3F9F6" }}>{base === "tl" ? <TimelineSheet student={{ id: "s1", name: "سارة أحمد السيد" }} onClose={() => undefined} /> : base === "corr" ? <Sheet visible title="طلب تصحيح — سارة أحمد السيد" onClose={() => undefined}><CorrectionForm day={DAYS[0] as never} onDone={() => undefined} /></Sheet> : <StaffAttendance onBack={() => undefined} />}</View>
     </AuthPreviewContext.Provider></FontSetContext.Provider>) : <View />}</View></SafeAreaProvider>;
 }
