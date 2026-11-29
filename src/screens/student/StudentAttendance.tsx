@@ -6,6 +6,7 @@ import { DataState } from "../../components/StudentKit";
 import { SCard, SSection, SSubBar } from "../../components/student/SKit";
 import { fetchAttendance } from "../../api/student";
 import { ATT_LABEL, countBy, DAY_NAMES, isWeekend, monthGrid, monthRange, MONTHS, shiftMonth, type AttRow } from "../../lib/studentData";
+import { useStudentProfile } from "./useStudentProfile";
 import { useStudentQuery } from "./useStudentData";
 
 const WEEK = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
@@ -39,6 +40,7 @@ export const AttendanceView: React.FC<{ ym: { y: number; m: number }; rows: AttR
     <>
       {rows.length ? (
         <View style={st.hero}>
+          <View style={st.blob} pointerEvents="none" />
           <View style={st.top}>
             <View style={st.ring}>
               <AppText weight="extrabold" color="#0F5145" style={st.ringNum}>{percent != null ? `${percent}%` : "—"}</AppText>
@@ -46,7 +48,8 @@ export const AttendanceView: React.FC<{ ym: { y: number; m: number }; rows: AttR
             </View>
             <View style={st.flex}>
               <AppText color="#4B635C" style={{ fontSize: 14, lineHeight: 20 }}>نسبة الحضور هذا الشهر</AppText>
-              <AppText color="#6B7F79" style={{ fontSize: 13, lineHeight: 20 }}>{`${counted} يوماً مرصوداً`}</AppText>
+              {percent != null ? <AppText weight="extrabold" color="#0F2A25" style={{ fontSize: 22, lineHeight: 30 }}>{percent >= 90 ? "الالتزام ممتاز" : percent >= 75 ? "الالتزام جيد جداً" : percent >= 60 ? "الالتزام جيد" : "يحتاج متابعة"}</AppText> : null}
+              <AppText color="#6B7F79" style={{ fontSize: 13, lineHeight: 20 }}>{`${counted} يوماً دراسياً حتى الآن`}</AppText>
             </View>
           </View>
           <View style={st.tiles}>
@@ -68,7 +71,7 @@ export const AttendanceView: React.FC<{ ym: { y: number; m: number }; rows: AttR
           <Pressable onPress={() => onMove(1)} accessibilityRole="button" accessibilityLabel="الشهر التالي" style={st.nav}><ChevronLeft size={20} color="#0F2A25" /></Pressable>
         </View>
         <View style={st.grid}>
-          {WEEK.map((w) => <View key={w} style={st.cell}><AppText weight="bold" color="#8A9C96" align="center" style={{ fontSize: 10.5, lineHeight: 16 }}>{w}</AppText></View>)}
+          {WEEK.map((w) => <View key={w} style={st.cell}><AppText weight="bold" color="#8A9C96" align="center" numberOfLines={1} style={{ fontSize: 10, lineHeight: 16 }}>{w}</AppText></View>)}
           {monthGrid(ym.y, ym.m).map((d, i) => {
             if (!d) return <View key={`b${i}`} style={st.cell} />;
             const r = byDate.get(d);
@@ -126,10 +129,11 @@ export const StudentAttendance: React.FC<{ onBack: () => void }> = ({ onBack }) 
   const [pick, setPick] = useState<string | null>(null);
   const { from, to } = monthRange(ym.y, ym.m);
   const q = useStudentQuery((_, id) => fetchAttendance(id, from, to), [from]);
+  const { profile } = useStudentProfile();
   const rows = q.data?.rows ?? [];
   return (
     <View style={st.flex}>
-      <SSubBar title="الحضور والغياب" subtitle={`${MONTHS[ym.m]} ${ym.y}`} onBack={onBack} />
+      <SSubBar title="الحضور والغياب" subtitle={`${MONTHS[ym.m]} ${ym.y}${profile?.section ? ` · ${profile.section}` : ""}`} onBack={onBack} />
       <ScrollView style={st.flex} contentContainerStyle={st.content}>
         <DataState loading={q.loading} error={q.error} missing={q.missing} onRetry={q.reload}>
           <AttendanceView ym={ym} rows={rows} today={q.data?.today} pick={pick} onPick={setPick} onMove={(by) => { setPick(null); setYm(shiftMonth(ym.y, ym.m, by)); }} />
@@ -143,6 +147,7 @@ const st = StyleSheet.create({
   flex: { flex: 1 },
   content: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 40, gap: 16, width: "100%", maxWidth: 600, alignSelf: "center" },
   hero: { backgroundColor: "#E9F4EF", borderRadius: 30, padding: 16, borderWidth: 1, borderColor: "#D5E8E0", gap: 14 },
+  blob: { position: "absolute", top: -70, left: -60, width: 210, height: 210, borderRadius: 105, backgroundColor: "rgba(255,255,255,0.5)" },
   top: { flexDirection: "row", alignItems: "center", gap: 16, paddingHorizontal: 6, paddingTop: 6 },
   ring: { width: 108, height: 108, borderRadius: 54, borderWidth: 11, borderColor: "#D3E5DD", backgroundColor: "#F6FBF9", alignItems: "center", justifyContent: "center" },
   ringNum: { fontSize: 22, lineHeight: 28 },

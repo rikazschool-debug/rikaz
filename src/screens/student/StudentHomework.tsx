@@ -50,7 +50,8 @@ export const HomeworkListView: React.FC<{ rows: HomeworkRow[]; tab: Tab; onTab: 
             const sty = subjectStyle(r.subject);
             const Icon = r.kind === "test" ? PencilLine : sty.icon;
             const bg = r.kind === "test" ? "#FDEBD3" : sty.bg; const fg = r.kind === "test" ? "#C46A0A" : sty.fg;
-            const pill = r.kind === "test" && ["none", "draft"].includes(r.sub_status) ? { label: "اختبار", bg: "#EDE4FB", fg: "#7A3FD6" } : { label: SUB_STATUS[r.sub_status] ?? r.sub_status, ...(PILL[r.sub_status] ?? PILL.none!) };
+            const pillLabel = r.sub_status === "none" ? "جديد" : r.sub_status === "draft" ? "قيد العمل" : SUB_STATUS[r.sub_status] ?? r.sub_status;
+            const pill = r.kind === "test" && ["none", "draft"].includes(r.sub_status) ? { label: "اختبار", bg: "#EDE4FB", fg: "#7A3FD6" } : { label: pillLabel, ...(PILL[r.sub_status] ?? PILL.none!) };
             return (
               <SCard key={r.id} onPress={() => onOpen(r.id)} label={r.title} style={st.card}>
                 <View style={st.head}>
@@ -65,7 +66,7 @@ export const HomeworkListView: React.FC<{ rows: HomeworkRow[]; tab: Tab; onTab: 
                 <View style={st.foot}>
                   <View style={st.dateRow}>
                     <CalendarDays size={18} color="#6B7F79" />
-                    <AppText color="#6B7F79" style={{ fontSize: 13.5, lineHeight: 20 }}>{`${["done"].includes(g.key) ? "الموعد" : "التسليم"}: ${whenDay(r.effective_due)}${r.effective_due !== r.due_at ? " (ممدد)" : ""}`}</AppText>
+                    <AppText color="#6B7F79" style={{ fontSize: 13.5, lineHeight: 20 }}>{`${["done"].includes(g.key) ? "سُلّم" : "التسليم"}: ${whenDay(r.effective_due)}${r.effective_due !== r.due_at ? " (ممدد)" : ""}`}</AppText>
                   </View>
                   <View style={st.dateRow}><AppText weight="extrabold" color="#0F5145" style={{ fontSize: 14, lineHeight: 20 }}>عرض التفاصيل</AppText><ChevronLeft size={18} color="#0F5145" /></View>
                 </View>
@@ -91,7 +92,7 @@ export const StudentHomework: React.FC<{ onBack: () => void }> = ({ onBack }) =>
   const dueCount = groupHomework(q.data ?? [], now).due.length;
   return (
     <View style={st.flex}>
-      <SSubBar title="الواجبات والاختبارات" subtitle={`${dueCount} مطلوبة`} onBack={onBack} />
+      <SSubBar title="الواجبات والاختبارات" subtitle={`${dueCount} مطلوبة هذا الأسبوع`} onBack={onBack} />
       <ScrollView style={st.flex} contentContainerStyle={st.content}>
         <DataState loading={q.loading} error={q.error} missing={q.missing} onRetry={q.reload}>
           <HomeworkListView rows={q.data ?? []} tab={tab} onTab={setTab} now={now} onOpen={setOpen} />
