@@ -8,12 +8,12 @@ import React, { useState } from "react";
 import { Banknote } from "../../../lib/icons";
 import { StaffList, StaffRow, StaffActions, StaffBtn, useRunner, useStaffAsk } from "../../../components/staff/StaffKit";
 import { ADV_STATUS, CAT_L, DEC_STATUS, HOLD_L, KIND_L, PAY_STATUS, POST_STATUS, RUN_EV, RUN_STATUS, SRC_L, TOPIC_L, LTR, advAct, advList, advSave, dt16, decAct, decList, decSave, latin, mon, moneyCaps, moneyPeople, nextMonth, payExceptionSet, payItemSave, payLineResolve, payPolicies, payPolicySave, payRunAct, payRunCreate, payRunGet, payRuns, paySettingsSave, paySetup, policySummary, sar, thisMonth, type Advance, type Dec, type MoneyCaps, type Run, type Topic } from "../../../api/staff-hr-b";
-import { Block, DateField, FormSheet, Hint, HrPage, Notice, Pick, ReadOnlyNote, Tabs, TextField, Toggle, toneOf, useLoad } from "./kit";
+import { Block, ExportBar, DateField, FormSheet, Hint, HrPage, Notice, Pick, ReadOnlyNote, Tabs, TextField, Toggle, toneOf, useLoad } from "./kit";
 
 const States = (r: Run) => [`المسير: ${RUN_STATUS[r.status] ?? r.status}${r.status === "finance_review" && r.reviewed_version ? " — روجع وبانتظار الإدارة" : ""}`, `القيد: ${POST_STATUS[r.posting_status] ?? r.posting_status}`, `الدفع: ${PAY_STATUS[r.payment_status] ?? r.payment_status}`];
 const XK: Record<string, string> = { excluded: "مستبعد بقرار", partial: "استثناء شهر جزئي موثق", no_contract: "بلا عقد ساري", no_basic: "بلا أجر أساسي" };
 
-const RunSheet: React.FC<{ id: string; onClose: () => void; onDone: () => void }> = ({ id, onClose, onDone }) => {
+const RunSheet: React.FC<{ id: string; onClose: () => void; onDone: () => void; canExport: boolean }> = ({ id, onClose, onDone, canExport }) => {
   const q = useLoad(() => payRunGet(id), [id]);
   const ask = useStaffAsk();
   const { busy, run, node } = useRunner();
@@ -35,6 +35,12 @@ const RunSheet: React.FC<{ id: string; onClose: () => void; onDone: () => void }
       <FormSheet open title={`مسير ${mon(r.month)} · النسخة ${r.version}`} desc={States(r).join(" · ")} onClose={onClose} onSubmit={onClose} submitLabel="إغلاق">
         {ask.node}{node}
         <StaffRow icon={Banknote} title="الإجماليات" lines={[`الموظفون ${r.totals.employees ?? 0} · الإجمالي ${sar(r.totals.gross)}`, `الاستقطاعات ${sar(r.totals.deductions)} · الصافي ${sar(r.totals.net)}`, Number(r.totals.employer_gosi ?? 0) > 0 && `حصة صاحب العمل في التأمينات (تكلفة لا تُخصم): ${sar(r.totals.employer_gosi)}`]} />
+        <ExportBar show={canExport} label="تصدير المسير" title={`مسير ${mon(r.month)}`} head={["الموظف", "الرقم الوظيفي", "المدرسة", "الإجمالي", "الاستقطاعات", "الصافي", "موانع"]}
+          rows={r.lines.filter((l) => l.status === "included").map((l) => [l.employee, l.employee_no, l.school ?? "", Number(l.gross), Number(l.deductions), Number(l.net), l.blockers.map((b) => b.msg).join("؛ ")])}
+          notes={[`المسير: ${RUN_STATUS[r.status] ?? r.status}`, `القيد: ${POST_STATUS[r.posting_status] ?? r.posting_status}`, `الدفع: ${PAY_STATUS[r.payment_status] ?? r.payment_status}`, `النسخة ${r.version}`]} />
+        <ExportBar show={canExport} label="تصدير كشف الاستثناءات" title={`كشف استثناءات مسير ${mon(r.month)}`} head={["الموظف", "الرقم الوظيفي", "النوع", "السبب", "الأثر", "الصافي المحسوب", "سجّله"]}
+          rows={xs.map((l) => [l.employee, l.employee_no, XK[l.exception!.kind] ?? l.exception!.kind, l.exception!.reason, l.exception!.effect, Number(l.net), l.exception!.by ?? ""])}
+          notes={[`المسير: ${RUN_STATUS[r.status] ?? r.status}`, `النسخة ${r.version} · ${xs.length} حالة`]} />
         <Hint>{(Object.keys(TOPIC_L) as Topic[]).map((t) => `${TOPIC_L[t]}: ${r.policies?.[t] ? `الإصدار ${r.policies[t]!.version}` : "غير مضبوطة"}`).join(" · ")}</Hint>
         {r.return_reason && r.status === "draft" ? <Notice tone="error">أُعيد للتعديل: {r.return_reason}</Notice> : null}
         {[r.submitted_by && `أعدّه وأرسله: ${r.submitted_by}`, r.reviewed_by && `راجعته المالية: ${r.reviewed_by} (النسخة ${r.reviewed_version})`, r.approved_by && `اعتمدته الإدارة العامة: ${r.approved_by} (النسخة ${r.approved_version})`, r.published_at && `نُشرت القسائم: ${LTR(dt16(r.published_at))}`, r.posting_ref && `مرجع القيد: ${LTR(r.posting_ref)}`, r.payment_ref && `مرجع الصرف: ${LTR(r.payment_ref)}`].filter(Boolean).map((t, i) => <Hint key={i}>{String(t)}</Hint>)}
@@ -85,10 +91,12 @@ const Runs: React.FC<{ org: string; k: MoneyCaps }> = ({ org, k }) => {
           <StaffBtn title="إنشاء مسير" disabled={busy || !month} onPress={async () => { let id: string | null = null; if (await run(async () => { id = await payRunCreate(org, month); }, "أُنشئ المسير واحتُسب", q.reload)) setOpen(id); }} />
         </Block>
       ) : null}
+      <ExportBar show={k.pay.export} title="سجل مسيرات الرواتب" head={["الشهر", "حالة المسير", "القيد المحاسبي", "مرجع القيد", "الدفع", "مرجع الدفع", "الموظفون", "الإجمالي", "الاستقطاعات", "الصافي"]}
+        rows={(q.data ?? []).map((r) => [mon(r.month), RUN_STATUS[r.status] ?? r.status, POST_STATUS[r.posting_status] ?? r.posting_status, r.posting_ref ?? "", PAY_STATUS[r.payment_status] ?? r.payment_status, r.payment_ref ?? "", Number(r.totals.employees ?? 0), Number(r.totals.gross ?? 0), Number(r.totals.deductions ?? 0), Number(r.totals.net ?? 0)])} />
       <StaffList loading={q.loading} error={!!q.error} rows={q.data} emptyTitle="لا توجد مسيرات. أنشئ مسير الشهر ليُحتسب من العقود السارية والقرارات المعتمدة." onRetry={q.reload} render={(r) => (
         <StaffRow key={r.id} icon={Banknote} title={`مسير ${mon(r.month)}${r.version ? ` · النسخة ${r.version}` : ""}`} onPress={() => setOpen(r.id)} lines={[...States(r), `${r.totals.employees ?? 0} موظف · الصافي ${sar(r.totals.net)}${r.totals.blocked ? ` · ${r.totals.blocked} بموانع` : ""}`]} />
       )} />
-      {open ? <RunSheet id={open} onClose={() => setOpen(null)} onDone={q.reload} /> : null}
+      {open ? <RunSheet id={open} onClose={() => setOpen(null)} onDone={q.reload} canExport={k.pay.export} /> : null}
     </>
   );
 };
@@ -156,6 +164,9 @@ const Advances: React.FC<{ org: string; k: MoneyCaps }> = ({ org, k }) => {
       {ask.node}{node}
       <Pick label="حالة السلفة" value={st} onChange={setSt} options={[{ value: "", label: "كل الحالات" }, ...Object.entries(ADV_STATUS).map(([v, l]) => ({ value: v, label: l }))]} />
       {k.money.draft ? <StaffBtn title="سلفة لموظف" onPress={() => setF({ employee_id: "", amount: "", installments: "1", start_month: nextMonth(), reason: "" })} /> : null}
+      <ExportBar show={k.money.export} title="سجل السلف" head={["الموظف", "الرقم الوظيفي", "المبلغ", "الأقساط", "القسط", "بداية الاستقطاع", "الحالة", "الصرف", "المسدد", "المتبقي"]}
+        rows={(q.data ?? []).map((a) => [a.employee ?? "", a.employee_no ?? "", Number(a.amount), a.installments, Number(a.installment_amount), mon(a.start_month), ADV_STATUS[a.status] ?? a.status, PAY_STATUS[a.payment_status] ?? a.payment_status, Number(a.repaid), Number(a.outstanding)])}
+        notes={st ? [ADV_STATUS[st] ?? st] : []} />
       <StaffList loading={q.loading} error={!!q.error} rows={q.data} emptyTitle="لا توجد سلف. طلبات الموظفين والسلف المسجلة ضمن نطاقك." onRetry={q.reload} render={(a) => (
         <StaffRow key={a.id} icon={Banknote} title={`${a.employee ? `${a.employee} — ` : ""}سلفة ${sar(a.amount)}`} chips={[{ label: ADV_STATUS[a.status] ?? a.status, tone: toneOf(a.status) }, ...(a.status === "approved" ? [{ label: `الصرف: ${PAY_STATUS[a.payment_status] ?? a.payment_status}`, tone: toneOf(a.payment_status) }] : [])]}
           lines={[`${a.installments} قسط × ${sar(a.installment_amount)} · يبدأ الاستقطاع ${mon(a.start_month)} · ${a.reason}`, (a.status === "approved" || a.status === "closed") && `المسدد: ${sar(a.repaid)} · المتبقي: ${sar(a.outstanding)}${a.payment_ref ? ` · مرجع الصرف ${LTR(a.payment_ref)}` : ""}`,

@@ -5,7 +5,7 @@ import React, { useState } from "react";
 import { ShieldCheck } from "../../../lib/icons";
 import { StaffList, StaffRow, StaffActions, StaffBtn, useRunner } from "../../../components/staff/StaffKit";
 import { IN_REL, IN_ST, LTR, extList, extPeople, inCompanySave, inMemberAdd, inMemberEnd, inMembers, inOverview, inPolicyRenew, inPolicySave, latin, riyadhToday, sar, type Ext, type InOv, type InPol } from "../../../api/staff-hr-b";
-import { Block, DateField, FormSheet, Hint, HrPage, Locked, Notice, Pick, TextField, Toggle, toneOf, useLoad } from "./kit";
+import { Block, ExportBar, DateField, FormSheet, Hint, HrPage, Locked, Notice, Pick, TextField, Toggle, toneOf, useLoad } from "./kit";
 import { ExtSwitch } from "./Ext";
 
 const Members: React.FC<{ org: string; d: Ext; policy: InPol | null; policies: InPol[] }> = ({ org, d, policy, policies }) => {
@@ -24,6 +24,9 @@ const Members: React.FC<{ org: string; d: Ext; policy: InPol | null; policies: I
       <Pick label="حالة التغطية" value={st} onChange={setSt} options={[{ value: "", label: "كل الحالات" }, ...Object.entries(IN_ST).map(([k, l]) => ({ value: k, label: l }))]} />
       {!policy && policies.length ? <Hint>اختر وثيقة من الأعلى لإسناد تغطيات جديدة.</Hint> : null}
       {policy && d.insurance.manage && policy.classes.length ? <StaffBtn title="إسناد تغطية" onPress={() => setAdd({ kind: "employee", emp: "", cls: policy.classes[0]!.id, start: policy.start_date > riyadhToday() ? policy.start_date : riyadhToday(), member_no: "", dep_name: "", dep_relation: "spouse", dep_national_id: "" })} /> : null}
+      <ExportBar show={d.insurance.export} label="تصدير Excel / PDF" title="التأمين الطبي — التغطيات" head={["الموظف", "النوع", "التابع", "الصلة", "هوية التابع", "رقم العضوية", "الوثيقة", "الفئة", "من", "إلى", "الحالة"]}
+        rows={rows.map((r) => [r.employee, r.kind === "employee" ? "موظف" : "تابع", r.dep_name ?? "", r.dep_relation ? IN_REL[r.dep_relation] ?? "" : "", r.dep_national_id ?? "", r.member_no ?? "", r.policy_no, r.class, r.start_date, r.end_date, IN_ST[r.status] ?? r.status])}
+        notes={[policy ? `الوثيقة ${policy.policy_no}` : "كل الوثائق", st ? IN_ST[st] ?? "" : "كل الحالات", `${rows.length} سجل — الحقول الحساسة كما يسمح بها الخادم`]} />
       <StaffList loading={q.loading} error={!!q.error} rows={rows} emptyTitle="لا توجد تغطيات" onRetry={q.reload} render={(r) => (
         <StaffRow key={r.id} icon={ShieldCheck} tone="blue" title={r.kind === "employee" ? r.employee : `${r.dep_name} (${IN_REL[r.dep_relation ?? ""] ?? ""} — ${r.employee})`} chips={[{ label: IN_ST[r.status] ?? r.status, tone: toneOf(r.status) }]}
           lines={[`${r.class} · ${LTR(r.start_date)} ← ${LTR(r.end_date)}${r.member_no ? ` · عضوية ${LTR(r.member_no)}` : ""}`]}>

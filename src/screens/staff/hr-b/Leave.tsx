@@ -8,7 +8,7 @@ import { CalendarCheck } from "../../../lib/icons";
 import { StaffList, StaffRow, StaffActions, StaffBtn, useRunner, useStaffAsk } from "../../../components/staff/StaffKit";
 import { SSearch } from "../../../components/student/SKit";
 import { LV_EVENT, LV_STATUS, WEEKDAYS, daysTxt, dtm, leaveBalances, leaveCancel, leaveChange, leaveDecide, leaveGet, leaveGrant, leaveAdjust, leaveList, leavePolicySave, leaveReturn, leaveSetup, leaveTypeSave, leaveUpdate, leaveWorkdaysSave, leaveCaps, latin, policyTxt, LTR, riyadhToday, type BalRow, type LeaveCaps, type LeavePolicy, type LeaveRow, type LeaveSetup, type LeaveType } from "../../../api/staff-hr-b";
-import { Block, DateField, FormSheet, Hint, HrPage, Notice, Pick, ReadOnlyNote, Stats, Tabs, TextField, Toggle, toneOf, useLoad } from "./kit";
+import { Block, DateField, ExportBar, FormSheet, Hint, HrPage, Notice, Pick, ReadOnlyNote, Stats, Tabs, TextField, Toggle, toneOf, useLoad } from "./kit";
 import { PermQueue } from "./Perm";
 
 /** ورقة تفاصيل الطلب مع كل إجراءاتها (can من الخادم). */
@@ -83,7 +83,7 @@ export const leaveRowCard = (r: LeaveRow, onOpen: () => void, withEmp = true) =>
     lines={[`${LTR(r.start_date)} ← ${LTR(r.end_date)} (${daysTxt(r.days)})`, r.school, r.parent && "طلب تعديل مدة"]} />
 );
 
-const Requests: React.FC<{ org: string; setup: LeaveSetup | null }> = ({ org, setup }) => {
+const Requests: React.FC<{ org: string; setup: LeaveSetup | null; canExport: boolean }> = ({ org, setup, canExport }) => {
   const [f, setF] = useState({ q: "", status: "", type: "", school: "", from: "", to: "" });
   const [open, setOpen] = useState<string | null>(null);
   const q = useLoad(() => leaveList(org, f), [org, f.q, f.status, f.type, f.school, f.from, f.to]);
@@ -98,6 +98,9 @@ const Requests: React.FC<{ org: string; setup: LeaveSetup | null }> = ({ org, se
       {(setup?.schools.length ?? 0) > 1 ? <Pick label="المدرسة" value={f.school} onChange={(v) => setF({ ...f, school: v })} options={[{ value: "", label: "كل المدارس" }, ...setup!.schools.map((s) => ({ value: s.id, label: s.name }))]} /> : null}
       <DateField label="من" value={f.from} onChange={(v) => setF({ ...f, from: v })} />
       <DateField label="إلى" value={f.to} onChange={(v) => setF({ ...f, to: v })} />
+      <ExportBar show={canExport} title="سجل الإجازات" head={["الموظف", "الرقم الوظيفي", "المدرسة", "النوع", "من", "إلى", "آخر يوم فعلي", "الأيام", "الحالة", "المدير", "اعتماد الموارد"]}
+        rows={rows.map((r) => [r.employee, r.employee_no, r.school ?? "", r.type, r.start_date, r.end_date, r.actual_end ?? "", Number(r.days), LV_STATUS[r.status] ?? r.status, r.manager_by ?? "", r.hr_by ?? ""])}
+        notes={[f.status ? LV_STATUS[f.status] ?? "" : "", f.from ? `من ${f.from}` : "", f.to ? `إلى ${f.to}` : "", f.q ? `بحث: ${f.q}` : ""].filter(Boolean)} />
       <StaffList loading={q.loading} error={!!q.error} rows={rows} emptyTitle="لا توجد طلبات إجازة" onRetry={q.reload} render={(r) => leaveRowCard(r, () => setOpen(r.id))} />
       {open ? <LeaveSheet id={open} onClose={() => setOpen(null)} onDone={q.reload} /> : null}
     </>
@@ -131,6 +134,9 @@ const Balances: React.FC<{ org: string; k: LeaveCaps; setup: LeaveSetup | null }
           <Pick label="السنة" value={f.year} onChange={(v) => setF({ ...f, year: v })} options={[year - 1, year, year + 1].map((y) => ({ value: String(y), label: String(y) }))} />
           <SSearch value={f.q} onChange={(v) => setF({ ...f, q: v })} placeholder="بحث بالاسم أو الرقم" label="بحث" />
           <Pick label="النوع" value={f.type} onChange={(v) => setF({ ...f, type: v })} options={[{ value: "", label: "كل الأنواع" }, ...types.map((t) => ({ value: t.id, label: t.name }))]} />
+          <ExportBar show={k.caps.export} title={`أرصدة الإجازات ${f.year}`} head={["الموظف", "الرقم الوظيفي", "المدرسة", "النوع", "السنة", "افتتاحي", "الاستحقاق", "التسويات", "المأخوذ", "المعلّق", "الرصيد"]}
+            rows={(q.data ?? []).map((r) => [r.employee, r.employee_no, r.school ?? "", r.type, r.year, Number(r.opening ?? 0), Number(r.granted), Number(r.adjusted), Number(r.taken), Number(r.pending), Number(r.balance)])}
+            notes={f.q ? [`بحث: ${f.q}`] : []} />
           <StaffList loading={q.loading} error={!!q.error} rows={q.data} emptyTitle="لا توجد أرصدة لهذه السنة. امنح الاستحقاق السنوي أولًا." onRetry={q.reload} render={(r) => (
             <StaffRow key={r.employee_id + r.type_id} icon={CalendarCheck} title={`${r.employee} · ${LTR(Number(r.balance))} يوم`}
               lines={[`${r.type} · ${r.school ?? ""}`, `${Number(r.opening ?? 0) ? `افتتاحي ${LTR(Number(r.opening))} · ` : ""}استحقاق ${LTR(Number(r.granted))} · تسويات ${LTR(Number(r.adjusted))} · مأخوذ ${LTR(Number(r.taken))}${Number(r.pending) ? ` · معلّق ${daysTxt(r.pending)}` : ""}`]}>
@@ -207,7 +213,7 @@ const Workspace: React.FC<{ org: string; k: LeaveCaps }> = ({ org, k }) => {
   return (
     <>
       <Tabs items={tabs} value={tab} onChange={setTab} label="أقسام الإجازات" />
-      {tab === "requests" && k.caps.view ? <Requests org={org} setup={setup.data} /> : null}
+      {tab === "requests" && k.caps.view ? <Requests org={org} setup={setup.data} canExport={k.caps.export} /> : null}
       {tab === "permissions" && k.caps.view ? <PermQueue org={org} /> : null}
       {tab === "balances" ? <Balances org={org} k={k} setup={setup.data} /> : null}
       {tab === "settings" ? (setup.data ? <Settings org={org} setup={setup.data} reload={setup.reload} /> : <Hint>{setup.error ? "تعذر التحميل." : "جارٍ التحميل…"}</Hint>) : null}
