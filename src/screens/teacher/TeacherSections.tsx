@@ -2,6 +2,7 @@ import { ReportBar } from "../shared/HomeworkExtras";
 import { SelectField } from "../../components/SelectField";
 import { fetchCopyCourses } from "../../api/homework";
 import { ScaledTextInput } from "../../components/Scaled";
+import { SectionToday } from "../staff/attendance/SectionToday";
 import React, { useEffect, useMemo, useState } from "react";
 import { dayMonth } from "../../lib/teacherDay";
 import { Pressable, RefreshControl, ScrollView, StyleSheet, TextInput, View } from "react-native";
@@ -206,6 +207,7 @@ export const LessonAttendance: React.FC<{ lesson: Lesson; onBack: () => void }> 
             <View style={styles.notesCard}>
               <ScaledTextInput multiline value={lessonNote} onChangeText={setLessonNote} placeholder="أضف ملاحظة عامة عن الحصة (اختياري)" placeholderTextColor="#8A9B96" accessibilityLabel="ملاحظات الحصة" style={styles.notesInput} />
             </View>
+            {lesson.kind === "lesson" ? <SectionToday slot={lesson.slot_id} /> : null}
             {approved && changes.length ? <TextField label="سبب التعديل" value={reason} onChangeText={setReason} /> : null}
             {msg ? <Notice tone={msg.tone}>{msg.text}</Notice> : null}
             {d.can_edit ? (
