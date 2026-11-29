@@ -14,7 +14,7 @@ import {
   changedMarks, countMarks, DUTY_STATUS, dutyActions, EDU_STATUS, EDU_TITLE, EXEC_STATUS, HW_STATUS, LESSON_STATUS, MARK_LABEL, MARK_ORDER,
   MEETING_STATUS, nextMark, PRIORITY, slotsByDay, TASK_STATUS, type EduKind, type MarkStatus,
 } from "../../lib/teacherData";
-import { BookOpen, CalendarDays, Check, ChevronLeft, ClipboardList, Clock3, FileText, Flag, Mic, MoreVertical, Paperclip, Plus, ShieldCheck, UserRound, Users, X } from "lucide-react-native";
+import { BookOpen, Building2, CalendarDays, Check, ChevronLeft, ClipboardList, Clock3, FileText, Flag, Mic, MoreVertical, Paperclip, Plus, ShieldCheck, UserRound, Users, X } from "lucide-react-native";
 import { SPACING } from "../../theme/tokens";
 const TINTS = [{ bg: "#E3F2EC", fg: "#0F5145" }, { bg: "#FFEBD3", fg: "#B45309" }, { bg: "#EFE7FD", fg: "#6D3FD1" }, { bg: "#E4ECFD", fg: "#2F55C8" }, { bg: "#FCE4E6", fg: "#C0283A" }];
 import { HomeworkDetail } from "../shared/HomeworkDetail";
@@ -290,7 +290,7 @@ export const TeacherTasks: React.FC<{ onBack: () => void }> = ({ onBack }) => {
   const rows = f === "late" ? all.filter(isLate) : f === "task" ? all.filter((t) => !isCommittee(t)) : f === "committee" ? all.filter(isCommittee) : all;
   return (
     <SubScreen title="التكليفات" eyebrow="مهام ولجان مدرسية" onBack={onBack} refreshing={q.loading} onRefresh={q.reload} action={<OverflowBtn />}>
-      <View style={styles.hero}>
+      <View style={[styles.hero, { marginTop: 12 }]}>
         <View style={styles.statRow}>
           {([[all.length, "إجمالي التكليفات", "#0F5145"], [nDo, "قيد التنفيذ", "#2F55C8"], [nLate, "متأخرة", "#C0283A"]] as const).map(([n, l, c]) => (
             <View key={l} style={[styles.statTile, { paddingVertical: 18, backgroundColor: "#F5FAF8" }]}><AppText weight="extrabold" color={c} style={{ fontSize: 30, lineHeight: 38 }}>{n}</AppText><AppText color="#6B7F79" style={{ fontSize: 12, lineHeight: 18 }}>{l}</AppText></View>
@@ -312,10 +312,10 @@ export const TeacherTasks: React.FC<{ onBack: () => void }> = ({ onBack }) => {
             return (
               <View key={t.id} style={styles.lcard}>
                 <View style={styles.lrow}>
-                  <View style={[styles.sicon, { width: 52, height: 52, borderRadius: 18, backgroundColor: l2 ? "#FCE4E6" : t.status === "done" ? "#E3F2EC" : isCommittee(t) ? "#EFE7FD" : "#FFEBD3" }]}>{l2 ? <FileText size={24} color="#C0283A" /> : t.status === "done" ? <ShieldCheck size={24} color="#0F5145" /> : t.status === "new" ? <Flag size={24} color="#B45309" /> : isCommittee(t) ? <Users size={24} color="#6D3FD1" /> : <ClipboardList size={24} color="#B45309" />}</View>
+                  <View style={[styles.sicon, { width: 52, height: 52, borderRadius: 18, backgroundColor: l2 ? "#FCE4E6" : t.status === "done" ? "#E3F2EC" : t.status === "new" ? "#FFEBD3" : isCommittee(t) ? "#EFE7FD" : "#FFEBD3" }]}>{l2 ? <FileText size={24} color="#C0283A" /> : t.status === "done" ? <ShieldCheck size={24} color="#0F5145" /> : t.status === "new" ? <Flag size={24} color="#B45309" /> : isCommittee(t) ? <Users size={24} color="#6D3FD1" /> : <ClipboardList size={24} color="#B45309" />}</View>
                   <View style={styles.flex}>
                     <AppText weight="extrabold" color="#0F2A25" numberOfLines={2} style={{ fontSize: 17, lineHeight: 24 }}>{t.title}</AppText>
-                    <AppText color="#6B7F79" numberOfLines={1} style={{ fontSize: 13, lineHeight: 19 }}>{t.assigner_name ? `مهمة · ${t.assigner_name}` : "مهمة"}</AppText>
+                    <AppText color="#6B7F79" numberOfLines={1} style={{ fontSize: 13, lineHeight: 19 }}>{t.assigner_name ? `${isCommittee(t) ? "لجنة" : "مهمة"} · ${t.assigner_name}` : "مهمة"}</AppText>
                   </View>
                   <View style={[styles.badge, { backgroundColor: badge.bg }]}><AppText weight="bold" color={badge.fg} style={{ fontSize: 12, lineHeight: 18 }}>{badge.t}</AppText></View>
                 </View>
@@ -455,12 +455,12 @@ export const TeacherMeetings: React.FC<{ onBack: () => void }> = ({ onBack }) =>
     return (
       <View key={m.id} style={styles.lcard}>
         <View style={styles.lrow}>
-          <View style={[styles.sicon, { width: 52, height: 52, borderRadius: 18, backgroundColor: live ? "#FCE4E6" : "#EFE7FD" }]}>{live ? <Mic size={24} color="#C0283A" /> : <Users size={24} color="#6D3FD1" />}</View>
+          <View style={[styles.sicon, { width: 52, height: 52, borderRadius: 18, backgroundColor: live ? "#FCE4E6" : m.title.startsWith("لجنة") ? "#E3F2EC" : m.title.includes("الإدارة") ? "#E4ECFD" : "#EFE7FD" }]}>{live ? <Mic size={24} color="#C0283A" /> : m.title.startsWith("لجنة") ? <Users size={24} color="#0F5145" /> : m.title.includes("الإدارة") ? <Building2 size={24} color="#2F55C8" /> : <Users size={24} color="#6D3FD1" />}</View>
           <View style={styles.flex}>
             <AppText weight="extrabold" color="#0F2A25" numberOfLines={2} style={{ fontSize: 17, lineHeight: 24 }}>{m.title}</AppText>
             <AppText color="#6B7F79" numberOfLines={1} style={{ fontSize: 13, lineHeight: 19 }}>{[virtual ? "صوتي" : m.location || "حضوري", m.organizer_name ? `المضيف ${m.organizer_name}` : null].filter(Boolean).join(" · ")}</AppText>
           </View>
-          {live ? <View style={[styles.badge, { backgroundColor: "#FCE4E6" }]}><AppText weight="bold" color="#C0283A" style={{ fontSize: 12, lineHeight: 18 }}>مباشر الآن</AppText></View> : m.status !== "scheduled" ? <View style={[styles.badge, { backgroundColor: "#EEF1F0" }]}><AppText weight="bold" color="#6B7F79" style={{ fontSize: 12, lineHeight: 18 }}>{MEETING_STATUS[m.status] ?? m.status}</AppText></View> : null}
+          {live ? <View style={[styles.badge, { backgroundColor: "#FCE4E6", flexDirection: "row", alignItems: "center", gap: 4 }]}><Mic size={12} color="#C0283A" /><AppText weight="bold" color="#C0283A" style={{ fontSize: 12, lineHeight: 18 }}>مباشر الآن</AppText></View> : m.status !== "scheduled" ? <View style={[styles.badge, { backgroundColor: "#EEF1F0" }]}><AppText weight="bold" color="#6B7F79" style={{ fontSize: 12, lineHeight: 18 }}>{MEETING_STATUS[m.status] ?? m.status}</AppText></View> : null}
         </View>
         <View style={styles.mfoot}>
           {virtual && m.status === "scheduled" && live ? (
@@ -483,8 +483,8 @@ export const TeacherMeetings: React.FC<{ onBack: () => void }> = ({ onBack }) =>
   };
   const section = (t: string, list: typeof all) => list.length ? (
     <>
-      <View style={styles.secRow}><View style={styles.secBar} /><AppText weight="extrabold" color="#0F2A25" style={{ fontSize: 17, lineHeight: 24 }}>{t}</AppText></View>
-      <View style={{ gap: 12 }}>{list.map(card)}</View>
+      <View style={[styles.secRow, { marginTop: 16 }]}><View style={styles.secBar} /><AppText weight="extrabold" color="#0F2A25" style={{ fontSize: 17, lineHeight: 24 }}>{t}</AppText></View>
+      <View style={{ gap: 12, marginTop: 10 }}>{list.map(card)}</View>
     </>
   ) : null;
   return (
