@@ -13,10 +13,14 @@ import { T } from "../../../theme/teacher";
 /**
  * تبويب «النداء» (ws/16). مصدر الويب: CallsTab في src/components/attendance/calls-settings.tsx.
  * نفس الاستدعاءات: call_queue (جدول)، call_next، call_result. الخادم يحكم الطابور.
- * فرق مقصود عن الويب: لا حزمة تحويل نص إلى كلام في البناء، فجلسة النداء هنا يدوية —
+ * النطق عبر expo-speech (على native-prep فقط)؛ عند فشله تبقى القراءة اليدوية —
  * يعرض التطبيق النداء بخط كبير، يقرأه الموظف بصوته عبر السماعات، ثم يؤكد النتيجة (تم/تعذّر).
  * صلاحية التبويب: gate.operate (انظر staffCaps.station).
  */
+import * as Speech from "expo-speech";
+const sayArabic = (text: string) => new Promise<void>((resolve, reject) => {
+  Speech.speak(text, { language: "ar-SA", rate: 0.85, onDone: () => resolve(), onStopped: () => resolve(), onError: (e) => reject(e instanceof Error ? e : new Error("خطأ في النطق")) });
+});
 const BEEP_WAV = require("../../../../assets/sounds/call-beep.wav");
 const CALL_STATUS: Record<string, string> = { queued: "في الطابور", playing: "يُنادى الآن", played: "شُغّل", failed: "فشل التشغيل", skipped: "تخطّي", cancelled: "أُلغي" };
 const CALL_TONE: Record<string, StaffTone> = { queued: "amber", playing: "blue", played: "mint", failed: "danger", skipped: "muted", cancelled: "muted" };
@@ -54,6 +58,12 @@ export const CallsTab: React.FC<{ schoolId: string; reloadKey: number }> = ({ sc
         setNow(item);
         setFault(null);
         await playBeep();
+        // نطق عربي 3 مرات (مثل announcer.ts على الويب) ثم تسجيل النتيجة تلقائيًا؛ عند الفشل يبقى النداء ظاهرًا للقراءة اليدوية.
+        try {
+          for (let i = 0; i < 3; i++) { await sayArabic(item.announce); if (i < 2) await new Promise((r) => setTimeout(r, 900)); }
+          await callResult(item.id, "played", null);
+          setNow(null); list.reload();
+        } catch (e) { setFault("تعذّر النطق على هذا الجهاز: " + errorText(e) + " — اقرأ النداء يدويًا ثم أكّد النتيجة."); }
       } catch (e) {
         setFault("انقطع الاتصال بالخادم: " + errorText(e) + " — نادِ يدويًا من القائمة حتى يعود الاتصال.");
       } finally {
