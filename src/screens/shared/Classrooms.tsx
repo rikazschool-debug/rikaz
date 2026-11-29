@@ -15,21 +15,33 @@ import { COLORS, SPACING } from "../../theme/tokens";
 type View_ = { room?: string; subject?: RoomDetail["subjects"][number] };
 
 /** الفصول الرقمية: فصل الشعبة ← المقررات ← منشورات المعلم. التعليقات للطالب فقط كما في المنصة. */
-export const Classrooms: React.FC<{ onBack: () => void; canComment: boolean }> = ({ onBack, canComment }) => {
+export const Classrooms: React.FC<{ onBack: () => void; canComment: boolean; grid?: boolean }> = ({ onBack, canComment, grid }) => {
   const [v, setV] = useState<View_>({});
   if (v.room && v.subject) return <Subject subject={v.subject} canComment={canComment} onBack={() => setV({ room: v.room })} />;
   if (v.room) return <Room id={v.room} onBack={() => setV({})} onSubject={(s) => setV({ room: v.room, subject: s })} />;
-  return <Rooms onBack={onBack} onOpen={(room) => setV({ room })} />;
+  return <Rooms onBack={onBack} grid={grid} onOpen={(room) => setV({ room })} />;
 };
 
-const Rooms: React.FC<{ onBack: () => void; onOpen: (id: string) => void }> = ({ onBack, onOpen }) => {
+const TILE_TINTS = [["#E0F1EB", "#0F5145"], ["#E4ECFD", "#2F55C8"], ["#FFEBD3", "#B45309"], ["#EFE7FD", "#6D3FD1"]] as const;
+const Rooms: React.FC<{ onBack: () => void; onOpen: (id: string) => void; grid?: boolean }> = ({ onBack, onOpen, grid }) => {
   const { active } = useAuth();
   const q = useLoad(() => fetchRooms(active?.schoolId ?? ""), [active?.schoolId]);
   return (
     <SSubPage title="الفصول الرقمية" subtitle="شعب المواد والمنشورات" onBack={onBack}>
       <DataState loading={q.loading} error={q.error} empty={!q.data?.length} emptyTitle="لا يوجد فصل رقمي لشعبتك بعد" onRetry={q.reload}>
         <SSection title="فصولي" />
-        {(q.data ?? []).map((r) => (
+        {grid ? (
+          <View style={styles.tiles}>
+            {(q.data ?? []).map((r, i) => { const [bg, fg] = TILE_TINTS[i % TILE_TINTS.length]!; return (
+              <SCard key={r.id} onPress={() => onOpen(r.id)} label={r.title} style={styles.tile}>
+                <View style={[styles.sChip, { backgroundColor: bg, width: 56, height: 56 }]}><School size={26} color={fg} /></View>
+                <AppText weight="extrabold" color="#0F2A25" numberOfLines={2} style={{ fontSize: 17, lineHeight: 24 }}>{r.title}</AppText>
+                <AppText color="#6B7F79" style={{ fontSize: 13, lineHeight: 20 }}>{[r.subjects != null ? `${r.subjects} مقرر` : null, r.posts != null ? `${r.posts} منشور` : null].filter(Boolean).join(" · ")}</AppText>
+              </SCard>
+            ); })}
+          </View>
+        ) : null}
+        {grid ? null : (q.data ?? []).map((r) => (
           <SCard key={r.id} onPress={() => onOpen(r.id)} label={r.title} style={styles.sRow}>
             <View style={[styles.sChip, { backgroundColor: "#E0F1EB" }]}><School size={26} color="#0F5145" /></View>
             <View style={styles.flex}>
@@ -106,14 +118,16 @@ const Subject: React.FC<{ subject: RoomDetail["subjects"][number]; canComment: b
         <View style={styles.list}>
           {(q.data?.posts ?? []).map((p) => (
             <Panel key={p.id} style={styles.post}>
-              <View style={styles.row}>
-                {p.pinned ? <Pin size={15} color={COLORS.primary} accessibilityLabel="مثبت" /> : null}
-                <AppText variant="bodyStrong" weight="extrabold" style={styles.flex}>{p.title}</AppText>
+              <View style={[styles.row, { gap: 12 }]}>
+                <View style={styles.avatar}><AppText weight="extrabold" color="#0F5145" style={{ fontSize: 18, lineHeight: 26 }}>{(p.title || "م").trim().charAt(0)}</AppText></View>
+                <View style={styles.flex}>
+                  <View style={styles.row}>{p.pinned ? <Pin size={15} color={COLORS.primary} accessibilityLabel="مثبت" /> : null}<AppText weight="extrabold" color="#0F2A25" numberOfLines={2} style={{ fontSize: 16, lineHeight: 23 }}>{p.title}</AppText></View>
+                  <AppText color="#6B7F79" style={{ fontSize: 12.5, lineHeight: 18 }}>{schoolTime(p.created_at)}</AppText>
+                </View>
               </View>
-              <AppText variant="micro" color={COLORS.mutedForeground}>{schoolTime(p.created_at)}</AppText>
               {p.body ? <AppText variant="body">{p.body}</AppText> : null}
               {(q.data?.files ?? []).filter((f) => f.source_id === p.id).map((f) => (
-                <Pressable key={f.id} onPress={() => void open(f)} accessibilityRole="link" accessibilityLabel={`فتح ${f.name}`} style={styles.file}>
+                <Pressable key={f.id} onPress={() => void open(f)} accessibilityRole="link" accessibilityLabel={`فتح ${f.name}`} style={[styles.file, { backgroundColor: "#F1F6F4", borderWidth: 0, borderRadius: 18, alignSelf: "flex-start" }]}>
                   <Paperclip size={14} color={COLORS.primary} />
                   <AppText variant="caption" color={COLORS.primary} numberOfLines={1} style={styles.flex}>{f.name}</AppText>
                 </Pressable>
@@ -171,6 +185,8 @@ const Comments: React.FC<{ post: Post }> = ({ post }) => {
 };
 
 const styles = StyleSheet.create({
+  tiles: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
+  tile: { flexBasis: "47%", flexGrow: 1, borderRadius: 28, padding: 16, gap: 6, minHeight: 168 },
   sRow: { flexDirection: "row", alignItems: "center", gap: 14, borderRadius: 28, padding: 14 },
   sChip: { width: 58, height: 58, borderRadius: 20, alignItems: "center", justifyContent: "center" },
   flex: { flex: 1 },
@@ -180,7 +196,8 @@ const styles = StyleSheet.create({
   pressed: { backgroundColor: COLORS.primaryTint, borderColor: COLORS.primary },
   list: { gap: SPACING.md },
   tools: { gap: SPACING.sm, borderTopWidth: 1, borderTopColor: COLORS.border, paddingTop: SPACING.sm },
-  post: { paddingVertical: SPACING.md, gap: SPACING.xs },
+  post: { paddingVertical: SPACING.lg, gap: SPACING.sm, borderRadius: 28 },
+  avatar: { width: 48, height: 48, borderRadius: 24, backgroundColor: "#E0F1EB", alignItems: "center", justifyContent: "center" },
   file: { flexDirection: "row", alignItems: "center", gap: SPACING.xs, minHeight: 40, borderWidth: 1, borderColor: COLORS.border, borderRadius: 999, paddingHorizontal: SPACING.md },
   comments: { gap: SPACING.sm, borderTopWidth: 1, borderTopColor: COLORS.border, paddingTop: SPACING.sm },
   comment: { backgroundColor: COLORS.muted, borderRadius: 10, padding: SPACING.sm },

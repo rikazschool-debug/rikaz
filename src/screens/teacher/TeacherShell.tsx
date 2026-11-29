@@ -72,7 +72,7 @@ export function TeacherShell({ onSwitch }: { onSwitch: () => void }) {
   }} />;
   else if (sec === "lessons") screen = <TodayLessons key={rev} onBack={back} onOpen={setLesson} />;
   else if (sec === "homework") screen = <TeacherHomework onBack={back} />;
-  else if (sec === "classrooms") screen = <Classrooms onBack={back} canComment={false} />;
+  else if (sec === "classrooms") screen = <Classrooms onBack={back} canComment={false} grid />;
   else if (sec === "tasks") screen = <TeacherTasks onBack={back} />;
   else if (sec === "duties") screen = <TeacherDuties onBack={back} />;
   else if (sec === "meetings") screen = <TeacherMeetings onBack={back} />;
