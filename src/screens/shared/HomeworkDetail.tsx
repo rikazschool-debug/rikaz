@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from "react";
 import { Linking, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
-import { CalendarDays, Check, ChevronDown, ChevronRight, ClipboardList, Clock3, Download, FileText, MessageCircle, MoreVertical, Paperclip, UserRound, X } from "lucide-react-native";
+import { CalendarDays, Check, ChevronDown, ChevronRight, ClipboardList, Clock3, Download, FileText, MessageCircle, MoreVertical, Paperclip, Send, UserRound, X } from "lucide-react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
 import { T } from "../../theme/teacher";
@@ -356,7 +356,7 @@ export const MinePanel: React.FC<{ h: HwDetail; readOnly: boolean; flat?: boolea
             </View>
           ) : null}
           {flat ? null : <AppText variant="micro" color={COLORS.mutedForeground}>الوقت المعتمد هو وقت ضغطك «تسليم»، وليس بدء الرفع.</AppText>}
-          <Button title={submitLabel(x.state.attempts)} loading={busy === "submit"} disabled={!!busy}
+          <Button title={submitLabel(x.state.attempts)} icon={Send} loading={busy === "submit"} disabled={!!busy}
             onPress={() => void run("submit", async () => { await saveDraft(h.id, b, l.trim() || null); await submitHomework(h.id, clientId); setBody(null); setLink(null); }, "تم استلام التسليم")} />
           <Button title="حفظ كمسودة" variant="secondary" loading={busy === "draft"} disabled={!!busy}
             onPress={() => void run("draft", () => saveDraft(h.id, b, l.trim() || null), "حُفظت المسودة — لم تُسلَّم بعد")} />

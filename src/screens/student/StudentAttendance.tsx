@@ -31,7 +31,8 @@ export const AttendanceView: React.FC<{ ym: { y: number; m: number }; rows: AttR
   const attended = (c.present ?? 0) + (c.late ?? 0);
   const percent = counted ? Math.round((attended / counted) * 100) : null;
   const absent = (c.absent ?? 0) + (c.in_school_absent ?? 0);
-  const recent = [...rows].sort((a, b) => (a.date < b.date ? 1 : -1)).slice(0, 5);
+  const sorted = [...rows].sort((a, b) => (a.date < b.date ? 1 : -1));
+  const recent = sorted.filter((r, i) => i === 0 || r.status !== "present" || r.note).slice(0, 5);
   const tiles: { n: number; label: string; tone: Tone }[] = [
     { n: c.present ?? 0, label: "حضور", tone: GREEN }, { n: c.late ?? 0, label: "تأخر", tone: AMBER }, { n: absent, label: "غياب", tone: RED },
     ...(c.excused ? [{ n: c.excused, label: "بعذر", tone: BLUE }] : []),
