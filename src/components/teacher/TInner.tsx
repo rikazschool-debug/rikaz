@@ -23,7 +23,7 @@ const BTN = { primary: T.primary, primaryPressed: T.primaryPressed, primaryForeg
 const FIELD = { primary: T.primary, border: T.border, inputBackground: T.surface, foreground: T.ink, mutedForeground: T.muted, destructive: T.danger };
 
 export const Button: React.FC<React.ComponentProps<typeof BaseButton>> = ({ colors, ...p }) => <BaseButton {...p} colors={{ ...BTN, ...colors }} />;
-export const TextField = forwardRef<TextInput, React.ComponentProps<typeof BaseTextField>>(({ colors, ...p }, ref) => <BaseTextField ref={ref} {...p} colors={{ ...FIELD, ...colors }} />);
+export const TextField = forwardRef<TextInput, React.ComponentProps<typeof BaseTextField>>(({ colors, ...p }, ref) => <BaseTextField ref={ref} {...p} colors={{ ...FIELD, ...colors }} inputStyle={[{ borderRadius: 22, minHeight: 54, borderColor: "#DCEBE4", borderWidth: 1.5, paddingHorizontal: 18 }, p.multiline ? { minHeight: 110, paddingTop: 14, textAlignVertical: "top" } : null, p.inputStyle]} />);
 TextField.displayName = "TeacherTextField";
 
 export const Panel: React.FC<{ children: React.ReactNode; style?: StyleProp<ViewStyle> }> = ({ children, style }) => <View style={[s.panel, style]}>{children}</View>;
@@ -105,7 +105,7 @@ const s = StyleSheet.create({
   headRow: { flexDirection: "row", alignItems: "center", gap: 10, padding: 8, borderRadius: 32, backgroundColor: "#FFFFFF", shadowColor: "#0F5145", shadowOpacity: 0.1, shadowRadius: 14, shadowOffset: { width: 0, height: 5 }, elevation: 4 },
   back: { width: 46, height: 46, borderRadius: 16, backgroundColor: "#E8F3EE", alignItems: "center", justifyContent: "center" },
   content: { paddingHorizontal: SPACING.lg, paddingTop: SPACING.lg, paddingBottom: SPACING.xxxl + SPACING.lg, gap: SPACING.lg, width: "100%", maxWidth: 600, alignSelf: "center" },
-  panel: { backgroundColor: T.surface, borderWidth: 1, borderColor: T.hairline, borderRadius: TR.tile + 4, paddingHorizontal: SPACING.lg, ...TSHADOW.l1 },
+  panel: { backgroundColor: T.surface, borderWidth: 0, borderColor: T.hairline, borderRadius: 28, paddingHorizontal: SPACING.lg, ...TSHADOW.l1 },
   state: { paddingVertical: SPACING.xl, gap: SPACING.sm, alignItems: "center" },
   retry: { marginTop: SPACING.sm, backgroundColor: T.primary, borderRadius: TR.chip, paddingHorizontal: SPACING.lg, minHeight: 44, justifyContent: "center" },
   pillWrap: { alignSelf: "flex-start" },

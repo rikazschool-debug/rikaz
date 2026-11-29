@@ -117,6 +117,7 @@ interface FieldProps extends Omit<TextInputProps, "style"> {
   /** للأرقام والرموز والبريد: إدخال من اليسار لليمين */
   ltr?: boolean;
   large?: boolean;
+  inputStyle?: StyleProp<TextStyle>;
   colors?: {
     primary?: string;
     border?: string;
@@ -127,7 +128,7 @@ interface FieldProps extends Omit<TextInputProps, "style"> {
   };
 }
 
-export const TextField = forwardRef<TextInput, FieldProps>(({ label, hint, error, ltr, large, editable = true, onFocus, onBlur, colors, ...rest }, ref) => {
+export const TextField = forwardRef<TextInput, FieldProps>(({ label, hint, error, ltr, large, inputStyle, editable = true, onFocus, onBlur, colors, ...rest }, ref) => {
   const [focused, setFocused] = useState(false);
   const F = useFontSet();
   const borderColor = error
@@ -161,6 +162,7 @@ export const TextField = forwardRef<TextInput, FieldProps>(({ label, hint, error
           { borderColor, borderWidth: focused || error ? 1.5 : 1, backgroundColor: colors?.inputBackground ?? COLORS.inputBg, color: colors?.foreground ?? COLORS.foreground },
           !editable && styles.inputDisabled,
           ltr ? styles.ltr : styles.rtl,
+          inputStyle,
         ]}
         {...rest}
       />

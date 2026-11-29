@@ -13,7 +13,7 @@ import {
   changedMarks, countMarks, DUTY_STATUS, dutyActions, EDU_STATUS, EDU_TITLE, EXEC_STATUS, HW_STATUS, LESSON_STATUS, MARK_LABEL, MARK_ORDER,
   MEETING_STATUS, nextMark, PRIORITY, slotsByDay, TASK_STATUS, type EduKind, type MarkStatus,
 } from "../../lib/teacherData";
-import { BookOpen, Check, Clock3, X } from "lucide-react-native";
+import { BookOpen, Check, ClipboardList, Clock3, FileText, Plus, X } from "lucide-react-native";
 import { SPACING } from "../../theme/tokens";
 const TINTS = [{ bg: "#E3F2EC", fg: "#0F5145" }, { bg: "#FFEBD3", fg: "#B45309" }, { bg: "#EFE7FD", fg: "#6D3FD1" }, { bg: "#E4ECFD", fg: "#2F55C8" }, { bg: "#FCE4E6", fg: "#C0283A" }];
 import { HomeworkDetail } from "../shared/HomeworkDetail";
@@ -205,30 +205,65 @@ export const TeacherSchedule: React.FC<{ onBack?: () => void }> = ({ onBack }) =
 /* ---------- الواجبات والاختبارات ---------- */
 export const TeacherHomework: React.FC<{ onBack: () => void }> = ({ onBack }) => {
   const { active } = useAuth();
-  const [kind, setKind] = useState<"homework" | "test">("homework");
+  const [filter, setFilter] = useState<"all" | "homework" | "test">("all");
   const [open, setOpen] = useState<string | null>(null);
-  const [creating, setCreating] = useState(false);
+  const [creating, setCreating] = useState<null | "homework" | "test">(null);
   const [note, setNote] = useState<string | null>(null);
-  const q = useLoad(() => fetchTeacherHomework(active?.schoolId ?? "", kind), [active?.schoolId, kind, open, creating]);
-  if (creating && kind === "test") return <NewTest onBack={() => setCreating(false)} onCreated={(id, m) => { setCreating(false); setNote(m); setOpen(id); }} />;
-  if (creating) return <NewHomework onBack={() => setCreating(false)} onCreated={(id, m) => { setCreating(false); setNote(m); setOpen(id); }} />;
+  const hq = useLoad(() => fetchTeacherHomework(active?.schoolId ?? "", "homework"), [active?.schoolId, open, creating]);
+  const tq = useLoad(() => fetchTeacherHomework(active?.schoolId ?? "", "test"), [active?.schoolId, open, creating]);
+  const loading = hq.loading || tq.loading;
+  const err = hq.error || tq.error;
+  const all = [...(hq.data ?? []).map((h) => ({ ...h, k: "homework" as const })), ...(tq.data ?? []).map((h) => ({ ...h, k: "test" as const }))];
+  const rows = all.filter((h) => filter === "all" || h.k === filter);
+  const nOpen = all.filter((h) => h.status === "published" && !h.to_grade).length;
+  const nWait = all.filter((h) => (h.to_grade ?? 0) > 0).length;
+  const nDone = all.length - nOpen - nWait;
+  if (creating === "test") return <NewTest onBack={() => setCreating(null)} onCreated={(id, m) => { setCreating(null); setNote(m); setOpen(id); }} />;
+  if (creating) return <NewHomework onBack={() => setCreating(null)} onCreated={(id, m) => { setCreating(null); setNote(m); setOpen(id); }} />;
   if (open) return <HomeworkDetail id={open} role="teacher" onBack={() => setOpen(null)} />;
+  const reload = () => { hq.reload(); tq.reload(); };
   return (
-    <SubScreen title="الواجبات والاختبارات" eyebrow="ما أنشأته لطلابك" onBack={onBack} refreshing={q.loading} onRefresh={q.reload}>
-      <SegmentTabs label="النوع" value={kind} onChange={setKind} items={[{ key: "homework", label: "الواجبات" }, { key: "test", label: "الاختبارات" }]} />
-      <Button title={kind === "test" ? "اختبار جديد" : "واجب جديد"} onPress={() => { setNote(null); setCreating(true); }} />
+    <SubScreen title="الواجبات والاختبارات" eyebrow="التقييمات والتصحيح" onBack={onBack} refreshing={loading} onRefresh={reload}>
+      <View style={styles.statRow}>
+        {([[nDone, "مصححة", "#2F55C8"], [nWait, "بانتظار التصحيح", "#B45309"], [nOpen, "مفتوحة", "#0F5145"]] as const).map(([n, l, c]) => (
+          <View key={l} style={[styles.statTile, { paddingVertical: 18 }]}><AppText weight="extrabold" color={c} style={{ fontSize: 28, lineHeight: 36 }}>{n}</AppText><AppText color="#6B7F79" style={{ fontSize: 12, lineHeight: 18 }}>{l}</AppText></View>
+        ))}
+      </View>
+      <View style={styles.newRow}>
+        <Pressable onPress={() => { setNote(null); setCreating("homework"); }} accessibilityRole="button" style={[styles.newBtn, { backgroundColor: "#0F5145" }]}><Plus size={20} color="#FFFFFF" /><AppText weight="extrabold" color="#FFFFFF" style={{ fontSize: 16, lineHeight: 22 }}>واجب جديد</AppText></Pressable>
+        <Pressable onPress={() => { setNote(null); setCreating("test"); }} accessibilityRole="button" style={[styles.newBtn, { backgroundColor: "#FFFFFF" }]}><Plus size={20} color="#0F2A25" /><AppText weight="extrabold" color="#0F2A25" style={{ fontSize: 16, lineHeight: 22 }}>اختبار جديد</AppText></Pressable>
+      </View>
+      <View style={styles.pills}>
+        {([["all", "الكل"], ["homework", "الواجبات"], ["test", "الاختبارات"]] as const).map(([k, l]) => (
+          <Pressable key={k} onPress={() => setFilter(k)} accessibilityRole="button" accessibilityState={{ selected: filter === k }} style={[styles.pill, filter === k && styles.pillOn]}><AppText weight="extrabold" color={filter === k ? "#0F5145" : "#0F2A25"} style={{ fontSize: 15, lineHeight: 22 }}>{l}</AppText></Pressable>
+        ))}
+      </View>
       {note ? <Notice tone="success">{note}</Notice> : null}
-      <DataState loading={q.loading} error={q.error} empty={!q.data?.length} emptyTitle={kind === "test" ? "لا توجد اختبارات" : "لا توجد واجبات"} onRetry={q.reload}>
-        <View style={styles.list}>
-          {(q.data ?? []).map((h) => (
-            <Pressable key={h.id} accessibilityRole="button" accessibilityLabel={h.title} onPress={() => setOpen(h.id)}>
-            <Panel style={styles.card}>
-              <View style={styles.head}><AppText variant="bodyStrong" weight="extrabold" style={styles.flex} numberOfLines={2}>{h.title}</AppText><Pill label={HW_STATUS[h.status] ?? h.status} tone={h.status === "published" ? "success" : "muted"} /></View>
-              <AppText variant="micro" color={COLORS.mutedForeground}>{[h.subject, h.section, h.due_at ? `التسليم ${schoolTime(h.due_at)}` : null].filter(Boolean).join(" · ")}</AppText>
-              <AppText variant="caption">{`سلّم ${h.submitted ?? 0} من ${h.targets ?? 0}${h.late ? ` · متأخر ${h.late}` : ""}${h.to_grade ? ` · بانتظار التصحيح ${h.to_grade}` : ""}`}</AppText>
-            </Panel>
-            </Pressable>
-          ))}
+      <View style={styles.secRow}><View style={styles.secBar} /><AppText weight="extrabold" color="#0F2A25" style={{ fontSize: 17, lineHeight: 24 }}>الأحدث</AppText></View>
+      <DataState loading={loading && !all.length} error={err} empty={!rows.length} emptyTitle="لا توجد عناصر" onRetry={reload}>
+        <View style={{ gap: 12 }}>
+          {rows.map((h) => {
+            const t = h.targets ?? 0; const sub = h.submitted ?? 0; const ratio = t ? sub / t : 0;
+            const badge = (h.to_grade ?? 0) > 0 ? { t: "بانتظار التصحيح", bg: "#FFEBD3", fg: "#B45309" } : h.status === "published" ? { t: "مفتوح", bg: "#E3F2EC", fg: "#0F5145" } : h.status === "scheduled" ? { t: "مجدول", bg: "#E4ECFD", fg: "#2F55C8" } : { t: HW_STATUS[h.status] ?? h.status, bg: "#EEF1F0", fg: "#6B7F79" };
+            const isTest = h.k === "test";
+            return (
+              <Pressable key={h.id} accessibilityRole="button" accessibilityLabel={h.title} onPress={() => setOpen(h.id)} style={styles.lcard}>
+                <View style={styles.lrow}>
+                  <View style={[styles.sicon, { backgroundColor: isTest ? "#EFE7FD" : "#FFEBD3", width: 52, height: 52, borderRadius: 18 }]}>{isTest ? <FileText size={24} color="#6D3FD1" /> : <ClipboardList size={24} color="#B45309" />}</View>
+                  <View style={styles.flex}>
+                    <AppText weight="extrabold" color="#0F2A25" numberOfLines={2} style={{ fontSize: 17, lineHeight: 24 }}>{h.title}</AppText>
+                    <AppText color="#6B7F79" numberOfLines={2} style={{ fontSize: 13, lineHeight: 19 }}>{[h.section, h.due_at ? `التسليم ${schoolTime(h.due_at)}` : null].filter(Boolean).join(" · ")}</AppText>
+                  </View>
+                  <View style={[styles.badge, { backgroundColor: badge.bg }]}><AppText weight="bold" color={badge.fg} style={{ fontSize: 12, lineHeight: 18 }}>{badge.t}</AppText></View>
+                </View>
+                <View style={styles.heroMid}>
+                  <AppText color="#6B7F79" style={{ fontSize: 14, lineHeight: 20 }}>{t ? `${sub} من ${t} تسليم` : "لم يبدأ بعد"}</AppText>
+                  <AppText weight="extrabold" color="#0F5145" style={{ fontSize: 13, lineHeight: 18 }}>{`${Math.round(ratio * 100)}%`}</AppText>
+                </View>
+                <View style={styles.hTrack}><View style={[styles.hFill, { width: `${Math.max(ratio, 0.03) * 100}%` }]} /></View>
+              </Pressable>
+            );
+          })}
         </View>
       </DataState>
     </SubScreen>
@@ -361,6 +396,11 @@ export const EduRecords: React.FC<{ kind: EduKind; onBack: () => void; eyebrow?:
 };
 
 const styles = StyleSheet.create({
+  newRow: { flexDirection: "row", gap: 12 },
+  newBtn: { flex: 1, height: 56, borderRadius: 22, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 },
+  pills: { flexDirection: "row", gap: 10 },
+  pill: { height: 44, paddingHorizontal: 22, borderRadius: 22, backgroundColor: "#FFFFFF", borderWidth: 2, borderColor: "transparent", alignItems: "center", justifyContent: "center" },
+  pillOn: { borderColor: "#0F5145" },
   hero: { backgroundColor: "#EAF6F1", borderWidth: 1, borderColor: "#D6ECE3", borderRadius: 28, padding: 20, gap: 14 },
   heroTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   heroTitle: { flexDirection: "row", alignItems: "center", gap: 8 },

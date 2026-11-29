@@ -29,8 +29,8 @@ export const When: React.FC<{ label: string; value: { d: string; t: string } | n
 
 export const Toggle: React.FC<{ on: boolean; label: string; onPress: () => void }> = ({ on, label, onPress }) => (
   <Pressable accessibilityRole="switch" accessibilityState={{ checked: on }} onPress={onPress} style={[styles.toggle, on && styles.toggleOn]}>
-    <View style={[styles.box, on && styles.boxOn]} />
-    <AppText variant="body" style={styles.flex}>{label}</AppText>
+    <AppText weight="extrabold" color="#0F2A25" style={[styles.flex, { fontSize: 15, lineHeight: 22 }]}>{label}</AppText>
+    <View style={[styles.sw, on && styles.swOn]}><View style={[styles.knob, on && styles.knobOn]} /></View>
   </Pressable>
 );
 
@@ -131,13 +131,17 @@ export const NewHomework: React.FC<{ onBack: () => void; onCreated: (id: string,
 };
 
 const styles = StyleSheet.create({
+  sw: { width: 52, height: 30, borderRadius: 15, backgroundColor: "#CFE0D9", padding: 3, justifyContent: "center" },
+  swOn: { backgroundColor: "#0F5145" },
+  knob: { width: 24, height: 24, borderRadius: 12, backgroundColor: "#FFFFFF", alignSelf: "flex-start" },
+  knobOn: { alignSelf: "flex-end" },
   flex: { flex: 1 },
   gapSm: { gap: SPACING.sm },
   critRow: { flexDirection: "row", alignItems: "flex-end", gap: SPACING.sm },
   critMax: { width: 84 },
   card: { paddingVertical: SPACING.md, gap: SPACING.sm },
   wrap: { flexDirection: "row", flexWrap: "wrap", gap: SPACING.sm },
-  toggle: { flexDirection: "row", alignItems: "center", gap: SPACING.sm, minHeight: 44, borderWidth: 1, borderColor: COLORS.border, borderRadius: 12, paddingHorizontal: SPACING.md, flexGrow: 1 },
+  toggle: { flexDirection: "row", alignItems: "center", gap: SPACING.sm, minHeight: 52, borderWidth: 1, borderColor: "#DCEBE4", borderRadius: 20, paddingHorizontal: SPACING.md, flexGrow: 1 },
   toggleOn: { borderColor: COLORS.primary, backgroundColor: COLORS.primaryTint },
   box: { width: 20, height: 20, borderRadius: 5, borderWidth: 2, borderColor: COLORS.border },
   boxOn: { borderColor: COLORS.primary, backgroundColor: COLORS.primary },
