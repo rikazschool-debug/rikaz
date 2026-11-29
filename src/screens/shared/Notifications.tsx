@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { Linking, Pressable, StyleSheet, View } from "react-native";
-import { Bell, BellOff, CalendarDays, Check, ClipboardCheck, FileText, MessageCircle, TriangleAlert, Users } from "lucide-react-native";
+import { Bell, BellOff, CalendarDays, Car, Check, ClipboardCheck, FileText, Flag, Megaphone, MessageCircle, Star, TriangleAlert, Users, Video } from "lucide-react-native";
 import { AppText } from "../../components/ui";
 import { DataState } from "../../components/StudentKit";
 import { fetchNotifications, markNotificationsRead, type NotificationRow } from "../../api/notifications";
@@ -27,8 +27,8 @@ export const NotificationsList: React.FC<{ cards?: boolean; onUnread?: (n: numbe
   };
   const unread = (rows ?? []).filter((n) => !n.read_at);
   useEffect(() => { if (rows) onUnread?.(rows.filter((n) => !n.read_at).length); }, [rows]); // eslint-disable-line react-hooks/exhaustive-deps
-  const [filter, setFilter] = useState<"all" | "unread" | "alerts">("all");
-  const shown = (rows ?? []).filter((n) => (filter === "unread" ? !n.read_at : filter === "alerts" ? ALERT_RE.test(n.title) : true));
+  const [filter, setFilter] = useState<"all" | "homework" | "grades" | "admin">("all");
+  const shown = (rows ?? []).filter((n) => filter === "all" || category(n) === filter);
   const today = shown.filter((n) => isToday(n.created_at));
   const earlier = shown.filter((n) => !isToday(n.created_at));
   const renderGroup = (title: string, list: NotificationRow[], wash: boolean, first = false) =>
@@ -92,7 +92,7 @@ export const NotificationsList: React.FC<{ cards?: boolean; onUnread?: (n: numbe
         {shown.length ? (
           <>
             {renderGroup("اليوم", today, true, true)}
-            {renderGroup(cards ? "أمس وما قبله" : "سابقاً", earlier, false, !today.length)}
+            {renderGroup(cards ? "أمس" : "سابقاً", earlier, false, !today.length)}
           </>
         ) : (
           <View style={styles.empty}>
@@ -106,8 +106,15 @@ export const NotificationsList: React.FC<{ cards?: boolean; onUnread?: (n: numbe
   );
 };
 
-const FILTERS = [{ key: "all", label: "الكل" }, { key: "unread", label: "غير المقروءة" }, { key: "alerts", label: "التنبيهات" }] as const;
-const ALERT_RE = /غياب|تنبيه|تأخر|تحذير/;
+const FILTERS = [{ key: "all", label: "الكل" }, { key: "homework", label: "الواجبات" }, { key: "grades", label: "الدرجات" }, { key: "admin", label: "الإدارة" }] as const;
+/** تصنيف الإشعار لشرائح التصفية كما في التصميم؛ غير المصنّف يظهر ضمن الكل فقط. */
+function category(n: NotificationRow): "homework" | "grades" | "admin" | "other" {
+  const t = n.title;
+  if (/درجة|نتيجة|نتائج/.test(t)) return "grades";
+  if (/واجب|اختبار/.test(t)) return "homework";
+  if (/إعلان|تعميم/.test(t)) return "admin";
+  return "other";
+}
 const TZ = "Asia/Riyadh";
 const dayKey = (v: string) => new Date(v).toLocaleDateString("en-CA", { timeZone: TZ });
 const isToday = (v: string) => dayKey(v) === dayKey(new Date().toISOString());
@@ -116,13 +123,19 @@ const dayLabel = (v: string) => {
   const d = new Date(v);
   const y = new Date(Date.now() - 86400000);
   if (dayKey(v) === dayKey(y.toISOString())) return "أمس";
-  return Date.now() - d.getTime() < 6 * 86400000 ? d.toLocaleDateString("ar-SA-u-nu-latn", { timeZone: TZ, weekday: "long" }) : d.toLocaleDateString("ar-SA-u-ca-gregory-nu-latn", { timeZone: TZ, day: "numeric", month: "numeric" });
+  return Date.now() - d.getTime() < 6 * 86400000 ? `${d.toLocaleDateString("ar-SA-u-nu-latn", { timeZone: TZ, weekday: "long" })} ${timeOnly(v)}` : d.toLocaleDateString("ar-SA-u-ca-gregory-nu-latn", { timeZone: TZ, day: "numeric", month: "numeric" });
 };
 /** لا يوجد نوع في الصف؛ تُستنتج الأيقونة من نص العنوان فقط. */
 function kindOf(n: NotificationRow) {
   const t = `${n.title} ${n.link ?? ""}`;
   if (/غياب|تحذير/.test(t)) return { icon: TriangleAlert, bg: "#FCE3E3", fg: "#C62828" };
-  if (/واجب|اختبار|homework/.test(t)) return { icon: FileText, bg: "#FFEBD3", fg: "#C2570C" };
+  if (/درجة|نتيجة/.test(t)) return { icon: Star, bg: "#DDF3E8", fg: "#17855E" };
+  if (/حصة|مباشرة|بث/.test(t)) return { icon: Video, bg: "#E3ECFF", fg: "#2F5BD3" };
+  if (/إعلان|تعميم/.test(t)) return { icon: Megaphone, bg: "#EDE4FA", fg: "#6B2FD0" };
+  if (/استلام|انصراف/.test(t)) return { icon: Car, bg: "#DDF3E8", fg: "#17855E" };
+  if (/تأخر/.test(t)) return { icon: CalendarDays, bg: "#FDEBD3", fg: "#C46A0A" };
+  if (/فعالية|معرض|رحلة/.test(t)) return { icon: Flag, bg: "#FCE4EE", fg: "#C0306C" };
+  if (/واجب|اختبار|homework/.test(t)) return { icon: ClipboardCheck, bg: "#FFEBD3", fg: "#C2570C" };
   if (/رسالة|محادثة|chat|messages/.test(t)) return { icon: MessageCircle, bg: "#E6EAFB", fg: "#3447C9" };
   if (/حضور|attendance/.test(t)) return { icon: ClipboardCheck, bg: "#DFF0EA", fg: "#0F5145" };
   if (/اجتماع|أولياء|meeting/.test(t)) return { icon: Users, bg: "#EDE4FA", fg: "#6B2FD0" };
@@ -135,8 +148,8 @@ const styles = StyleSheet.create({
   cardRow: { flexDirection: "row", alignItems: "flex-start", gap: 14, padding: 16, borderRadius: 26, backgroundColor: "#FFFFFF", shadowColor: "#0F5145", shadowOpacity: 0.07, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 2 },
   dotAbs: { position: "absolute", top: 18, end: 18, width: 10, height: 10, borderRadius: 5, backgroundColor: "#1BA672" },
   list: { gap: 16 },
-  filters: { flexDirection: "row", alignItems: "center", gap: 10, flexWrap: "wrap" },
-  fChip: { height: 40, paddingHorizontal: 18, borderRadius: 20, backgroundColor: "#FFFFFF", borderWidth: 1.5, borderColor: "#DCE8E2", alignItems: "center", justifyContent: "center" },
+  filters: { flexDirection: "row", alignItems: "center", gap: 8 },
+  fChip: { height: 40, paddingHorizontal: 14, borderRadius: 20, backgroundColor: "#FFFFFF", borderWidth: 1.5, borderColor: "#DCE8E2", alignItems: "center", justifyContent: "center" },
   fChipOn: { borderColor: "#0F5145", borderWidth: 2 },
   fText: { fontSize: 14, lineHeight: 20 },
   readAll: { marginStart: "auto", height: 44, paddingHorizontal: 16, borderRadius: 22, backgroundColor: "#FFFFFF", flexDirection: "row", alignItems: "center", gap: 8, shadowColor: "#0F5145", shadowOpacity: 0.08, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 2 },

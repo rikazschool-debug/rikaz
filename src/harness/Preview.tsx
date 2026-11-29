@@ -38,6 +38,17 @@ import { NewTest } from "../screens/teacher/NewTest";
 import { TeacherVisits } from "../screens/teacher/TeacherSections";
 import { Visits, FamilyRequests } from "../screens/guardian/GuardianExtras";
 import { GuardianEvaluation } from "../screens/guardian/GuardianEvaluation";
+const GKIDS = [
+  { student_id: "k1", guardian_id: "g1", name: "سارة", grade: "الثالث", section: "أ" },
+  { student_id: "k2", guardian_id: "g1", name: "يوسف", grade: "الخامس", section: "ب" },
+] as never;
+const GCONTACTS = [
+  { user_id: "m1", full_name: "أ. عبدالله الغامدي", label: "مدير المدرسة", kind: "admin" },
+  { user_id: "t1", full_name: "نورة العتيبي", label: "معلمة الرياضيات", kind: "teacher" },
+  { user_id: "t2", full_name: "ريم القحطاني", label: "معلمة اللغة العربية", kind: "teacher" },
+  { user_id: "t3", full_name: "فيصل الحربي", label: "معلم العلوم", kind: "teacher" },
+  { user_id: "t4", full_name: "هند الشهري", label: "معلمة اللغة الإنجليزية", kind: "teacher" },
+] as never;
 const KIDS = [{ student_id: "k1", student: "سارة أحمد", school_id: "s", school: "مدرسة", verified: true, can_follow: true, relationship: "أب", grade: "الثالث", section: "أ" }, { student_id: "k2", student: "يوسف أحمد", school_id: "s", school: "مدرسة", verified: true, can_follow: true, relationship: "أب", grade: "الخامس", section: "ب" }] as never;
 const CONTACTS = [{ user_id: "a", full_name: "شؤون الطلاب", label: "الإدارة" }, { user_id: "b", full_name: "وكيل الشؤون التعليمية", label: "الإدارة" }] as never;
 import { LoadingScreen, SplashScreen } from "../components/Splash";
@@ -147,6 +158,7 @@ let CURRENT_CASE = "";
 
 // Harness-only: canned REST answers so data-bound screens render without a session.
 const MOCKS: Record<string, unknown> = {
+  my_profile: { full_name: "أحمد السيد", national_id: null, phone: "0512345678", email: null, section: null },
   family_children: [
     { student_id: "1", student: "سارة أحمد", grade: "الثالث", section: "أ", verified: true, can_follow: true },
     { student_id: "2", student: "يوسف أحمد", grade: "الخامس", section: "ب", verified: true, can_follow: true },
@@ -259,14 +271,16 @@ const bar = [
 ];
 const BAR = { active: "#0F5145", inactive: "#7C908A", surface: "#FFFFFF" };
 
+const todayAt = (h: number, m: number) => { const d = new Date(); d.setHours(h, m, 0, 0); return d.toISOString(); };
 const msgs = [
-  { id: "1", seq: 1, body: "السلام عليكم سارة، تذكير بتسليم واجب الرياضيات قبل نهاية اليوم.", mine: false, sender_name: "خالد", created_at: "2026-11-29T06:02:00Z" },
-  { id: "2", seq: 2, body: "وعليكم السلام أستاذ، حليت الواجب بالكامل. هل أرفعه هنا؟", mine: true, created_at: "2026-11-29T06:05:00Z" },
-  { id: "3", seq: 3, body: "نعم، ارفعيه هنا وسأراجعه اليوم بإذن الله.", mine: false, created_at: "2026-11-29T06:06:00Z" },
-  { id: "4", seq: 4, body: "تفضل أستاذ، هذا ملف الواجب.", mine: true, created_at: "2026-11-29T06:08:00Z", files: [{ id: "f", name: "واجب الرياضيات.pdf", mime: "application/pdf", size_bytes: 317000 }] },
-  { id: "5", seq: 5, body: "وصلني الملف، عمل ممتاز. هل لديك أي سؤال عن اختبار الأحد؟", mine: false, created_at: "2026-11-29T06:12:00Z" },
+  { id: "1", seq: 1, body: "السلام عليكم أستاذ أحمد، أود إبلاغكم أن سارة تفوّقت في اختبار الرياضيات اليوم.", mine: false, sender_name: "نورة", created_at: todayAt(9, 2) },
+  { id: "2", seq: 2, body: "وعليكم السلام ورحمة الله. جزاك الله خيراً، سعدت جداً بهذا الخبر.", mine: true, created_at: todayAt(9, 5) },
+  { id: "3", seq: 3, body: "هل يوجد اختبار قريب؟", mine: true, created_at: todayAt(9, 6) },
+  { id: "4", seq: 4, body: "هذا ملخص الدرس للمراجعة في البيت.", mine: false, sender_name: "نورة", created_at: todayAt(9, 10), files: [{ id: "f", name: "ملخص الدرس.pdf", mime: "application/pdf", size_bytes: 245760 }] },
+  { id: "5", seq: 5, body: "نعم، اختبار قصير يوم الأحد القادم بإذن الله.", mine: false, sender_name: "نورة", created_at: todayAt(9, 12) },
+  { id: "6", seq: 6, body: "شكراً أستاذة، سأتابع الواجب مع سارة", mine: true, created_at: todayAt(9, 14) },
 ];
-const conv = { id: "c", kind: "student", title: "أ. خالد العتيبي", status: "active" } as never;
+const conv = { id: "c", kind: "student", title: "نورة العتيبي", status: "active", student_name: "سارة 3/أ" } as never;
 const contacts = [["مدير المدرسة", "أ. عبدالله الراشد"], ["وكيل الشؤون الطلابية", "أ. سلطان الغامدي"], ["وكيلة الشؤون التعليمية", "أ. منيرة السبيعي"], ["المرشدة الطلابية", "أ. هدى الزهراني"], ["رائدة النشاط", "أ. لمى الحربي"], ["شؤون الطالبات", "سكرتارية المدرسة"]].map(([l, n], i) => ({ user_id: "u" + i, full_name: n!, label: l! }));
 const res = [["الرياضيات", 96], ["العلوم", 91], ["اللغة العربية", 94], ["اللغة الإنجليزية", 88], ["الدراسات الاجتماعية", 90], ["التربية الإسلامية", 98]].map(([n, t], i) => ({ id: "r" + i, student_id: "s", subject_name: n as string, period_name: "الفصل الأول", section_name: null, items: [], total: t as number, max_total: 100, version: 1, published_at: "2026-11-20T06:00:00Z", note: null, change_note: null }));
 const attRows = [[1,"present"],[2,"present"],[3,"present"],[4,"late"],[5,"present"],[8,"present"],[9,"present"],[10,"present"],[11,"absent"],[12,"present"],[15,"present"],[16,"present"],[17,"present"],[18,"present"],[19,"present"],[22,"present"],[23,"present"],[24,"present"],[25,"late"],[26,"present"]].map(([d, s]) => ({ date: `2026-11-${String(d).padStart(2, "0")}`, status: s as string, note: s === "absent" ? "غياب بعذر مرضي" : null })) as never;
@@ -287,6 +301,16 @@ const nrows = [
   { id: "4", title: "اجتماع أولياء الأمور", body: "الخميس القادم، الساعة 6:00 م", created_at: ago(27), read_at: nowIso, link: null },
   { id: "5", title: "تم اعتماد جدول الأسبوع", body: "اطلع على الجدول الجديد", created_at: ago(27), read_at: nowIso, link: null },
   { id: "6", title: "تنبيه غياب", body: "غابت سارة عن الحصة الثالثة", created_at: ago(24 * 5), read_at: nowIso, link: null },
+] as never;
+const dayAt = (back: number, h: number, m: number) => { const d = new Date(); d.setDate(d.getDate() - back); d.setHours(h, m, 0, 0); return d.toISOString(); };
+const srows = [
+  { id: "1", title: "واجب جديد في الرياضيات", body: "نشر أ. محمد الغامدي واجب «الكسور العشرية». التسليم الأحد.", created_at: dayAt(0, 9, 6), read_at: null, link: null },
+  { id: "2", title: "تم نشر درجة جديدة", body: "درجة اختبار العلوم القصير: 19 من 20.", created_at: dayAt(0, 8, 40), read_at: null, link: null },
+  { id: "3", title: "حصة مباشرة بعد قليل", body: "الرياضيات · الصف 3/أ تبدأ الساعة 9:00 ص.", created_at: dayAt(0, 8, 45), read_at: null, link: null },
+  { id: "4", title: "إعلان من إدارة المدرسة", body: "تم اعتماد جدول الأسبوع القادم.", created_at: dayAt(1, 16, 15), read_at: nowIso, link: null },
+  { id: "5", title: "تأكيد الاستلام", body: "تم استلام الطالبة من البوابة 2 الساعة 1:30 م.", created_at: dayAt(1, 13, 32), read_at: nowIso, link: null },
+  { id: "6", title: "تسجيل تأخر", body: "تم تسجيل تأخر 12 دقيقة يوم الأربعاء 25 نوفمبر.", created_at: dayAt(3, 7, 12), read_at: nowIso, link: null },
+  { id: "7", title: "موعد فعالية قريب", body: "معرض العلوم يوم 30 نوفمبر في قاعة الأنشطة.", created_at: dayAt(3, 10, 0), read_at: nowIso, link: null },
 ] as never;
 const Screen: React.FC<{ name: string }> = ({ name }) => {
   CURRENT_CASE = name;
@@ -343,6 +367,8 @@ const Screen: React.FC<{ name: string }> = ({ name }) => {
   if (name === "account") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><STopBar title="حسابي" subtitle="سارة أحمد السيد" unread onBell={noop} onAccount={noop} accountActive /><View style={{ flex: 1 }}><StudentAccount onSwitch={noop} /></View></View></FontSetContext.Provider>;
   if (name === "notifs") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><SSubPage title="الإشعارات" subtitle="2 غير مقروءة" onBack={noop}><NotificationsList cards previewRows={nrows} /></SSubPage></View></FontSetContext.Provider>;
   if (name === "notifs2") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><SSubPage title="الإشعارات" onBack={noop}><NotificationsList previewRows={nrows} /></SSubPage></View></FontSetContext.Provider>;
+  if (name === "s-notifs") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><SSubPage title="الإشعارات" subtitle="3 غير مقروءة" onBack={noop}><NotificationsList cards previewRows={srows} /></SSubPage><BottomBar items={bar as never} value="more" onChange={noop} palette={BAR} /></View></FontSetContext.Provider>;
+  if (name === "g-nchat") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><NewChat role="guardian" onBack={noop} onCreated={noop} previewKids={GKIDS} previewContacts={GCONTACTS} previewTo="t1" /></View></FontSetContext.Provider>;
   if (name === "hwd") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><SSubBar title="تفاصيل الواجب" subtitle="الرياضيات" onBack={noop} /><ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40, gap: 16 }}><HeroS h={hd} /></ScrollView></View></FontSetContext.Provider>;
   if (name === "homework") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><SSubBar title="الواجبات والاختبارات" subtitle="4 مطلوبة" onBack={noop} /><ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40, gap: 16 }}><HomeworkListView rows={hw} tab="all" onTab={noop} now={new Date("2026-11-28T09:00:00Z").getTime()} onOpen={noop} /></ScrollView></View></FontSetContext.Provider>;
   if (name === "attendance") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><SSubBar title="الحضور والغياب" subtitle="نوفمبر 2026" onBack={noop} /><ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40, gap: 16 }}><AttendanceView ym={{ y: 2026, m: 10 }} rows={attRows} today="2026-11-28" pick={null} onPick={noop} onMove={noop} /></ScrollView></View></FontSetContext.Provider>;

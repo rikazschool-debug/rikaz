@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Alert, Image, Linking, Pressable, StyleSheet, View } from "react-native";
+import { Alert, Image, Linking, Platform, Pressable, StyleSheet, View } from "react-native";
 import * as DocumentPicker from "expo-document-picker";
 import * as ImagePicker from "expo-image-picker";
 import { RecordingPresets, requestRecordingPermissionsAsync, setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus, useAudioRecorder, useAudioRecorderState } from "expo-audio";
@@ -101,16 +101,18 @@ export const AttachBar: React.FC<{ disabled?: boolean; onPick: (files: PickedFil
   const run = async (fn: () => Promise<PickedFile[] | "denied">) => {
     try { const r = await fn(); if (r === "denied") onError("يلزم السماح بالوصول من إعدادات الجهاز"); else if (r.length) onPick(r); } catch { onError("تعذر فتح الملفات"); }
   };
-  const choose = () =>
+  const pick = () => {
+    if (Platform.OS === "web") return void run(pickDocuments);
     Alert.alert("إرفاق", "اختر نوع المرفق", [
       { text: "ملف", onPress: () => void run(pickDocuments) },
       { text: "صورة من المعرض", onPress: () => void run(() => pickImages(false)) },
       { text: "التقاط صورة", onPress: () => void run(() => pickImages(true)) },
       { text: "إلغاء", style: "cancel" },
     ]);
+  };
   return (
     <View style={styles.bar}>
-      <IconBtn icon={Paperclip} label="إرفاق ملف أو صورة" disabled={disabled} onPress={choose} />
+      <IconBtn icon={Paperclip} label="إرفاق ملف أو صورة" disabled={disabled} onPress={pick} />
     </View>
   );
 };
@@ -176,7 +178,7 @@ const styles = StyleSheet.create({
   files: { gap: SPACING.xs, marginTop: SPACING.xs },
   img: { width: 200, height: 150, borderRadius: 12 },
   ph: { backgroundColor: COLORS.muted, alignItems: "center", justifyContent: "center" },
-  fileCard: { flexDirection: "row", alignItems: "center", gap: 12, borderRadius: 22, backgroundColor: "#FFFFFF", padding: 10, minWidth: 220 },
+  fileCard: { flexDirection: "row", alignItems: "center", gap: 12, borderRadius: 18, backgroundColor: "#F4F9F6", padding: 12, minWidth: 220 },
   fileIcon: { width: 48, height: 48, borderRadius: 16, backgroundColor: "#FBE4E2", alignItems: "center", justifyContent: "center" },
   chip: { flexDirection: "row", alignItems: "center", gap: 6, borderRadius: 999, borderWidth: 1, borderColor: COLORS.border, backgroundColor: COLORS.card, paddingHorizontal: SPACING.md, minHeight: 36, maxWidth: 240 },
   chipMine: { backgroundColor: "rgba(255,255,255,0.15)", borderColor: "rgba(255,255,255,0.35)" },

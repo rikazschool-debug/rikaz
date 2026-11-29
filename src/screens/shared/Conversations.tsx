@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Alert, Pressable, StyleSheet, TextInput, View } from "react-native";
-import { Briefcase, Check, Plus, Send, Users, X } from "lucide-react-native";
+import { Briefcase, Check, Home, MessageCircle, Plus, Send, Users, X } from "lucide-react-native";
 import { AppText, Button, Notice, TextField } from "../../components/ui";
 import { Chips, DataState, Panel, Pill, SubScreen } from "../../components/StudentKit";
 import { SubScreen as TSubScreen } from "../../components/teacher/TInner";
@@ -147,6 +147,7 @@ export const Thread: React.FC<{ conv: Conversation; onBack: () => void; preview?
               <View style={styles.meta}>
                 {m.mine && !m.deleted_at ? <Check size={13} color="#BFD8CF" strokeWidth={3} /> : null}
                 {m.created_at ? <AppText color={m.mine ? "#BFD8CF" : "#6B7F79"} style={styles.time}>{schoolClock(m.created_at)}</AppText> : null}
+
               </View>
             </Pressable>
             </React.Fragment>
@@ -159,12 +160,13 @@ export const Thread: React.FC<{ conv: Conversation; onBack: () => void; preview?
         {pending.length ? <PendingList items={pending} onRemove={(k) => setPending((x) => x.filter((p) => p.key !== k))} /> : null}
         <View style={styles.composerCard}>
         <View style={styles.composer}>
-          <Pressable onPress={() => void send()} disabled={busy || (!body.trim() && !pending.length)} accessibilityRole="button" accessibilityLabel="إرسال" style={[styles.plus, busy && { opacity: 0.5 }]}><Send size={22} color={COLORS.primaryForeground} /></Pressable>
-          <TextInput value={body} onChangeText={setBody} placeholder="اكتب رسالة…" placeholderTextColor="#8A9C96" multiline maxLength={4000} accessibilityLabel="نص الرسالة" style={styles.input} />
+
           <View style={styles.tools}>
             {allowFiles ? <AttachBar disabled={busy} onPick={(f) => setPending((x) => [...x, ...f])} onError={setSendErr} /> : null}
             {limits?.voice ? <VoiceRecorder limits={limits} disabled={busy} onSend={sendVoice} onError={setSendErr} /> : null}
           </View>
+          <TextInput value={body} onChangeText={setBody} placeholder="اكتب رسالة…" placeholderTextColor="#8A9C96" multiline maxLength={4000} accessibilityLabel="نص الرسالة" style={styles.input} />
+          <Pressable onPress={() => void send()} disabled={busy || (!body.trim() && !pending.length)} accessibilityRole="button" accessibilityLabel="إرسال" style={[styles.plus, busy && { opacity: 0.5 }]}><Send size={22} color={COLORS.primaryForeground} /></Pressable>
         </View>
         </View>
         </View>
@@ -175,15 +177,21 @@ export const Thread: React.FC<{ conv: Conversation; onBack: () => void; preview?
 };
 
 /** محادثة جديدة مع إدارة المدرسة؛ ولي الأمر يختار الابن أولًا. الجهات المسموحة يحددها الخادم. */
-export const NewChat: React.FC<{ role: Role; onBack: () => void; onCreated: (id: string) => void; previewContacts?: Contact[] }> = ({ role, onBack, onCreated, previewContacts }) => {
+type GuardianKid = { student_id: string; guardian_id: string; name: string; grade?: string | null; section?: string | null };
+const KID_TINTS = [{ bg: "#DDF1EB", fg: "#0F7A6A" }, { bg: "#FDEFD9", fg: "#C46A0A" }, { bg: "#E6EEFF", fg: "#2F5BD3" }, { bg: "#FCE4EE", fg: "#C0306C" }];
+const TEACHER_TINTS = [{ bg: "#FDEFD9", fg: "#C46A0A" }, { bg: "#FCE4EE", fg: "#C0306C" }, { bg: "#E6EEFF", fg: "#2F5BD3" }, { bg: "#EDE4FB", fg: "#7A3FD6" }, { bg: "#DDF1EB", fg: "#0F7A6A" }];
+
+export const NewChat: React.FC<{ role: Role; onBack: () => void; onCreated: (id: string) => void; previewContacts?: Contact[]; previewKids?: GuardianKid[]; previewTo?: string }> = ({ role, onBack, onCreated, previewContacts, previewKids, previewTo }) => {
   const { active } = useAuth();
-  const kids = useLoad(() => (role === "guardian" ? fetchGuardianLinks(active?.schoolId ?? "") : Promise.resolve([])), [role, active?.schoolId]);
+  const loadedKids = useLoad(() => (role === "guardian" ? fetchGuardianLinks(active?.schoolId ?? "") : Promise.resolve([])), [role, active?.schoolId]);
+  const kids: { data: GuardianKid[] | null | undefined; loading: boolean; error: boolean; reload: () => void } = previewKids ? { data: previewKids, loading: false, error: false, reload: () => undefined } : loadedKids;
   const [kid, setKid] = useState("");
   useEffect(() => { if (!kid && kids.data?.length) setKid(kids.data[0]!.student_id); }, [kids.data, kid]);
   const loaded = useLoad<Contact[]>(() => (role === "student" ? fetchStudentContacts() : kid ? fetchGuardianContacts(kid) : Promise.resolve([])), [role, kid]);
   const contacts = previewContacts ? { data: previewContacts, loading: false, error: false, reload: () => undefined } : loaded;
-  const [to, setTo] = useState("");
+  const [to, setTo] = useState(previewTo ?? "");
   const [body, setBody] = useState("");
+  const [term, setTerm] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const key = useRef(newKey());
@@ -196,38 +204,84 @@ export const NewChat: React.FC<{ role: Role; onBack: () => void; onCreated: (id:
       onCreated(id);
     } catch (e) { setErr(errorText(e)); } finally { setBusy(false); }
   };
+  const q = term.trim();
+  const all = (contacts.data ?? []).filter((c) => !q || c.full_name.includes(q) || (c.label ?? "").includes(q));
+  const admins = all.filter((c) => c.kind !== "teacher");
+  const teachers = all.filter((c) => c.kind === "teacher");
+  const kidFirst = (link?.name ?? "").split(/\s+/)[0] || "ابنك";
+  const contactRow = (c: Contact, i: number, teacher: boolean) => {
+    const on = to === c.user_id;
+    const tint = teacher ? TEACHER_TINTS[i % TEACHER_TINTS.length]! : null;
+    return (
+      <Pressable key={c.user_id} onPress={() => setTo(c.user_id)} accessibilityRole="radio" accessibilityState={{ checked: on }} style={[styles.conv, styles.contactCard, on && styles.contactOn]}>
+        <View style={[styles.radio, on && styles.radioOn]}>{on ? <Check size={14} color="#fff" strokeWidth={3} /> : null}</View>
+        <View style={styles.flex}>
+          <AppText weight="extrabold" color="#0F2A25" style={{ fontSize: 16, lineHeight: 24 }}>{teacher ? c.full_name : c.label ?? c.full_name}</AppText>
+          <AppText color="#6B7F79" style={{ fontSize: 13, lineHeight: 19 }}>{teacher ? c.label ?? "" : c.label ? c.full_name : ""}</AppText>
+        </View>
+        {teacher ? (
+          <View style={[styles.cAvatar, { backgroundColor: tint!.bg }]}><AppText weight="extrabold" color={tint!.fg} style={styles.hInitial}>{c.full_name.replace(/^أ\.\s*/, "").trim().charAt(0)}</AppText></View>
+        ) : (
+          <View style={[styles.cAvatar, { backgroundColor: "#DDF1EB" }]}><Home size={24} color="#0F7A6A" /></View>
+        )}
+      </Pressable>
+    );
+  };
   return (
-    <SubScreen title="محادثة جديدة" eyebrow="اختر جهة من الإدارة" onBack={onBack}>
+    <SubScreen title="محادثة جديدة" eyebrow={role === "guardian" ? "اختر الابن ثم جهة التواصل" : "اختر جهة من الإدارة"} onBack={onBack}>
       {role === "guardian" ? (
         <DataState loading={kids.loading} error={kids.error} empty={!kids.data?.length} emptyTitle="لا يوجد أبناء موثّقون في هذه المدرسة" onRetry={kids.reload}>
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}><View style={styles.step}><AppText weight="extrabold" color="#fff" style={{ fontSize: 16 }}>1</AppText></View><AppText weight="extrabold" color="#0F2A25" style={{ fontSize: 20, lineHeight: 28 }}>اختر الابن</AppText></View>
-          <View style={{ flexDirection: "row", gap: 12 }}>{(kids.data ?? []).map((k, i) => { const on = kid === k.student_id; return (
-            <Pressable key={k.student_id} onPress={() => { setKid(k.student_id); setTo(""); }} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={k.name} style={[styles.kidCard, on && { borderColor: "#0F5145", backgroundColor: "#EAF6F0" }]}>
-              <View style={[styles.cAvatar, { width: 64, height: 64, borderRadius: 32, backgroundColor: CT[i % CT.length]!.bg }]}><AppText weight="extrabold" color={CT[i % CT.length]!.fg} style={{ fontSize: 24, lineHeight: 32 }}>{k.name.trim().charAt(0)}</AppText></View>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}><AppText weight="extrabold" color="#0F2A25" style={{ fontSize: 20, lineHeight: 28, flex: 1 }}>اختر الابن</AppText><View style={styles.step}><AppText weight="extrabold" color="#fff" style={{ fontSize: 16 }}>1</AppText></View></View>
+          <View style={{ flexDirection: "row", gap: 12 }}>{(kids.data ?? []).map((k, i) => { const on = kid === k.student_id; const tint = KID_TINTS[i % KID_TINTS.length]!; return (
+            <Pressable key={k.student_id} onPress={() => { setKid(k.student_id); setTo(""); }} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={k.name} style={[styles.kidCard, on && { borderColor: "#0F5145", backgroundColor: "#FFFFFF" }]}>
+              <View style={[styles.cAvatar, { width: 64, height: 64, borderRadius: 32, backgroundColor: tint.bg }]}><AppText weight="extrabold" color={tint.fg} style={{ fontSize: 24, lineHeight: 32 }}>{k.name.trim().charAt(0)}</AppText></View>
               <AppText weight="extrabold" color="#0F2A25" style={{ fontSize: 16 }}>{k.name}</AppText>
+              {[k.grade, k.section].filter(Boolean).length ? <AppText color="#6B7F79" style={{ fontSize: 13, lineHeight: 19 }}>{[k.grade, k.section].filter(Boolean).join(" · ")}</AppText> : null}
               <View style={[styles.radio, on && styles.radioOn, { position: "absolute", top: 12, end: 12 }]}>{on ? <Check size={14} color="#fff" strokeWidth={3} /> : null}</View>
             </Pressable>); })}</View>
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}><View style={styles.step}><AppText weight="extrabold" color="#fff" style={{ fontSize: 16 }}>2</AppText></View><AppText weight="extrabold" color="#0F2A25" style={{ fontSize: 20, lineHeight: 28 }}>اختر جهة التواصل</AppText></View>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}><AppText weight="extrabold" color="#0F2A25" style={{ fontSize: 20, lineHeight: 28, flex: 1 }}>اختر جهة التواصل</AppText><View style={styles.step}><AppText weight="extrabold" color="#fff" style={{ fontSize: 16 }}>2</AppText></View></View>
         </DataState>
       ) : null}
       {role === "student" || kid ? (
-        <DataState loading={contacts.loading} error={contacts.error} empty={!contacts.data?.length} emptyTitle="لا توجد جهة إدارية متاحة حاليًا" onRetry={contacts.reload}>
-          {role === "guardian" ? null : <SSection title="جهات الإدارة" end={<AppText weight="bold" color="#6B7F79" style={{ fontSize: 13 }}>{`${(contacts.data ?? []).length} جهات`}</AppText>} />}
-          <Panel>
-            {(contacts.data ?? []).map((c, i) => (
-              <Pressable key={c.user_id} onPress={() => setTo(c.user_id)} accessibilityRole="radio" accessibilityState={{ checked: to === c.user_id }} style={[styles.conv, i > 0 && styles.border, to === c.user_id && styles.rowOn]}>
-                <View style={[styles.cAvatar, { backgroundColor: CT[i % CT.length]!.bg }]}><AppText weight="extrabold" color={CT[i % CT.length]!.fg} style={styles.hInitial}>{(c.label ?? c.full_name).replace(/^أ\.\s*/, "").replace(/^ال/, "").trim().charAt(0)}</AppText></View>
-                <View style={styles.flex}><AppText weight="extrabold" color="#0F2A25" style={{ fontSize: 16 }}>{c.label ?? c.full_name}</AppText>{c.label ? <AppText color="#6B7F79" style={{ fontSize: 14 }}>{c.full_name}</AppText> : null}</View>
-                <View style={[styles.radio, to === c.user_id && styles.radioOn]}>{to === c.user_id ? <Check size={14} color="#fff" strokeWidth={3} /> : null}</View>
-              </Pressable>
-            ))}
-          </Panel>
+        <DataState loading={contacts.loading} error={contacts.error} empty={!all.length} emptyTitle={q ? "لا نتائج مطابقة" : "لا توجد جهة إدارية متاحة حاليًا"} onRetry={contacts.reload}>
+          {role === "guardian" ? <SSearch value={term} onChange={setTerm} placeholder="ابحث عن معلم أو إداري" label="البحث عن جهة" /> : null}
+          {role === "guardian" ? (
+            <View style={{ gap: 10 }}>
+              {admins.length ? <AppText weight="bold" color="#6B7F79" style={{ fontSize: 13, lineHeight: 19 }}>الإدارة</AppText> : null}
+              {admins.map((c, i) => contactRow(c, i, false))}
+              {teachers.length ? <AppText weight="bold" color="#6B7F79" style={{ fontSize: 13, lineHeight: 19 }}>{`معلمو ${kidFirst}`}</AppText> : null}
+              {teachers.map((c, i) => contactRow(c, i, true))}
+            </View>
+          ) : (
+            <>
+              <SSection title="جهات الإدارة" end={<AppText weight="bold" color="#6B7F79" style={{ fontSize: 13 }}>{`${all.length} جهات`}</AppText>} />
+              <Panel>
+                {all.map((c, i) => (
+                  <Pressable key={c.user_id} onPress={() => setTo(c.user_id)} accessibilityRole="radio" accessibilityState={{ checked: to === c.user_id }} style={[styles.conv, i > 0 && styles.border, to === c.user_id && styles.rowOn]}>
+                    <View style={[styles.cAvatar, { backgroundColor: CT[i % CT.length]!.bg }]}><AppText weight="extrabold" color={CT[i % CT.length]!.fg} style={styles.hInitial}>{(c.label ?? c.full_name).replace(/^أ\.\s*/, "").replace(/^ال/, "").trim().charAt(0)}</AppText></View>
+                    <View style={styles.flex}><AppText weight="extrabold" color="#0F2A25" style={{ fontSize: 16 }}>{c.label ?? c.full_name}</AppText>{c.label ? <AppText color="#6B7F79" style={{ fontSize: 14 }}>{c.full_name}</AppText> : null}</View>
+                    <View style={[styles.radio, to === c.user_id && styles.radioOn]}>{to === c.user_id ? <Check size={14} color="#fff" strokeWidth={3} /> : null}</View>
+                  </Pressable>
+                ))}
+              </Panel>
+            </>
+          )}
         </DataState>
       ) : null}
-      <SSection title="رسالتك" />
-      <TextInput value={body} onChangeText={setBody} multiline maxLength={4000} placeholder="اكتب رسالتك…" placeholderTextColor="#8A9C96" accessibilityLabel="الرسالة الأولى (اختياري)" style={styles.area} />
-      {err ? <Notice tone="error">{err}</Notice> : null}
-      <GradButton title="بدء المحادثة" icon={Send} onPress={() => void start()} loading={busy} disabled={!to || (role === "guardian" && !link)} />
+      {role === "guardian" ? (
+        <Pressable onPress={() => void start()} disabled={busy || !to || !link} accessibilityRole="button" accessibilityLabel="بدء المحادثة" style={[styles.startBtn, (busy || !to || !link) && { opacity: 0.6 }]}>
+          <MessageCircle size={22} color="#FFFFFF" />
+          <AppText weight="extrabold" color="#FFFFFF" style={{ fontSize: 17, lineHeight: 24 }}>بدء المحادثة</AppText>
+        </Pressable>
+      ) : (
+        <>
+          <SSection title="رسالتك" />
+          <TextInput value={body} onChangeText={setBody} multiline maxLength={4000} placeholder="اكتب رسالتك…" placeholderTextColor="#8A9C96" accessibilityLabel="الرسالة الأولى (اختياري)" style={styles.area} />
+          {err ? <Notice tone="error">{err}</Notice> : null}
+          <GradButton title="بدء المحادثة" icon={Send} onPress={() => void start()} loading={busy} disabled={!to} />
+        </>
+      )}
+      {role === "guardian" && err ? <Notice tone="error">{err}</Notice> : null}
     </SubScreen>
   );
 };
@@ -402,5 +456,8 @@ const styles = StyleSheet.create({
   composer: { flexDirection: "row", alignItems: "center", gap: SPACING.sm },
   input: { flex: 1, minHeight: 46, maxHeight: 140, borderWidth: 0, borderRadius: 26, backgroundColor: "transparent", paddingHorizontal: SPACING.lg, paddingVertical: SPACING.sm, fontFamily: FONTS.regular, fontSize: 15, textAlign: "right", color: COLORS.foreground },
   radio: { width: 30, height: 30, borderRadius: 15, borderWidth: 2, borderColor: "#D3E0DB", alignItems: "center", justifyContent: "center" },
+  contactCard: { backgroundColor: "#FFFFFF", borderRadius: 24, paddingHorizontal: 14, paddingVertical: 12, borderWidth: 1.5, borderColor: "transparent" },
+  contactOn: { borderColor: "#0F5145" },
+  startBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10, minHeight: 64, borderRadius: 32, backgroundColor: "#0F5145" },
   radioOn: { borderColor: "#11524A", backgroundColor: "#11524A" },
 });
