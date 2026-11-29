@@ -18,7 +18,9 @@ import {
   courseRoster, mySectionGroups, sectionCourse, setClassGroupSettings, type Row,
 } from "../../../api/staff-comm";
 import { fetchConversations, type Conversation } from "../../../api/family";
-import { Block, Hint, Sheet, ToggleRow, ltr } from "./common";
+import { Block, Hint, PresenceChip, Sheet, ToggleRow, ltr } from "./common";
+import { lastSeenText, usePresenceConv } from "../../../hooks/usePresence";
+import { fetchPresenceConv } from "../../../api/staff-comm";
 import { T } from "../../../theme/teacher";
 
 const POST_LABEL: Record<string, string> = { all: "النشر لجميع الأعضاء", moderators: "النشر للمعلمين والمشرفين فقط", staff_guardians: "النشر للمعلمين والمشرفين وأولياء الأمور" };
@@ -116,6 +118,7 @@ const Members: React.FC<{ conv: string; onBack: () => void; onChanged: () => voi
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ tone: "success" | "error"; t: string } | null>(null);
   const m = useLoad(() => (preview?.members ? Promise.resolve(preview.members) : classGroupMembers(conv)), [conv]);
+  const presence = usePresenceConv(preview ? null : conv, fetchPresenceConv);
   const cand = useLoad(() => (preview?.candidates ? Promise.resolve(preview.candidates) : adding ? classGroupCandidates(conv, q.trim()) : Promise.resolve([] as Row[])), [conv, adding, q]);
   const run = async (fn: () => Promise<unknown>, ok: string) => {
     setBusy(true); setMsg(null);
@@ -153,6 +156,7 @@ const Members: React.FC<{ conv: string; onBack: () => void; onChanged: () => voi
                     <AppText weight="bold" color={T.ink} style={{ fontSize: 13.5, flex: 1 }}>{x["full_name"]}</AppText>
                     {x["role"] === "moderator" ? <SBadge label="مشرف" tone="mint" /> : null}
                   </View>
+                  <PresenceChip p={presence.get(x["user_id"]) ?? (preview?.members ? (x["presence"] as { online: boolean; last_seen: string | null } | undefined) : undefined)} text={(q) => (q.online ? "متصل" : lastSeenText(q.last_seen))} />
                   <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>{reasons.map((r) => <SBadge key={r} label={REASON[r] ?? r} tone="muted" />)}</View>
                   {!reasons.includes("principal") ? (
                     <StaffActions>

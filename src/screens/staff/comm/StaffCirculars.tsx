@@ -24,7 +24,7 @@ import {
   fetchCirculars, fetchGroupOptions, fetchSchoolsOf, hubDeptPeople, myId, openCircular, previewCircularAudience, publishCircularChecked, reopenCircular, remindCircularAck, reviseCircular, saveCircular, signedFileUrl, staffDirectory, type Row,
 } from "../../../api/staff-comm";
 import { canPublishCircular } from "./caps";
-import { Block, CheckChips, Hint, MultiPick, SafeText, ToggleRow, dOnly, dt, ltr, useRun } from "./common";
+import { Block, CheckChips, DeptPicker, type DeptRow, Hint, MultiPick, SafeText, ToggleRow, dOnly, dt, ltr, useRun } from "./common";
 
 const STATUS: Record<string, string> = { draft: "مسودة", published: "منشور", archived: "مؤرشف" };
 const STATUS_TONE: Record<string, StaffTone> = { draft: "amber", published: "mint", archived: "muted" };
@@ -321,7 +321,6 @@ const CircularEditor: React.FC<{ initial: Row; onBack: () => void; onDone: () =>
   const categories = audienceCategories(audience);
   const draft = () => ({ id, school: home, title: v.title, body: v.body, priority: v.priority, requires_ack: v.requires_ack, ack_due: v.ack_due || null, audience, scope, schools: scope === "branches" ? targets : null });
   const reset = () => setPreview(null);
-  const deptItems = (depData.data ?? []).map((d) => ({ id: String(d["id"]), label: `${d["name"]} — ${d["school_name"]}`, sub: `${(d["people"] ?? []).length} شخص` }));
   const stageItems = (opts.data?.stages ?? []).map((x) => ({ id: String(x["id"]), label: `${deptSchools.length > 1 ? `${schoolName(x["school_id"])} · ` : ""}${x["name"]}` }));
   const gradeItems = (opts.data?.grades ?? []).map((g) => ({ id: String(g["id"]), label: String(g["name"]) }));
   const sectionItems = (opts.data?.sections ?? []).map((s) => ({ id: String(s["id"]), label: `شعبة ${s["name"]}` }));
@@ -369,7 +368,7 @@ const CircularEditor: React.FC<{ initial: Row; onBack: () => void; onDone: () =>
             {sectionItems.length ? <MultiPick label="الشعب" items={sectionItems} value={sections} onChange={(x) => { setSections(x); reset(); }} /> : null}
           </>
         ) : null}
-        {deptSchools.length ? <MultiPick label="الأقسام والأشخاص المرتبطون بها" items={deptItems} value={depts} onChange={(x) => { setDepts(x); reset(); }} emptyText="لا توجد أقسام في الفروع المختارة." loading={depData.loading && !depData.data} /> : null}
+        {deptSchools.length ? <DeptPicker rows={depData.loading && !depData.data ? null : ((depData.data ?? []) as unknown as DeptRow[])} loading={depData.loading && !depData.data} roleLabel={(r) => ROLE_AR[r] ?? r} value={depts} onChange={(x) => { setDepts(x); reset(); }} /> : null}
         {(groupOpts.data ?? []).length > 0 ? (
           <>
             <MultiPick label="المجموعات (الطلاب لا يستلمون التعاميم الإدارية)" items={(groupOpts.data ?? []).map((g) => ({ id: String(g["id"]), label: `${g["title"]}${g["group_type"] === "course" ? " · مقرر" : ""}`, sub: (titleCount.get(g["title"]) ?? 0) > 1 || deptSchools.length > 1 ? String(schoolName(g["school_id"])) : undefined }))} value={groups} onChange={(x) => { setGroups(x); reset(); }} />

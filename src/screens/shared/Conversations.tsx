@@ -1,4 +1,5 @@
 import { ActivityIndicator } from "react-native";
+import { INBOX_SPECS, useRealtime } from "../../hooks/useRealtime";
 import { schoolDay } from "../../lib/chatDay";
 import { ConvAttachments } from "./ConvAttachments";
 import { lastSeenText, usePresenceMyConvs } from "../../hooks/usePresence";
@@ -35,6 +36,7 @@ export const ConversationList: React.FC<{ role: Role | "teacher"; onOpen: (c: Co
   const [box, setBox] = useState<"inbox" | "archive">("inbox");
   const q = useLoad(() => fetchConversations(active?.schoolId ?? ""), [active?.schoolId]);
   const pres = usePresenceMyConvs(active?.schoolId ?? "");
+  useRealtime("inbox", INBOX_SPECS, q.reload);
   const [term, setTerm] = useState("");
   const all = inbox(q.data ?? [], role, box === "archive");
   const t = term.trim();
@@ -154,6 +156,8 @@ export const Thread: React.FC<{ conv: Conversation; onBack: () => void; preview?
     fetchMessages(conv.id).then((r) => { setRows(r); setMore(r.length >= 30); const last = r[r.length - 1]; if (last) void markConversationRead(conv.id, last.seq).catch(() => undefined); }).catch(() => setError(true));
   };
   useEffect(() => { if (!preview) load(); }, [conv.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  // مباشر: رسائل هذه المحادثة (RLS تحجب غير الأعضاء) مع السحب للتحديث كاحتياط
+  useRealtime(`conv-${conv.id}`, [{ event: "*", table: "messages", filter: `conversation_id=eq.${conv.id}` }], load, !preview, true);
   const older = async () => {
     const first = rows?.[0];
     if (!first) return;
