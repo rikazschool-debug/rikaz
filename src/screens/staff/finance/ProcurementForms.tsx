@@ -204,16 +204,16 @@ export const RequestForm: React.FC<FormProps & { initial?: Row }> = ({ org, me, 
     const amt = needsAmount ? (kind === "adjust" ? Number(`${sign}${Math.abs(Number(amount))}`) : Number(amount)) : null;
     const d = { kind, custody_id: custody || null, amount: amt, purpose, supplier: supplier || null, category_id: cat || null, school_id: custody ? null : school, to_holder: to || null };
     await run(async () => {
-      const id = await requestSave(org, initial?.id ?? null, d, initial?.rev ?? 0, initial ? null : key);
+      const id = await requestSave(org, initial?.id ?? null, d, initial?.rev ?? 0, initial?.id ? null : key);
       if (submit) { const g = await requestGet(id); await requestAction(id, "submit", g.rev, null); }
       onDone(id);
     }, submit ? "أُرسل الطلب" : "حُفظت المسودة — يمكنك إرفاق المستندات قبل الإرسال");
   };
   return (
     <>
-      <SSection title={initial ? `تعديل ${initial.ref}` : "طلب جديد"} />
+      <SSection title={initial?.id ? `تعديل ${initial.ref}` : "طلب جديد"} />
       <Callout>{HINT[kind]}</Callout>
-      {!initial ? <SelectField label="نوع الطلب" value={kind} onChange={setKind} options={Object.entries(R_KIND).filter(([k]) => k !== "need").map(([value, label]) => ({ value, label }))} /> : null}
+      {!initial?.id ? <SelectField label="نوع الطلب" value={kind} onChange={setKind} options={Object.entries(R_KIND).filter(([k]) => k !== "need").map(([value, label]) => ({ value, label }))} /> : null}
       <SelectField label={`العهدة${kind === "purchase" ? " (اختياري)" : ""}`} value={custody || null} onChange={setCustody} placeholder="— اختر —" options={[...(kind === "purchase" ? [{ value: "", label: "بدون" }] : []), ...(custodies.data ?? []).map((c: Row) => ({ value: c.id, label: `${c.ref} · ${c.holder} · المتاح ${sar(c.bal?.available)}` }))]} />
       {sel ? <Callout>الرصيد {sar(sel.bal.book)} · المعلّق {sar(sel.bal.pending)} · المتاح {sar(sel.bal.available)}</Callout> : null}
       {kind === "purchase" && !custody ? <SelectField label="الفرع" value={school} onChange={setSchool} options={me.schools.filter((s) => me.create_schools.includes(s.id)).map((s) => ({ value: s.id, label: s.name }))} /> : null}

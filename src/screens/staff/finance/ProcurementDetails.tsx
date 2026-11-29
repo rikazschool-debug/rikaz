@@ -14,10 +14,11 @@ import {
 import { C_STATUS, E_STATUS, METHOD, MOVE, N_STATUS, R_KIND, R_STATUS, day, n2, num, sar, statusTone, todayRiyadh } from "./shared";
 import { Attachments, Callout, Facts } from "./ui";
 import type { Open } from "./ProcurementLists";
+import { CustodyOps, SettlementSheet } from "./ProcurementOps";
 
 const logLines = (log: Row[] | undefined) => (log ?? []).map((l) => `${day(l.at)} · ${l.actor ?? ""} · ${l.action}${l.note ? ` — ${l.note}` : ""}`);
 
-type Common = { me: PcMe; back: () => void; open: Open; reload: () => void; edit: (kind: "custody" | "expense" | "request" | "need", rec: Row) => void; newExpense: (opt?: { custody?: string; need?: string; corrects?: Row }) => void };
+type Common = { me: PcMe; back: () => void; open: Open; reload: () => void; edit: (kind: "custody" | "expense" | "request" | "need", rec: Row) => void; newExpense: (opt?: { custody?: string; need?: string; corrects?: Row }) => void; newRequest: (kind: string, custody: string) => void; org: string };
 
 /** صرف مبلغ (عهدة أو تعزيز): الطريقة، المرجع الخارجي، تاريخ المستند، وإثبات إلزامي مرفوع. */
 const PayForm: React.FC<{ entity: "custody" | "request"; rec: Row; title: string; amount: unknown; done: () => void; kind: "disburse" | "topup" }> = ({ entity, rec, title, amount, done, kind }) => {
@@ -45,7 +46,7 @@ const PayForm: React.FC<{ entity: "custody" | "request"; rec: Row; title: string
   );
 };
 
-export const CustodyDetail: React.FC<{ id: string } & Common> = ({ id, me, back, open, reload, edit, newExpense }) => {
+export const CustodyDetail: React.FC<{ id: string } & Common> = ({ id, me, back, open, reload, edit, newExpense, newRequest, org }) => {
   const q = useLoad(() => custodyGet(id), [id]);
   const ask = useStaffAsk(); const { busy, run, node } = useRunner();
   const [pay, setPay] = useState(false);
@@ -101,6 +102,8 @@ export const CustodyDetail: React.FC<{ id: string } & Common> = ({ id, me, back,
       {Number(me.settings?.low_balance ?? 0) > 0 && c.status === "disbursed" && Number(bal.available) <= Number(me.settings!.low_balance) ? <Callout>الرصيد المتاح منخفض (أقل من {sar(me.settings!.low_balance)}).</Callout> : null}
       {c.can.close ? <StaffActions><Button title="إغلاق بعد التسوية" variant="secondary" onPress={async () => { const why = await ask.askText({ title: "إغلاق العهدة", label: "ملاحظة الإغلاق", required: true }); if (why) await run(() => custodyClose(c.id, c.rev, why), "أُغلقت العهدة", refresh); }} /></StaffActions> : null}
       {c.can.return_cash ? <ReturnCash c={c} onDone={refresh} /> : null}
+      <CustodyOps c={c} me={me} newRequest={newRequest} openRequest={(rid) => open("request", rid)} reload={refresh} />
+      {c.status === "closed" || c.status === "settling" ? <SettlementSheet org={org} custodyId={c.id} me={me} open={(eid) => open("expense", eid)} readOnly title={`كشف مشتريات العهدة ${c.ref} — ${c.school}`} /> : null}
       <SSection title={`كشف حساب العهدة · ${n2(c.moves.length)}`} />
       {c.moves.length === 0 ? <AppText color="#6B7F79" style={{ fontSize: 13 }}>لا حركات بعد — الرصيد يبدأ عند الصرف الفعلي.</AppText> : null}
       {(c.moves as Row[]).map((m) => (
@@ -195,7 +198,7 @@ export const ExpenseDetail: React.FC<{ id: string } & Common> = ({ id, me, back,
   );
 };
 
-export const RequestDetail: React.FC<{ id: string } & Common> = ({ id, me, back, open, reload, edit }) => {
+export const RequestDetail: React.FC<{ id: string } & Common> = ({ id, me, back, open, reload, edit, org }) => {
   const q = useLoad(() => requestGet(id), [id]);
   const ask = useStaffAsk(); const { busy, run, node } = useRunner();
   const [pay, setPay] = useState(false);
@@ -234,6 +237,7 @@ export const RequestDetail: React.FC<{ id: string } & Common> = ({ id, me, back,
       {r.kind === "purchase" && r.status === "approved" ? <Callout>طلب الشراء المعتمد لا يخصم الرصيد؛ اربطه بالفاتورة عند تسجيل المصروف.</Callout> : null}
       {pay ? <PayForm entity="request" kind="topup" rec={r} title={`صرف التعزيز ${sar(r.amount)}`} amount={r.amount} done={() => { setPay(false); refresh(); }} /> : null}
       {r.custody_id ? <StaffActions><Button title="فتح العهدة" variant="secondary" onPress={() => open("custody", r.custody_id)} /></StaffActions> : null}
+      {r.kind === "settlement" && r.custody_id ? <SettlementSheet org={r.org_id ?? org} custodyId={r.custody_id} me={me} open={(eid) => open("expense", eid)} readOnly={r.status !== "submitted" && r.status !== "approved"} title={`كشف مشتريات العهدة ${r.custody_ref} — ${r.school}`} /> : null}
       <Attachments entity="request" id={r.id} files={r.files ?? []} editable={!!r.can.edit} onChange={refresh} label="المرفقات" />
       {(r.expenses ?? []).length > 0 ? <><SSection title="الفواتير المرتبطة" />{(r.expenses as Row[]).map((e) => <StaffRow key={e.id} icon={FileText} tone="muted" title={`${e.ref} · ${sar(e.total)}`} onPress={() => open("expense", e.id)} />)}</> : null}
       <StaffActions><Button title="رجوع" variant="ghost" onPress={back} /></StaffActions>

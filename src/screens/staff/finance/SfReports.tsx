@@ -148,7 +148,7 @@ export const ReportsCatalog: React.FC<{ school: string; year: string; openStuden
   );
 };
 
-const ReportView: React.FC<{ rep: Rep; school: string; year: string; openStudent: (id: string) => void; back: () => void }> = ({ rep, school, year, openStudent, back }) => {
+export const ReportView: React.FC<{ rep: Rep; school: string; year: string; openStudent: (id: string) => void; back: () => void }> = ({ rep, school, year, openStudent, back }) => {
   const [term, setTerm] = useState("1");
   const args: Record<string, unknown> = rep.src === "rcpt" ? { _school: school, _q: null, _from: null, _to: null, _method: null, _year: year || null } : rep.src === "bus" ? { _school: school, _year: year, _term: Number(term) } : { _school: school, _year: year || null };
   const d = useLoad(() => sfReportSource(RPC[rep.src], args), [rep.key, school, year, term]);

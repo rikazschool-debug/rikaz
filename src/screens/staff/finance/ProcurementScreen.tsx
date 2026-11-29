@@ -16,18 +16,18 @@ import { BranchOverview, ReportsBlock, SettingsBlock, SummaryBlock } from "./Pro
 type Tab = "summary" | "needs" | "custodies" | "expenses" | "invoices" | "requests" | "reports" | "archive" | "settings";
 const TABS: Record<Tab, string> = { summary: "الملخص", needs: "طلبات الاحتياج", custodies: "العهد", expenses: "تسجيل المشتريات", invoices: "الفواتير المسجلة", requests: "الطلبات", reports: "التقارير", archive: "الأرشيف", settings: "الإعدادات" };
 type Kind = "custody" | "expense" | "request" | "need";
-type View = { t: "detail"; kind: Kind; id: string } | { t: "form"; kind: Kind; rec?: Row; custody?: string; need?: string; corrects?: Row } | null;
+type View = { t: "detail"; kind: Kind; id: string } | { t: "form"; kind: Kind; rec?: Row; reqInit?: Row; custody?: string; need?: string; corrects?: Row } | null;
 
 /**
  * العهد والمشتريات (ws/13). مصدر الويب: routes/_authenticated/app/procurement.tsx.
  * الصلاحيات كلها من pc_me ومن أعلام can لكل سجل؛ لا نخمّن شيئًا محليًا.
  */
-export const ProcurementScreen: React.FC<{ onBack: () => void; initialTab?: string }> = ({ onBack, initialTab }) => {
+export const ProcurementScreen: React.FC<{ onBack: () => void; initialTab?: string; initialDetail?: { kind: "custody" | "expense" | "request" | "need"; id: string } }> = ({ onBack, initialTab, initialDetail }) => {
   const { active } = useAuth();
   const org = active?.orgId ?? "";
   const meQ = useLoad(() => fetchPcMe(org), [org]);
   const [tabSel, setTab] = useState<Tab>((initialTab as Tab) || "summary");
-  const [view, setView] = useState<View>(null);
+  const [view, setView] = useState<View>(initialDetail ? { t: "detail", ...initialDetail } : null);
   const [tick, setTick] = useState(0);
   const bump = () => setTick((x) => x + 1);
   const me = meQ.data;
@@ -46,13 +46,13 @@ export const ProcurementScreen: React.FC<{ onBack: () => void; initialTab?: stri
   const open: Open = (kind, id) => setView({ t: "detail", kind, id });
   const add = (kind: Kind) => setView({ t: "form", kind });
   const done = (kind: Kind) => (id: string) => { bump(); setView({ t: "detail", kind, id }); };
-  const common = { me, back: () => setView(null), open, reload: bump, edit: (kind: Kind, rec: Row) => setView({ t: "form", kind, rec }), newExpense: (o?: { custody?: string; need?: string; corrects?: Row }) => setView({ t: "form", kind: "expense", ...(o ?? {}) }) };
+  const common = { me, org, newRequest: (kind: string, custody: string) => setView({ t: "form", kind: "request", reqInit: { kind, custody_id: custody } }), back: () => setView(null), open, reload: bump, edit: (kind: Kind, rec: Row) => setView({ t: "form", kind, rec }), newExpense: (o?: { custody?: string; need?: string; corrects?: Row }) => setView({ t: "form", kind: "expense", ...(o ?? {}) }) };
   const capLabels: [string, string][] = [["view", "عرض"], ["create", "إنشاء"], ["review", "مراجعة"], ["approve", "اعتماد"], ["disburse", "صرف"], ["settings", "إعدادات"]];
   const capsNote = capLabels.filter(([k]) => me.caps[k as keyof typeof me.caps]).map(([k, l]) => `${l}: ${SCOPE_LABEL[me.caps[k as keyof typeof me.caps]!]}`);
   if (view?.t === "form") {
     const fp = { org, me, onCancel: () => setView(null), onDone: done(view.kind) };
     return shell(view.kind === "custody" ? <CustodyForm {...fp} initial={view.rec} /> : view.kind === "expense" ? <ExpenseForm {...fp} initial={view.rec} {...(view.custody ? { custodyId: view.custody } : {})} {...(view.need ? { needId: view.need } : {})} {...(view.corrects ? { corrects: view.corrects } : {})} />
-      : view.kind === "request" ? <RequestForm {...fp} initial={view.rec} /> : <NeedForm {...fp} initial={view.rec} />);
+      : view.kind === "request" ? <RequestForm {...fp} initial={view.rec ?? view.reqInit} /> : <NeedForm {...fp} initial={view.rec} />);
   }
   if (view?.t === "detail") {
     const p = { ...common, id: view.id, key: `${view.id}-${tick}` };

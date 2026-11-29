@@ -8,6 +8,8 @@ import { FontSetContext, READEX } from "../theme/fontSet";
 import { AuthPreviewContext } from "../hooks/useAuth";
 import Preview from "./Preview";
 import { ProcurementScreen } from "../screens/staff/finance/ProcurementScreen";
+import { DiscountSheet, TransportSheet, CreditSheet } from "../screens/staff/finance/StudentFileActions";
+import { REPORTS, ReportView } from "../screens/staff/finance/SfReports";
 import { StudentFinanceScreen } from "../screens/staff/finance/StudentFinanceScreen";
 
 const bal = (gross: number, discount: number, recorded: number) => ({ gross, discount, net: gross - discount, recorded, remaining: gross - discount - recorded, credit: 0 });
@@ -36,6 +38,19 @@ const RPC: Record<string, Record<string, unknown>> = {
 for (const k of ["accounts", "collect", "receipts", "arrears", "buses", "file", "pay"]) RPC[`f-sf-${k}`] = RPC["f-sf"]!;
 RPC["f-pc-cust"] = RPC["f-pc"]!;
 RPC["f-sf-view"] = { ...RPC["f-sf"]!, sf_get: { ...(RPC["f-sf"]!["sf_get"] as object), caps: { collect: false, setup: false, transport: false, discount: false } } };
+const EXP = [
+  { id: "e1", ref: "ف-0001", status: "submitted", rev: 1, purchase_date: "2026-11-10", supplier: "مكتبة الرياض", invoice_no: "INV-77", description: "أدوات مختبر", category: "قرطاسية", net: 400, vat: 60, total: 460, vat_inclusive: false, school: "مدرسة الاختبار" },
+  { id: "e2", ref: "ف-0002", status: "approved", rev: 2, purchase_date: "2026-11-12", supplier: "شركة النور", invoice_no: "INV-81", description: "مواد تنظيف", category: "نظافة", net: 200, vat: 30, total: 230, vat_inclusive: false, school: "مدرسة الاختبار" },
+];
+const CGET = { id: "c1", ref: "ع-0001", purpose: "مستلزمات المختبر", status: "settling", rev: 3, amount: 5000, holder: "أحمد الغامدي", school: "مدرسة الاختبار", schools: ["مدرسة الاختبار"], creator: "المدير", settle_due: "2026-12-20", can: { edit: false, submit: false, decide: false, disburse: false, cancel: false, expense: false, close: false, return_cash: false, ack: false }, bal: { disbursed: 5000, topups: 0, spent: 230, refunds: 0, returned: 0, carried: 0, adjusted: 0, pending: 460, book: 4770, available: 4310 }, moves: [], expenses: EXP, files: [], log: [], overdue_count: 0 };
+const CCAPS = { topup: true, purchase: true, settle: true, adjust: false, transfer: true, return_cash: true, carry: true, close: false, carry_targets: [{ id: "c9", ref: "ع-0009", purpose: "ضيافة" }], requests: [{ id: "r1", ref: "ط-0001", kind: "topup", status: "submitted", purpose: "تعزيز", amount: 1000 }], settlement: { ok: false, expenses: { approved: 1, net: 200, vat: 30, total: 230 }, bal: { returned: 0, carried: 0 }, items: [{ key: "pending", ok: false, label: "لا فواتير معلّقة", value: 460 }, { key: "balance", ok: false, label: "الرصيد صفر أو معاد", value: 4310 }] }, closed_by: null };
+RPC["f-pc-ops"] = { ...RPC["f-pc"]!, pc_custody_get: CGET, pc_custody_caps: CCAPS, pc_expense_list: { total: 2, sums: {}, rows: EXP } };
+RPC["f-pc-ops"]!["pc_me"] = ME({ view: "branch", approve: "branch", export: "branch" });
+const SFF = RPC["f-sf"]!["sf_get"] as Record<string, unknown>;
+const SFALL = { ...SFF, caps: { collect: true, setup: true, transport: true, discount: true }, available_discounts: [{ id: "d1", name: "خصم موظفي المدرسة", kind: "both", terms: [1, 2], value_type: "percent", value: 10 }], buses: [{ id: "b1", code: "باص 1", plate: "أ ب ج 1234", capacity: 40, op_status: "available" }], previous: [{ carry_id: "p1", year: "1447/1448", school: "مدرسة الاختبار", days_late: 0, obligation: { ...ob("op", "tuition", 2, { ...bal(9000, 0, 9500), remaining: 0, credit: 500 }) } }], discounts: [{ id: "x1", name: "خصم الإخوة", kind: "tuition", term: 1, amount: 900, active: true, manual_override: false }] };
+RPC["f-sf-all"] = { ...RPC["f-sf"]!, sf_get: SFALL };
+RPC["f-sf-disc"] = RPC["f-sf-all"]!; RPC["f-sf-trans"] = RPC["f-sf-all"]!; RPC["f-sf-credit"] = RPC["f-sf-all"]!; RPC["f-sf-cat"] = RPC["f-sf"]!;
+RPC["f-sf-rep"] = { ...RPC["f-sf"]!, sf_obligation_lines: [{ student_id: "s1", name: "منى العتيبي", cls: { stage: "الابتدائية", grade: "الثالث", section: "أ" }, year: "1448/1449", term: 1, kind: "tuition", status: "pending", balance: bal(9000, 900, 4000), previous: false, overdue: true, days_late: 59 }] };
 const NAME = typeof window !== "undefined" ? window.location.hash.replace("#", "").split(":")[0] ?? "" : "";
 const prev = globalThis.fetch;
 globalThis.fetch = ((input: RequestInfo | URL, init?: RequestInit) => {
@@ -49,17 +64,24 @@ globalThis.fetch = ((input: RequestInfo | URL, init?: RequestInit) => {
 
 const ctx = { key: "s", role: "principal", personName: "عبدالله الراشد", orgId: "o", orgName: "مدرسة الاختبار", schoolId: "1", schoolName: "مدرسة الاختبار", departmentId: null, title: "مدير المدرسة" };
 const noop = () => undefined;
-const SFV: Record<string, string> = { "f-sf-accounts": "accounts", "f-sf-collect": "collect", "f-sf-receipts": "receipts", "f-sf-arrears": "arrears", "f-sf-buses": "buses" };
+const SFV: Record<string, string> = { "f-sf-accounts": "accounts", "f-sf-collect": "collect", "f-sf-receipts": "receipts", "f-sf-arrears": "arrears", "f-sf-buses": "buses", "f-sf-cat": "reports" };
 export default function Entry() {
   const [ok, err] = useFonts({ Tajawal_400Regular, Tajawal_500Medium, Tajawal_700Bold, Tajawal_800ExtraBold });
   if (!NAME.startsWith("f-")) return <Preview />;
+  const noopf = () => undefined;
+  const sf = SFALL as never;
+  const sheet = (n: React.ReactNode) => <SafeAreaProvider><View style={{ flex: 1, padding: 16, gap: 10 }} {...({ dir: "rtl" } as object)}><FontSetContext.Provider value={READEX}><AuthPreviewContext.Provider value={{ status: "signedIn", active: { ...ctx, role: "principal" }, perms: { "student_finance.view": true }, can: () => true, contexts: [], session: null } as never}>{ok || err ? n : null}</AuthPreviewContext.Provider></FontSetContext.Provider></View></SafeAreaProvider>;
+  if (NAME === "f-sf-disc") return sheet(<DiscountSheet f={sf} id="s1" done={noopf} cancel={noopf} />);
+  if (NAME === "f-sf-trans") return sheet(<TransportSheet f={sf} id="s1" yearId="y1" done={noopf} cancel={noopf} />);
+  if (NAME === "f-sf-credit") return sheet(<CreditSheet f={sf} id="s1" p={(SFALL.previous as never[])[0]} refund={false} done={noopf} cancel={noopf} />);
+  if (NAME === "f-sf-rep") return sheet(<ReportView rep={REPORTS.find((r) => r.key === "overdue")!} school="1" year="y1" openStudent={noopf} back={noopf} />);
   const perms = NAME === "f-sf-off" ? {} : { "student_finance.view": true };
   const role = NAME.startsWith("f-pc") ? "branch_manager" : "principal";
   const auth = { status: "signedIn", session: { user: { id: "u1" } }, fullName: "عبدالله الراشد", contexts: [{ ...ctx, role }], active: { ...ctx, role }, mustChoose: false, contextsLoading: false, contextsError: false, contextFailure: null, perms, switching: false, can: (k: string) => !!(perms as Record<string, boolean>)[k], chooseContext: async () => undefined, reloadContexts: async () => undefined, signOut: async () => true } as never;
   return (
     <SafeAreaProvider><View style={{ flex: 1 }} {...({ dir: "rtl" } as object)}>{ok || err ? (
       <FontSetContext.Provider value={READEX}><AuthPreviewContext.Provider value={auth}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}>
-        {NAME.startsWith("f-pc") ? <ProcurementScreen onBack={noop} {...(NAME === "f-pc-cust" ? { initialTab: "custodies" } : {})} /> : <StudentFinanceScreen onBack={noop} {...(SFV[NAME] ? { initialView: SFV[NAME] } : {})} {...(NAME === "f-sf-file" || NAME === "f-sf-view" ? { initialStudent: { id: "s1", collect: false } } : NAME === "f-sf-pay" ? { initialStudent: { id: "s1", collect: true } } : {})} />}
+        {NAME.startsWith("f-pc") ? <ProcurementScreen onBack={noop} {...(NAME === "f-pc-cust" ? { initialTab: "custodies" } : {})} {...(NAME === "f-pc-ops" ? { initialDetail: { kind: "custody" as const, id: "c1" } } : {})} /> : <StudentFinanceScreen onBack={noop} {...(SFV[NAME] ? { initialView: SFV[NAME] } : {})} {...(NAME === "f-sf-file" || NAME === "f-sf-view" || NAME === "f-sf-all" ? { initialStudent: { id: "s1", collect: false } } : NAME === "f-sf-pay" ? { initialStudent: { id: "s1", collect: true } } : {})} />}
       </View></AuthPreviewContext.Provider></FontSetContext.Provider>) : <View />}</View></SafeAreaProvider>
   );
 }
