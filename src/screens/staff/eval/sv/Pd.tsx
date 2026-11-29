@@ -1,6 +1,6 @@
 // المعلمون والتطوير المهني. مصدر الويب: src/components/supervision/{pd,pd-teachers,pd-plans,pd-programs,pd-model}.tsx
 // الصلاحيات: sv4_* على الخادم (can_review, can_edit, can_work, can_approve, can_revise, can_verify, can_manage) + sv_me لإنشاء برنامج.
-// غير مبني: رفع/تنزيل شواهد أنشطة الخطة (sv4_file_create + دالة خادم بمفتاح الخدمة، لا مسار أصلي)، إفادة الحضور المطبوعة، رابط إنشاء الاجتماع (قسم الاجتماعات).
+// الشواهد: sv-evidence (دالة الحافة) عبر Evidence.tsx. إفادة الحضور تُصدَّر عبر useExport (Excel/PDF/CSV).
 import React, { useState } from "react";
 import { Linking, View } from "react-native";
 import { BookOpenCheck, GraduationCap, Award, UserRound } from "../../../../lib/icons";
@@ -356,6 +356,10 @@ function ProgramDetail({ p, d, me, onBack, reload }: { p: Program; d: Data; me: 
   const mine = p.enrollments.find((e) => e.user_id === uid); const myHours = M.verifiedHours(p, uid);
   const teachers = d.teachers.filter((t) => t.school_id === p.school_id && t.user_id && !p.enrollments.some((e) => e.user_id === t.user_id && (e.status === "registered" || e.status === "nominated")));
   const live = p.sessions.filter((s) => s.status === "scheduled");
+  const certificate = () => {
+    const rows = live.filter((x) => mine?.attendance.some((a) => a.session_id === x.id && a.status === "present")).map((x) => [`${riyadhText(x.starts_at).replace(" (الرياض)", "")} — ${(riyadhText(x.ends_at).split("، ").pop() ?? "").replace(" (الرياض)", "")}`, Number(x.hours)] as [string, number]);
+    void shareTable(M.INTERNAL_CERT, [`المشارك: ${mine?.name ?? ""}`, `البرنامج: ${p.title}`, `المدرب: ${p.trainer_name}`, `نمط التنفيذ: ${M.MODE[p.mode]}`, `عدد الجلسات الموثقة: ${rows.length}`, "تُحسب الساعات من الجلسات المجدولة التي سُجل حضورك فيها فقط، وكل جلسة مرة واحدة. هذه إفادة داخلية صادرة من النظام وليست شهادة معتمدة رسميًا ولا تحمل توقيعًا أو ختمًا."], ["الجلسة (بتوقيت الرياض)", "الساعات"], [...rows, ["مجموع الساعات الموثقة", myHours]]);
+  };
   const closed = p.status === "closed" || p.status === "cancelled";
   if (edit) return <View style={{ gap: 8 }}><ProgramForm me={me} d={d} p={p} onDone={() => { setEdit(false); reload(); }} /></View>;
   return (
@@ -370,6 +374,7 @@ function ProgramDetail({ p, d, me, onBack, reload }: { p: Program; d: Data; me: 
         <View style={{ gap: 6 }}>
           <AppText color={T.ink} style={{ fontSize: 13 }}>حالتك: {mine ? M.ENROLL[mine.status] : "غير مسجل"} · الساعات الموثقة بالحضور: {ltr(myHours)}</AppText>
           <StaffActions>{p.status === "open" && mine?.status !== "registered" ? <Button title="التسجيل في البرنامج" disabled={busy} onPress={() => enroll("register", null)} /> : null}{mine && (mine.status === "registered" || mine.status === "nominated") ? <Button title="اعتذار" variant="secondary" disabled={busy} onPress={() => enroll("excuse", null, true)} /> : null}</StaffActions>
+          {myHours > 0 ? <StaffActions><Button title="إفادة الحضور (تصدير)" variant="secondary" onPress={certificate} /></StaffActions> : null}
           <AppText color={T.text2} style={{ fontSize: 12 }}>التسجيل وحده لا يعني الحضور؛ يُوثّق الحضور لكل جلسة. {myHours > 0 ? `${M.INTERNAL_CERT}: ${ltr(myHours)} ساعة موثقة.` : ""}</AppText>
         </View>
       ) : null}

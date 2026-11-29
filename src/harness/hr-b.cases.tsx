@@ -56,12 +56,16 @@ const common = (e: boolean): Record<string, unknown> => ({
   hr_pay_run_get: { ...run(e), policies: { proration: null, gosi: null, overtime: null, eos: null, unpaid_leave: null }, allow_partial_exception: false, lines: [{ id: "l1", employee_id: "e1", employee: "نورة العتيبي", employee_no: "101", school: "مدرسة الاختبار", status: "ok", items: [{ kind: "earning", label: "الراتب الأساسي", amount: 8000, source: "contract" }, { kind: "deduction", label: "التأمينات", amount: 780, source: "gosi" }], gross: 8000, deductions: 780, net: 7220, currency: "SAR", blockers: [], notes: [], exclude_reason: null, exception: null, resolution: null }], versions: [{ version: 2, by: "سارة", at: "2026-11-27T06:00:00Z" }], events: [] },
   hr_report_catalog: cat, hr_report: rep,
 });
+import { SubScreen } from "../components/teacher/TInner";
+import { HrTeamSection } from "../screens/teacher/hr/HrTeam";
 export const HR_B_CASES: Record<string, D> = {};
 const NAMES: [string, string][] = [["leave", "hr_leave"], ["att", "hr_attendance"], ["pay", "hr_payroll"], ["open", "hr_opening"], ["assets", "hr_assets"], ["housing", "hr_housing"], ["ins", "hr_insurance"], ["rep", "hr_reports"], ["team", "team_leave"]];
 for (const [n] of NAMES) { HR_B_CASES[`hb-${n}`] = { NOW: null, MOCKS: common(true) }; HR_B_CASES[`hb-${n}-v`] = { NOW: null, MOCKS: common(false) }; }
+HR_B_CASES["hb-tteam"] = { NOW: null, MOCKS: { ...common(true), hr_team: [{ id: "t1", employee_no: "301", full_name: "هند الشهري", job_title: "معلمة", school: "مدرسة الاختبار", status: "active" }, { id: "t2", employee_no: "302", full_name: "فيصل الحربي", job_title: "معلم", school: "مدرسة الاختبار", status: "suspended" }] } };
 HR_B_CASES["hb-housing-off"] = { NOW: null, MOCKS: { ...common(true), hr_ext_list: ext(true, false) } };
 /** returns the screen element for a case name, or null. */
 export const hrbScreen = (name: string, onBack: () => void): React.ReactNode | null => {
+  if (name === "hb-tteam") return <SubScreen title="ملفي الوظيفي" onBack={onBack}><HrTeamSection org="org" onOpen={() => undefined} /></SubScreen>;
   const m = name.match(/^hb-([a-z]+)(-v|-off)?$/); if (!m) return null;
   const k = NAMES.find(([n]) => n === m[1])?.[1]; const C = k ? HR_B_SCREENS[k] : null;
   return C ? <C onBack={onBack} /> : null;
