@@ -24,7 +24,7 @@ export const Events: React.FC<{ onBack?: () => void; embedded?: boolean }> = ({ 
     <DataState loading={q.loading} error={q.error} onRetry={q.reload}>
       <SPillTabs label="الفعاليات" value={tab} onChange={setTab} items={[{ key: "events", label: "الفعاليات" }, { key: "courses", label: "الدورات" }, { key: "apps", label: "طلباتي" }]} />
       {tab === "events" ? (
-        q.data?.events.length ? <View style={styles.list}>{q.data.events.map((e) => <EventCard key={`${e.id}-${e.student_id ?? ""}`} e={e} guardian={!!q.data?.guardian} onDone={q.reload} />)}</View>
+        q.data?.events.length ? <View style={styles.list}><SSection title="الفعاليات القادمة" />{q.data.events.map((e) => <EventCard key={`${e.id}-${e.student_id ?? ""}`} e={e} guardian={!!q.data?.guardian} onDone={q.reload} />)}</View>
           : <DataState empty emptyTitle="لا توجد فعاليات حاليًا" />
       ) : null}
       {tab === "courses" ? (
