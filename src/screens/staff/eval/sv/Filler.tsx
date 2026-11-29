@@ -19,7 +19,7 @@ const COLS: Record<string, { k: string; l: string; t?: string }[]> = {
   recs: [{ k: "text", l: "التوصية" }, { k: "follow_due", l: "موعد المتابعة", t: "date" }],
 };
 
-export const Filler: React.FC<{ spec: SvSpec; data: Data; onChange?: (d: Data) => void; readOnly?: boolean; missing?: string[]; only?: number; hidePrivate?: boolean }> = ({ spec, data, onChange, readOnly, missing = [], only, hidePrivate }) => {
+export const Filler: React.FC<{ spec: SvSpec; data: Data; onChange?: (d: Data) => void; readOnly?: boolean; missing?: string[]; only?: number; hidePrivate?: boolean; people?: { id: string; name: string }[] }> = ({ spec, data, onChange, readOnly, missing = [], only, hidePrivate, people }) => {
   const set = (k: string, v: unknown) => onChange?.({ ...data, [k]: v });
   return (
     <View style={{ gap: 12 }}>
@@ -34,7 +34,7 @@ export const Filler: React.FC<{ spec: SvSpec; data: Data; onChange?: (d: Data) =
                 <AppText weight="bold" color={T.ink} style={{ fontSize: 13, lineHeight: 20 }}>{f.label}{f.required ? " *" : ""}</AppText>
                 {f.when ? <AppText color={T.text2} style={{ fontSize: 11 }}>يظهر لأن «{dep}» = {f.when.in ? f.when.in.join(" أو ") : f.when.eq}</AppText> : null}
                 {f.private ? <View style={st.priv}><Lock size={12} color={T.text2} /><AppText color={T.text2} style={{ fontSize: 11 }}>داخلي — لا يظهر للمعلم</AppText></View> : null}
-                <FieldInput f={f} v={data[f.key]} set={(v) => set(f.key, v)} ro={!!readOnly} plan={!!spec.sv3_plan} />
+                <FieldInput f={f} v={data[f.key]} set={(v) => set(f.key, v)} ro={!!readOnly} plan={!!spec.sv3_plan} people={people} />
                 {f.help ? <AppText color={T.text2} style={{ fontSize: 11.5, lineHeight: 17 }}>{f.help}</AppText> : null}
                 {f.example && !readOnly ? <AppText color={T.text2} style={{ fontSize: 11.5 }}>مثال: {f.example}</AppText> : null}
                 {miss && !readOnly ? <AppText color="#E11D48" style={{ fontSize: 11.5 }}>مطلوب قبل الإرسال</AppText> : null}
@@ -49,7 +49,7 @@ export const Filler: React.FC<{ spec: SvSpec; data: Data; onChange?: (d: Data) =
 
 const RO: React.FC<{ t: string }> = ({ t }) => <View style={st.ro}><AppText color={T.ink} style={{ fontSize: 13, lineHeight: 20 }}>{t || "—"}</AppText></View>;
 
-function FieldInput({ f, v, set, ro, plan }: { f: SvField; v: unknown; set: (v: unknown) => void; ro: boolean; plan: boolean }) {
+function FieldInput({ f, v, set, ro, plan, people }: { f: SvField; v: unknown; set: (v: unknown) => void; ro: boolean; plan: boolean; people?: { id: string; name: string }[] | undefined }) {
   const str = typeof v === "string" || typeof v === "number" ? String(v) : "";
   if (ro && ["text", "textarea", "date", "number", "select"].includes(f.type)) return <RO t={str} />;
   switch (f.type) {
@@ -64,7 +64,7 @@ function FieldInput({ f, v, set, ro, plan }: { f: SvField; v: unknown; set: (v: 
     case "select": return <SelectField label={f.label} value={str || null} options={(f.options ?? []).map((o) => ({ value: o, label: o }))} onChange={set} placeholder="— اختر —" />;
     case "goals": case "actions": case "recs": {
       const cols = plan && f.type === "goals" ? [{ k: "goal", l: "وصف الهدف" }, { k: "indicator", l: "مؤشر التحقق" }, { k: "baseline", l: "خط الأساس (عند توفره)" }, { k: "target", l: "المستهدف (عند انطباقه)" }, { k: "owner", l: "المسؤول" }, { k: "due", l: "الموعد", t: "date" }] : plan && f.type === "actions" ? [...(COLS["actions"] ?? []), { k: "state", l: "الحالة" }, { k: "proof", l: "دليل التنفيذ أو سبب التعذر" }] : (COLS[f.type] ?? []);
-      return <Rows cols={cols} rows={(Array.isArray(v) ? v : []) as Row[]} set={set} ro={ro} label={f.label} />;
+      return <Rows cols={cols} rows={(Array.isArray(v) ? v : []) as Row[]} set={set} ro={ro} label={f.label} people={people} />;
     }
     case "list": {
       const items = (Array.isArray(v) ? v : []) as string[];
@@ -116,7 +116,7 @@ function FieldInput({ f, v, set, ro, plan }: { f: SvField; v: unknown; set: (v: 
   }
 }
 
-function Rows({ cols, rows, set, ro, label }: { cols: { k: string; l: string; t?: string }[]; rows: Row[]; set: (v: unknown) => void; ro: boolean; label: string }) {
+function Rows({ cols, rows, set, ro, label, people }: { cols: { k: string; l: string; t?: string }[]; rows: Row[]; set: (v: unknown) => void; ro: boolean; label: string; people?: { id: string; name: string }[] | undefined }) {
   const move = (i: number, d: number) => { const b = [...rows]; const j = i + d; if (j < 0 || j >= b.length) return; [b[i], b[j]] = [b[j]!, b[i]!]; set(b); };
   return (
     <View style={{ gap: 10 }}>
@@ -125,7 +125,8 @@ function Rows({ cols, rows, set, ro, label }: { cols: { k: string; l: string; t?
           <AppText weight="bold" color={T.text2} style={{ fontSize: 12 }}>{label} {ltr(i + 1)}</AppText>
           {cols.map((c) => ro ? (
             <View key={c.k}><AppText color={T.text2} style={{ fontSize: 11.5 }}>{c.l}</AppText><RO t={r[c.k] ?? ""} /></View>
-          ) : c.t === "date" ? <DateField key={c.k} label={c.l} value={r[c.k] ?? ""} onChange={(t) => set(rows.map((x, j) => (j === i ? { ...x, [c.k]: t } : x)))} />
+          ) : c.k === "owner" && people?.length ? <SelectField key={c.k} label={c.l} value={r[c.k] || null} options={people.map((x) => ({ value: x.id, label: x.name }))} onChange={(t) => set(rows.map((x, j) => (j === i ? { ...x, [c.k]: t } : x)))} placeholder="— اختر —" />
+            : c.t === "date" ? <DateField key={c.k} label={c.l} value={r[c.k] ?? ""} onChange={(t) => set(rows.map((x, j) => (j === i ? { ...x, [c.k]: t } : x)))} />
             : <TextField key={c.k} label={c.l} value={r[c.k] ?? ""} onChangeText={(t) => set(rows.map((x, j) => (j === i ? { ...x, [c.k]: t } : x)))} />)}
           {!ro ? <StaffActions><Button title="أعلى" variant="ghost" disabled={i === 0} onPress={() => move(i, -1)} /><Button title="أسفل" variant="ghost" disabled={i === rows.length - 1} onPress={() => move(i, 1)} /><Button title="حذف" variant="ghost" onPress={() => set(rows.filter((_, j) => j !== i))} /></StaffActions> : null}
         </View>

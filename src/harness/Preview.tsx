@@ -68,6 +68,7 @@ const CONTACTS = [{ user_id: "a", full_name: "شؤون الطلاب", label: "ا
 import { StaffShell } from "../screens/staff/StaffShell";
 import { StaffAttendance } from "../screens/staff/StaffAttendance";
 import { StaffPickup } from "../screens/staff/StaffPickup";
+import { EVAL_DATA, evalCase } from "./eval.cases";
 import { LoadingScreen, SplashScreen } from "../components/Splash";
 import { supabase } from "../api/client";
 import { TodayLessons, LessonAttendance, TeacherHomework, TeacherTasks, TeacherMeetings, TeacherDuties, EduRecords } from "../screens/teacher/TeacherSections";
@@ -91,6 +92,7 @@ class HarnessDate extends RealDate {
 
 // Harness-only: per-case data overrides (keyed by case name) so each screen gets the mockup's exact sample data.
 const CASE_DATA: Record<string, { NOW?: number | null; MOCKS?: Record<string, unknown>; TBL?: Record<string, unknown> }> = {
+  ...EVAL_DATA,
   "s-att": { NOW: null, MOCKS: {
     attendance_board: { expected: 412, not_yet: 6, present: 371, late: 14, pending_review: 3, absent: 5, excused: 2, in_school_absent: 1, inside: 388, early_out: 2, open_requests: 4, pending_corrections: 1 },
     att_day_rows: [{ id: "d1", student_name: "فهد عبدالله الزهراني", section: "الخامس / ب", escalated_at: null }, { id: "d2", student_name: "ريان سعد القحطاني", section: "الثالث / أ", escalated_at: "2026-11-29T05:00:00Z", escalation_note: "تكرر الغياب" }],
@@ -452,6 +454,7 @@ const Screen: React.FC<{ name: string }> = ({ name }) => {
   CURRENT_CASE = name;
   FAKE_NOW = CASE_DATA[name]?.NOW ?? null;
 const sctx = { key: "s", role: "principal", personName: "عبدالله الراشد", orgId: "o", orgName: "مدرسة الاختبار", schoolId: "1", schoolName: "مدرسة الاختبار", departmentId: null, title: "مدير المدرسة" }; const sauth = (n: React.ReactNode, perms: Record<string, boolean> | null = null) => <FontSetContext.Provider value={READEX}><AuthPreviewContext.Provider value={{ fullName: "عبدالله الراشد", contexts: [sctx], active: sctx, perms, chooseContext: async () => {}, contextsLoading: false, contextsError: false, reloadContexts: async () => {}, signOut: async () => true } as never}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}>{n}</View></AuthPreviewContext.Provider></FontSetContext.Provider>;
+  { const ev = evalCase(name, sauth, noop); if (ev) return ev; }
   if (name === "s-att") return sauth(<StaffAttendance onBack={noop} />);
   if (name === "s-att-view") return sauth(<StaffAttendance onBack={noop} />, { "attendance.view": true });
   if (name === "s-pk") return sauth(<StaffPickup onBack={noop} />);

@@ -17,10 +17,11 @@ import { useLoad } from "../../../hooks/useLoad";
 import { T } from "../../../theme/teacher";
 import { ltr } from "./kit";
 import { Filler } from "./sv/Filler";
+import { PlansVisits } from "./sv/Work";
 import { APPROVAL, canUse, diffSpecs, DOMAINS, filterCards, formCards, formDomain, formPurpose, PURPOSES, type FormFilter } from "./sv/forms";
 import { ACTION_LABEL, ASG_STATE, canCreate, DELEG_KIND, FORM_STATUS, fromRiyadh, missingFields, REC_STATUS, recordNo, riyadhParts, riyadhText, sourceLine, type Named, type SvAssignment, type SvDelegation, type SvForm, type SvMe, type SvRecord, type SvRecordFull, type SvRecordStatus } from "./sv/model";
 
-type Tab = "records" | "assign" | "forms" | "deleg";
+type Tab = "work" | "records" | "assign" | "forms" | "deleg";
 const REC_TONE: Record<SvRecordStatus, StaffTone> = { draft: "muted", submitted: "blue", needs_info: "danger", approved: "mint" };
 type Pool = { supervisors: Named[]; teachers: (Named & { specialization?: string | null; course_ids?: string[] })[]; subjects: Named[]; courses: (Named & { teacher_id?: string })[] };
 type Staff = { user_id: string; school_id: string; role: string; name: string };
@@ -32,11 +33,12 @@ export const StaffSupervision: React.FC<{ onBack: () => void; initialTab?: Tab }
   const me = useLoad(() => (org ? rpc<SvMe>("sv_me", { _org: org }) : Promise.resolve(null)), [org]);
   const [tab, setTab] = useState<Tab>(initialTab ?? "records");
   const [use, setUse] = useState<string | undefined>();
+  const [openRec, setOpenRec] = useState<string | undefined>();
   const m = me.data;
   const tabs = useMemo(() => {
     if (!m) return [] as { key: Tab; label: string }[];
     const anyP = m.schools.some((s) => s.principal), anyS = m.schools.some((s) => s.supervisor) || m.live.length > 0;
-    return ([["records", "السجلات الإشرافية", true], ["assign", "الإسناد الإشرافي", m.owner || anyP || anyS || m.schools.some((s) => s.can_assign)], ["forms", "مكتبة النماذج", m.owner || m.forms_admin || anyP || anyS], ["deleg", "التفويضات", m.owner]] as [Tab, string, boolean][]).filter((t) => t[2]).map(([key, label]) => ({ key, label }));
+    return ([["work", "الخطط والزيارات", true], ["records", "السجلات الإشرافية", true], ["assign", "الإسناد الإشرافي", m.owner || anyP || anyS || m.schools.some((s) => s.can_assign)], ["forms", "مكتبة النماذج", m.owner || m.forms_admin || anyP || anyS], ["deleg", "التفويضات", m.owner]] as [Tab, string, boolean][]).filter((t) => t[2]).map(([key, label]) => ({ key, label }));
   }, [m]);
   if (!org) return <SSubPage title="الإشراف التربوي" onBack={onBack}><Notice tone="info">اختر المؤسسة أولًا</Notice></SSubPage>;
   return (
@@ -45,7 +47,8 @@ export const StaffSupervision: React.FC<{ onBack: () => void; initialTab?: Tab }
       {m ? (
         <>
           {tabs.length > 1 ? <SChips items={tabs} value={tab} onChange={setTab} label="أقسام الإشراف" /> : null}
-          {tab === "records" ? <Records org={org} me={m} use={use} clearUse={() => setUse(undefined)} /> : null}
+          {tab === "work" ? <PlansVisits org={org} me={m} openRecord={(id) => { setOpenRec(id); setTab("records"); }} /> : null}
+          {tab === "records" ? <Records key={openRec ?? "r"} org={org} me={m} use={use} initialOpen={openRec} clearUse={() => { setUse(undefined); setOpenRec(undefined); }} /> : null}
           {tab === "assign" ? <Assignments org={org} me={m} /> : null}
           {tab === "forms" ? <FormLibrary org={org} me={m} useForm={(k) => { setUse(k); setTab("records"); }} /> : null}
           {tab === "deleg" ? <Delegations org={org} me={m} /> : null}
@@ -56,11 +59,11 @@ export const StaffSupervision: React.FC<{ onBack: () => void; initialTab?: Tab }
 };
 
 /* ---------------- السجلات ---------------- */
-function Records({ org, me, use, clearUse }: { org: string; me: SvMe; use?: string | undefined; clearUse: () => void }) {
+function Records({ org, me, use, clearUse, initialOpen }: { org: string; me: SvMe; use?: string | undefined; clearUse: () => void; initialOpen?: string | undefined }) {
   const list = useLoad(() => rpc<SvRecord[]>("sv_rec_list", { _org: org }), [org]);
   const [f, setF] = useState<"all" | "mine" | "review" | "teacher" | "handover">("all");
   const [creating, setCreating] = useState(!!use);
-  const [open, setOpen] = useState<string | null>(null);
+  const [open, setOpen] = useState<string | null>(initialOpen ?? null);
   const all = list.data ?? [];
   const pick = (r: SvRecord, k: typeof f) => k === "all" || (k === "mine" && r.can_work) || (k === "review" && r.can_approve) || (k === "teacher" && r.is_teacher) || (k === "handover" && r.needs_handover);
   const rows = all.filter((r) => pick(r, f));
