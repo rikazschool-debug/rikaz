@@ -317,3 +317,16 @@ export function visitActions(v: Visit): ("confirm" | "decline" | "cancel")[] {
   if (["pending", "proposed"].includes(v.status) && v.awaiting === "guardian") return ["confirm", "decline"];
   return ACTIVE_VISIT.includes(v.status) ? ["cancel"] : [];
 }
+
+/* ---------- مرفقات المحادثة (نفس دالة المنصة conv_files) ---------- */
+export type ConvFile = { id: string; name: string; mime: string | null; size_bytes: number | null; duration: number | null; storage_path: string | null; created_at: string; message_id: string; seq: number; sender_name: string | null };
+export const fetchConvFiles = (conv: string, tab: "images" | "voice" | "files", before: string | null = null) =>
+  rpc<ConvFile[]>("conv_files", { _conv: conv, _tab: tab, _before: before, _limit: 30 }).then((r) => r ?? []);
+
+/* ---------- الحضور (نفس دوال المنصة presence_*) ---------- */
+export type PresenceInfo = { online: boolean; last_seen: string | null };
+export const presenceBeat = (tab: string) => rpc<unknown>("presence_beat", { _tab: tab });
+export const presenceEnd = (tab: string) => rpc<unknown>("presence_end", { _tab: tab });
+export const fetchPresenceMyConvs = (school: string) =>
+  rpc<{ conversation_id: string; online: boolean; last_seen: string | null }[]>("presence_my_convs", { _school: school || null })
+    .then((r) => new Map((r ?? []).map((x) => [x.conversation_id, { online: x.online, last_seen: x.last_seen } as PresenceInfo])));

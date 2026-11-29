@@ -30,6 +30,7 @@ import { AuthProvider, useAuth } from "./hooks/useAuth";
 import { useStudentProfile } from "./screens/student/useStudentProfile";
 import { fetchNotifications } from "./api/notifications";
 import { LoginScreen } from "./screens/LoginScreen";
+import { usePresenceBeat } from "./hooks/usePresence";
 import { ChooseContextScreen } from "./screens/ChooseContextScreen";
 import { HomeScreen } from "./screens/HomeScreen";
 import { AccountScreen } from "./screens/AccountScreen";
@@ -175,6 +176,7 @@ const StudentShell: React.FC<{ onSwitch: () => void }> = ({ onSwitch }) => {
 
 const Root: React.FC = () => {
   const { status, mustChoose, active, contextsLoading, contextsError, contexts } = useAuth();
+  usePresenceBeat(status === "signedIn" && !!active);
   const [tab, setTab] = useState<Tab>("home");
   const [picker, setPicker] = useState(false);
   // الترحيب يظهر مرة بعد كل تسجيل دخول جديد في هذه الجلسة، لا عند استئناف جلسة محفوظة

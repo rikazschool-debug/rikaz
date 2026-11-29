@@ -1,3 +1,7 @@
+import { ActivityIndicator } from "react-native";
+import { schoolDay } from "../../lib/chatDay";
+import { ConvAttachments } from "./ConvAttachments";
+import { lastSeenText, usePresenceMyConvs } from "../../hooks/usePresence";
 import { ScaledTextInput } from "../../components/Scaled";
 import React, { useEffect, useRef, useState } from "react";
 import { Alert, Pressable, StyleSheet, TextInput, View } from "react-native";
@@ -21,15 +25,6 @@ import { COLORS, FONTS, SPACING } from "../../theme/tokens";
 type Role = "student" | "guardian";
 
 /** ألوان هادئة متناوبة لأيقونات الأسماء في القائمة. */
-/** عنوان اليوم في المحادثة: «اليوم» أو «أمس» أو التاريخ. */
-function schoolDay(iso: string): string {
-  const f = (d: Date) => d.toLocaleDateString("en-CA", { timeZone: "Asia/Riyadh" });
-  const d = new Date(iso); const now = new Date();
-  if (f(d) === f(now)) return "اليوم";
-  if (f(d) === f(new Date(now.getTime() - 86400000))) return "أمس";
-  return f(d).replace(/-/g, "/");
-}
-
 const AVATAR_TINTS = [{ bg: "#E8F5F1", fg: "#0F5145" }, { bg: "#E0ECFF", fg: "#1E3A8A" }, { bg: "#FEF3C7", fg: "#B45309" }, { bg: "#EDE9FE", fg: "#5B21B6" }];
 
 /** قائمة المحادثات (الوارد/الأرشيف) مع زر محادثة جديدة. */
@@ -37,6 +32,7 @@ export const ConversationList: React.FC<{ role: Role | "teacher"; onOpen: (c: Co
   const { active } = useAuth();
   const [box, setBox] = useState<"inbox" | "archive">("inbox");
   const q = useLoad(() => fetchConversations(active?.schoolId ?? ""), [active?.schoolId]);
+  const pres = usePresenceMyConvs(active?.schoolId ?? "");
   const [term, setTerm] = useState("");
   const all = inbox(q.data ?? [], role, box === "archive");
   const t = term.trim();
@@ -52,7 +48,10 @@ export const ConversationList: React.FC<{ role: Role | "teacher"; onOpen: (c: Co
         <Panel>
           {rows.map((c, i) => (
             <Pressable key={c.id} onPress={() => onOpen(c)} accessibilityRole="button" accessibilityLabel={`${c.title ?? ""}${c.unread ? `، ${c.unread} غير مقروءة` : ""}`} style={({ pressed }) => [styles.conv, i > 0 && styles.border, pressed && { backgroundColor: COLORS.muted }]}>
+              <View>
               <View style={[styles.avatar, { backgroundColor: AVATAR_TINTS[i % AVATAR_TINTS.length]!.bg }]}><AppText weight="bold" color={AVATAR_TINTS[i % AVATAR_TINTS.length]!.fg}>{String(c.title ?? "؟").trim().charAt(0)}</AppText></View>
+                {pres.get(c.id) ? <View accessibilityLabel={pres.get(c.id)!.online ? "متصل" : "غير متصل"} style={[styles.pdot, { backgroundColor: pres.get(c.id)!.online ? "#18A058" : "#B7C4BF" }]} /> : null}
+              </View>
               <View style={styles.flex}>
                 <View style={styles.row}>
                   <AppText variant="bodyStrong" weight={c.unread ? "extrabold" : "semibold"} style={styles.flex} numberOfLines={1}>{c.title ?? "محادثة"}</AppText>
@@ -98,6 +97,12 @@ export const Thread: React.FC<{ conv: Conversation; onBack: () => void; preview?
   const [body, setBody] = useState("");
   const [busy, setBusy] = useState(false);
   const [sendErr, setSendErr] = useState<string | null>(null);
+  const { active: authActive } = useAuth();
+  const presMap = usePresenceMyConvs(authActive?.schoolId ?? "", !preview && conv.kind !== "group");
+  const peer = presMap.get(conv.id);
+  const [showFiles, setShowFiles] = useState(false);
+  const [recording, setRecording] = useState(false);
+  const [sentTick, setSentTick] = useState(0);
   const key = useRef(newKey());
   const [limits, setLimits] = useState<ChatLimits | null>(null);
   const [pending, setPending] = useState<PickedFile[]>([]);
@@ -116,16 +121,16 @@ export const Thread: React.FC<{ conv: Conversation; onBack: () => void; preview?
   const allowFiles = limits?.attachments !== false && (conv as { allow_attachments?: boolean }).allow_attachments !== false;
   const send = async () => {
     if ((!body.trim() && !pending.length) || busy) return;
-    setBusy(true); setSendErr(null);
+    setBusy(true); setSendErr(null); setSentTick((n) => n + 1);
     try {
       const ids: string[] = [];
       for (const f of pending) ids.push(await uploadChatFile(conv.id, f));
-      await sendMessage(conv.id, body.trim(), key.current, ids); key.current = newKey(); setBody(""); setPending([]); load();
+      await sendMessage(conv.id, body.trim(), key.current, ids); key.current = newKey(); setBody(""); setPending([]); setSentTick((n) => n + 1); load();
     } catch (e) { setSendErr(errorText(e, "تعذّر إرسال الرسالة. حاول مرة أخرى.")); } finally { setBusy(false); }
   };
   const sendVoice = async (c: VoiceClip) => {
     setSendErr(null);
-    try { const id = await uploadVoice(conv.id, c); await sendMessage(conv.id, "", newKey(), [id]); load(); }
+    try { const id = await uploadVoice(conv.id, c); await sendMessage(conv.id, "", newKey(), [id]); setSentTick((n) => n + 1); load(); }
     catch (e) { setSendErr(errorText(e, "تعذّر إرسال التسجيل.")); throw e; }
   };
   const composerFooter = readOnly ? <Notice tone="info">هذه المحادثة للقراءة فقط.</Notice> : (
@@ -133,20 +138,21 @@ export const Thread: React.FC<{ conv: Conversation; onBack: () => void; preview?
     {pending.length ? <PendingList items={pending} onRemove={(k) => setPending((x) => x.filter((p) => p.key !== k))} /> : null}
     <View style={styles.composerCard}>
     <View style={styles.composer}>
-      <View style={styles.tools}>
-        {allowFiles ? <AttachBar disabled={busy} onPick={(f) => setPending((x) => [...x, ...f])} onError={setSendErr} /> : null}
-        {limits?.voice ? <VoiceRecorder limits={limits} disabled={busy} onSend={sendVoice} onError={setSendErr} /> : null}
+      <View style={[styles.tools, recording && { flex: 1, flexWrap: "nowrap" }]}>
+        {allowFiles && !recording ? <AttachBar disabled={busy} onPick={(f) => setPending((x) => [...x, ...f])} onError={setSendErr} /> : null}
+        {limits?.voice ? <VoiceRecorder limits={limits} disabled={busy} onSend={sendVoice} onError={setSendErr} onActive={setRecording} /> : null}
       </View>
-      <ScaledTextInput value={body} onChangeText={setBody} placeholder="اكتب رسالة…" placeholderTextColor="#8A9C96" multiline maxLength={4000} accessibilityLabel="نص الرسالة" style={styles.input} />
-      <Pressable onPress={() => void send()} disabled={busy || (!body.trim() && !pending.length)} accessibilityRole="button" accessibilityLabel="إرسال" style={[styles.plus, busy && { opacity: 0.5 }]}><Send size={22} color={COLORS.primaryForeground} /></Pressable>
+      {recording ? null : <ScaledTextInput value={body} onChangeText={setBody} placeholder="اكتب رسالة…" placeholderTextColor="#8A9C96" multiline maxLength={4000} accessibilityLabel="نص الرسالة" style={styles.input} />}
+      {recording ? null : <Pressable onPress={() => void send()} disabled={busy || (!body.trim() && !pending.length)} accessibilityRole="button" accessibilityLabel="إرسال" style={[styles.plus, busy && { opacity: 0.5 }]}><Send size={22} color={COLORS.primaryForeground} /></Pressable>}
     </View>
     </View>
     </View>
   );
 
+  if (showFiles) return <ConvAttachments convId={conv.id} title={conv.title ?? "محادثة"} onBack={() => setShowFiles(false)} />;
   return (
-    <SubScreen title={conv.title ?? "محادثة"} eyebrow={<View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>{peerOnline ? <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: "#18A058" }} /> : null}<AppText color="#6B7F79" numberOfLines={1} style={{ fontSize: 13, lineHeight: 19 }}>{eyebrow ?? `${KIND_LABEL[conv.kind] ?? "محادثة"}${conv.student_name ? ` · ${conv.student_name}` : ""}`}</AppText></View>} onBack={onBack} footer={composerFooter}
-      action={<Pressable onPress={() => { const last = [...(rows ?? [])].reverse().find((m) => !m.mine && !m.deleted_at); if (last) askReport(last.id); }} accessibilityRole="button" accessibilityLabel="خيارات المحادثة" hitSlop={10} style={{ width: 46, height: 46, borderRadius: 16, backgroundColor: "#E8F3EE", alignItems: "center", justifyContent: "center" }}><MoreVertical size={20} color="#0F2A25" /></Pressable>}
+    <SubScreen title={conv.title ?? "محادثة"} eyebrow={<View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>{peerOnline || peer?.online ? <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: "#18A058" }} /> : null}<AppText color={peer?.online ? "#18A058" : "#6B7F79"} numberOfLines={1} style={{ fontSize: 13, lineHeight: 19 }}>{peer ? (peer.online ? "متصل" : lastSeenText(peer.last_seen)) : eyebrow ?? `${KIND_LABEL[conv.kind] ?? "محادثة"}${conv.student_name ? ` · ${conv.student_name}` : ""}`}</AppText></View>} onBack={onBack} footer={composerFooter} stickBottom scrollToken={sentTick}
+      action={<Pressable onPress={() => { const last = [...(rows ?? [])].reverse().find((m) => !m.mine && !m.deleted_at); Alert.alert("خيارات المحادثة", undefined, [{ text: "عرض المرفقات", onPress: () => setShowFiles(true) }, ...(last ? [{ text: "إبلاغ عن آخر رسالة", onPress: () => askReport(last.id) }] : []), { text: "إلغاء", style: "cancel" as const }]); }} accessibilityRole="button" accessibilityLabel="خيارات المحادثة" hitSlop={10} style={{ width: 46, height: 46, borderRadius: 16, backgroundColor: "#E8F3EE", alignItems: "center", justifyContent: "center" }}><MoreVertical size={20} color="#0F2A25" /></Pressable>}
       leading={<View style={[styles.hAvatar, { backgroundColor: "#DDF1EB" }]}><AppText weight="extrabold" color="#0F5145" style={styles.hInitial}>{String(conv.title ?? "؟").replace(/^أ\.\s*/, "").trim().charAt(0)}</AppText></View>}>
       <DataState loading={!rows && !error} error={error} empty={!!rows && !rows.length} emptyTitle="لا رسائل بعد" emptyHint={readOnly ? undefined : "اكتب رسالتك الأولى بالأسفل."} onRetry={load}>
         <View style={styles.gap}>
@@ -171,6 +177,12 @@ export const Thread: React.FC<{ conv: Conversation; onBack: () => void; preview?
             </React.Fragment>
             );
           })}
+          {busy ? (
+            <View style={[styles.bubble, styles.mine, { opacity: 0.75, flexDirection: "row", alignItems: "center", gap: 8 }]} accessibilityLiveRegion="polite">
+              <ActivityIndicator size="small" color={COLORS.primaryForeground} />
+              <AppText color={COLORS.primaryForeground} style={{ fontSize: 14 }}>{pending.length ? "جارٍ رفع المرفقات وإرسالها…" : "جارٍ الإرسال…"}</AppText>
+            </View>
+          ) : null}
         </View>
       </DataState>
       {sendErr ? <Notice tone="error">{sendErr}</Notice> : null}
@@ -456,6 +468,7 @@ const styles = StyleSheet.create({
   plus: { width: 54, height: 54, borderRadius: 27, backgroundColor: "#11524A", alignItems: "center", justifyContent: "center" },
   conv: { flexDirection: "row", alignItems: "center", gap: SPACING.md, paddingVertical: SPACING.md, minHeight: 56 },
   border: { borderTopWidth: 1, borderTopColor: COLORS.border },
+  pdot: { position: "absolute", bottom: 0, end: 0, width: 13, height: 13, borderRadius: 7, borderWidth: 2, borderColor: "#FFFFFF" },
   avatar: { width: 42, height: 42, borderRadius: 21, backgroundColor: COLORS.primaryTint, alignItems: "center", justifyContent: "center" },
   badge: { minWidth: 20, height: 20, borderRadius: 10, backgroundColor: COLORS.primary, alignItems: "center", justifyContent: "center", paddingHorizontal: 5 },
   bubble: { maxWidth: "82%", borderRadius: 26, paddingHorizontal: 16, paddingVertical: 10, gap: 4 },

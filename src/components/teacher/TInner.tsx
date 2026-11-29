@@ -67,8 +67,17 @@ export const DataState: React.FC<{ loading?: boolean; error?: boolean; missing?:
 };
 
 /** Inner page: floating white capsule header (back, optional leading avatar, title and subtitle, optional action) over an emerald-canvas body. */
-export const SubScreen: React.FC<{ title: string; eyebrow?: React.ReactNode; onBack?: () => void; children: React.ReactNode; refreshing?: boolean; onRefresh?: () => void; leading?: React.ReactNode; action?: React.ReactNode; footer?: React.ReactNode }> = ({ title, eyebrow, onBack, children, refreshing, onRefresh, leading, action, footer }) => {
+export const SubScreen: React.FC<{ title: string; eyebrow?: React.ReactNode; onBack?: () => void; children: React.ReactNode; refreshing?: boolean; onRefresh?: () => void; leading?: React.ReactNode; action?: React.ReactNode; footer?: React.ReactNode; stickBottom?: boolean; scrollToken?: number }> = ({ title, eyebrow, onBack, children, refreshing, onRefresh, leading, action, footer, stickBottom, scrollToken }) => {
   const insets = useSafeAreaInsets();
+  const scrollRef = React.useRef<ScrollView>(null);
+  // المحادثات: ابقَ عند أحدث رسالة ما لم يصعد المستخدم للأعلى بنفسه
+  const atBottom = React.useRef(true);
+  React.useEffect(() => {
+    if (!stickBottom || scrollToken === undefined) return;
+    atBottom.current = true;
+    const t = setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 120);
+    return () => clearTimeout(t);
+  }, [scrollToken, stickBottom]);
   return (
     <View style={s.flex}>
       <StatusBar style="dark" />
@@ -87,7 +96,10 @@ export const SubScreen: React.FC<{ title: string; eyebrow?: React.ReactNode; onB
           {action}
         </View>
       </View>
-      <ScrollView style={s.flex} keyboardShouldPersistTaps="handled"
+      <ScrollView ref={scrollRef} style={s.flex} keyboardShouldPersistTaps="handled"
+        scrollEventThrottle={stickBottom ? 100 : undefined}
+        onScroll={stickBottom ? (e) => { const m = e.nativeEvent; atBottom.current = m.contentOffset.y + m.layoutMeasurement.height >= m.contentSize.height - 80; } : undefined}
+        onContentSizeChange={stickBottom ? () => { if (atBottom.current) scrollRef.current?.scrollToEnd({ animated: false }); } : undefined}
         refreshControl={onRefresh ? <RefreshControl refreshing={!!refreshing} onRefresh={onRefresh} tintColor={T.primary} /> : undefined}
         contentContainerStyle={s.content}>
         {children}

@@ -3,7 +3,7 @@ import { Alert, Image, Linking, Platform, Pressable, StyleSheet, View } from "re
 import * as DocumentPicker from "expo-document-picker";
 import * as ImagePicker from "expo-image-picker";
 import { RecordingPresets, requestRecordingPermissionsAsync, setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus, useAudioRecorder, useAudioRecorderState } from "expo-audio";
-import { FileText, ImageIcon, Mic, Paperclip, Pause, Play, Square, Trash2, Upload, X } from "../../lib/icons";
+import { FileText, ImageIcon, Mic, Paperclip, Pause, Play, Send, Trash2, Upload, X } from "../../lib/icons";
 import { AppText } from "../../components/ui";
 import { signedFileUrl, type ChatFile, type ChatLimits } from "../../api/family";
 import { clipSeconds, fileKind, fmtSec } from "../../lib/chatFiles";
@@ -23,6 +23,19 @@ const ImageThumb: React.FC<{ f: ChatFile }> = ({ f }) => {
   );
 };
 
+
+/** موجة صوتية ثابتة (زخرفية، مشتقة من معرّف الملف) تتلوّن مع التقدم */
+const BARS = 28;
+const hashBars = (seed: string) => { let h = 2166136261; const out: number[] = []; for (let i = 0; i < BARS; i++) { h = Math.imul(h ^ (seed.charCodeAt(i % Math.max(1, seed.length)) || 7) ^ i, 16777619); out.push(0.25 + ((h >>> 0) % 1000) / 1000 * 0.75); } return out; };
+const Wave: React.FC<{ seed: string; progress: number; tint: string }> = ({ seed, progress, tint }) => {
+  const bars = React.useMemo(() => hashBars(seed), [seed]);
+  return (
+    <View style={styles.wave}>
+      {bars.map((h, i) => <View key={i} style={[styles.wbar, { height: 4 + h * 20, backgroundColor: tint, opacity: i / BARS <= progress ? 1 : 0.35 }]} />)}
+    </View>
+  );
+};
+
 /** مشغل الرسالة الصوتية: الرابط يُجلب عند التشغيل فقط، ولا تشغيل تلقائي. */
 export const VoicePlayer: React.FC<{ path?: string | null; uri?: string; seconds?: number | null; tint: string }> = ({ path, uri, seconds, tint }) => {
   const [src, setSrc] = useState<string | null>(uri ?? null);
@@ -39,7 +52,7 @@ export const VoicePlayer: React.FC<{ path?: string | null; uri?: string; seconds
   return (
     <Pressable onPress={() => void toggle()} accessibilityRole="button" accessibilityLabel={st.playing ? "إيقاف الرسالة الصوتية" : "تشغيل الرسالة الصوتية"} style={styles.voice}>
       {st.playing ? <Pause size={18} color={tint} /> : <Play size={18} color={tint} />}
-      <View style={styles.track}><View style={[styles.prog, { backgroundColor: tint, width: `${st.duration ? Math.min(100, (st.currentTime / st.duration) * 100) : 0}%` }]} /></View>
+      <Wave seed={path ?? uri ?? "v"} progress={st.duration ? Math.min(1, st.currentTime / st.duration) : 0} tint={tint} />
       <AppText variant="micro" color={tint}>{fmtSec(st.playing || st.currentTime ? st.currentTime : seconds ?? st.duration ?? 0)}</AppText>
     </Pressable>
   );
@@ -79,23 +92,31 @@ export async function pickDocuments(): Promise<PickedFile[]> {
 export async function pickImages(camera: boolean): Promise<PickedFile[] | "denied"> {
   const perm = camera ? await ImagePicker.requestCameraPermissionsAsync() : await ImagePicker.requestMediaLibraryPermissionsAsync();
   if (!perm.granted) return "denied";
-  const opts: ImagePicker.ImagePickerOptions = { mediaTypes: ["images"], quality: 0.8, allowsMultipleSelection: !camera };
+  const opts: ImagePicker.ImagePickerOptions = { mediaTypes: ["images"], quality: 0.6, allowsMultipleSelection: !camera };
   const r = camera ? await ImagePicker.launchCameraAsync(opts) : await ImagePicker.launchImageLibraryAsync(opts);
   if (r.canceled) return [];
-  return r.assets.map((a, i) => ({ key: nextKey(), uri: a.uri, name: a.fileName || `صورة-${Date.now()}-${i}.jpg`, mime: a.mimeType || "image/jpeg", size: a.fileSize ?? 0 }));
+  return r.assets.map((a, i) => ({ key: nextKey(), uri: a.uri, name: `صورة-${Date.now()}-${i}.jpg`, mime: a.mimeType || "image/jpeg", size: a.fileSize ?? 0 }));
 }
 
-export const PendingList: React.FC<{ items: PickedFile[]; onRemove: (k: string) => void }> = ({ items, onRemove }) => (
+/** اسم قصير للعرض: «صورة» للصور بدل اسم الملف الطويل */
+const shortName = (p: PickedFile, imgIndex: number, imgCount: number) => (p.mime.startsWith("image/") ? (imgCount > 1 ? `صورة ${imgIndex}` : "صورة") : p.name);
+export const PendingList: React.FC<{ items: PickedFile[]; onRemove: (k: string) => void }> = ({ items, onRemove }) => {
+  const imgs = items.filter((x) => x.mime.startsWith("image/"));
+  return (
   <View style={styles.pending}>
-    {items.map((p) => (
+    {items.map((p) => {
+      const label = shortName(p, imgs.indexOf(p) + 1, imgs.length);
+      return (
       <View key={p.key} style={styles.pend}>
         {p.mime.startsWith("image/") ? <Image source={{ uri: p.uri }} style={styles.pendImg} /> : <FileText size={16} color={COLORS.primary} />}
-        <AppText variant="micro" numberOfLines={1} style={styles.flex}>{p.name}</AppText>
-        <Pressable onPress={() => onRemove(p.key)} accessibilityRole="button" accessibilityLabel={`إزالة ${p.name}`} hitSlop={8}><X size={16} color={COLORS.mutedForeground} /></Pressable>
+        <AppText variant="micro" numberOfLines={1} style={styles.flex}>{label}</AppText>
+        <Pressable onPress={() => onRemove(p.key)} accessibilityRole="button" accessibilityLabel={`إزالة ${label}`} hitSlop={8}><X size={16} color={COLORS.mutedForeground} /></Pressable>
       </View>
-    ))}
+      );
+    })}
   </View>
-);
+  );
+};
 
 export const AttachBar: React.FC<{ disabled?: boolean; box?: boolean; onPick: (files: PickedFile[]) => void; onError: (m: string) => void }> = ({ disabled, box, onPick, onError }) => {
   const run = async (fn: () => Promise<PickedFile[] | "denied">) => {
@@ -131,48 +152,65 @@ const IconBtn: React.FC<{ icon: typeof Mic; label: string; onPress: () => void; 
 
 /* ---------- التسجيل الصوتي (حدود المدة والحجم من إعدادات المدرسة) ---------- */
 export type VoiceClip = { uri: string; mime: string; size: number; seconds: number };
-export const VoiceRecorder: React.FC<{ limits: ChatLimits; disabled?: boolean; onSend: (c: VoiceClip) => Promise<void>; onError: (m: string) => void }> = ({ limits, disabled, onSend, onError }) => {
-  const rec = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
-  const st = useAudioRecorderState(rec, 250);
-  const [clip, setClip] = useState<VoiceClip | null>(null);
+const REC_OPTS = { ...RecordingPresets.HIGH_QUALITY, isMeteringEnabled: true };
+export const VoiceRecorder: React.FC<{ limits: ChatLimits; disabled?: boolean; onSend: (c: VoiceClip) => Promise<void>; onError: (m: string) => void; onActive?: (active: boolean) => void }> = ({ limits, disabled, onSend, onError, onActive }) => {
+  const rec = useAudioRecorder(REC_OPTS);
+  const st = useAudioRecorderState(rec, 100);
   const [busy, setBusy] = useState(false);
+  const [levels, setLevels] = useState<number[]>([]);
   const secs = Math.floor((st.durationMillis ?? 0) / 1000);
-  useEffect(() => { if (st.isRecording && secs >= limits.voice_max_sec) void stop(); }, [secs, st.isRecording]); // eslint-disable-line react-hooks/exhaustive-deps
+  const active = st.isRecording || busy;
+  useEffect(() => { onActive?.(active); }, [active]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!st.isRecording) return;
+    const db = typeof st.metering === "number" ? st.metering : -60;
+    const lv = Math.max(0.08, Math.min(1, (db + 55) / 55));
+    setLevels((x) => [...x.slice(-(BARS - 1)), lv]);
+  }, [st.durationMillis]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (st.isRecording && secs >= limits.voice_max_sec) void finish(true); }, [secs, st.isRecording]); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function start() {
     const p = await requestRecordingPermissionsAsync();
     if (!p.granted) { onError("يلزم السماح بالميكروفون من إعدادات الجهاز"); return; }
     await setAudioModeAsync({ playsInSilentMode: true, allowsRecording: true });
+    setLevels([]);
     await rec.prepareToRecordAsync();
     rec.record();
   }
-  async function stop() {
+  /** send=true: إيقاف وإرسال مباشرة (مثل واتساب)، false: إلغاء وحذف */
+  async function finish(send: boolean) {
+    if (busy) return;
     const seconds = clipSeconds(secs, limits.voice_max_sec);
-    await rec.stop();
-    await setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true });
-    const uri = rec.uri;
-    if (!uri) { onError("تعذر حفظ التسجيل"); return; }
-    const size = (await (await fetch(uri)).blob()).size;
-    if (size > limits.voice_max_bytes) { onError(`التسجيل أكبر من الحد (${(limits.voice_max_bytes / 1048576).toFixed(1)} م.ب)`); return; }
-    setClip({ uri, mime: uri.endsWith(".webm") ? "audio/webm" : "audio/mp4", size, seconds });
+    setBusy(true);
+    try {
+      await rec.stop();
+      await setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true });
+      if (!send) return;
+      const uri = rec.uri;
+      if (!uri) { onError("تعذر حفظ التسجيل"); return; }
+      const size = (await (await fetch(uri)).blob()).size;
+      if (size > limits.voice_max_bytes) { onError(`التسجيل أكبر من الحد (${(limits.voice_max_bytes / 1048576).toFixed(1)} م.ب)`); return; }
+      await onSend({ uri, mime: uri.endsWith(".webm") ? "audio/webm" : "audio/mp4", size, seconds });
+    } catch { onError("تعذر إكمال التسجيل"); } finally { setBusy(false); setLevels([]); }
   }
-  if (clip) {
+  if (active) {
+    const shown = levels.length ? levels : [];
     return (
-      <View style={styles.clip}>
-        <View style={styles.flex}><VoicePlayer uri={clip.uri} seconds={clip.seconds} tint={COLORS.primary} /></View>
-        <IconBtn icon={Trash2} label="حذف التسجيل" tone={COLORS.destructive} disabled={busy} onPress={() => setClip(null)} />
-        <Pressable disabled={busy} accessibilityRole="button" accessibilityLabel="إرسال الصوت" onPress={async () => { setBusy(true); try { await onSend(clip); setClip(null); } finally { setBusy(false); } }} style={[styles.sendVoice, busy && { opacity: 0.5 }]}>
-          <AppText variant="label" weight="bold" color={COLORS.primaryForeground}>{busy ? "جارٍ الإرسال…" : "إرسال"}</AppText>
+      <View style={styles.rec} accessibilityLiveRegion="polite">
+        <Pressable disabled={busy} accessibilityRole="button" accessibilityLabel="إلغاء التسجيل" hitSlop={6} onPress={() => void finish(false)} style={styles.recBtn}><Trash2 size={19} color={COLORS.destructive} /></Pressable>
+        <View style={styles.recMid}>
+          <View style={styles.dot} />
+          <AppText weight="bold" color="#0F2A25" style={styles.recTime}>{fmtSec(secs)}</AppText>
+          <View style={styles.liveWave}>
+            {Array.from({ length: BARS }).map((_, i) => {
+              const v = shown[shown.length - BARS + i] ?? 0.08;
+              return <View key={i} style={[styles.wbar, { height: 4 + v * 22, backgroundColor: "#0F5145", opacity: shown[shown.length - BARS + i] === undefined ? 0.2 : 0.9 }]} />;
+            })}
+          </View>
+        </View>
+        <Pressable disabled={busy} accessibilityRole="button" accessibilityLabel="إرسال الصوت" onPress={() => void finish(true)} style={[styles.recSend, busy && { opacity: 0.5 }]}>
+          {busy ? <AppText weight="bold" color="#fff" style={{ fontSize: 11 }}>…</AppText> : <Send size={18} color="#FFFFFF" />}
         </Pressable>
-      </View>
-    );
-  }
-  if (st.isRecording) {
-    return (
-      <View style={styles.clip} accessibilityLiveRegion="polite">
-        <View style={styles.dot} />
-        <AppText variant="label" weight="bold" style={styles.flex}>{`جارٍ التسجيل ${fmtSec(secs)} / ${fmtSec(limits.voice_max_sec)}`}</AppText>
-        <IconBtn icon={Square} label="إيقاف التسجيل" tone={COLORS.destructive} onPress={() => void stop()} />
       </View>
     );
   }
@@ -199,6 +237,14 @@ const styles = StyleSheet.create({
   pend: { flexDirection: "row", alignItems: "center", gap: SPACING.sm, backgroundColor: COLORS.card, borderWidth: 1, borderColor: COLORS.border, borderRadius: 12, padding: SPACING.sm },
   pendImg: { width: 32, height: 32, borderRadius: 6 },
   clip: { flexDirection: "row", alignItems: "center", gap: SPACING.sm, backgroundColor: COLORS.card, borderWidth: 1, borderColor: COLORS.border, borderRadius: 16, paddingHorizontal: SPACING.md, minHeight: 52 },
+  wave: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "space-between", height: 28, minWidth: 110 },
+  wbar: { width: 2.5, borderRadius: 2 },
+  rec: { flex: 1, flexDirection: "row", alignItems: "center", gap: 8, minHeight: 48 },
+  recBtn: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", backgroundColor: "#FDECEC" },
+  recMid: { flex: 1, flexDirection: "row", alignItems: "center", gap: 8, height: 44, borderRadius: 22, backgroundColor: "#F3F9F6", paddingHorizontal: 12 },
+  recTime: { fontSize: 14, minWidth: 38 },
+  liveWave: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "space-between", height: 28 },
+  recSend: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", backgroundColor: "#0F5145" },
   dot: { width: 10, height: 10, borderRadius: 5, backgroundColor: COLORS.destructive },
   sendVoice: { backgroundColor: COLORS.primary, borderRadius: 12, paddingHorizontal: SPACING.md, minHeight: 40, justifyContent: "center" },
 });
