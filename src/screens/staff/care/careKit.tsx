@@ -10,7 +10,7 @@ import { AppText, TextField } from "../../../components/ui";
 import { useChoose } from "../../../components/ChoiceSheet";
 import { DateField } from "../../../components/DateField";
 import { StaffBtn } from "../../../components/staff/StaffKit";
-import { useExport } from "../../../components/staff/useExport";
+import { useExport, type ExportOpts } from "../../../components/staff/useExport";
 import { T } from "../../../theme/teacher";
 
 export { DateField };
@@ -141,7 +141,7 @@ const st = StyleSheet.create({
 });
 
 /** تصدير جدول عبر ورقة اختيار الصيغة (Excel / PDF / CSV)؛ نفس الأعمدة والصفوف كالويب. */
-export function useCareExport(): { shareTable: (title: string, filters: string[], headers: string[], rows: (string | number | null | undefined)[][], note?: string) => Promise<void>; node: React.ReactNode } {
+export function useCareExport(): { shareTable: (title: string, filters: string[], headers: string[], rows: (string | number | null | undefined)[][], note?: string, opts?: ExportOpts) => Promise<void>; node: React.ReactNode } {
   const { exportTable, node } = useExport();
-  return { node, shareTable: (title, filters, headers, rows, note) => exportTable(title, headers, rows.map((r) => r.map((c) => c ?? "")), [filters.filter(Boolean).join(" · "), note ?? ""]) };
+  return { node, shareTable: (title, filters, headers, rows, note, opts) => exportTable(title, headers, rows.map((r) => r.map((c) => c ?? "")), [filters.filter(Boolean).join(" · "), note ?? ""], opts) };
 }

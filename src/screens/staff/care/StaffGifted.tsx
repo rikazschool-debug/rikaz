@@ -361,7 +361,7 @@ const Reports: React.FC<{ school: string }> = ({ school }) => {
         <>
           <Note>{rep.summary}</Note>
           {node}{ex.node}
-          {rep.rows.length ? <Button title="تصدير التقرير (Excel / PDF / CSV)" variant="secondary" disabled={busy} onPress={() => void run(async () => { await rpc("gt_export_log", { _school: school, _report: id, _format: "export", _rows: rep.rows.length, _filters: f }); await ex.shareTable(`رعاية الموهوبين — ${REPORTS[id].title}${filterText.length ? ` (${filterText.join("، ")})` : ""}`, filterText, rep.headers, rep.rows as (string | number | null)[][]); }, "")} /> : <Note>لا توجد بيانات تطابق الفلاتر.</Note>}
+          {rep.rows.length ? <Button title="تصدير التقرير (Excel / PDF / CSV)" variant="secondary" disabled={busy} onPress={() => void run(async () => { await ex.shareTable(`رعاية الموهوبين — ${REPORTS[id].title}${filterText.length ? ` (${filterText.join("، ")})` : ""}`, filterText, rep.headers, rep.rows as (string | number | null)[][], undefined, { formats: ["xlsx", "pdf"], onFormat: async (fm) => { await rpc("gt_export_log", { _school: school, _report: id, _format: fm, _rows: rep.rows.length, _filters: f }); } }); }, "")} /> : <Note>لا توجد بيانات تطابق الفلاتر.</Note>}
           {rep.rows.slice(0, 60).map((r, i) => <FormBox key={i}>{r.map((c, k) => (c === "" ? null : <Note key={k}>{`${rep.headers[k]}: ${c}`}</Note>))}</FormBox>)}
           {rep.rows.length > 60 ? <Note>{`يُعرض أول 60 سطرًا من ${rep.rows.length}. التقرير الكامل يُصدَّر بالزر أعلاه.`}</Note> : null}
         </>
