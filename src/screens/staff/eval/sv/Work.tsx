@@ -301,8 +301,8 @@ function VisitEditor({ me, plans, visit, onDone }: { me: SvMe; plans: Plan[]; vi
       <SelectField label="نوع الزيارة" value={kind} options={[{ value: "classroom", label: "زيارة صفية" }, { value: "peer", label: "زيارة تبادلية" }]} onChange={(v) => setKind(v as Visit["kind"])} />
       <DateField label="التاريخ" value={date} onChange={(v) => { setDate(v); setPeriod(""); }} />
       <SelectField label="الحصة المتاحة" value={period || null} options={(slots.data ?? []).map((s) => ({ value: s.period_id, label: `${s.name} — ${riyadhParts(s.starts_at).time}` }))} onChange={(v) => { setPeriod(v); const s = slots.data?.find((x) => x.period_id === v); if (s) { setSt(riyadhParts(s.starts_at).time); setEn(riyadhParts(s.ends_at).time); } }} placeholder="تحديد الوقت" />
-      <TimeField label="البداية (الرياض)" value={st} onChange={(v) => { setSt(v); setPeriod(""); }} />
-      <TimeField label="النهاية (الرياض)" value={en} onChange={(v) => { setEn(v); setPeriod(""); }} />
+      <TimeField showLabel label="البداية (الرياض)" value={st} onChange={(v) => { setSt(v); setPeriod(""); }} />
+      <TimeField showLabel label="النهاية (الرياض)" value={en} onChange={(v) => { setEn(v); setPeriod(""); }} />
       <SelectField label="الخطة المرتبطة" value={plan} options={[{ value: "", label: "دون خطة" }, ...plans.filter((p) => p.school_id === school).map((p) => ({ value: p.id, label: p.title }))]} onChange={setPlan} />
       <TextField label="هدف الزيارة" value={purpose} onChangeText={setPurpose} />
       <TextField label="محور الزيارة" value={focus} onChangeText={setFocus} multiline />

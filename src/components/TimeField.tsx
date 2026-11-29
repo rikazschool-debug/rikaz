@@ -7,12 +7,12 @@ const p2 = (n: number) => String(n).padStart(2, "0");
 const label12 = (v: string) => { const h = Number.parseInt(v, 10); return `${h % 12 || 12}:${v.slice(3, 5)} ${h < 12 ? "ص" : "م"}`; };
 
 /** حقل وقت بأي دقيقة (JS فقط): ورقة سفلية بعمودي الساعة والدقيقة، كما يسمح الويب (type=time). */
-export const TimeField: React.FC<{ value: string; onChange: (v: string) => void; placeholder?: string; optional?: boolean; label: string }> = ({ value, onChange, placeholder = "اختر الوقت", optional, label }) => {
+export const TimeField: React.FC<{ value: string; onChange: (v: string) => void; placeholder?: string; optional?: boolean; label: string; showLabel?: boolean }> = ({ value, onChange, placeholder = "اختر الوقت", optional, label, showLabel }) => {
   const [open, setOpen] = useState(false);
   const [h, setH] = useState(value ? Number.parseInt(value, 10) : 11);
   const [m, setM] = useState(value ? Number.parseInt(value.slice(3, 5), 10) : 30);
   useEffect(() => { if (open && value) { setH(Number.parseInt(value, 10)); setM(Number.parseInt(value.slice(3, 5), 10)); } }, [open, value]);
-  return (
+  const inner = (
     <>
       <Pressable accessibilityRole="button" accessibilityLabel={`${label}: ${value ? label12(value) : placeholder}`} onPress={() => setOpen(true)} style={st.box}>
         <Clock size={20} color="#0F5145" />
@@ -48,6 +48,7 @@ export const TimeField: React.FC<{ value: string; onChange: (v: string) => void;
       </Modal>
     </>
   );
+  return showLabel ? <View style={{ gap: 6 }}><AppText variant="label" color="#0F2A25">{label}</AppText>{inner}</View> : inner;
 };
 
 const st = StyleSheet.create({

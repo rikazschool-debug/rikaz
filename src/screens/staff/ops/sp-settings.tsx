@@ -62,8 +62,8 @@ export function SpSupportSettings({ role, orgId }: { role: string; orgId: string
           {SP_DAYS.map((d, i) => <OpCheck key={d} label={d} checked={workDays.includes(i)} onChange={() => toggleDay(i)} />)}
         </View>
         <View style={st.two}>
-          <View style={{ flex: 1 }}><TimeField label="بداية الدوام" value={String(form.work_start)} onChange={(v) => setForm({ ...form, work_start: v })} /></View>
-          <View style={{ flex: 1 }}><TimeField label="نهاية الدوام" value={String(form.work_end)} onChange={(v) => setForm({ ...form, work_end: v })} /></View>
+          <View style={{ flex: 1 }}><TimeField showLabel label="بداية الدوام" value={String(form.work_start)} onChange={(v) => setForm({ ...form, work_start: v })} /></View>
+          <View style={{ flex: 1 }}><TimeField showLabel label="نهاية الدوام" value={String(form.work_end)} onChange={(v) => setForm({ ...form, work_end: v })} /></View>
         </View>
         <TextField label="نص المدة المتوقعة للرد" value={String(form.response_note ?? "")} onChangeText={(v) => setForm({ ...form, response_note: v })} />
         <TextField label="مهلة إعادة الفتح لمقدم الطلب (أيام)" value={String(form.reopen_days ?? "")} onChangeText={(v) => setForm({ ...form, reopen_days: v })} keyboardType="numeric" />
@@ -154,8 +154,8 @@ function SpSupportHoursPanel({ orgId }: { orgId: string }) {
           {SP_DAYS.map((n, i) => <OpCheck key={n} label={n} checked={h.days.includes(i)} onChange={() => toggle(i)} />)}
         </View>
         <View style={st.two}>
-          <View style={{ flex: 1 }}><TimeField label="بداية الدوام" value={h.start} onChange={(v) => setH({ ...h, start: v })} /></View>
-          <View style={{ flex: 1 }}><TimeField label="نهاية الدوام" value={h.end} onChange={(v) => setH({ ...h, end: v })} /></View>
+          <View style={{ flex: 1 }}><TimeField showLabel label="بداية الدوام" value={h.start} onChange={(v) => setH({ ...h, start: v })} /></View>
+          <View style={{ flex: 1 }}><TimeField showLabel label="نهاية الدوام" value={h.end} onChange={(v) => setH({ ...h, end: v })} /></View>
         </View>
         <Button title="حفظ الساعات الخاصة" variant="secondary" disabled={!h.school}
           onPress={() => void run(() => supportHoursSave(orgId, h.school, h.dept || null, h.days, h.start, h.end).then(() => list.reload()), "حُفظت ساعات الفرع")} />

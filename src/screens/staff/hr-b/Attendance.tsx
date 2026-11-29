@@ -67,7 +67,7 @@ const DayBoard: React.FC<{ org: string }> = ({ org }) => {
       {emp ? <EmpSheet id={emp} onClose={() => setEmp(null)} /> : null}
       <FormSheet open={!!pn} title={pn ? `بصمة يدوية — ${pn.r.employee}` : ""} desc={`يوم ${date}`} onClose={() => setPn(null)} busy={busy} canSubmit={!!pn?.time && !!pn?.reason.trim()}
         onSubmit={async () => { if (pn && (await run(() => attPunchAdd(pn.r.employee_id, `${date}T${pn.time}:00+03:00`, pn.reason), "سُجلت البصمة", q.reload))) setPn(null); }}>
-        {pn ? <><TimeField label="وقت البصمة" value={pn.time} onChange={(v) => setPn({ ...pn, time: v })} /><TextField label="سبب التسجيل اليدوي" value={pn.reason} onChangeText={(v) => setPn({ ...pn, reason: v })} /></> : null}
+        {pn ? <><TimeField showLabel label="وقت البصمة" value={pn.time} onChange={(v) => setPn({ ...pn, time: v })} /><TextField label="سبب التسجيل اليدوي" value={pn.reason} onChangeText={(v) => setPn({ ...pn, reason: v })} /></> : null}
       </FormSheet>
     </>
   );
@@ -206,8 +206,8 @@ const Shifts: React.FC<{ org: string; k: AttCaps }> = ({ org, k }) => {
         {sf ? <>
           <TextField label="الاسم" value={sf.name} onChangeText={(v) => setSf({ ...sf, name: v })} />
           {d.schools.length > 1 ? <Pick label="المدرسة" value={sf.school_id} onChange={(v) => setSf({ ...sf, school_id: v })} options={[{ value: "", label: "المؤسسة كلها" }, ...d.schools.map((s) => ({ value: s.id, label: s.name }))]} /> : null}
-          <TimeField label="البداية" value={sf.start_time} onChange={(v) => setSf({ ...sf, start_time: v })} />
-          <TimeField label="النهاية" value={sf.end_time} onChange={(v) => setSf({ ...sf, end_time: v })} />
+          <TimeField showLabel label="البداية" value={sf.start_time} onChange={(v) => setSf({ ...sf, start_time: v })} />
+          <TimeField showLabel label="النهاية" value={sf.end_time} onChange={(v) => setSf({ ...sf, end_time: v })} />
           <TextField label="سماح الدخول (د)" value={sf.grace_in_min} onChangeText={(v) => setSf({ ...sf, grace_in_min: v })} keyboardType="numeric" />
           <TextField label="سماح الخروج (د)" value={sf.grace_out_min} onChangeText={(v) => setSf({ ...sf, grace_out_min: v })} keyboardType="numeric" />
           <TextField label="الراحة (د)" value={sf.break_min} onChangeText={(v) => setSf({ ...sf, break_min: v })} keyboardType="numeric" />

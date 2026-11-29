@@ -381,7 +381,7 @@ function ProgramDetail({ p, d, me, onBack, reload }: { p: Program; d: Data; me: 
       ))}
       {p.can_manage && !closed ? (
         <View style={{ gap: 8 }}>
-          <DateField label="تاريخ الجلسة" value={sd} onChange={setSd} /><TimeField label="البداية (الرياض)" value={ss} onChange={setSs} /><TimeField label="النهاية (الرياض)" value={se} onChange={setSe} />
+          <DateField label="تاريخ الجلسة" value={sd} onChange={setSd} /><TimeField showLabel label="البداية (الرياض)" value={ss} onChange={setSs} /><TimeField showLabel label="النهاية (الرياض)" value={se} onChange={setSe} />
           <StaffActions><Button title="إضافة جلسة" disabled={!sd || !ss || !se || busy} onPress={() => call("sv4_session_save", { _program: p.id, _id: null, _p: { starts_at: fromRiyadh(sd, ss), ends_at: fromRiyadh(sd, se) } }, "أُضيفت الجلسة").then(() => { setSd(""); setSs(""); setSe(""); })} /></StaffActions>
         </View>
       ) : null}

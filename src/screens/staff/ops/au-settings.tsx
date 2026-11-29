@@ -81,8 +81,8 @@ function SettingsForm({ orgId, s, onSaved }: { orgId: string; s: Row; onSaved: (
     <OpPanel title="إعدادات التشغيل (توقيت الرياض)">
       <View style={{ gap: 10 }}>
         <View style={{ flexDirection: "row", gap: 8 }}>
-          <View style={{ flex: 1 }}><TimeField label="بداية فترة منع الإشعارات" value={qs} onChange={setQs} /></View>
-          <View style={{ flex: 1 }}><TimeField label="نهاية الفترة" value={qe} onChange={setQe} /></View>
+          <View style={{ flex: 1 }}><TimeField showLabel label="بداية فترة منع الإشعارات" value={qs} onChange={setQs} /></View>
+          <View style={{ flex: 1 }}><TimeField showLabel label="نهاية الفترة" value={qe} onChange={setQe} /></View>
         </View>
         <TextField label="الحد الأقصى لإشعارات الأتمتة لكل مستخدم يوميًا" value={mx} onChangeText={setMx} keyboardType="number-pad" ltr />
         <TextField label="الحد اليومي لإشعارات الأتمتة لولي الأمر" value={fm} onChangeText={setFm} keyboardType="number-pad" ltr />
