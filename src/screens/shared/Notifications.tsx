@@ -7,15 +7,15 @@ import { fetchNotifications, markNotificationsRead, type NotificationRow } from 
 import { CONFIG } from "../../config";
 
 /** قائمة الإشعارات مع التعليم كمقروء؛ تُعرض داخل تبويب التواصل. */
-export const NotificationsList: React.FC = () => {
-  const [rows, setRows] = useState<NotificationRow[] | null>(null);
+export const NotificationsList: React.FC<{ cards?: boolean; onUnread?: (n: number) => void; previewRows?: NotificationRow[] }> = ({ cards, onUnread, previewRows }) => {
+  const [rows, setRows] = useState<NotificationRow[] | null>(previewRows ?? null);
   const [error, setError] = useState(false);
   const load = useCallback(() => {
     setError(false);
     setRows(null);
     fetchNotifications().then(setRows).catch(() => setError(true));
   }, []);
-  useEffect(load, [load]);
+  useEffect(() => { if (!previewRows) load(); }, [load]); // eslint-disable-line react-hooks/exhaustive-deps
   const mark = async (ids: string[]) => {
     try {
       await markNotificationsRead(ids);
@@ -26,15 +26,19 @@ export const NotificationsList: React.FC = () => {
     }
   };
   const unread = (rows ?? []).filter((n) => !n.read_at);
+  useEffect(() => { if (rows) onUnread?.(rows.filter((n) => !n.read_at).length); }, [rows]); // eslint-disable-line react-hooks/exhaustive-deps
   const [filter, setFilter] = useState<"all" | "unread" | "alerts">("all");
   const shown = (rows ?? []).filter((n) => (filter === "unread" ? !n.read_at : filter === "alerts" ? ALERT_RE.test(n.title) : true));
   const today = shown.filter((n) => isToday(n.created_at));
   const earlier = shown.filter((n) => !isToday(n.created_at));
-  const renderGroup = (title: string, list: NotificationRow[], wash: boolean) =>
+  const renderGroup = (title: string, list: NotificationRow[], wash: boolean, first = false) =>
     list.length ? (
       <View key={title} style={styles.group}>
-        <View style={styles.secRow}><View style={styles.secBar} /><AppText weight="extrabold" color="#0F2A25" style={styles.secTitle}>{title}</AppText></View>
-        <View style={[styles.panel, wash && { backgroundColor: "#F1F8F5" }]}>
+        <View style={[styles.secRow, cards && { justifyContent: "space-between" }]}>
+          <View style={styles.secRow}><View style={styles.secBar} /><AppText weight="extrabold" color="#0F2A25" style={styles.secTitle}>{title}</AppText></View>
+          {cards && first && unread.length ? <Pressable onPress={() => void mark(unread.map((n) => n.id))} accessibilityRole="button" accessibilityLabel="قراءة الكل" hitSlop={8}><AppText weight="bold" color="#0F5145" style={styles.fText}>تعيين الكل كمقروء</AppText></Pressable> : null}
+        </View>
+        <View style={cards ? styles.cardsWrap : [styles.panel, wash && { backgroundColor: "#F1F8F5" }]}>
           {list.map((n, i) => {
             const k = kindOf(n);
             const Icon = k.icon;
@@ -47,17 +51,19 @@ export const NotificationsList: React.FC = () => {
                   if (!n.read_at) void mark([n.id]);
                   if (n.link) void Linking.openURL(n.link.startsWith("http") ? n.link : `${CONFIG.platformUrl}${n.link}`);
                 }}
-                style={[styles.row, i > 0 && styles.rowLine]}
+                style={cards ? styles.cardRow : [styles.row, i > 0 && styles.rowLine]}
               >
                 <View style={[styles.chip, { backgroundColor: k.bg }]}><Icon size={24} color={k.fg} strokeWidth={2} /></View>
                 <View style={styles.rowBody}>
                   <AppText weight="extrabold" color="#0F2A25" numberOfLines={2} style={styles.rowTitle}>{n.title}</AppText>
-                  {n.body ? <AppText color="#6B7F79" numberOfLines={2} style={styles.rowSub}>{n.body}</AppText> : null}
+                  {n.body ? <AppText color="#6B7F79" numberOfLines={3} style={styles.rowSub}>{n.body}</AppText> : null}
+                  {cards ? <AppText color="#8A9C96" style={styles.time}>{wash ? timeOnly(n.created_at) : dayLabel(n.created_at)}</AppText> : null}
                 </View>
+                {cards ? (!n.read_at ? <View style={styles.dotAbs} /> : null) : (
                 <View style={styles.rowSide}>
                   <AppText color="#6B7F79" style={styles.time}>{wash ? timeOnly(n.created_at) : dayLabel(n.created_at)}</AppText>
                   {!n.read_at ? <View style={styles.dot} /> : null}
-                </View>
+                </View>)}
               </Pressable>
             );
           })}
@@ -76,7 +82,7 @@ export const NotificationsList: React.FC = () => {
               </Pressable>
             );
           })}
-          {unread.length ? (
+          {unread.length && !cards ? (
             <Pressable onPress={() => void mark(unread.map((n) => n.id))} accessibilityRole="button" accessibilityLabel="قراءة الكل" style={styles.readAll}>
               <Check size={18} color="#0F5145" />
               <AppText weight="bold" color="#0F2A25" style={styles.fText}>قراءة الكل</AppText>
@@ -85,8 +91,8 @@ export const NotificationsList: React.FC = () => {
         </View>
         {shown.length ? (
           <>
-            {renderGroup("اليوم", today, true)}
-            {renderGroup("سابقاً", earlier, false)}
+            {renderGroup("اليوم", today, true, true)}
+            {renderGroup(cards ? "أمس وما قبله" : "سابقاً", earlier, false, !today.length)}
           </>
         ) : (
           <View style={styles.empty}>
@@ -125,6 +131,9 @@ function kindOf(n: NotificationRow) {
 }
 
 const styles = StyleSheet.create({
+  cardsWrap: { gap: 12 },
+  cardRow: { flexDirection: "row", alignItems: "flex-start", gap: 14, padding: 16, borderRadius: 26, backgroundColor: "#FFFFFF", shadowColor: "#0F5145", shadowOpacity: 0.07, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 2 },
+  dotAbs: { position: "absolute", top: 18, end: 18, width: 10, height: 10, borderRadius: 5, backgroundColor: "#1BA672" },
   list: { gap: 16 },
   filters: { flexDirection: "row", alignItems: "center", gap: 10, flexWrap: "wrap" },
   fChip: { height: 40, paddingHorizontal: 18, borderRadius: 20, backgroundColor: "#FFFFFF", borderWidth: 1.5, borderColor: "#DCE8E2", alignItems: "center", justifyContent: "center" },

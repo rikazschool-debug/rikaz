@@ -21,7 +21,7 @@ import { Events } from "./screens/shared/Events";
 import { NewChat, Thread } from "./screens/shared/Conversations";
 import { NotificationsList } from "./screens/shared/Notifications";
 import { SubScreen } from "./components/StudentKit";
-import { STopBar, SubChromeContext } from "./components/student/SKit";
+import { SSubPage, STopBar, SubChromeContext } from "./components/student/SKit";
 import { ReadexPro_400Regular, ReadexPro_500Medium, ReadexPro_600SemiBold, ReadexPro_700Bold } from "@expo-google-fonts/readex-pro";
 import { FontSetContext, READEX } from "./theme/fontSet";
 import { S } from "./theme/student";
@@ -137,6 +137,7 @@ const StudentShell: React.FC<{ onSwitch: () => void }> = ({ onSwitch }) => {
   const person = (profile?.full_name || authName || "").trim();
   const firstName = person.split(/\s+/)[0] || "طالب ركاز";
   const [unread, setUnread] = useState(false);
+  const [nCount, setNCount] = useState<number | null>(null);
   useEffect(() => {
     let alive = true;
     fetchNotifications().then((r) => alive && setUnread(r.some((n) => !n.read_at))).catch(() => undefined);
@@ -161,7 +162,7 @@ const StudentShell: React.FC<{ onSwitch: () => void }> = ({ onSwitch }) => {
           : sub === "classrooms" ? <Classrooms onBack={back} canComment />
           : sub === "pickup" ? <StudentPickup onBack={back} />
           : sub === "events" ? <Events onBack={back} />
-          : sub === "notifications" ? <SubScreen title="الإشعارات" eyebrow="تنبيهاتك" onBack={back}><NotificationsList /></SubScreen>
+          : sub === "notifications" ? <SSubPage title="الإشعارات" subtitle={nCount != null ? `${nCount} غير مقروءة` : "تنبيهاتك"} onBack={back}><NotificationsList cards onUnread={setNCount} /></SSubPage>
           : tab === "home" ? <StudentHome onTab={setTab} onOpen={setSub} />
           : tab === "comm" ? <StudentComm onOpen={openConv} onNew={() => setSub("newchat")} onAccount={() => setTab("account")} />
           : tab === "schedule" ? <StudentSchedule />
