@@ -42,6 +42,13 @@ export const EVAL_DATA: Record<string, { MOCKS?: Record<string, unknown>; TBL?: 
   "rpt-auto": { MOCKS: { au_reports_list: [{ id: "x1", title: "تقرير الغياب الأسبوعي", school: "مدرسة الاختبار", rule: "غياب أسبوعي", rows: 34, created_at: "2026-11-28T05:00:00Z" }] } },
 };
 
+const RES = [{ id: "r1", org_id: "o", school_id: null, scope: "المؤسسة", series_id: "sr1", version: 1, version_of: null, kind: "bulletin", title: "نشرة التعلم النشط", summary: "نشرة عن استراتيجيات التعلم النشط في الصفوف", domain: "التدريس", subjects: ["الرياضيات"], stages: ["المتوسطة"], keywords: [], source: "إعداد داخلي", usage_rights: "للاستخدام الداخلي", no_personal_data: true, status: "published", review_note: null, creator: "منى الأحمد", editor: "منى الأحمد", publisher: null, published_at: null, retired_at: null, submitted_at: null, rev: 1, updated_at: "2026-11-28T05:00:00Z", files: 1, missing: [], can_edit: true, can_publish: true, can_version: false, can_retire: false }, { id: "r2", org_id: "o", school_id: null, scope: "المؤسسة", series_id: "sr2", version: 1, version_of: null, kind: "bulletin", title: "دليل التقويم التكويني", summary: "نشرة عن استراتيجيات التعلم النشط في الصفوف", domain: "التدريس", subjects: ["الرياضيات"], stages: ["المتوسطة"], keywords: [], source: "إعداد داخلي", usage_rights: "للاستخدام الداخلي", no_personal_data: true, status: "draft", review_note: null, creator: "منى الأحمد", editor: "منى الأحمد", publisher: null, published_at: null, retired_at: null, submitted_at: null, rev: 1, updated_at: "2026-11-28T05:00:00Z", files: 1, missing: [], can_edit: true, can_publish: true, can_version: false, can_retire: false }];
+const resMocks = { sv_me: meFull, sv5_res_list: RES, sv5_res_scopes: [{ id: null, name: "المؤسسة" }], sv5_measure_list: [], sv5_act_list: [], sv_form_list: forms, sv_rec_list: recs };
+EVAL_DATA["sv-res"] = { MOCKS: resMocks };
+EVAL_DATA["sv-lo"] = { MOCKS: resMocks };
+EVAL_DATA["sv-pd"] = { MOCKS: resMocks };
+EVAL_DATA["sv-work"] = { MOCKS: resMocks };
+
 export function evalCase(name: string, wrap: (n: React.ReactNode, perms?: Record<string, boolean> | null) => React.ReactElement, noop: () => void): React.ReactElement | null {
   switch (name) {
     case "ev-edit": case "ev-view": return wrap(<StaffEvaluation onBack={noop} />);
@@ -49,6 +56,10 @@ export function evalCase(name: string, wrap: (n: React.ReactNode, perms?: Record
     case "sv-records": case "sv-records-view": return wrap(<StaffSupervision onBack={noop} />);
     case "sv-assign": return wrap(<StaffSupervision onBack={noop} initialTab="assign" />);
     case "sv-forms": return wrap(<StaffSupervision onBack={noop} initialTab="forms" />);
+    case "sv-res": return wrap(<StaffSupervision onBack={noop} initialTab="resources" />);
+    case "sv-lo": return wrap(<StaffSupervision onBack={noop} initialTab="outcomes" />);
+    case "sv-pd": return wrap(<StaffSupervision onBack={noop} initialTab="pd" />);
+    case "sv-work": return wrap(<StaffSupervision onBack={noop} initialTab="work" />);
     case "sv-deleg": return wrap(<StaffSupervision onBack={noop} initialTab="deleg" />);
     case "rpt-build": return wrap(<StaffReports onBack={noop} />);
     case "rpt-auto": return wrap(<StaffReports onBack={noop} initialMode="auto" />);
