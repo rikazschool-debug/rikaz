@@ -10,8 +10,8 @@ import { fetchOverview, type FamilyChild } from "../../api/student";
 import { useAuth } from "../../hooks/useAuth";
 import { errorText, useLoad } from "../../hooks/useLoad";
 import { daysAgo, riyadhToday, schoolDate, schoolTime } from "../../lib/studentData";
-import { CalendarDays, DoorOpen, FileText, Megaphone, Users } from "lucide-react-native";
-import { SChips, SWell } from "../../components/student/SKit";
+import { CalendarDays, DoorOpen, FileText, Megaphone, Plus, Users } from "lucide-react-native";
+import { SChips, SSection, SWell } from "../../components/student/SKit";
 import { COLORS, SPACING } from "../../theme/tokens";
 
 const dmFmt = (() => { try { return new Intl.DateTimeFormat("ar-SA-u-ca-gregory-nu-latn", { timeZone: "Asia/Riyadh", day: "numeric", month: "long" }); } catch { return null; } })();
@@ -80,9 +80,25 @@ export const FamilyRequests: React.FC<{ kids: FamilyChild[]; onBack: () => void 
     try { await createFamilyRequest(kid, kind, body.trim()); setMsg({ tone: "success", text: "تم تقديم الطلب" }); setForm(false); setBody(""); q.reload(); } catch (e) { setMsg({ tone: "error", text: errorText(e) }); } finally { setBusy(false); }
   };
   return (
-    <SubScreen title="طلبات ولي الأمر" eyebrow="طلباتك للمدرسة" onBack={onBack} refreshing={q.loading} onRefresh={q.reload}>
+    <SubScreen title="الطلبات الأسرية" eyebrow="تعديل بيانات وطلبات أخرى للمدرسة" onBack={onBack} refreshing={q.loading} onRefresh={q.reload}>
       {msg ? <Notice tone={msg.tone}>{msg.text}</Notice> : null}
-      {!form ? <Button title="طلب جديد" onPress={() => setForm(true)} disabled={!kids.length} /> : (
+      {!form ? (
+        <View style={styles.hero}>
+          <View style={styles.row}>
+            <View style={styles.flex}>
+              <AppText weight="extrabold" style={{ fontSize: 18, lineHeight: 26 }}>طلب جديد</AppText>
+              <AppText color={COLORS.mutedForeground} style={{ fontSize: 12, lineHeight: 18 }}>أرسل طلبك وتابع حالته لحظة بلحظة</AppText>
+            </View>
+            <Pressable accessibilityRole="button" accessibilityLabel="طلب جديد" disabled={!kids.length} onPress={() => setForm(true)} style={styles.plus}><Plus size={26} color="#FFFFFF" /></Pressable>
+          </View>
+          <View style={styles.row}>{(["data_change", "mother_account", "withdrawal", "other"] as const).map((k) => (
+            <Pressable key={k} accessibilityRole="button" disabled={!kids.length} onPress={() => { setKind(k); setForm(true); }} style={styles.quick}>
+              <SWell icon={k === "data_change" ? FileText : k === "mother_account" ? Users : k === "withdrawal" ? DoorOpen : FileText} tone={k === "withdrawal" ? "amber" : k === "mother_account" ? "violet" : "blue"} size={40} />
+              <AppText weight="bold" align="center" style={{ fontSize: 12, lineHeight: 17 }} numberOfLines={2}>{REQ_KIND[k]}</AppText>
+            </Pressable>
+          ))}</View>
+        </View>
+      ) : (
         <View style={{ gap: SPACING.md }}>
           <AppText variant="label" weight="bold">الابن</AppText>
           <Chips label="الأبناء" value={kid} onChange={setKid} items={kids.map((k) => ({ key: k.student_id, label: k.student ?? "" }))} />
@@ -100,6 +116,7 @@ export const FamilyRequests: React.FC<{ kids: FamilyChild[]; onBack: () => void 
           <View style={styles.row}>{([["review","قيد المراجعة","#C2610C"],["accepted","مقبولة","#0F5145"],["rejected","مرفوضة","#C93B33"]] as const).map(([st,label,color]) => (
             <View key={st} style={styles.stat}><AppText weight="extrabold" color={color} style={{ fontSize: 24, lineHeight: 32 }}>{String((q.data ?? []).filter((r) => (st === "review" ? r.status !== "accepted" && r.status !== "rejected" : r.status === st)).length)}</AppText><AppText variant="caption" weight="semibold" color={COLORS.mutedForeground}>{label}</AppText></View>
           ))}</View>
+          <SSection title="طلباتي" />
           <View style={styles.group}>
             {(q.data ?? []).map((r, i) => (
               <View key={r.id} style={[styles.reqRow, i > 0 && styles.border]}>
@@ -258,6 +275,9 @@ export const ChildFinance: React.FC<{ studentId: string; name: string; onBack: (
 };
 
 const styles = StyleSheet.create({
+  hero: { backgroundColor: "#E9F4EF", borderRadius: 28, padding: SPACING.lg, gap: SPACING.md, borderWidth: 1, borderColor: "#D5E8DF" },
+  plus: { width: 56, height: 56, borderRadius: 20, backgroundColor: "#0F5145", alignItems: "center", justifyContent: "center" },
+  quick: { flex: 1, backgroundColor: "#FFFFFF", borderRadius: 20, paddingVertical: SPACING.md, paddingHorizontal: 4, alignItems: "center", gap: 6, minHeight: 96 },
   flex: { flex: 1 },
   row: { flexDirection: "row", alignItems: "center", gap: SPACING.sm },
   list: { gap: SPACING.md },
