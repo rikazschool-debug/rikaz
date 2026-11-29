@@ -74,7 +74,7 @@ export const NotificationsList: React.FC<{ cards?: boolean; onUnread?: (n: numbe
       </View>
     ) : null;
   return (
-    <DataState loading={!rows && !error} error={error} empty={!!rows && !rows.length} emptyTitle="لا توجد إشعارات" onRetry={load}>
+    <DataState loading={!rows && !error} error={error} empty={!!rows && !rows.length && !basicFilters} emptyTitle="لا توجد إشعارات" onRetry={load}>
       <View style={[styles.list, !cards && { gap: 24 }]}>
         <View style={[styles.filters, basicFilters && { gap: 10 }]}>
           {filters.map((f) => {
@@ -98,10 +98,13 @@ export const NotificationsList: React.FC<{ cards?: boolean; onUnread?: (n: numbe
             {renderGroup(cards ? "أمس" : "سابقاً", earlier, false, !today.length)}
           </>
         ) : (
-          <View style={styles.empty}>
-            <View style={styles.emptyIcon}><BellOff size={36} color="#0F5145" /></View>
+          <View style={basicFilters ? styles.group : undefined}>
+          {basicFilters ? <View style={styles.secRow}><View style={styles.secBar} /><AppText weight="extrabold" color="#0F2A25" style={styles.secTitle}>اليوم</AppText></View> : null}
+          <View style={[styles.empty, basicFilters && { paddingVertical: 45, marginTop: 6 }]}>
+            <View style={[styles.emptyIcon, basicFilters && { width: 76, height: 76 }]}><BellOff size={36} color="#0F5145" /></View>
             <AppText weight="extrabold" color="#0F2A25" style={styles.emptyTitle}>لا توجد إشعارات</AppText>
-            <AppText color="#6B7F79" align="center" style={styles.emptySub}>ستظهر هنا تنبيهات الحصص والواجبات والرسائل فور وصولها</AppText>
+            <AppText color="#6B7F79" align="center" style={[styles.emptySub, basicFilters && { fontSize: 13 }]}>ستظهر هنا تنبيهات الحصص والواجبات والرسائل فور وصولها</AppText>
+          </View>
           </View>
         )}
       </View>
@@ -116,12 +119,12 @@ export const NotificationsPage: React.FC<{ onBack: () => void; onUnread?: (n: nu
   const [c, setC] = useState<{ unread: number; readAll: () => void }>({ unread: 0, readAll: () => {} });
   return (
     <View style={{ flex: 1 }}>
-      <SSubBar title="الإشعارات" onBack={onBack} extraTop={12} extraX={4} end={c.unread ? (
+      <SSubBar title="الإشعارات" onBack={onBack} extraTop={12} extraX={4} end={(
         <Pressable onPress={c.readAll} accessibilityRole="button" accessibilityLabel="قراءة الكل" style={styles.readAll}>
           <Check size={18} color="#0F5145" />
           <AppText weight="bold" color="#0F2A25" style={styles.fText}>قراءة الكل</AppText>
         </Pressable>
-      ) : null} />
+      )} />
       <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 2, paddingBottom: 48 }}>
         <NotificationsList basicFilters onUnread={onUnread} previewRows={previewRows} onController={setC} />
       </ScrollView>
