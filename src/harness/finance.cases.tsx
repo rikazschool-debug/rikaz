@@ -61,6 +61,8 @@ RPC["f-sf-all"] = { ...RPC["f-sf"]!, sf_get: SFALL };
 const STM = { ...SFALL, obligations: OBS.map((o) => ({ ...o, created_at: "2026-09-01" })), previous: (SFALL.previous as object[]).map((p) => ({ ...p, direction: "credit", carried_at: "2026-09-01", carried_amount: 500 })), collections: [{ id: "k1", amount: 4000, method: "bank", ref: "TR-8841", status: "active", paid_at: "2026-09-10", created_at: "2026-09-10T08:00:00Z", allocations: [{ obligation_id: "o1", amount: 4000 }] }] };
 RPC["f-sf-stmt"] = { ...RPC["f-sf-all"]!, sf_get: STM }; RPC["f-sf-stmt-off"] = { ...RPC["f-sf-all"]!, sf_get: STM, sf_can: false };
 RPC["f-pc-exp"] = { ...RPC["f-pc-batch"]!, pc_my_needs: [] };
+const CROW = (id: string, sid: string, name: string, dir: string, rem: number, cr: number, carried: boolean) => ({ obligation_id: id, student_id: sid, name, school: "مدرسة الاختبار", year: "1447/1448", term: 1, kind: "tuition", net: 9000, recorded: 9000 - rem, remaining: rem, credit: cr, direction: dir, carried });
+RPC["f-sf-carry"] = { ...RPC["f-sf"]!, sf_can: true, sf_org_years: [{ name: "1448/1449", current: true }, { name: "1447/1448" }], sf_carry_preview: [CROW("a1", "s1", "منى العتيبي", "debit", 2500, 0, false), CROW("a2", "s2", "خالد الحربي", "credit", 0, 400, false), CROW("a3", "s3", "سارة القحطاني", "debit", 1200, 0, true)], sf_carry_runs_list: [{ id: "r1", from_key: "1446/1447", to_key: "1447/1448", created_at: "2026-09-01T09:00:00Z", counts: { students: 12, items: 15 }, reason: "إقفال العام ماليًا" }] };
 RPC["f-sf-disc"] = RPC["f-sf-all"]!; RPC["f-sf-trans"] = RPC["f-sf-all"]!; RPC["f-sf-credit"] = RPC["f-sf-all"]!; RPC["f-sf-cat"] = RPC["f-sf"]!;
 RPC["f-sf-rep"] = { ...RPC["f-sf"]!, sf_obligation_lines: [{ student_id: "s1", name: "منى العتيبي", cls: { stage: "الابتدائية", grade: "الثالث", section: "أ" }, year: "1448/1449", term: 1, kind: "tuition", status: "pending", balance: bal(9000, 900, 4000), previous: false, overdue: true, days_late: 59 }] };
 const NAME = typeof window !== "undefined" ? window.location.hash.replace("#", "").split(":")[0] ?? "" : "";
@@ -76,7 +78,7 @@ globalThis.fetch = ((input: RequestInfo | URL, init?: RequestInit) => {
 
 const ctx = { key: "s", role: "principal", personName: "عبدالله الراشد", orgId: "o", orgName: "مدرسة الاختبار", schoolId: "1", schoolName: "مدرسة الاختبار", departmentId: null, title: "مدير المدرسة" };
 const noop = () => undefined;
-const SFV: Record<string, string> = { "f-sf-accounts": "accounts", "f-sf-collect": "collect", "f-sf-receipts": "receipts", "f-sf-arrears": "arrears", "f-sf-buses": "buses", "f-sf-cat": "reports" };
+const SFV: Record<string, string> = { "f-sf-accounts": "accounts", "f-sf-collect": "collect", "f-sf-receipts": "receipts", "f-sf-arrears": "arrears", "f-sf-buses": "buses", "f-sf-cat": "reports", "f-sf-carry": "carry" };
 export default function Entry() {
   const [ok, err] = useFonts({ Tajawal_400Regular, Tajawal_500Medium, Tajawal_700Bold, Tajawal_800ExtraBold });
   if (!NAME.startsWith("f-")) return <Preview />;

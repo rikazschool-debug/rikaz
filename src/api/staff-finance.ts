@@ -156,3 +156,15 @@ export const sfReportSource = (name: string, args: Row) => rpc<Row[]>(name, args
 export const pcFormSave = (org: string, core: Row[], fields: Row[]) => rpc<string>("pc_form_save", { _org: org, _core: core.map((c) => ({ key: c["key"], label: c["label"], help: c["help"], required: c["required"], hidden: !!c["hidden"] })), _fields: fields, _note: null });
 export const pcFormPublish = (org: string, reason: string) => rpc<string>("pc_form_publish", { _org: org, _reason: reason });
 export const pcFormDiscard = (org: string) => rpc("pc_form_discard", { _org: org });
+
+/* ترحيل الأرصدة (مالك المنصة فقط: الخادم يتحقق عبر _sf_carry_check) */
+export const sfOrgYears = (org: string) => rpc<Row[]>("sf_org_years", { _org: org });
+export const sfOrgSchools = async (org: string): Promise<{ id: string; name: string }[]> => {
+  const { data, error } = await supabase.from("schools" as never).select("id,name").eq("org_id", org).order("name");
+  if (error) throw error;
+  return (data ?? []) as never;
+};
+export const sfCarryRuns = (org: string) => rpc<Row[]>("sf_carry_runs_list", { _org: org });
+export const sfCarryPreview = (a: { org: string; from: string; to: string; schools: string[]; dirs: string[] }) => rpc<Row[]>("sf_carry_preview", { _org: a.org, _from: a.from, _to: a.to, _schools: a.schools, _students: [], _dirs: a.dirs });
+export const sfCarryApply = (a: { org: string; from: string; to: string; schools: string[]; dirs: string[]; students: string[]; key: string; reason: string }) =>
+  rpc<Row>("sf_carry_apply", { _org: a.org, _from: a.from, _to: a.to, _schools: a.schools, _students: a.students, _dirs: a.dirs, _request_key: a.key, _reason: a.reason });
