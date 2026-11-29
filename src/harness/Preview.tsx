@@ -163,11 +163,14 @@ const hw = [
 const hd = { id: "a", title: "واجب: الكسور العشرية", kind: "homework", status: "published", due_at: "2026-11-29T20:00:00Z", max_score: 10, max_attempts: 2, submission_types: ["text", "file"], instructions: "حل التمارين من 1 إلى 8 في صفحة 54 من كتاب الطالب، مع كتابة خطوات الحل كاملة. راجع ملخص الدرس قبل البدء، ويمكنك إرفاق صورة واضحة للحل.", courses: { subjects: { name: "الرياضيات" } }, sections: null, files: [{ id: "f", name: "ملخص الدرس.pdf", size_bytes: 245760 }] } as never;
 const nowIso = new Date().toISOString();
 const ago = (h: number) => new Date(Date.now() - h * 3600000).toISOString();
+const todayAt = (h: number, m: number) => { const d = new Date(); d.setUTCHours(h - 3, m, 0, 0); return d.toISOString(); };
 const nrows = [
-  { id: "1", title: "واجب جديد في الرياضيات", body: "نشر أ. محمد الغامدي واجب «الكسور العشرية». التسليم الأحد.", created_at: nowIso, read_at: null, link: null },
-  { id: "2", title: "تم نشر درجة جديدة", body: "درجة اختبار العلوم القصير: 19 من 20.", created_at: nowIso, read_at: null, link: null },
-  { id: "3", title: "إعلان من إدارة المدرسة", body: "تم اعتماد جدول الأسبوع القادم.", created_at: ago(30), read_at: nowIso, link: null },
-  { id: "4", title: "تسجيل تأخر", body: "تم تسجيل تأخر 12 دقيقة يوم الأربعاء 25 نوفمبر.", created_at: ago(50), read_at: nowIso, link: null },
+  { id: "1", title: "واجب جديد في الرياضيات", body: "أضاف الأستاذ واجب الوحدة الرابعة", created_at: todayAt(9, 12), read_at: null, link: null },
+  { id: "2", title: "رسالة من نورة العتيبي", body: "هل يمكن تأجيل اختبار الغد؟", created_at: todayAt(8, 40), read_at: null, link: null },
+  { id: "3", title: "تم تسجيل حضور سارة", body: "حضرت الحصة الأولى · رياضيات", created_at: todayAt(7, 55), read_at: null, link: null },
+  { id: "4", title: "اجتماع أولياء الأمور", body: "الخميس القادم، الساعة 6:00 م", created_at: ago(27), read_at: nowIso, link: null },
+  { id: "5", title: "تم اعتماد جدول الأسبوع", body: "اطلع على الجدول الجديد", created_at: ago(27), read_at: nowIso, link: null },
+  { id: "6", title: "تنبيه غياب", body: "غابت سارة عن الحصة الثالثة", created_at: ago(24 * 5), read_at: nowIso, link: null },
 ] as never;
 const Screen: React.FC<{ name: string }> = ({ name }) => {
   if (name === "g-att") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><StudentScope studentId="1" schoolId="1"><GuardianAttendance onBack={noop} /></StudentScope></View></FontSetContext.Provider>;
@@ -211,6 +214,7 @@ const Screen: React.FC<{ name: string }> = ({ name }) => {
   if (name === "t-home") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><STopBar title="معلم اختبار تجريبي" subtitle="مدرسة الاختبار" unread onBell={noop} onAccount={noop} /><View style={{ flex: 1 }}><TeacherHome name="معلم" revision={0} onLesson={noop} onSec={noop} onAll={noop} onSchedule={noop} /></View><BottomBar items={bar as never} value="home" onChange={noop} palette={BAR} /></View></FontSetContext.Provider>;
   if (name === "account") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><STopBar title="حسابي" subtitle="سارة أحمد السيد" unread onBell={noop} onAccount={noop} accountActive /><View style={{ flex: 1 }}><StudentAccount onSwitch={noop} /></View></View></FontSetContext.Provider>;
   if (name === "notifs") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><SSubPage title="الإشعارات" subtitle="2 غير مقروءة" onBack={noop}><NotificationsList cards previewRows={nrows} /></SSubPage></View></FontSetContext.Provider>;
+  if (name === "notifs2") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><SSubPage title="الإشعارات" onBack={noop}><NotificationsList previewRows={nrows} /></SSubPage></View></FontSetContext.Provider>;
   if (name === "hwd") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><SSubBar title="تفاصيل الواجب" subtitle="الرياضيات" onBack={noop} /><ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40, gap: 16 }}><HeroS h={hd} /></ScrollView></View></FontSetContext.Provider>;
   if (name === "homework") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><SSubBar title="الواجبات والاختبارات" subtitle="4 مطلوبة" onBack={noop} /><ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40, gap: 16 }}><HomeworkListView rows={hw} tab="all" onTab={noop} now={new Date("2026-11-28T09:00:00Z").getTime()} onOpen={noop} /></ScrollView></View></FontSetContext.Provider>;
   if (name === "attendance") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><SSubBar title="الحضور والغياب" subtitle="نوفمبر 2026" onBack={noop} /><ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40, gap: 16 }}><AttendanceView ym={{ y: 2026, m: 10 }} rows={attRows} today="2026-11-28" pick={null} onPick={noop} onMove={noop} /></ScrollView></View></FontSetContext.Provider>;
