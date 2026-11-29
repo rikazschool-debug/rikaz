@@ -75,7 +75,7 @@ const MOCKS: Record<string, unknown> = {
     { id: "d3", post: "مناوبة الانصراف", date: "2026-12-03", start_time: "12:45:00", end_time: "13:15:00", status: "assigned", exec_status: "pending", ack_at: null, rev: 1 },
   ],
   adm_meeting_list: [
-    { id: "m1", title: "اجتماع قسم الرياضيات", mode: "virtual", starts_at: "2026-11-29T06:30:00Z", duration_min: 45, location: null, organizer_name: "أ. خالد", status: "scheduled", live_status: "live", am_organizer: false },
+    { id: "m1", title: "اجتماع قسم الرياضيات", mode: "virtual", starts_at: "2026-11-29T06:30:00Z", duration_min: 45, location: null, organizer_name: "أ. خالد", status: "scheduled", live_status: "live", am_organizer: false, participants: 12 },
     { id: "m2", title: "مجلس المعلمين الشهري", mode: "in_person", starts_at: "2026-11-29T09:00:00Z", duration_min: 60, location: "قاعة الاجتماعات", organizer_name: "وكيل الشؤون التعليمية", status: "scheduled", live_status: null, am_organizer: false },
     { id: "m3", title: "اجتماع الإدارة المدرسية", mode: "virtual", starts_at: "2026-11-30T08:00:00Z", duration_min: 60, location: null, organizer_name: "مدير المدرسة", status: "scheduled", live_status: null, am_organizer: false },
     { id: "m4", title: "لجنة التوجيه والإرشاد", mode: "in_person", starts_at: "2026-12-01T07:30:00Z", duration_min: 60, location: "قاعة الإرشاد", organizer_name: "رئيس اللجنة", status: "scheduled", live_status: null, am_organizer: false },

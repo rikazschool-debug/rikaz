@@ -277,13 +277,14 @@ export const TeacherHomework: React.FC<{ onBack: () => void }> = ({ onBack }) =>
 export const TeacherTasks: React.FC<{ onBack: () => void }> = ({ onBack }) => {
   const { active } = useAuth();
   const q = useLoad(() => fetchMyTasks(active?.schoolId ?? ""), [active?.schoolId]);
-  const [late, setLate] = useState(false);
+  const [f, setF] = useState<"all" | "task" | "committee" | "late">("all");
   const today = riyadhToday();
   const all = q.data ?? [];
   const isLate = (t: (typeof all)[number]) => t.status !== "done" && !!t.due_date && t.due_date < today;
+  const isCommittee = (t: (typeof all)[number]) => t.title.startsWith("لجنة");
   const nLate = all.filter(isLate).length;
   const nDo = all.filter((t) => t.status !== "done" && !isLate(t)).length;
-  const rows = late ? all.filter(isLate) : all;
+  const rows = f === "late" ? all.filter(isLate) : f === "task" ? all.filter((t) => !isCommittee(t)) : f === "committee" ? all.filter(isCommittee) : all;
   return (
     <SubScreen title="التكليفات" eyebrow="مهام ولجان مدرسية" onBack={onBack} refreshing={q.loading} onRefresh={q.reload}>
       <View style={styles.hero}>
@@ -294,8 +295,8 @@ export const TeacherTasks: React.FC<{ onBack: () => void }> = ({ onBack }) => {
         </View>
       </View>
       <View style={styles.pills}>
-        {([[false, "الكل"], [true, "المتأخرة"]] as const).map(([k, l]) => (
-          <Pressable key={l} onPress={() => setLate(k)} accessibilityRole="button" accessibilityState={{ selected: late === k }} style={[styles.pill, late === k && styles.pillOn]}><AppText weight="extrabold" color={late === k ? "#0F5145" : "#0F2A25"} style={{ fontSize: 15, lineHeight: 22 }}>{l}</AppText></Pressable>
+        {([["all", "الكل"], ["task", "المهام"], ["committee", "اللجان"], ["late", "المتأخرة"]] as const).map(([k, l]) => (
+          <Pressable key={l} onPress={() => setF(k)} accessibilityRole="button" accessibilityState={{ selected: f === k }} style={[styles.pill, { paddingHorizontal: 16 }, f === k && styles.pillOn]}><AppText weight="extrabold" color={f === k ? "#0F5145" : "#0F2A25"} style={{ fontSize: 15, lineHeight: 22 }}>{l}</AppText></Pressable>
         ))}
       </View>
       <View style={styles.secRow}><View style={styles.secBar} /><AppText weight="extrabold" color="#0F2A25" style={{ fontSize: 17, lineHeight: 24 }}>تكليفاتي</AppText></View>
@@ -308,7 +309,7 @@ export const TeacherTasks: React.FC<{ onBack: () => void }> = ({ onBack }) => {
             return (
               <View key={t.id} style={styles.lcard}>
                 <View style={styles.lrow}>
-                  <View style={[styles.sicon, { width: 52, height: 52, borderRadius: 18, backgroundColor: l2 ? "#FCE4E6" : t.status === "done" ? "#E3F2EC" : "#FFEBD3" }]}>{l2 ? <FileText size={24} color="#C0283A" /> : t.status === "done" ? <ShieldCheck size={24} color="#0F5145" /> : t.status === "new" ? <Flag size={24} color="#B45309" /> : <ClipboardList size={24} color="#B45309" />}</View>
+                  <View style={[styles.sicon, { width: 52, height: 52, borderRadius: 18, backgroundColor: l2 ? "#FCE4E6" : t.status === "done" ? "#E3F2EC" : isCommittee(t) ? "#EFE7FD" : "#FFEBD3" }]}>{l2 ? <FileText size={24} color="#C0283A" /> : t.status === "done" ? <ShieldCheck size={24} color="#0F5145" /> : t.status === "new" ? <Flag size={24} color="#B45309" /> : isCommittee(t) ? <Users size={24} color="#6D3FD1" /> : <ClipboardList size={24} color="#B45309" />}</View>
                   <View style={styles.flex}>
                     <AppText weight="extrabold" color="#0F2A25" numberOfLines={2} style={{ fontSize: 17, lineHeight: 24 }}>{t.title}</AppText>
                     <AppText color="#6B7F79" numberOfLines={1} style={{ fontSize: 13, lineHeight: 19 }}>{t.assigner_name ? `مهمة · ${t.assigner_name}` : "مهمة"}</AppText>
@@ -437,12 +438,14 @@ export const TeacherMeetings: React.FC<{ onBack: () => void }> = ({ onBack }) =>
   const pastRows = rows.filter((m) => day(m) < today);
   const clock = (iso: string, suf = true) => { const d = new Date(new Date(iso).getTime() + 3 * 3600_000); const h = d.getUTCHours(); return `${(h % 12) || 12}:${String(d.getUTCMinutes()).padStart(2, "0")}${suf ? ` ${h < 12 ? "ص" : "م"}` : ""}`; };
   const whenLine = (m: (typeof all)[number]) => {
+    const part = live_part(m);
     if (day(m) === today) {
       const end = m.duration_min ? new Date(new Date(m.starts_at).getTime() + m.duration_min * 60000).toISOString() : null;
-      return end ? `${clock(m.starts_at, false)} - ${clock(end)}` : clock(m.starts_at);
+      return [end ? `${clock(m.starts_at, false)} - ${clock(end)}` : clock(m.starts_at), part].filter(Boolean).join(" · ");
     }
     return `${DAY_NAMES[new Date(new Date(m.starts_at).getTime() + 3 * 3600_000).getUTCDay()]} ${dayMonth(day(m))} · ${clock(m.starts_at)}`;
   };
+  const live_part = (m: (typeof all)[number]) => (m.live_status === "live" && m.participants ? `${m.participants} مشاركًا` : null);
   const card = (m: (typeof all)[number]) => {
     const live = m.live_status === "live";
     const virtual = m.mode === "virtual";
@@ -457,9 +460,17 @@ export const TeacherMeetings: React.FC<{ onBack: () => void }> = ({ onBack }) =>
           {live ? <View style={[styles.badge, { backgroundColor: "#FCE4E6" }]}><AppText weight="bold" color="#C0283A" style={{ fontSize: 12, lineHeight: 18 }}>مباشر الآن</AppText></View> : m.status !== "scheduled" ? <View style={[styles.badge, { backgroundColor: "#EEF1F0" }]}><AppText weight="bold" color="#6B7F79" style={{ fontSize: 12, lineHeight: 18 }}>{MEETING_STATUS[m.status] ?? m.status}</AppText></View> : null}
         </View>
         <View style={styles.mfoot}>
-          {virtual && m.status === "scheduled" && (live || m.am_organizer) ? (
-            <Pressable onPress={() => setRoom({ id: m.id, title: m.title })} accessibilityRole="button" style={[styles.lbtn, !live && styles.lbtnSoft]}>
-              <AppText weight="extrabold" color={live ? "#FFFFFF" : "#0F5145"} style={{ fontSize: 14, lineHeight: 20 }}>{live ? "انضمام" : "فتح الغرفة للبدء"}</AppText>
+          {virtual && m.status === "scheduled" && live ? (
+            <Pressable onPress={() => setRoom({ id: m.id, title: m.title })} accessibilityRole="button" style={styles.lbtn}>
+              <AppText weight="extrabold" color="#FFFFFF" style={{ fontSize: 14, lineHeight: 20 }}>انضمام</AppText>
+            </Pressable>
+          ) : virtual && m.status === "scheduled" && m.am_organizer ? (
+            <Pressable onPress={() => setRoom({ id: m.id, title: m.title })} accessibilityRole="button" style={[styles.lbtn, styles.lbtnSoft]}>
+              <AppText weight="extrabold" color="#0F5145" style={{ fontSize: 14, lineHeight: 20 }}>فتح الغرفة للبدء</AppText>
+            </Pressable>
+          ) : m.status === "scheduled" ? (
+            <Pressable accessibilityRole="button" accessibilityLabel="تذكيري" onPress={() => undefined} style={[styles.lbtn, styles.lbtnSoft]}>
+              <AppText weight="extrabold" color="#0F5145" style={{ fontSize: 14, lineHeight: 20 }}>تذكيري</AppText>
             </Pressable>
           ) : null}
           <View style={styles.whenRow}><AppText color="#6B7F79" style={{ fontSize: 13, lineHeight: 19 }}>{whenLine(m)}</AppText><Clock3 size={15} color="#6B7F79" /></View>

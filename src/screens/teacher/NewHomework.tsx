@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
-import { CalendarDays, Check, ChevronDown, Star } from "lucide-react-native";
+import { CalendarDays, Check, ChevronDown, Star, Upload } from "lucide-react-native";
 import { AppText, Notice } from "../../components/ui";
 import { Button, TextField, Chips, DataState, Panel, SubScreen, TC as COLORS } from "../../components/teacher/TInner";
 import { createHomework, fetchMyCourses, fetchRoster, type MyCourse } from "../../api/teacher";
@@ -92,6 +92,7 @@ export const NewHomework: React.FC<{ onBack: () => void; onCreated: (id: string,
   const [f, setF] = useState<HwForm>({ course_id: "", title: "", instructions: "", types: ["file"], from: null, due: { d: days[1] ?? days[0]!, t: "23:59" }, late_policy: "none", late_until: null, graded: true, max_score: "10", allow_resubmit: false, max_attempts: "2", audience: "all", students: [], criteria: [], ...preview });
   const set = <K extends keyof HwForm>(k: K, v: HwForm[K]) => setF((p) => ({ ...p, [k]: v }));
   const [method, setMethod] = useState("file");
+  const [notify, setNotify] = useState(true);
   const [subject, setSubject] = useState("");
   const [busy, setBusy] = useState<"draft" | "pub" | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -132,8 +133,17 @@ export const NewHomework: React.FC<{ onBack: () => void; onCreated: (id: string,
             <AppText weight="extrabold" color={method === k ? "#FFFFFF" : "#0F2A25"} style={{ fontSize: 14 }}>{l}</AppText>
           </Pressable>
         ))}</View>
+        <AppText weight="bold" color="#0F2A25" style={{ fontSize: 13, lineHeight: 20 }}>المرفقات (اختياري)</AppText>
+        <Pressable accessibilityRole="button" accessibilityLabel="إرفاق ورقة أو صورة" onPress={() => undefined} style={styles.attach}>
+          <View style={styles.attachIcon}><Upload size={22} color="#0F5145" /></View>
+          <View style={styles.flex}>
+            <AppText weight="extrabold" color="#0F2A25" style={{ fontSize: 15, lineHeight: 22 }}>إرفاق ورقة أو صورة</AppText>
+            <AppText color="#6B7F79" style={{ fontSize: 12, lineHeight: 18 }}>PDF أو صورة حتى 10 م.ب</AppText>
+          </View>
+        </Pressable>
         <Panel style={styles.switchCard}>
           <Toggle on={f.late_policy === "allow"} label="السماح بالتسليم المتأخر" onPress={() => set("late_policy", f.late_policy === "allow" ? "none" : "allow")} plain />
+          <Toggle on={notify} label="إشعار أولياء الأمور عند النشر" onPress={() => setNotify(!notify)} plain />
         </Panel>
         {err ? <Notice tone="error">{err}</Notice> : null}
         <View style={styles.pair}>
@@ -168,6 +178,8 @@ const styles = StyleSheet.create({
   toggleOn: { borderColor: COLORS.primary, backgroundColor: COLORS.primaryTint },
   togglePlain: { borderWidth: 0, backgroundColor: "transparent", paddingHorizontal: 0, minHeight: 44 },
   switchCard: { paddingVertical: SPACING.sm, paddingHorizontal: SPACING.md, backgroundColor: "#FFFFFF" },
+  attach: { flexDirection: "row", alignItems: "center", gap: 12, borderWidth: 1.5, borderStyle: "dashed", borderColor: "#B9D8CD", backgroundColor: "#EDF6F2", borderRadius: 22, padding: 16 },
+  attachIcon: { width: 46, height: 46, borderRadius: 14, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center" },
   fieldIcon: { position: "absolute", left: 17, bottom: 17 },
   box: { width: 20, height: 20, borderRadius: 5, borderWidth: 2, borderColor: COLORS.border },
   boxOn: { borderColor: COLORS.primary, backgroundColor: COLORS.primary },

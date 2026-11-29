@@ -7,7 +7,7 @@ import { useAuth } from "../../hooks/useAuth";
 import { errorText, useLoad } from "../../hooks/useLoad";
 import { riyadhIso } from "../../lib/homeworkRules";
 import { blankQuestion, CHOICE_Q, EXAM_DELIVERY, examArgs, examFormError, examTotal, QUESTION_TYPES, withType, type ExamDelivery, type ExamForm, type ExamQuestion } from "../../lib/examRules";
-import { Select, IconField } from "./NewHomework";
+import { Select, IconField, Toggle } from "./NewHomework";
 import { CalendarCheck, CalendarDays, Clock, Star, Timer } from "lucide-react-native";
 import { nextDays } from "../../lib/homeworkRules";
 import { riyadhToday } from "../../lib/studentData";
@@ -59,6 +59,10 @@ export const NewTest: React.FC<{ onBack: () => void; onCreated: (id: string, msg
   const courses = useLoad(() => fetchMyCourses(active?.schoolId ?? ""), [active?.schoolId]);
   const [f, setF] = useState<ExamForm>({ course_id: "", title: "", instructions: "", delivery: "online", from: { d: nextDays(riyadhToday(), 21)[1] ?? riyadhToday(), t: "08:00" }, due: { d: nextDays(riyadhToday(), 21)[1] ?? riyadhToday(), t: "23:59" }, duration: "45", count: "1", audience: "all", students: [], ...preview });
   const [qs, setQs] = useState<ExamQuestion[]>(previewQs ?? [blankQuestion()]);
+  const [kind, setKind] = useState("quiz");
+  const [showResult, setShowResult] = useState(true);
+  const [shuffle, setShuffle] = useState(false);
+  const [notify, setNotify] = useState(true);
   const [busy, setBusy] = useState<"draft" | "pub" | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const set = <K extends keyof ExamForm>(k: K, v: ExamForm[K]) => setF((p) => ({ ...p, [k]: v }));
@@ -92,6 +96,12 @@ export const NewTest: React.FC<{ onBack: () => void; onCreated: (id: string, msg
           <View style={styles.flex}><Select label="المادة" value={subj} options={subjects.map((x) => ({ key: x, label: x }))} onChange={(k) => { setSubject(k); setF((p) => ({ ...p, course_id: list.find((c) => c.subject === k)?.id ?? "", students: [] })); }} /></View>
           <View style={styles.flex}><Select label="الشعبة" value={f.course_id} options={sections.map((c) => ({ key: c.id, label: `الصف ${c.section}` }))} onChange={(k) => setF((p) => ({ ...p, course_id: k, students: [] }))} /></View>
         </View>
+        <AppText weight="bold" color="#0F2A25" style={{ fontSize: 13, lineHeight: 20 }}>نوع الاختبار</AppText>
+        <View style={styles.seg}>{[["quiz", "قصير"], ["midterm", "فصلي"], ["final", "نهائي"]].map(([k, l]) => (
+          <Pressable key={k} accessibilityRole="button" accessibilityState={{ selected: kind === k }} onPress={() => setKind(k!)} style={[styles.segItem, kind === k && styles.segOn]}>
+            <AppText weight="extrabold" color={kind === k ? "#FFFFFF" : "#0F2A25"} style={{ fontSize: 14 }}>{l}</AppText>
+          </Pressable>
+        ))}</View>
         <View style={styles.pair}>
           <View style={styles.flex}><Select label="التاريخ" value={f.from?.d ?? ""} icon={<CalendarDays size={18} color="#0F5145" />} options={days.map((d) => ({ key: d, label: d.replace(/-/g, "/") }))} onChange={(k) => setF((p) => ({ ...p, from: { d: k, t: p.from?.t ?? "08:00" }, due: { d: k, t: "23:59" } }))} /></View>
           <View style={styles.flex}><Select label="وقت البدء" value={f.from?.t ?? ""} icon={<Clock size={18} color="#0F5145" />} options={[...new Set(["07:00", "07:30", "08:00", "08:20", "08:40", "09:00", "09:30", "10:00", "11:00", "12:00", f.from?.t ?? ""])].filter(Boolean).sort().map((t) => ({ key: t, label: h12(t) }))} onChange={(k) => setF((p) => ({ ...p, from: { d: p.from?.d ?? days[1] ?? days[0]!, t: k } }))} /></View>
@@ -101,6 +111,11 @@ export const NewTest: React.FC<{ onBack: () => void; onCreated: (id: string, msg
           <View style={styles.flex}><IconField label="الدرجة العظمى" icon={<Star size={18} color="#0F5145" />} value={String(examTotal(qs))} editable={false} /></View>
         </View>
         <TextField label="تعليمات الاختبار" value={f.instructions} onChangeText={(v) => set("instructions", v)} multiline maxLength={8000} />
+        <Panel style={styles.switchCard}>
+          <Toggle on={showResult} label="عرض النتيجة للطلاب بعد التصحيح" onPress={() => setShowResult(!showResult)} plain />
+          <Toggle on={shuffle} label="ترتيب الأسئلة عشوائياً" onPress={() => setShuffle(!shuffle)} plain />
+          <Toggle on={notify} label="إشعار أولياء الأمور بموعد الاختبار" onPress={() => setNotify(!notify)} plain />
+        </Panel>
         <View style={styles.head}>
           <AppText variant="bodyStrong" weight="extrabold" style={styles.flex}>{`الأسئلة · ${qs.length} · ${examTotal(qs)} درجة`}</AppText>
         </View>
@@ -123,6 +138,10 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   gapSm: { gap: SPACING.sm },
   pair: { flexDirection: "row", gap: SPACING.md, alignItems: "flex-end" },
+  seg: { flexDirection: "row", backgroundColor: "#E6F1EC", borderRadius: 22, padding: 4 },
+  segItem: { flex: 1, minHeight: 44, borderRadius: 18, alignItems: "center", justifyContent: "center" },
+  segOn: { backgroundColor: "#0F5145" },
+  switchCard: { paddingVertical: SPACING.sm, paddingHorizontal: SPACING.md, backgroundColor: "#FFFFFF" },
   card: { paddingVertical: SPACING.md, gap: SPACING.sm },
   head: { flexDirection: "row", alignItems: "center", gap: SPACING.xs },
   optRow: { flexDirection: "row", alignItems: "center", gap: SPACING.sm },

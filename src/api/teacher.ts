@@ -60,7 +60,7 @@ export const fetchMyDuties = (schoolId: string, from: string, to: string) =>
 export const ackDuty = (id: string) => rpc<unknown>("adm_duty_ack", { _id: id });
 export const execDuty = (d: Duty, done: boolean, note: string) => rpc<unknown>("adm_duty_exec", { _id: d.id, _status: done ? "done" : "not_done", _note: note, _rev: d.rev });
 
-export type Meeting = { id: string; title: string; mode: string | null; starts_at: string; duration_min: number | null; location: string | null; organizer_name: string | null; status: string; live_status?: string | null; am_organizer?: boolean | null };
+export type Meeting = { id: string; title: string; mode: string | null; starts_at: string; duration_min: number | null; location: string | null; organizer_name: string | null; status: string; live_status?: string | null; am_organizer?: boolean | null; participants?: number | null };
 export const fetchMyMeetings = (schoolId: string) =>
   rpc<Meeting[]>("adm_meeting_list", { _school: schoolId, _org: null, _scope: "mine", _q: null, _status: null, _mode: null, _from: null, _to: null, _limit: 50, _offset: 0 }).then((r) => r ?? []);
 
