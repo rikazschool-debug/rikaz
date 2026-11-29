@@ -83,7 +83,7 @@ export function GuardianShell({ onSwitch }: { onSwitch: () => void }) {
   const [failed, setFailed] = useState(false);
   const [revision, setRevision] = useState(0);
   const [selected, setSelected] = useState("");
-  const [commTab, setCommTab] = useState<GuardianCommTab>("chats");
+  const [commTab, setCommTab] = useState<GuardianCommTab>("feed");
   const schoolId = active?.schoolId;
   const setTab = (t: GuardianTab) => { setSub(null); setTabRaw(t); };
 
