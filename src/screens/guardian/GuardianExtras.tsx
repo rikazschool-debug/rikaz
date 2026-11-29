@@ -10,6 +10,8 @@ import { fetchOverview, type FamilyChild } from "../../api/student";
 import { useAuth } from "../../hooks/useAuth";
 import { errorText, useLoad } from "../../hooks/useLoad";
 import { daysAgo, riyadhToday, schoolDate, schoolTime } from "../../lib/studentData";
+import { CalendarDays, DoorOpen, FileText } from "lucide-react-native";
+import { SWell } from "../../components/student/SKit";
 import { COLORS, SPACING } from "../../theme/tokens";
 
 /* ---------- التعاميم ---------- */
@@ -84,19 +86,25 @@ export const FamilyRequests: React.FC<{ kids: FamilyChild[]; onBack: () => void 
         </Panel>
       )}
       <DataState loading={q.loading && !q.data} error={q.error} empty={!q.data?.length} emptyTitle="لا توجد طلبات" onRetry={q.reload}>
-        <View style={styles.list}>
-          {(q.data ?? []).map((r) => (
-            <Panel key={r.id} style={styles.card}>
-              <View style={styles.row}>
-                <AppText variant="bodyStrong" style={styles.flex}>{REQ_KIND[r.kind] ?? r.kind}</AppText>
+        <View style={{ gap: SPACING.md }}>
+          <View style={styles.row}>{([["review","قيد المراجعة","#C2610C"],["accepted","مقبولة","#0F5145"],["rejected","مرفوضة","#C93B33"]] as const).map(([st,label,color]) => (
+            <View key={st} style={styles.stat}><AppText weight="extrabold" color={color} style={{ fontSize: 24, lineHeight: 32 }}>{String((q.data ?? []).filter((r) => (st === "review" ? r.status !== "accepted" && r.status !== "rejected" : r.status === st)).length)}</AppText><AppText variant="caption" weight="semibold" color={COLORS.mutedForeground}>{label}</AppText></View>
+          ))}</View>
+          <View style={styles.group}>
+            {(q.data ?? []).map((r, i) => (
+              <View key={r.id} style={[styles.reqRow, i > 0 && styles.border]}>
+                <SWell icon={r.kind === "leave" ? CalendarDays : r.kind === "early_leave" ? DoorOpen : FileText} tone={r.status === "rejected" ? "danger" : r.status === "accepted" ? "mint" : "amber"} size={52} />
+                <View style={styles.flex}>
+                  <AppText weight="extrabold" style={{ fontSize: 16, lineHeight: 24 }}>{REQ_KIND[r.kind] ?? r.kind}</AppText>
+                  <AppText variant="caption" color={COLORS.mutedForeground}>{[r.students?.full_name, schoolDate(r.created_at)].filter(Boolean).join(" · ")}</AppText>
+                  {r.body ? <AppText variant="caption">{r.body}</AppText> : null}
+                  {r.response ? <AppText variant="caption" style={styles.note}>{`رد المدرسة: ${r.response}`}</AppText> : null}
+                  {r.rejection_reason ? <AppText variant="caption" color={COLORS.destructive}>{`سبب الرفض: ${r.rejection_reason}`}</AppText> : null}
+                </View>
                 <Pill label={REQ_STATUS[r.status] ?? r.status} tone={r.status === "accepted" ? "success" : r.status === "rejected" ? "danger" : "primary"} />
               </View>
-              <AppText variant="micro" color={COLORS.mutedForeground}>{[r.ref, r.students?.full_name, schoolDate(r.created_at)].filter(Boolean).join(" · ")}</AppText>
-              <AppText variant="caption">{r.body}</AppText>
-              {r.response ? <AppText variant="caption" style={styles.note}>{`رد المدرسة: ${r.response}`}</AppText> : null}
-              {r.rejection_reason ? <AppText variant="caption" color={COLORS.destructive}>{`سبب الرفض: ${r.rejection_reason}`}</AppText> : null}
-            </Panel>
-          ))}
+            ))}
+          </View>
         </View>
       </DataState>
     </SubScreen>
@@ -241,5 +249,8 @@ const styles = StyleSheet.create({
   unread: { borderColor: COLORS.primary },
   note: { backgroundColor: COLORS.muted, borderRadius: 10, padding: SPACING.sm },
   pay: { flexDirection: "row", alignItems: "center", gap: SPACING.sm, paddingVertical: SPACING.md },
+  stat: { flex: 1, alignItems: "center", backgroundColor: "#fff", borderRadius: 24, paddingVertical: SPACING.md, gap: 2 },
+  group: { backgroundColor: "#fff", borderRadius: 28, overflow: "hidden" },
+  reqRow: { flexDirection: "row", alignItems: "center", gap: SPACING.md, padding: SPACING.md },
   border: { borderTopWidth: 1, borderTopColor: COLORS.border },
 });
