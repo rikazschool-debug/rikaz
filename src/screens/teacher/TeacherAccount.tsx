@@ -21,7 +21,7 @@ import { T, TR } from "../../theme/teacher";
 import { SPACING } from "../../theme/tokens";
 
 /** «حسابي» للمعلم: بيانات my_profile مقنّعة، والنصاب والشعب من الجدول المنشور؛ لا تعديل للبيانات من التطبيق. */
-export function TeacherAccount({ onSwitch, onNotifications, onHr, staffLabel }: { onSwitch: () => void; onNotifications: () => void; onHr?: () => void; staffLabel?: string }) {
+export function TeacherAccount({ onSwitch, onNotifications, onHr, staffLabel, trustHr }: { onSwitch: () => void; onNotifications: () => void; onHr?: () => void; staffLabel?: string; trustHr?: boolean }) {
   const { active, contexts, fullName, session, signOut } = useAuth();
   const p = useLoad(() => fetchMyProfile(active?.schoolId), [active?.schoolId]);
   const hr = useLoad(() => (active?.orgId ? fetchMyEmployment(active.orgId) : Promise.resolve(null)), [active?.orgId]);
@@ -60,7 +60,7 @@ export function TeacherAccount({ onSwitch, onNotifications, onHr, staffLabel }: 
         {p.data?.phone ? <GRow icon={Smartphone} title="رقم الجوال المسجل">{value(maskPhone(p.data?.phone))}</GRow> : null}
       </View>
 
-      {hr.data && onHr ? (
+      {(hr.data || trustHr) && onHr ? (
         <View style={tStyles.list}><GRow first tone="mint" icon={Briefcase} title="ملفي الوظيفي" subtitle="الحضور والإجازات والراتب والعقد" onPress={onHr} /></View>
       ) : null}
 
