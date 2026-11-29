@@ -60,7 +60,7 @@ const ItemList: React.FC<{ org: string; school: string | null; kind: Kind; open:
   return (
     <View style={{ gap: 10 }}>
       <SSearch label="بحث" value={q} onChange={setQ} placeholder="بحث بالاسم" />
-      <PickField label="الحالة" value={status} options={ST} fmt={(v) => STL[v] ?? v} onChange={setStatus} />
+      <PickField label="الحالة" placeholder="الكل" value={status} options={ST} fmt={(v) => STL[v] ?? v} onChange={setStatus} />
       {!list.data ? (list.error ? <DataState error onRetry={list.reload} /> : <DataState loading />) : !list.data.length ? <DataState empty emptyTitle={`لا توجد ${KIND_PLURAL[kind]}`} emptyHint="أنشئ مسودة ثم انشرها عند الجاهزية." /> : list.data.map((r) => {
         const [l, t] = ITEM_STATUS[r.status] ?? [r.status, "muted" as const];
         return (
@@ -125,7 +125,7 @@ const UnifiedCalendar: React.FC<{ org: string; evtSchool: string | null; showEve
         <AppText weight="extrabold" color={T.ink} style={{ flex: 1, textAlign: "center", fontSize: 15 }}>{new Date(`${first}T12:00:00Z`).toLocaleDateString("ar-SA-u-ca-gregory-nu-latn", { month: "long", year: "numeric", timeZone: "UTC" })}</AppText>
         <StaffBtn title="التالي ›" variant="secondary" onPress={() => setMonth(shiftMonth(month, 1))} />
       </View>
-      <PickField label="النوع" value={kind} options={kindOpts} fmt={KL} onChange={setKind} />
+      <PickField label="النوع" placeholder="كل الأنواع" value={kind} options={kindOpts} fmt={KL} onChange={setKind} />
       <ExportBtn title={`التقويم — ${schoolName ?? ""}`} head={["التاريخ", "اليوم", "النوع", "العنوان", "الوقت", "الحالة"]} rows={items.map((i) => [i.day, dayName(i.day), CAL_KIND[i.kind]?.label ?? i.kind, i.title, i.start ? `${i.start}${i.end ? `–${i.end}` : ""}` : "", calStatusLabel(i.kind, i.status)])} disabled={!items.length} />
       {!q.data ? (q.error ? <DataState error onRetry={q.reload} /> : <DataState loading />) : !days.length ? <DataState empty emptyTitle="لا توجد أنشطة في هذا الشهر" /> : days.map(([day, list]) => (
         <View key={day} style={{ gap: 6 }}>
@@ -156,7 +156,7 @@ const Reports: React.FC<{ org: string; school: string | null; schoolName?: strin
     r.capacity ?? "", r.capacity ? Math.max(0, r.capacity - r.apps.accepted) : "", r.consents ? `${r.consents.approved} موافق / ${r.consents.declined} رافض` : "", r.att.marked ? `${Math.round((100 * r.att.present) / r.att.marked)}%` : "—"]);
   return (
     <View style={{ gap: 10 }}>
-      <PickField label="النوع" value={kind} options={["", "trip", "general", "course"]} fmt={(v) => (v ? KIND[v as Kind] : "كل الأنواع")} onChange={setKind} />
+      <PickField label="النوع" placeholder="كل الأنواع" value={kind} options={["", "trip", "general", "course"]} fmt={(v) => (v ? KIND[v as Kind] : "كل الأنواع")} onChange={setKind} />
       <ExportBtn title={`تقرير الفعاليات والدورات — ${schoolName ?? "كل المدارس"}`} head={head} rows={body} disabled={!rows.length} />
       <AppText color={T.text2} style={{ fontSize: 12 }}>تقرير إجمالي بلا بيانات شخصية.</AppText>
       {!q.data ? (q.error ? <DataState error onRetry={q.reload} /> : <DataState loading />) : !rows.length ? <DataState empty emptyTitle="لا توجد بيانات" /> : rows.map((r) => {
@@ -175,11 +175,11 @@ const Reports: React.FC<{ org: string; school: string | null; schoolName?: strin
   );
 };
 
-export const StaffEvents: React.FC<{ onBack: () => void }> = ({ onBack }) => {
+export const StaffEvents: React.FC<{ onBack: () => void; initialTab?: EvtTab }> = ({ onBack, initialTab }) => {
   const { active } = useAuth();
   const org = active?.orgId ?? null;
   const caps = useLoad(() => (org ? evtCaps(org) : Promise.reject(new Error("no org"))), [org]);
-  const [tab, setTab] = useState<EvtTab | null>(null);
+  const [tab, setTab] = useState<EvtTab | null>(initialTab ?? null);
   const [school, setSchool] = useState("");
   const [creating, setCreating] = useState<Kind | null>(null);
   const [item, setItem] = useState<string | null>(null);

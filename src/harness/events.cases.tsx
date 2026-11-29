@@ -26,6 +26,8 @@ const TPL = { kinds: ["trip", "general", "course", "apply"].map((kind, i) => ({ 
 export const EVENTS_DATA: Record<string, { NOW?: number | null; MOCKS?: Record<string, unknown>; TBL?: Record<string, unknown> }> = {
   "e-main": { MOCKS: { evt_caps: CAPS, evt_list: LIST, evt_calendar: CAL, adm_calendar: ADM } },
   "e-view": { MOCKS: { evt_caps: VIEW, evt_list: LIST, evt_calendar: CAL, adm_calendar: ADM } },
+  "e-course": { MOCKS: { evt_caps: CAPS, evt_list: LIST.filter((r) => r.kind === "course"), evt_files: [] } },
+  "e-course-view": { MOCKS: { evt_caps: VIEW, evt_list: LIST.filter((r) => r.kind === "course") } },
   "e-detail": { MOCKS: { evt_get: ITEM(all), evt_files: [] } },
   "e-detail-view": { MOCKS: { evt_get: ITEM({ view: true }), evt_files: [] } },
   "e-form": { MOCKS: { evt_tpl_effective: { version_id: "v1", version: 1, source: "group", body: { fields: [], core: {} }, core_defs: [] } } },
@@ -39,6 +41,8 @@ export const eventsCase = (name: string, sauth: (n: React.ReactNode, perms?: Rec
   const noop = () => undefined;
   switch (name) {
     case "e-main": case "e-view": return sauth(<StaffEvents onBack={noop} />);
+    case "e-course": return sauth(<StaffEvents onBack={noop} initialTab="course" />);
+    case "e-course-view": return sauth(<StaffEvents onBack={noop} initialTab="course" />);
     case "e-detail": case "e-detail-view": return sauth(<ItemDetail id="e1" onChanged={noop} onClose={noop} />);
     case "e-form": return sauth(<ItemForm kind="course" school="1" onDone={noop} onClose={noop} />);
     case "e-tpl": return sauth(<SectionForms org="o" />);
