@@ -7,7 +7,7 @@ import { StaffAdmin } from "../screens/staff/admin/StaffAdmin";
 import { StaffTaskDetail } from "../screens/staff/admin/TaskDetail";
 import { StaffRequestDetail } from "../screens/staff/admin/RequestDetail";
 import { StaffDuties } from "../screens/staff/admin/StaffDuties";
-import { StaffMeetings, StaffMeetingPage } from "../screens/staff/admin/StaffMeetings";
+import { StaffMeetings, StaffMeetingPage, StaffMeetingForm } from "../screens/staff/admin/StaffMeetings";
 
 const NOW = Date.parse("2026-11-29T08:30:00+03:00");
 const noop = () => undefined;
@@ -39,8 +39,8 @@ const REQUESTS = [
 ];
 
 const FORMS = [
-  { id: "f1", name: "طلب إجازة اضطرارية", description: "للظروف الطارئة خلال يومين كحد أقصى", version: 2, status: "active", audience: ["principal", "vice_principal", "teacher"], allow_files: true, purpose: "leave", handler_user: "u1", fields: [{ label: "تاريخ البداية", type: "date", required: true, options: [] }, { label: "السبب", type: "text", required: true, options: [] }] },
-  { id: "f2", name: "طلب صيانة قاعة", description: null, version: 3, status: "active", audience: ["teacher", "principal"], allow_files: true, purpose: "maintenance", handler_user: "u9", fields: [{ label: "القاعة", type: "select", required: true, options: ["قاعة 3", "قاعة 5", "المعمل"] }] },
+  { id: "f1", name: "طلب إجازة اضطرارية", description: "للظروف الطارئة خلال يومين كحد أقصى", version: 2, status: "active", audience: ["principal", "vice_principal", "teacher"], allow_files: true, purpose: "leave", handler_user: "u1", fields: [{ key: "start", label: "تاريخ البداية", type: "date", required: true, options: [] }, { key: "reason", label: "السبب", type: "text", required: true, options: [] }] },
+  { id: "f2", name: "طلب صيانة قاعة", description: null, version: 3, status: "active", audience: ["teacher", "principal"], allow_files: true, purpose: "maintenance", handler_user: "u9", fields: [{ key: "room", label: "القاعة", type: "select", required: true, options: ["قاعة 3", "قاعة 5", "المعمل"] }] },
   { id: "f3", name: "طلب بدل تالف", description: null, version: 1, status: "archived", audience: ["teacher"], allow_files: false, purpose: "general", handler_user: "u1", fields: [] },
 ];
 
@@ -59,9 +59,9 @@ const COVERAGE = [
 ];
 
 const DUTY_WEEK = [
-  { id: "w1", post: "الفناء الرئيسي", post_id: "p1", date: "2026-11-29", start_time: "06:45", end_time: "07:30", status: "assigned", substitute: false, exec_status: "pending", ack_at: null, rev: 1, user_id: "u2", user_name: "أ. نورة العتيبي", kind: "corridor", conflict: null },
-  { id: "w2", post: "الفناء الرئيسي", post_id: "p1", date: "2026-11-29", start_time: "06:45", end_time: "07:30", status: "assigned", substitute: false, exec_status: "pending", ack_at: null, rev: 1, user_id: "u3", user_name: "أ. فيصل الحربي", kind: "corridor", conflict: null },
-  { id: "w3", post: "الانصراف - البوابة الشمالية", post_id: "p2", date: "2026-11-30", start_time: "13:00", end_time: "13:45", status: "assigned", substitute: true, exec_status: "pending", ack_at: "2026-11-29T05:00:00Z", rev: 2, user_id: "u4", user_name: "أ. خالد المطيري", kind: "gate", conflict: "لديه اجتماع 13:15" },
+  { id: "w1", post: "الفناء الرئيسي", post_id: "p1", date: "2026-11-29", start_time: "06:45", end_time: "07:30", status: "assigned", substitute: false, exec_status: "pending", ack_at: null, rev: 1, user_id: "u2", user_name: "أ. نورة العتيبي", kind: "corridor", conflict: null, roster_status: "published" },
+  { id: "w2", post: "الفناء الرئيسي", post_id: "p1", date: "2026-11-29", start_time: "06:45", end_time: "07:30", status: "assigned", substitute: false, exec_status: "pending", ack_at: null, rev: 1, user_id: "u3", user_name: "أ. فيصل الحربي", kind: "corridor", conflict: null, roster_status: "published" },
+  { id: "w3", post: "الانصراف - البوابة الشمالية", post_id: "p2", date: "2026-11-30", start_time: "13:00", end_time: "13:45", status: "assigned", substitute: true, exec_status: "pending", ack_at: "2026-11-29T05:00:00Z", rev: 2, user_id: "u4", user_name: "أ. خالد المطيري", kind: "gate", conflict: "لديه اجتماع 13:15", roster_status: "published" },
 ];
 
 const MEETINGS = [
@@ -98,6 +98,7 @@ const NAMES = [
   { user_id: "u5", full_name: "أ. ريم القحطاني" },
 ];
 
+const vctx = { key: "v", role: "vice_principal", personName: "سالم القحطاني", orgId: "o1", orgName: "مدارس الريادة", schoolId: "s1", schoolName: "مدرسة الاختبار الأهلية", departmentId: null, title: "وكيل" };
 const tctx = { key: "t", role: "teacher", personName: "نورة العتيبي", orgId: "o1", orgName: "مدارس الريادة", schoolId: "s1", schoolName: "مدرسة الاختبار الأهلية", departmentId: null, title: "معلمة" };
 const tauth = (n: React.ReactNode) => (
   <FontSetContext.Provider value={READEX}>
@@ -137,7 +138,7 @@ export const WS06_CASES: Record<string, { NOW?: number | null; MOCKS?: Record<st
   "w06-req": { NOW, MOCKS: { adm_party_names: NAMES }, TBL: {
     adm_requests: [{
       id: "r1", form_id: "f1", form_name: "طلب إجازة اضطرارية", form_version: 2, status: "in_progress", rev: 2, submitted_by: "u5", handler_user: "u1", handler_note: null,
-      answers: { "تاريخ البداية": "2026-11-30", "السبب": "ظرف عائلي طارئ يستدعي السفر" }, fields: FORMS[0]!.fields, updated_at: "2026-11-29T05:30:00Z",
+      answers: { start: "2026-11-30", reason: "ظرف عائلي طارئ يستدعي السفر" }, fields: FORMS[0]!.fields, updated_at: "2026-11-29T05:30:00Z",
     }],
     adm_forms: FORMS,
     adm_events: [
@@ -178,6 +179,50 @@ export const WS06_CASES: Record<string, { NOW?: number | null; MOCKS?: Record<st
     files: [],
   } },
   "w06-meetings-v": { NOW, MOCKS: { adm_meeting_list: MEETINGS } },
+  "w06-duty-changes": { NOW, MOCKS: {
+    adm_duty_change_list: [
+      { id: "ch1", user_name: "أ. نورة العتيبي", post: "الفناء الرئيسي", date: "2026-11-30", kind: "excuse", status: "open", reason: "موعد طبي لا يمكن تأجيله", decision_note: null },
+      { id: "ch2", user_name: "أ. فيصل الحربي", post: "الانصراف - البوابة الشمالية", date: "2026-12-01", kind: "change", status: "open", reason: "أرغب بالتبديل مع أ. خالد ليوم الأربعاء", decision_note: null },
+      { id: "ch3", user_name: "أ. ريم القحطاني", post: "الممر الغربي", date: "2026-11-27", kind: "excuse", status: "accepted", reason: "ظرف عائلي", decision_note: "قُبل مع تعيين بديل" },
+    ],
+  } },
+  "w06-duty-list": { NOW, MOCKS: {
+    adm_duty_list: DUTY_WEEK.map((x) => ({ ...x, total: 3 })),
+    adm_duty_load: [
+      { user_id: "u2", name: "أ. نورة العتيبي", count: 4 },
+      { user_id: "u3", name: "أ. فيصل الحربي", count: 3 },
+      { user_id: "u4", name: "أ. خالد المطيري", count: 2 },
+    ],
+  }, TBL: { adm_duty_posts: [
+    { id: "p1", school_id: "s1", name: "الفناء الرئيسي", kind: "corridor", days: [0, 1, 2, 3, 4], start_time: "06:45", end_time: "07:30", required: 2, eligible_roles: ["teacher", "vice_principal"], active: true },
+    { id: "p2", school_id: "s1", name: "الانصراف - البوابة الشمالية", kind: "gate", days: [0, 1, 2, 3, 4], start_time: "13:00", end_time: "13:45", required: 2, eligible_roles: ["teacher"], active: true },
+  ] } },
+  "w06-admin-new": { NOW, MOCKS: { adm_summary: {} }, TBL: { adm_forms: FORMS.filter((f) => f.status === "active") } },
+  "w06-meeting-new": { NOW, MOCKS: { staff_directory: NAMES.map((n) => ({ user_id: n.user_id, full_name: n.full_name, role: "teacher" })) } },
+  "w06-meeting-draft": { NOW, MOCKS: {
+    adm_party_names: NAMES,
+    adm_decision_list: [],
+  }, TBL: {
+    adm_meetings: [{ ...MEETING_DETAIL[0], status: "draft", live_status: null }],
+    adm_meeting_members: MEMBERS,
+    adm_minutes: [],
+    adm_events: [{ id: "e1", entity: "meeting", entity_id: "m1", action: "created", details: null, created_at: "2026-11-27T08:00:00Z" }],
+    files: [],
+  } },
+  "w06-req-draft": { NOW, MOCKS: { adm_party_names: NAMES }, TBL: {
+    adm_requests: [{
+      id: "r1", form_id: "f1", form_name: "طلب إجازة اضطرارية", form_version: 2, status: "draft", rev: 1, submitted_by: "u1", handler_user: null, handler_note: null,
+      answers: { start: "2026-11-30", reason: "" }, fields: FORMS[0].fields, updated_at: "2026-11-29T05:00:00Z",
+    }],
+    adm_forms: FORMS,
+    adm_events: [{ id: "e1", entity: "request", entity_id: "r1", action: "created", details: null, created_at: "2026-11-29T05:00:00Z" }],
+    files: [],
+  } },
+  "w06-duties-v": { NOW, MOCKS: {
+    adm_duty_list: DUTY_WEEK,
+    adm_duty_coverage: COVERAGE,
+    adm_party_names: NAMES,
+  }, TBL: { adm_duty_rosters: ROSTER, adm_events: [] } },
   "w06-meeting": { NOW, MOCKS: {
     adm_party_names: NAMES,
     adm_decision_list: DECISIONS.slice(0, 1),
@@ -208,5 +253,16 @@ export const WS06Screen: React.FC<{ name: string }> = ({ name }) => {
   if (name === "w06-admin-v") return tauth(<StaffAdmin onBack={noop} />);
   if (name === "w06-task-v") return tauth(<StaffTaskDetail id="t1" onBack={noop} />);
   if (name === "w06-meetings-v") return tauth(<StaffMeetings onBack={noop} />);
+  if (name === "w06-duty-changes") return auth(<StaffDuties onBack={noop} initialTab="changes" />);
+  if (name === "w06-duty-list") return auth(<StaffDuties onBack={noop} initialTab="list" />);
+  if (name === "w06-admin-new") return auth(<StaffAdmin onBack={noop} initialTab="new" />);
+  if (name === "w06-meeting-new") return auth(<StaffMeetingForm school="s1" onCancel={noop} onDone={noop} />);
+  if (name === "w06-meeting-draft") return auth(<StaffMeetingPage id="m1" school="s1" onBack={noop} />);
+  if (name === "w06-req-draft") return auth(<StaffRequestDetail id="r1" onBack={noop} />);
+  if (name === "w06-duties-v") return (<FontSetContext.Provider value={READEX}><AuthPreviewContext.Provider value={{
+      session: { user: { id: "u8" } },
+      fullName: "سالم القحطاني", contexts: [vctx], active: vctx, perms: { "duty_rosters.view": true, "duty_rosters.edit": false },
+      chooseContext: async () => {}, contextsLoading: false, contextsError: false, reloadContexts: async () => {}, signOut: async () => true,
+    } as never}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><StaffDuties onBack={noop} initialTab="week" /></View></AuthPreviewContext.Provider></FontSetContext.Provider>);
   return null;
 };

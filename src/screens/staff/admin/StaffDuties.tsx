@@ -424,8 +424,10 @@ function Setup({ school, canEdit }: { school: string; canEdit: boolean }) {
           <TextField label="اسم الموقع" value={edit.name} onChangeText={(v) => setEdit({ ...edit, name: v })} />
           <SelectField label="النوع" value={edit.kind} onChange={(v) => setEdit({ ...edit, kind: v })} options={Object.entries(DUTY_KIND).map(([k, v]) => ({ value: k, label: v }))} />
           <TextField label="العدد المطلوب" value={String(edit.required)} onChangeText={(v) => setEdit({ ...edit, required: Math.max(1, Number(v) || 1) })} keyboardType="number-pad" ltr maxLength={2} />
-          <TimeField label="من" value={hm(edit.start_time)} onChange={(v) => setEdit({ ...edit, start_time: v })} />
-          <TimeField label="إلى" value={hm(edit.end_time)} onChange={(v) => setEdit({ ...edit, end_time: v })} />
+          <View style={{ gap: 6 }}><AppText variant="label" color={T.ink}>من</AppText>
+            <TimeField label="من" value={hm(edit.start_time)} onChange={(v) => setEdit({ ...edit, start_time: v })} /></View>
+          <View style={{ gap: 6 }}><AppText variant="label" color={T.ink}>إلى</AppText>
+            <TimeField label="إلى" value={hm(edit.end_time)} onChange={(v) => setEdit({ ...edit, end_time: v })} /></View>
           <AppText variant="label" color={T.ink}>الأيام</AppText>
           <View style={st.rowWrap}>
             {DAY_NAMES.map((d, k) => (

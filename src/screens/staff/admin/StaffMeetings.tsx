@@ -154,6 +154,8 @@ function DeptPick({ org, schools, value, onChange }: { org: string; schools: str
 }
 
 /* ---------- إنشاء/تعديل اجتماع ---------- */
+export const StaffMeetingForm = MeetingForm;
+
 function MeetingForm({ school, meeting, members, onDone, onCancel }: {
   school: string; meeting?: MeetingDetail | null; members?: MeetingMember[];
   onDone: (id: string) => void; onCancel: () => void;
@@ -224,8 +226,10 @@ function MeetingForm({ school, meeting, members, onDone, onCancel }: {
           </>
         ) : null}
         <DateField label="التاريخ" value={d.date} onChange={(v) => setD({ ...d, date: v })} />
-        <TimeField label="البداية (الرياض)" value={d.time} onChange={(v) => setD({ ...d, time: v, end: d.end || (v ? addMin(v, 60) : "") })} />
-        <TimeField label="النهاية (الرياض)" value={d.end} onChange={(v) => setD({ ...d, end: v })} />
+        <View style={{ gap: 6 }}><AppText variant="label" color={T.ink}>البداية (الرياض)</AppText>
+          <TimeField label="البداية (الرياض)" value={d.time} onChange={(v) => setD({ ...d, time: v, end: d.end || (v ? addMin(v, 60) : "") })} /></View>
+        <View style={{ gap: 6 }}><AppText variant="label" color={T.ink}>النهاية (الرياض)</AppText>
+          <TimeField label="النهاية (الرياض)" value={d.end} onChange={(v) => setD({ ...d, end: v })} /></View>
         {d.mode === "in_person" ? (
           <>
             <TextField label="القاعة أو المكان" value={d.location} onChangeText={(v) => setD({ ...d, location: v })} />
