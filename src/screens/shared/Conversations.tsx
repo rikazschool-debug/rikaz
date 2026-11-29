@@ -141,7 +141,7 @@ export const Thread: React.FC<{ conv: Conversation; onBack: () => void; preview?
             {newDay ? <View style={styles.dayChip}><AppText variant="micro" weight="bold" color={COLORS.primary}>{day}</AppText></View> : null}
             <View style={[styles.bubble, m.mine ? styles.mine : styles.theirs]}>
               {!m.mine && (conv.kind === "group" || conv.kind === "family") ? <AppText variant="micro" weight="bold" color={COLORS.primary}>{`${m.sender_name ?? ""}${m.sender_label ? ` · ${m.sender_label}` : ""}`}</AppText> : null}
-              <AppText variant="body" color={m.mine ? COLORS.primaryForeground : COLORS.foreground}>{m.deleted_at ? "حُذفت هذه الرسالة" : m.body ?? ""}</AppText>
+              <AppText variant="body" style={{ fontSize: 15, lineHeight: 24 }} color={m.mine ? COLORS.primaryForeground : COLORS.foreground}>{m.deleted_at ? "حُذفت هذه الرسالة" : m.body ?? ""}</AppText>
               {m.files?.length && !m.deleted_at ? <MessageFiles files={m.files} mine={m.mine} /> : null}
               <View style={styles.meta}>
                 {m.created_at ? <AppText color={m.mine ? "#BFD8CF" : "#6B7F79"} style={styles.time}>{schoolClock(m.created_at)}</AppText> : null}
@@ -353,10 +353,10 @@ const styles = StyleSheet.create({
   border: { borderTopWidth: 1, borderTopColor: COLORS.border },
   avatar: { width: 42, height: 42, borderRadius: 21, backgroundColor: COLORS.primaryTint, alignItems: "center", justifyContent: "center" },
   badge: { minWidth: 20, height: 20, borderRadius: 10, backgroundColor: COLORS.primary, alignItems: "center", justifyContent: "center", paddingHorizontal: 5 },
-  bubble: { maxWidth: "86%", borderRadius: 28, paddingHorizontal: 20, paddingVertical: 14, gap: 6 },
+  bubble: { maxWidth: "80%", borderRadius: 24, paddingHorizontal: 16, paddingVertical: 10, gap: 4 },
   dayChip: { alignSelf: "center", backgroundColor: "#E3F2EC", borderRadius: 16, paddingHorizontal: SPACING.lg, paddingVertical: 6 },
-  mine: { alignSelf: "flex-end", backgroundColor: "#11524A", borderBottomEndRadius: 28 },
-  theirs: { alignSelf: "flex-start", backgroundColor: COLORS.card, borderTopStartRadius: 28, shadowColor: "#0F172A", shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.05, shadowRadius: 8, elevation: 1 },
+  mine: { alignSelf: "flex-end", backgroundColor: "#11524A", borderBottomEndRadius: 24 },
+  theirs: { alignSelf: "flex-start", backgroundColor: COLORS.card, borderTopStartRadius: 24, shadowColor: "#0F172A", shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.05, shadowRadius: 8, elevation: 1 },
   composerCard: { backgroundColor: COLORS.card, borderRadius: 40, padding: 8, gap: SPACING.xs, shadowColor: "#0F172A", shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.1, shadowRadius: 18, elevation: 8 },
   composer: { flexDirection: "row", alignItems: "center", gap: SPACING.sm },
   input: { flex: 1, minHeight: 46, maxHeight: 140, borderWidth: 0, borderRadius: 26, backgroundColor: "transparent", paddingHorizontal: SPACING.lg, paddingVertical: SPACING.sm, fontFamily: FONTS.regular, fontSize: 15, textAlign: "right", color: COLORS.foreground },
