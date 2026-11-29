@@ -1,6 +1,9 @@
 import React, { useMemo, useState } from "react";
-import { Linking, Pressable, ScrollView, StyleSheet, View } from "react-native";
-import { CalendarDays, Download, FileText, Paperclip } from "lucide-react-native";
+import { Linking, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
+import { CalendarDays, Check, ChevronDown, ChevronRight, ClipboardList, Download, FileText, MoreVertical, Paperclip } from "lucide-react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { StatusBar } from "expo-status-bar";
+import { T } from "../../theme/teacher";
 import { SSection, SSubBar } from "../../components/student/SKit";
 import { subjectStyle } from "../../lib/subjectStyle";
 import { AppText, Button, Notice, TextField } from "../../components/ui";
@@ -13,7 +16,7 @@ import {
 import { useLoad, errorText } from "../../hooks/useLoad";
 import { useStudentQuery } from "../student/useStudentData";
 import { schoolTime, SUB_STATUS } from "../../lib/studentData";
-import { CHOICE_TYPES, examAnswers, toggleChoice, unanswered, criteriaTotal, filterRows, GRADE_STATUS, readyToPublish, safeLink, scoreError, submitLabel, type Att, type GradeFilter } from "../../lib/homeworkRules";
+import { CHOICE_TYPES, examAnswers, toggleChoice, unanswered, criteriaTotal, filterRows, GRADE_STATUS, readyToPublish, safeLink, scoreError, submitLabel, submitted, type Att, type GradeFilter, type TargetRow } from "../../lib/homeworkRules";
 import { AttachBar } from "./ChatMedia";
 import { extendHw, publishHw, reviseHw, setHwStatus } from "../../api/teacher";
 import { When } from "../teacher/NewHomework";
@@ -116,10 +119,11 @@ export const HeroS: React.FC<{ h: HwDetail; tiles?: boolean }> = ({ h, tiles }) 
 };
 
 /** صفحة الواجب: الطالب يسلّم، ولي الأمر يطّلع، والمعلم يصحّح — كما في المنصة. */
-export const HomeworkDetail: React.FC<{ id: string; role: "student" | "guardian" | "teacher"; onBack: () => void }> = ({ id, role, onBack }) => {
+export const HomeworkDetail: React.FC<{ id: string; role: "student" | "guardian" | "teacher"; onBack: () => void; previewExpanded?: string }> = ({ id, role, onBack, previewExpanded }) => {
   const q = useLoad(() => fetchHomeworkDetail(id), [id]);
   const h = q.data;
-  if (role !== "teacher") {
+  if (role === "teacher") return <TeacherHw id={id} onBack={onBack} previewExpanded={previewExpanded} />;
+  {
     return (
       <View style={styles.flex}>
         <SSubBar title={h?.kind === "test" ? "تفاصيل الاختبار" : "تفاصيل الواجب"} subtitle={h?.courses?.subjects?.name ?? undefined} onBack={onBack} />
@@ -131,19 +135,6 @@ export const HomeworkDetail: React.FC<{ id: string; role: "student" | "guardian"
       </View>
     );
   }
-  return (
-    <SubScreen title={h?.kind === "test" ? "تفاصيل الاختبار" : "تفاصيل الواجب"} eyebrow={h?.title ?? undefined} onBack={onBack} refreshing={q.loading} onRefresh={q.reload}>
-      <DataState loading={q.loading && !h} error={q.error} onRetry={q.reload}>
-        {h ? (
-          <>
-            <HeroS h={h} />
-            {role === "teacher" ? <TeacherActions h={h} onDone={q.reload} /> : null}
-            {role === "teacher" ? <GradingPanel h={h} /> : <MinePanel h={h} readOnly={role === "guardian"} />}
-          </>
-        ) : null}
-      </DataState>
-    </SubScreen>
-  );
 };
 
 /* ---------- إجراءات المعلم: نشر المسودة، التعديل بعد النشر، التمديد، الإغلاق، الأرشفة، الإلغاء ---------- */
@@ -322,50 +313,192 @@ const ExamSolve: React.FC<{ h: HwDetail; done: boolean; onDone: () => void }> = 
   );
 };
 
-/* ---------- المعلم ---------- */
-const GradingPanel: React.FC<{ h: HwDetail }> = ({ h }) => {
-  const q = useLoad(() => fetchSubmissions(h.id), [h.id]);
-  const [filter, setFilter] = useState<GradeFilter>("all");
-  const [sel, setSel] = useState<string | null>(null);
+/* ---------- المعلم: تصميم «تفاصيل الواجب» (نموذج 19) ---------- */
+const AV_TONES = [["#EAE4FB", "#6D3FD1"], ["#E0E8FB", "#2F55C8"], ["#FBEBD3", "#C2570C"], ["#FBDCE6", "#C2285C"], ["#DDF1EF", "#0F8B7A"], ["#E0F1EB", "#0F5145"]] as const;
+const avTone = (name: string) => AV_TONES[[...name].reduce((a, c) => a + c.charCodeAt(0), 0) % AV_TONES.length]!;
+
+type SubFilter = "all" | "submitted" | "missing" | "graded";
+const isGraded = (r: TargetRow) => r.grade != null && r.grade.score != null && ["graded", "published"].includes(r.grade.status);
+const rowState = (r: TargetRow): "graded" | "to_grade" | "missing" => (isGraded(r) ? "graded" : submitted(r) ? "to_grade" : "missing");
+const ST_BADGE: Record<string, { label: string; bg: string; fg: string }> = {
+  graded: { label: "مصحح", bg: "#DDF0E2", fg: "#1E7A3C" },
+  to_grade: { label: "للتصحيح", bg: "#FDEBD3", fg: "#B45309" },
+  missing: { label: "لم يسلّم", bg: "#FDE8E8", fg: "#D6453D" },
+};
+const dueShort = (() => { try { return new Intl.DateTimeFormat("ar-SA-u-ca-gregory-nu-latn", { timeZone: "Asia/Riyadh", day: "numeric", month: "long" }); } catch { return null; } })();
+const fmtDue = (v: string) => { const d = new Date(v); return dueShort && !Number.isNaN(d.getTime()) ? dueShort.format(d) : schoolTime(v); };
+
+const TeacherHw: React.FC<{ id: string; onBack: () => void; previewExpanded?: string }> = ({ id, onBack, previewExpanded }) => {
+  const q = useLoad(() => fetchHomeworkDetail(id), [id]);
+  const subs = useLoad(() => (q.data && q.data.status !== "draft" ? fetchSubmissions(id) : Promise.resolve([])), [id, q.data?.status]);
+  const h = q.data;
+  const insets = useSafeAreaInsets();
+  const [filter, setFilter] = useState<SubFilter>("all");
+  const [sel, setSel] = useState<string | null>(previewExpanded ?? null);
+  const [manage, setManage] = useState(false);
   const [msg, setMsg] = useState<{ tone: "success" | "error"; text: string } | null>(null);
-  const isTest = h.kind === "test";
-  if (h.status === "draft") return <Notice tone="info" title="المسودة غير منشورة">تظهر التسليمات بعد النشر.</Notice>;
-  const rows = q.data ?? [];
-  const labels: Record<GradeFilter, string> = { all: "الكل", missing: "لم يسلّم", late: "متأخر", returned: "معاد", to_grade: "يحتاج تصحيحًا", to_publish: isTest ? "معتمد للنشر" : "غير ظاهر" };
-  const shown = filterRows(rows, filter, isTest);
-  const ready = filterRows(rows, "to_publish", isTest).length;
-  const current = rows.find((r) => r.student_id === sel) ?? null;
+  const [busy, setBusy] = useState(false);
+  const rows = useMemo(() => (subs.data ?? []).filter((r) => !r.removed_at), [subs.data]);
+  const ranked = useMemo(() => [...rows].sort((a, b) => {
+    const rank = (r: TargetRow) => (rowState(r) === "graded" ? 0 : rowState(r) === "to_grade" ? 1 : 2);
+    return rank(a) - rank(b) || a.name.localeCompare(b.name, "ar");
+  }), [rows]);
+  const shown = ranked.filter((r) => filter === "all" ? true : filter === "submitted" ? submitted(r) : filter === "missing" ? !submitted(r) : isGraded(r));
+  const submittedN = rows.filter(submitted).length;
+  const gradedRows = rows.filter(isGraded);
+  const avg = gradedRows.length ? (gradedRows.reduce((a, r) => a + (r.grade!.score ?? 0), 0) / gradedRows.length).toFixed(1) : "—";
+  const publishAll = async () => {
+    if (!h) return;
+    setBusy(true); setMsg(null);
+    try { const n = await publishResults(h.id, null); setMsg({ tone: "success", text: `اعتُمدت ونُشرت ${n} درجة` }); subs.reload(); }
+    catch (e) { setMsg({ tone: "error", text: errorText(e) }); } finally { setBusy(false); }
+  };
   return (
-    <View style={styles.gap}>
-      <Chips label="التصفية" value={filter} onChange={setFilter} items={(Object.keys(labels) as GradeFilter[]).map((k) => ({ key: k, label: `${labels[k]} (${filterRows(rows, k, isTest).length})` }))} />
-      {ready > 0 ? (
-        <Button title={`${isTest ? "نشر النتائج المعتمدة" : "إظهار التصحيحات السابقة"} (${ready})`} variant="secondary"
-          onPress={async () => { try { const n = await publishResults(h.id, null); setMsg({ tone: "success", text: `ظهرت ${n} درجة` }); q.reload(); } catch (e) { setMsg({ tone: "error", text: errorText(e) }); } }} />
-      ) : null}
-      {msg ? <Notice tone={msg.tone}>{msg.text}</Notice> : null}
-      <DataState loading={q.loading && !q.data} error={q.error} empty={!shown.length} emptyTitle="لا يوجد طلاب هنا" onRetry={q.reload}>
-        <Panel>
-          {shown.map((r, i) => {
-            const last = r.atts[r.atts.length - 1];
-            const on = r.student_id === sel;
-            return (
-              <View key={r.student_id}>
-                <Pressable accessibilityRole="button" accessibilityState={{ expanded: on }} onPress={() => setSel(on ? null : r.student_id)} style={[styles.stuRow, i > 0 && styles.border]}>
-                  <View style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: "#E0F1EB", alignItems: "center", justifyContent: "center" }}><AppText weight="extrabold" color="#0F5145" style={{ fontSize: 18, lineHeight: 26 }}>{r.name.trim().charAt(0)}</AppText></View>
+    <View style={styles.flex}>
+      <StatusBar style="dark" />
+      <View style={[th.wrap, { paddingTop: insets.top + 8 }]}>
+        <View style={th.head}>
+          <Pressable onPress={onBack} accessibilityRole="button" accessibilityLabel="رجوع" hitSlop={10} style={th.headBtn}><ChevronRight size={22} color="#0F2A25" /></Pressable>
+          <View style={styles.flex}>
+            <AppText weight="extrabold" color="#0F2A25" numberOfLines={1} accessibilityRole="header" style={{ fontSize: 19, lineHeight: 26 }}>{h?.kind === "test" ? "تفاصيل الاختبار" : "تفاصيل الواجب"}</AppText>
+            <AppText color="#6B7F79" numberOfLines={1} style={{ fontSize: 13, lineHeight: 19 }}>{h?.title ?? " "}</AppText>
+          </View>
+          <Pressable onPress={() => setManage((m) => !m)} accessibilityRole="button" accessibilityLabel="إدارة الواجب" accessibilityState={{ expanded: manage }} hitSlop={10} style={th.headBtn}><MoreVertical size={20} color="#0F2A25" /></Pressable>
+        </View>
+      </View>
+      <ScrollView style={styles.flex} keyboardShouldPersistTaps="handled" contentContainerStyle={th.content}>
+        <DataState loading={q.loading && !h} error={q.error} onRetry={q.reload}>
+          {h ? (
+            <>
+              {manage ? <TeacherActions h={h} onDone={() => { q.reload(); subs.reload(); }} /> : null}
+              {h.status === "draft" ? <Notice tone="info" title="المسودة غير منشورة">تظهر التسليمات بعد النشر.</Notice> : null}
+              <View style={th.hero}>
+                <View style={th.heroTop}>
+                  <View style={th.heroChip}><ClipboardList size={28} color="#C2570C" /></View>
                   <View style={styles.flex}>
-                    <AppText weight="extrabold" color="#0F2A25" numberOfLines={1} style={{ fontSize: 16, lineHeight: 22 }}>{r.name}</AppText>
-                    <AppText variant="micro" color={COLORS.mutedForeground}>
-                      {`${last ? `#${last.attempt_no} · ${schoolTime(last.submitted_at)}${last.is_late ? " · متأخر" : ""}` : "لا محاولات"} · ${GRADE_STATUS[r.grade?.status ?? "none"] ?? ""}${r.grade?.score != null ? ` · ${r.grade.score}` : ""}`}
-                    </AppText>
+                    <AppText weight="extrabold" color="#0F2A25" style={{ fontSize: 19, lineHeight: 26 }}>{h.title}</AppText>
+                    <AppText color="#6B7F79" style={{ fontSize: 13, lineHeight: 19 }}>{[h.courses?.subjects?.name, h.sections?.name && `الصف ${h.sections.name}`, h.due_at && `التسليم ${fmtDue(h.due_at)}`].filter(Boolean).join(" · ")}</AppText>
                   </View>
-                  <Pill label={SUB_STATUS[r.sub?.status ?? "none"] ?? ""} tone={subTone(r.sub?.status ?? "none")} />
-                </Pressable>
-                {on && current ? <Grader key={`${current.student_id}-${current.grade?.rev ?? 0}`} h={h} r={current} onDone={(t) => { setMsg({ tone: "success", text: t }); q.reload(); }} /> : null}
+                </View>
+                <View style={th.stats}>
+                  <View style={th.stat}><AppText weight="extrabold" color="#0F2A25" style={th.statNum}>{submittedN}</AppText><AppText color="#6B7F79" style={th.statLbl}>تم التسليم</AppText></View>
+                  <View style={th.statDiv} />
+                  <View style={th.stat}><AppText weight="extrabold" color="#0F2A25" style={th.statNum}>{gradedRows.length}</AppText><AppText color="#6B7F79" style={th.statLbl}>تم التصحيح</AppText></View>
+                  <View style={th.statDiv} />
+                  <View style={th.stat}><AppText weight="extrabold" color="#0F2A25" style={th.statNum}>{avg}</AppText><AppText color="#6B7F79" style={th.statLbl}>متوسط الدرجات</AppText></View>
+                </View>
+                <View style={th.progRow}>
+                  <AppText weight="bold" color="#0F2A25" style={{ fontSize: 13, lineHeight: 19 }}>التسليم</AppText>
+                  <AppText color="#6B7F79" style={{ fontSize: 12.5, lineHeight: 19 }}>{`${submittedN} من ${rows.length}`}</AppText>
+                </View>
+                <View style={th.track}><View style={[th.fill, { width: `${rows.length ? Math.round((submittedN / rows.length) * 100) : 0}%` }]} /></View>
               </View>
-            );
-          })}
-        </Panel>
-      </DataState>
+              <View style={th.chips}>
+                {([["all", "الكل"], ["submitted", "مسلّم"], ["missing", "لم يسلّم"], ["graded", "مصحح"]] as [SubFilter, string][]).map(([k, l]) => (
+                  <Pressable key={k} onPress={() => setFilter(k)} accessibilityRole="button" accessibilityState={{ selected: filter === k }} style={[th.chip, filter === k && th.chipOn]}>
+                    <AppText weight={filter === k ? "bold" : "medium"} color={filter === k ? "#0F2A25" : "#5B6E68"} style={{ fontSize: 13, lineHeight: 19 }}>{l}</AppText>
+                  </Pressable>
+                ))}
+              </View>
+              <View style={th.secRow}><View style={th.secBar} /><AppText weight="extrabold" color="#0F2A25" accessibilityRole="header" style={{ fontSize: 20, lineHeight: 27 }}>تسليمات الطلاب</AppText></View>
+              {msg ? <Notice tone={msg.tone}>{msg.text}</Notice> : null}
+              <DataState loading={subs.loading && !subs.data} error={subs.error} empty={!shown.length} emptyTitle="لا يوجد طلاب هنا" onRetry={subs.reload}>
+                <View style={th.list}>
+                  {shown.map((r, i) => (
+                    <TeacherSubRow key={r.student_id} h={h} r={r} last={i === shown.length - 1} open={sel === r.student_id}
+                      onToggle={() => setSel(sel === r.student_id ? null : r.student_id)}
+                      onDone={(t) => { setMsg({ tone: "success", text: t }); subs.reload(); }} />
+                  ))}
+                </View>
+              </DataState>
+            </>
+          ) : null}
+        </DataState>
+      </ScrollView>
+      {h && h.status !== "draft" ? (
+        <View style={[th.ctaWrap, { paddingBottom: insets.bottom + 12 }]}>
+          <Pressable onPress={() => void publishAll()} disabled={busy} accessibilityRole="button" style={({ pressed }) => [th.cta, (pressed || busy) && { backgroundColor: "#0B4036" }]}>
+            <Check size={20} color="#FFFFFF" />
+            <AppText weight="extrabold" color="#FFFFFF" style={{ fontSize: 16, lineHeight: 23 }}>{busy ? "جارٍ الاعتماد…" : "اعتماد الدرجات ونشرها"}</AppText>
+          </Pressable>
+        </View>
+      ) : null}
+    </View>
+  );
+};
+
+const TeacherSubRow: React.FC<{ h: HwDetail; r: TargetRow & { files: { submission_id: string; attempt_no: number; files: HwFile }[] }; last: boolean; open: boolean; onToggle: () => void; onDone: (m: string) => void }> = ({ h, r, last, open, onToggle, onDone }) => {
+  const st = rowState(r);
+  const badge = ST_BADGE[st]!;
+  const tone = avTone(r.name);
+  const files = [...r.files].sort((a, b) => b.attempt_no - a.attempt_no);
+  const fname = files[0]?.files?.name ?? null;
+  const isPdf = !!fname && /\.pdf$/i.test(fname);
+  return (
+    <View style={[!open && !last && th.rowBorder, open && th.rowOpen]}>
+      <Pressable onPress={onToggle} accessibilityRole="button" accessibilityState={{ expanded: open }} style={th.row}>
+        {open ? <View style={th.chev}><ChevronDown size={16} color="#0F5145" /></View> : null}
+        <View style={[th.av, { backgroundColor: tone[0] }]}><AppText weight="extrabold" color={tone[1]} style={{ fontSize: 18, lineHeight: 26 }}>{(r.name.trim() || "؟").charAt(0)}</AppText></View>
+        <View style={styles.flex}>
+          <View style={th.nameRow}>
+            <View style={[th.badge, { backgroundColor: badge.bg }]}><AppText weight="bold" color={badge.fg} style={{ fontSize: 11, lineHeight: 16 }}>{badge.label}</AppText></View>
+            <AppText weight="extrabold" color="#0F2A25" numberOfLines={1} style={{ fontSize: 15.5, lineHeight: 22 }}>{r.name}</AppText>
+          </View>
+          <View style={th.fileRow}>
+            {fname ? <FileText size={14} color={isPdf ? "#D6453D" : "#64748B"} /> : null}
+            <AppText color="#6B7F79" numberOfLines={1} style={{ fontSize: 12, lineHeight: 18 }}>{fname ?? (submitted(r) ? "تسليم نصي" : "لم يسلّم بعد")}</AppText>
+          </View>
+        </View>
+        {!open && st === "graded" ? <View style={th.scoreChip}><AppText weight="extrabold" color="#0F2A25" style={{ fontSize: 13.5, lineHeight: 20 }}>{`\u200E${r.grade!.score} / ${h.max_score ?? "—"}`}</AppText></View> : null}
+        {!open && st === "to_grade" ? <AppText weight="bold" color="#FFFFFF" style={th.gradeBtn}>تصحيح</AppText> : null}
+        {!open && st === "missing" ? <AppText weight="bold" color="#0F5145" style={th.remindBtn}>تذكير</AppText> : null}
+      </Pressable>
+      {open ? <QuickGrader h={h} r={r} onDone={onDone} /> : null}
+    </View>
+  );
+};
+
+const QuickGrader: React.FC<{ h: HwDetail; r: TargetRow & { files: { submission_id: string; attempt_no: number; files: HwFile }[] }; onDone: (m: string) => void }> = ({ h, r, onDone }) => {
+  const [score, setScore] = useState(r.grade?.score?.toString() ?? "");
+  const [fb, setFb] = useState(r.grade?.feedback ?? "");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const [more, setMore] = useState(false);
+  const graded = h.max_score != null;
+  const sub = r.sub;
+  const save = async () => {
+    if (!sub) return;
+    if (graded) { const e = scoreError(score, h.max_score!); if (e) return setErr(e); }
+    setBusy(true); setErr(null);
+    try {
+      await gradeSubmission({ sub: sub.id, score: graded ? Number(score) : null, criteria: [], feedback: fb, rev: r.grade?.rev ?? null, final: h.kind !== "test" });
+      onDone("حُفظت الدرجة");
+    } catch (e) { setErr(errorText(e)); } finally { setBusy(false); }
+  };
+  return (
+    <View style={th.quick}>
+      <View style={th.fields}>
+        <View style={th.field}>
+          <AppText weight="bold" color="#0F2A25" style={th.fieldLbl}>الدرجة</AppText>
+          <View style={th.scoreBox}>
+            <TextInput value={score} onChangeText={setScore} keyboardType="decimal-pad" accessibilityLabel="الدرجة" style={th.scoreIn} />
+            <AppText weight="extrabold" color="#0F2A25" style={{ fontSize: 13.5, lineHeight: 20 }}>{`\u200E / ${h.max_score ?? "—"}`}</AppText>
+          </View>
+        </View>
+        <View style={[th.field, { flex: 1.6 }]}>
+          <AppText weight="bold" color="#0F2A25" style={th.fieldLbl}>ملاحظة للطالب</AppText>
+          <TextInput value={fb} onChangeText={setFb} accessibilityLabel="ملاحظة للطالب" style={th.noteIn} />
+        </View>
+      </View>
+      <Pressable onPress={() => void save()} disabled={busy || !sub} accessibilityRole="button" style={({ pressed }) => [th.saveBtn, (pressed || busy || !sub) && { backgroundColor: "#0B4036" }]}>
+        <Check size={18} color="#FFFFFF" />
+        <AppText weight="extrabold" color="#FFFFFF" style={{ fontSize: 15, lineHeight: 22 }}>{busy ? "جارٍ الحفظ…" : "حفظ الدرجة"}</AppText>
+      </Pressable>
+      {err ? <Notice tone="error">{err}</Notice> : null}
+      <Pressable onPress={() => setMore((m) => !m)} accessibilityRole="button" accessibilityState={{ expanded: more }} style={th.moreBtn}>
+        <AppText weight="bold" color="#0F5145" style={{ fontSize: 12.5, lineHeight: 18 }}>{more ? "إخفاء المحاولات والخيارات" : "المحاولات وخيارات التصحيح"}</AppText>
+      </Pressable>
+      {more ? <Grader h={h} r={r as never} onDone={onDone} /> : null}
     </View>
   );
 };
@@ -457,4 +590,51 @@ const styles = StyleSheet.create({
   square: { borderRadius: 5 },
   dotOn: { borderColor: COLORS.primary, backgroundColor: COLORS.primary },
   grader: { gap: SPACING.md, paddingBottom: SPACING.md },
+});
+
+/** أنماط صفحة المعلم (نموذج 19). */
+const th = StyleSheet.create({
+  wrap: { paddingHorizontal: 16, paddingBottom: 6, width: "100%", maxWidth: 600, alignSelf: "center" },
+  head: { flexDirection: "row", alignItems: "center", gap: 12, padding: 12, borderRadius: 36, backgroundColor: "#FFFFFF", shadowColor: "#0F5145", shadowOpacity: 0.1, shadowRadius: 14, shadowOffset: { width: 0, height: 5 }, elevation: 4 },
+  headBtn: { width: 52, height: 52, borderRadius: 18, backgroundColor: "#E8F3EE", alignItems: "center", justifyContent: "center" },
+  content: { paddingHorizontal: 16, paddingTop: 18, paddingBottom: 24, gap: 16, width: "100%", maxWidth: 600, alignSelf: "center" },
+  hero: { backgroundColor: "#E9F4EF", borderRadius: 28, padding: 20, borderWidth: 1, borderColor: "#D5E8E0", gap: 14 },
+  heroTop: { flexDirection: "row", alignItems: "center", gap: 12 },
+  heroChip: { width: 68, height: 68, borderRadius: 22, backgroundColor: "#FBEBD3", alignItems: "center", justifyContent: "center" },
+  stats: { flexDirection: "row", alignItems: "center", backgroundColor: "#FFFFFF", borderRadius: 18, paddingVertical: 12, paddingHorizontal: 8 },
+  stat: { flex: 1, alignItems: "center", gap: 2 },
+  statNum: { fontSize: 20, lineHeight: 27 },
+  statLbl: { fontSize: 12.5, lineHeight: 18 },
+  statDiv: { width: 1, alignSelf: "stretch", backgroundColor: "#EDF3F0", marginVertical: 4 },
+  progRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  track: { height: 8, borderRadius: 999, backgroundColor: "#D8E8E1", overflow: "hidden" },
+  fill: { height: 8, borderRadius: 999, backgroundColor: "#0F5145" },
+  chips: { flexDirection: "row", gap: 8 },
+  chip: { backgroundColor: "#FFFFFF", borderRadius: 999, paddingHorizontal: 18, paddingVertical: 9, borderWidth: 1.5, borderColor: "transparent" },
+  chipOn: { borderColor: "#0F2A25" },
+  secRow: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 4 },
+  secBar: { width: 4, height: 20, borderRadius: 2, backgroundColor: T.primary },
+  list: { backgroundColor: "#FFFFFF", borderRadius: 24, paddingHorizontal: 14, paddingVertical: 4, shadowColor: "#0F5145", shadowOpacity: 0.07, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 2 },
+  row: { flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 14 },
+  rowBorder: { borderBottomWidth: 1, borderBottomColor: "#F1F5F3" },
+  rowOpen: { backgroundColor: "#E9F4EF", borderRadius: 20, paddingHorizontal: 10, marginVertical: 6, borderWidth: 1, borderColor: "#D5E8E0" },
+  chev: { width: 26, height: 26, borderRadius: 13, backgroundColor: "#D9EDE4", alignItems: "center", justifyContent: "center" },
+  av: { width: 50, height: 50, borderRadius: 25, alignItems: "center", justifyContent: "center" },
+  nameRow: { flexDirection: "row", alignItems: "center", gap: 8 },
+  badge: { borderRadius: 999, paddingHorizontal: 9, paddingVertical: 3 },
+  fileRow: { flexDirection: "row", alignItems: "center", gap: 5, marginTop: 3 },
+  scoreChip: { borderWidth: 1.5, borderColor: "#C9DAD3", borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 },
+  gradeBtn: { backgroundColor: "#0F5145", borderRadius: 999, paddingHorizontal: 16, paddingVertical: 8, fontSize: 13, lineHeight: 19, overflow: "hidden" },
+  remindBtn: { backgroundColor: "#E8F3EE", borderRadius: 999, paddingHorizontal: 16, paddingVertical: 8, fontSize: 13, lineHeight: 19, overflow: "hidden" },
+  quick: { paddingHorizontal: 4, paddingBottom: 12, gap: 10 },
+  fields: { flexDirection: "row", gap: 10 },
+  field: { flex: 1, gap: 6 },
+  fieldLbl: { fontSize: 12.5, lineHeight: 18, textAlign: "right" },
+  scoreBox: { flexDirection: "row", alignItems: "center", justifyContent: "center", backgroundColor: "#FFFFFF", borderWidth: 1.5, borderColor: "#C9DAD3", borderRadius: 16, paddingHorizontal: 10, minHeight: 48, minWidth: 88 },
+  scoreIn: { fontSize: 14, color: "#0F2A25", fontWeight: "700", textAlign: "center", minWidth: 26, padding: 0 },
+  noteIn: { backgroundColor: "#FFFFFF", borderWidth: 1.5, borderColor: "#E2EDE8", borderRadius: 16, paddingHorizontal: 14, minHeight: 48, fontSize: 13.5, color: "#0F2A25", textAlign: "right" },
+  saveBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, backgroundColor: "#0F5145", borderRadius: 18, minHeight: 50 },
+  moreBtn: { alignSelf: "center", paddingVertical: 4 },
+  ctaWrap: { paddingHorizontal: 16, paddingTop: 8, backgroundColor: "transparent" },
+  cta: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, backgroundColor: "#0F5145", borderRadius: 24, minHeight: 58, shadowColor: "#0F5145", shadowOpacity: 0.25, shadowRadius: 14, shadowOffset: { width: 0, height: 6 }, elevation: 4 },
 });
