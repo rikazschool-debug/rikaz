@@ -1,6 +1,7 @@
 /** أجزاء المعلم المكملة لصفحة الواجب (HomeworkDetail): التعليمات والمرفقات، النسخ كقالب، المنضمون بعد النشر، مرفقات الملاحظات، تقرير الواجبات. المصدر: homework.$id.tsx و components/homework/{files,submissions,export}.tsx. */
+import { useExport } from "../../components/staff/useExport";
 import React, { useState } from "react";
-import { Linking, Pressable, Share, StyleSheet, View } from "react-native";
+import { Linking, Pressable, StyleSheet, View } from "react-native";
 import { Check, Paperclip, X } from "../../lib/icons";
 import { AppText, Button, Notice, TextField } from "../../components/ui";
 import { Chips, DataState, Panel } from "../../components/StudentKit";
@@ -200,6 +201,7 @@ export const ReportBar: React.FC<{ course: string | null; kinds: string[]; note?
   const [rows, setRows] = useState<Record<string, unknown>[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<Msg>(null);
+  const ex = useExport();
   const load = async () => {
     setBusy(true); setMsg(null);
     try { const r = await fetchHomeworkReport(course, kind); setRows(r); return r; } catch (e) { setMsg({ tone: "error", text: errorText(e) }); return null; } finally { setBusy(false); }
@@ -210,13 +212,14 @@ export const ReportBar: React.FC<{ course: string | null; kinds: string[]; note?
       {kinds.length > 1 ? <Chips label="نوع التقرير" value={kind} onChange={(k) => { setKind(k); setRows(null); }} items={kinds.map((k) => ({ key: k, label: REPORT_LABEL[k] ?? k }))} /> : <AppText color="#6B7F79" style={{ fontSize: 13, lineHeight: 19 }}>{REPORT_LABEL[kind]}</AppText>}
       <View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap" }}>
         <Button title="معاينة النطاق" variant="secondary" loading={busy} disabled={busy} onPress={() => void load()} />
-        <Button title="مشاركة CSV" disabled={busy} onPress={() => void (async () => {
+        <Button title="تصدير (Excel / PDF / CSV)" disabled={busy} onPress={() => void (async () => {
           const r = rows ?? (await load());
-          if (r) { try { await Share.share({ title: `rikaz-${kind}-${new Date().toISOString().slice(0, 10)}.csv`, message: toCsv(r) }); } catch { setMsg({ tone: "error", text: "تعذرت المشاركة" }); } }
+          if (r) { try { const cols = reportColumns(r); await ex.exportTable(`${REPORT_LABEL[kind] ?? kind} ${new Date().toISOString().slice(0, 10)}`, cols, r.map((x) => cols.map((c) => { const v = x[c]; return v == null ? "" : typeof v === "number" ? v : String(v); }))); } catch { setMsg({ tone: "error", text: "تعذر التصدير" }); } }
         })()} />
       </View>
       <AppText color="#6B7F79" style={{ fontSize: 12, lineHeight: 18 }}>{note ?? "النسبة = الدرجة ÷ الدرجة القصوى × 100؛ الواجبات دون درجة لا تدخل في النسب. لا يتضمن التقرير نصوص التسليمات أو روابط المرفقات."}</AppText>
       {rows ? <AppText color="#0F2A25" style={{ fontSize: 12.5, lineHeight: 19 }}>{`${rows.length} صف ضمن صلاحيتك${rows.length ? ` · الأعمدة: ${reportColumns(rows).join("، ")}` : ""}`}</AppText> : null}
+      {ex.node}
       {msg ? <Notice tone={msg.tone}>{msg.text}</Notice> : null}
     </Panel>
   );
