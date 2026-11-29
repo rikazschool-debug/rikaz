@@ -1,5 +1,6 @@
 import React, { useState } from "react";
-import { Share, StyleSheet, View } from "react-native";
+import { useExport } from "../../../components/staff/useExport";
+import { StyleSheet, View } from "react-native";
 import { SCard, SChips } from "../../../components/student/SKit";
 import { AppText, Notice, TextField } from "../../../components/ui";
 import { StaffBtn as Button, useRunner } from "../../../components/staff/StaffKit";
@@ -28,6 +29,7 @@ export const GuideTab: React.FC<{ schoolName: string }> = ({ schoolName }) => {
   const [res, setRes] = useState<Record<string, Res>>({});
   const [notes, setNotes] = useState<Record<string, string>>({});
   const { run, node } = useRunner();
+  const ex = useExport();
   const share = async () => {
     const lines = [
       `تقرير اختبار ميداني — ${schoolName}`,
@@ -37,7 +39,8 @@ export const GuideTab: React.FC<{ schoolName: string }> = ({ schoolName }) => {
       "",
       ...STEPS.map((s, i) => `${i + 1}. ${s.t}: ${RES_LABEL[res[s.k] ?? ""]}${notes[s.k] ? ` — ${notes[s.k]}` : ""}`),
     ];
-    await run(async () => { await Share.share({ message: lines.join("\n") }); }, "فُتحت ورقة المشاركة — أرسل التقرير لسجل المدرسة أو للإدارة");
+    const rows: (string | number)[][] = STEPS.map((s, i) => [i + 1, s.t, RES_LABEL[res[s.k] ?? ""] ?? "", notes[s.k] ?? ""]);
+    await run(async () => { await ex.exportTable(`تقرير اختبار ميداني - ${schoolName}`, ["#", "الخطوة", "النتيجة", "ملاحظة"], [["", "الجهاز", device || "—", ""], ["", "واجهة المسح", ENGINE, ""], ...rows]); }, "جاهز — أرسل التقرير لسجل المدرسة أو للإدارة");
   };
   return (
     <View style={st.gap}>
@@ -65,7 +68,7 @@ export const GuideTab: React.FC<{ schoolName: string }> = ({ schoolName }) => {
           </View>
         </SCard>
       ))}
-      {node}
+      {node}{ex.node}
       <Button title="مشاركة تقرير الاختبار" onPress={() => void share()} />
       <Notice tone="info">يُفضَّل حفظ التقرير في سجل المدرسة أو إرساله للإدارة.</Notice>
     </View>
