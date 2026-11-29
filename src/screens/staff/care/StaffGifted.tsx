@@ -2,6 +2,7 @@
  * رعاية الموهوبين.
  * مصدر الويب: src/routes/_authenticated/app/gifted-care.tsx + components/gifted/{hub,board,nominations,students,plans,programs,works,reports,model}.tsx
  * مفاتيح الصلاحية: gifted_care.view | record | manage | export (الدور الافتراضي: counselor = منسّق). التبويبات والقدرات تأتي من gt_me ({coord, viewer, nominate}).
+ * النماذج والمعالجات في StaffGiftedForms.tsx (gt_nom_save/evidence، gt_plan_save/follow، gt_prog_save/act/target، gt_part_act، gt_work_save/verify/attach، gt_student_file، gt_measure_save، gt_family*).
  * الخادم هو الحكم على كل إجراء (gt_nom_act, gt_plan_act, gt_plan_copy, gt_prog_*, gt_work_* ...).
  */
 import React, { useEffect, useState } from "react";
@@ -16,14 +17,16 @@ import { careRpc as rpc, schoolDay } from "../../../api/staff-care";
 import {
   ACT_TYPES, CARE_LABEL, GOAL_STATUS, GT_DOMAINS, GT_SOURCES, GT_STATUS, PART_LABELS, PLAN_STATUS, PROG_STATUS, REPORTS, VERIFY, WORK_KIND, WORK_LEVEL,
   boardStats, buildReport, nomActions, ownerOf, planActions, planProgress, workStats,
-  type GtMe, type GtStudentRow, type Nomination, type Plan, type Program, type ReportId, type Work,
+  type GtMe, type GtStudentRow, type Participant, type Nomination, type Plan, type Program, type ReportId, type Work,
 } from "./model/gifted";
+import { FamilyGifted, FollowupForm, NomEvidenceForm, NominationWizard, ParticipantCard, PlanEditor, ProgramForm, StudentFile, Targeting, WorkAttach, WorkForm } from "./StaffGiftedForms";
+import { calendarItems } from "./model/gifted";
 import { FormBox, Kpi, KpiGrid, Note, Pick, Sub, VIEW_ONLY, fmtDay, ltr, openLink } from "./careKit";
 
 type Tab = "board" | "nominations" | "students" | "plans" | "programs" | "works" | "reports";
 const TAB_DEFS: { key: Tab; label: string; coordOnly: boolean }[] = [
-  { key: "board", label: "لوحة العمل", coordOnly: true }, { key: "nominations", label: "الترشيحات", coordOnly: false }, { key: "students", label: "سجل الطلبة", coordOnly: true },
-  { key: "plans", label: "خطط الرعاية", coordOnly: true }, { key: "programs", label: "البرامج والمشاركات", coordOnly: true }, { key: "works", label: "المشروعات والإنجازات", coordOnly: true }, { key: "reports", label: "التقارير", coordOnly: true },
+  { key: "board", label: "لوحة", coordOnly: true }, { key: "nominations", label: "ترشيحات", coordOnly: false }, { key: "students", label: "الطلبة", coordOnly: true },
+  { key: "plans", label: "الخطط", coordOnly: true }, { key: "programs", label: "البرامج", coordOnly: true }, { key: "works", label: "الأعمال", coordOnly: true }, { key: "reports", label: "التقارير", coordOnly: true },
 ];
 const NOM_TONE: Record<string, StaffTone> = { draft: "muted", sent: "blue", review: "violet", needs_info: "amber", approved: "mint", rejected: "danger" };
 const NOM_ACT: Record<string, { label: string; prompt?: string }> = {
@@ -32,6 +35,8 @@ const NOM_ACT: Record<string, { label: string; prompt?: string }> = {
   approve: { label: "إقرار للرعاية المدرسية", prompt: "سبب الإقرار ومستنده (يُحفظ مع اسمك وتاريخ القرار)" },
   reject: { label: "عدم الإقرار", prompt: "سبب عدم الإقرار (يظهر للمرشِّح)" },
 };
+type FormState = { k: "nom"; row?: Nomination; back: Tab } | { k: "plan"; row?: Plan; back: Tab } | { k: "prog"; row?: Program; back: Tab } | { k: "work"; row?: Work; back: Tab } | { k: "file"; id: string; back: Tab };
+type OnForm = (f: FormState) => void;
 const dom = (k: string) => GT_DOMAINS[k] ?? k;
 
 export const StaffGifted: React.FC<{ onBack: () => void }> = ({ onBack }) => {
@@ -40,6 +45,7 @@ export const StaffGifted: React.FC<{ onBack: () => void }> = ({ onBack }) => {
   const me = useLoad(() => (school ? rpc<GtMe>("gt_me", { _school: school }) : Promise.resolve(null)), [school]);
   const [tab, setTab] = useState<Tab | null>(null);
   const [sel, setSel] = useState<{ tab: Tab; id: string } | null>(null);
+  const [form, setForm] = useState<FormState | null>(null);
   useEffect(() => {
     if (!sel) return undefined;
     const sub = BackHandler.addEventListener("hardwareBackPress", () => { setSel(null); return true; });
@@ -48,7 +54,16 @@ export const StaffGifted: React.FC<{ onBack: () => void }> = ({ onBack }) => {
   const m = me.data;
   const tabs = m ? TAB_DEFS.filter((t) => m.coord || m.viewer || !t.coordOnly) : [];
   const cur: Tab | null = tab && tabs.some((t) => t.key === tab) ? tab : tabs[0]?.key ?? null;
+  const onForm = (f: FormState) => setForm(f);
+  const closeForm = (id?: string) => { const f = form; setForm(null); if (f && id && f.k !== "file") { setTab(f.back); setSel({ tab: f.back, id }); } };
   const go = (t: Tab, id?: string) => { if (id) { setTab(t); setSel({ tab: t, id }); } else { setSel(null); setTab(t); } };
+  if (form && school) {
+    if (form.k === "nom") return <NominationWizard school={school} row={form.row} close={closeForm} />;
+    if (form.k === "plan") return <PlanEditor school={school} row={form.row} close={closeForm} />;
+    if (form.k === "prog") return <ProgramForm school={school} row={form.row} close={closeForm} />;
+    if (form.k === "work") return <WorkForm school={school} row={form.row} close={closeForm} />;
+    return <StudentFile school={school} id={form.id} onBack={() => setForm(null)} openPlan={(pid) => { setForm(null); go("plans", pid); }} />;
+  }
   return (
     <SSubPage title="رعاية الموهوبين" subtitle={m?.coord ? "اكتشاف المواهب وترشيحها ورعايتها وتوثيق تقدمها" : "ترشيح الطلاب ومتابعة قرارات الترشيح"} onBack={sel ? () => setSel(null) : onBack} refreshing={me.loading} onRefresh={me.reload}>
       {!school ? <Notice tone="info">اختر مدرسة أولاً</Notice> : me.error ? <StaffList loading={false} error rows={[]} emptyTitle="" onRetry={me.reload} render={() => null} /> : !m ? null : !m.coord && !m.viewer && !m.nominate ? (
@@ -59,11 +74,11 @@ export const StaffGifted: React.FC<{ onBack: () => void }> = ({ onBack }) => {
           {!m.coord ? <Note>{m.viewer ? `${VIEW_ONLY}: الاطلاع دون قرارات أو تعديل.` : "يمكنك ترشيح طلابك ومتابعة قرارات الترشيح."}</Note> : null}
           {tabs.length > 1 && !sel ? <SPillTabs label="أقسام رعاية الموهوبين" value={cur ?? tabs[0]!.key} onChange={(k) => go(k)} items={tabs.map((t) => ({ key: t.key, label: t.label }))} /> : null}
           {cur === "board" ? <Board school={school} go={go} /> : null}
-          {cur === "nominations" ? <Nominations school={school} me={m} openId={sel?.tab === "nominations" ? sel.id : undefined} onSel={(id) => (id ? go("nominations", id) : setSel(null))} /> : null}
-          {cur === "students" ? <Students school={school} /> : null}
-          {cur === "plans" ? <Plans school={school} me={m} openId={sel?.tab === "plans" ? sel.id : undefined} onSel={(id) => (id ? go("plans", id) : setSel(null))} /> : null}
-          {cur === "programs" ? <Programs school={school} openId={sel?.tab === "programs" ? sel.id : undefined} onSel={(id) => (id ? go("programs", id) : setSel(null))} /> : null}
-          {cur === "works" ? <Works school={school} openId={sel?.tab === "works" ? sel.id : undefined} onSel={(id) => (id ? go("works", id) : setSel(null))} /> : null}
+          {cur === "nominations" ? <Nominations onForm={onForm} school={school} me={m} openId={sel?.tab === "nominations" ? sel.id : undefined} onSel={(id) => (id ? go("nominations", id) : setSel(null))} /> : null}
+          {cur === "students" ? <Students school={school} onForm={onForm} /> : null}
+          {cur === "plans" ? <Plans onForm={onForm} school={school} me={m} openId={sel?.tab === "plans" ? sel.id : undefined} onSel={(id) => (id ? go("plans", id) : setSel(null))} /> : null}
+          {cur === "programs" ? <Programs onForm={onForm} me={m} school={school} openId={sel?.tab === "programs" ? sel.id : undefined} onSel={(id) => (id ? go("programs", id) : setSel(null))} /> : null}
+          {cur === "works" ? <Works onForm={onForm} me={m} school={school} openId={sel?.tab === "works" ? sel.id : undefined} onSel={(id) => (id ? go("works", id) : setSel(null))} /> : null}
           {cur === "reports" ? <Reports school={school} /> : null}
         </>
       )}
@@ -102,7 +117,7 @@ const Board: React.FC<{ school: string; go: (t: Tab, id?: string) => void }> = (
 };
 
 /* ───────────── الترشيحات ───────────── */
-const Nominations: React.FC<{ school: string; me: GtMe; openId: string | undefined; onSel: (id?: string) => void }> = ({ school, me, openId, onSel }) => {
+const Nominations: React.FC<{ onForm: OnForm; school: string; me: GtMe; openId: string | undefined; onSel: (id?: string) => void }> = ({ onForm, school, me, openId, onSel }) => {
   const list = useLoad(() => rpc<Nomination[]>("gt_nom_list", { _school: school }), [school]);
   const { busy, run, node } = useRunner(); const ask = useStaffAsk();
   const [q, setQ] = useState(""); const [st, setSt] = useState("");
@@ -127,25 +142,26 @@ const Nominations: React.FC<{ school: string; me: GtMe; openId: string | undefin
         <Sub>الشواهد والمؤشرات</Sub>
         {r.indicators.length ? r.indicators.map((i, k) => <Note key={k}>{`${dom(i.domain)} · ${ltr(i.date)} — ${i.note}${i.added ? " (أضافه المنسق)" : ""}`}</Note>) : <Note>لا توجد مؤشرات.</Note>}
         {me.coord ? <StaffActions>{nomActions(r.status).map((a) => <Button key={a} title={NOM_ACT[a]!.label} variant={a === "approve" ? "primary" : "secondary"} disabled={busy} onPress={() => void act(r, a)} />)}</StaffActions> : null}
-        <Note>إضافة شاهد وتعديل الترشيح متاحان في نسخة الويب.</Note>
+        {r.mine && ["draft", "needs_info"].includes(r.status) ? <Button title="استكمال وإرسال" onPress={() => onForm({ k: "nom", row: r, back: "nominations" })} /> : null}
+        {(me.coord || r.mine) && r.status !== "rejected" && r.status !== "draft" ? <NomEvidenceForm nom={r} busy={busy} run={run} after={list.reload} /> : null}
         {node}{ask.node}
       </>
     );
   }
   return (
     <>
+      {me.coord || me.nominate ? <Button title="ترشيح طالب" onPress={() => onForm({ k: "nom", back: "nominations" })} /> : null}
       <Pick label="الحالة" value={st} options={GT_STATUS} empty="كل الحالات" onChange={setSt} />
       <SSearch value={q} onChange={setQ} placeholder="اسم الطالب أو C-Smart" label="بحث في الترشيحات" />
       <StaffList loading={list.loading} error={list.error} rows={rows} emptyTitle="لا توجد ترشيحات" onRetry={list.reload} render={(n) => (
         <StaffRow key={n.id} icon={Send} tone={NOM_TONE[n.status] ?? "muted"} title={n.student} onPress={() => onSel(n.id)} lines={[[n.grade, n.section && `شعبة ${n.section}`].filter(Boolean).join(" · "), n.domains.map(dom).join("، "), `${ltr(n.indicator_count)} مؤشر${n.mine ? " · ترشيحي" : ""}`]} chips={[{ label: GT_STATUS[n.status] ?? n.status, tone: NOM_TONE[n.status] ?? "muted" }]} />
       )} />
-      <Note>ترشيح طالب جديد (المعالج) متاح في نسخة الويب.</Note>
     </>
   );
 };
 
 /* ───────────── سجل الطلبة ───────────── */
-const Students: React.FC<{ school: string }> = ({ school }) => {
+const Students: React.FC<{ school: string; onForm: OnForm }> = ({ school, onForm }) => {
   const d = useLoad(async () => ({ students: await rpc<GtStudentRow[]>("gt_students", { _school: school }), plans: await rpc<Plan[]>("gt_plan_list", { _school: school }) }), [school]);
   const [q, setQ] = useState(""); const [care, setCare] = useState("");
   const rows = (d.data?.students ?? []).filter((s) => (!care || s.care === care) && (!q || s.name.includes(q) || (s.csmart ?? "").includes(q)));
@@ -154,16 +170,15 @@ const Students: React.FC<{ school: string }> = ({ school }) => {
       <Pick label="حالة الرعاية" value={care} options={CARE_LABEL} empty="الكل" onChange={setCare} />
       <SSearch value={q} onChange={setQ} placeholder="اسم الطالب أو C-Smart" label="بحث في سجل الطلبة" />
       <StaffList loading={d.loading} error={d.error} rows={rows} emptyTitle="لا يوجد طلبة في الرعاية بعد" onRetry={d.reload} render={(s) => (
-        <StaffRow key={s.id} icon={Users} tone="violet" title={s.name} lines={[[s.stage, s.grade, s.section && `شعبة ${s.section}`].filter(Boolean).join(" · "), s.domains.map(dom).join("، "), `المسؤول: ${ownerOf(d.data?.plans ?? [], s.id) ?? "—"}${s.last ? ` · آخر متابعة ${ltr(s.last)}` : ""}`]} chips={[{ label: CARE_LABEL[s.care] ?? s.care, tone: "mint" }]} />
+        <StaffRow key={s.id} icon={Users} tone="violet" title={s.name} onPress={() => onForm({ k: "file", id: s.id, back: "students" })} lines={[[s.stage, s.grade, s.section && `شعبة ${s.section}`].filter(Boolean).join(" · "), s.domains.map(dom).join("، "), `المسؤول: ${ownerOf(d.data?.plans ?? [], s.id) ?? "—"}${s.last ? ` · آخر متابعة ${ltr(s.last)}` : ""}`]} chips={[{ label: CARE_LABEL[s.care] ?? s.care, tone: "mint" }]} />
       )} />
-      <Note>ملف الطالب التفصيلي (gt_student_file) متاح في نسخة الويب.</Note>
     </>
   );
 };
 
 /* ───────────── خطط الرعاية ───────────── */
 const PLAN_TONE: Record<string, StaffTone> = { draft: "muted", ready: "blue", running: "mint", review: "amber", closed: "muted" };
-const Plans: React.FC<{ school: string; me: GtMe; openId: string | undefined; onSel: (id?: string) => void }> = ({ school, me, openId, onSel }) => {
+const Plans: React.FC<{ onForm: OnForm; school: string; me: GtMe; openId: string | undefined; onSel: (id?: string) => void }> = ({ onForm, school, me, openId, onSel }) => {
   const list = useLoad(() => rpc<Plan[]>("gt_plan_list", { _school: school }), [school]);
   const { busy, run, node } = useRunner(); const ask = useStaffAsk();
   const [st, setSt] = useState("");
@@ -193,13 +208,15 @@ const Plans: React.FC<{ school: string; me: GtMe; openId: string | undefined; on
             <Button title="نسخ كمسودة" variant="secondary" disabled={busy} onPress={() => void run(async () => { const id = await rpc<string>("gt_plan_copy", { _id: p.id }); onSel(id); }, "نُسخت كمسودة دون طلبة أو متابعات", list.reload)} />
           </StaffActions>
         ) : null}
-        <Note>إنشاء الخطة وتعديلها وتسجيل المتابعات متاحان في نسخة الويب.</Note>
+        {me.coord && ["running", "review"].includes(p.status) ? p.students.map((s) => <FollowupForm key={s.id} plan={p} student={s} busy={busy} run={run} after={list.reload} />) : null}
+        {me.coord ? <Button title="تعديل الخطة" variant="secondary" onPress={() => onForm({ k: "plan", row: p, back: "plans" })} /> : null}
         {node}{ask.node}
       </>
     );
   }
   return (
     <>
+      {me.coord ? <Button title="إنشاء خطة" onPress={() => onForm({ k: "plan", back: "plans" })} /> : null}
       <Pick label="حالة الخطة" value={st} options={PLAN_STATUS} empty="كل الحالات" onChange={setSt} />
       <StaffList loading={list.loading} error={list.error} rows={rows} emptyTitle="لا توجد خطط رعاية" onRetry={list.reload} render={(x) => (
         <StaffRow key={x.id} icon={ClipboardList} tone={PLAN_TONE[x.status] ?? "muted"} title={x.title} onPress={() => onSel(x.id)} lines={[`${x.kind === "group" ? "جماعية" : "فردية"} · ${dom(x.domain)} · ${ltr(x.students.length)} طالب`, `المسؤول: ${x.owner_name ?? "—"}`]} chips={[{ label: PLAN_STATUS[x.status] ?? x.status, tone: PLAN_TONE[x.status] ?? "muted" }]} />
@@ -209,8 +226,20 @@ const Plans: React.FC<{ school: string; me: GtMe; openId: string | undefined; on
 };
 
 /* ───────────── البرامج ───────────── */
-const Programs: React.FC<{ school: string; openId: string | undefined; onSel: (id?: string) => void }> = ({ school, openId, onSel }) => {
+const Programs: React.FC<{ onForm: OnForm; me: GtMe; school: string; openId: string | undefined; onSel: (id?: string) => void }> = ({ onForm, me, school, openId, onSel }) => {
   const list = useLoad(() => rpc<Program[]>("gt_prog_list", { _school: school }), [school]);
+  const plansQ = useLoad(() => rpc<Plan[]>("gt_plan_list", { _school: school }), [school]);
+  const { busy, run, node } = useRunner(); const ask = useStaffAsk();
+  const [target, setTarget] = useState(false); const [cal, setCal] = useState(false);
+  const progAct = async (pr: Program, a: string) => {
+    if (a === "cancel" && !(await ask.confirm("إلغاء البرنامج؟", "يظهر للطلبة والأسر كملغى."))) return;
+    await run(() => rpc("gt_prog_act", { _id: pr.id, _rev: pr.rev, _action: a }), "حُدّثت حالة البرنامج", list.reload);
+  };
+  const partAct = async (pr: Program, s: Participant, field: string, value: string) => {
+    let note: string | null = null;
+    if (field === "nom" && value === "declined") { note = await ask.askText({ title: "سبب عدم الإقرار", required: true }); if (!note?.trim()) return; }
+    await run(() => rpc("gt_part_act", { _program: pr.id, _student: s.student_id, _rev: s.rev, _field: field, _value: value, _note: note }), "حُفظ", list.reload);
+  };
   const p = (list.data ?? []).find((x) => x.id === openId);
   if (p) {
     return (
@@ -220,21 +249,40 @@ const Programs: React.FC<{ school: string; openId: string | undefined; onSel: (i
         <FormBox title="التفاصيل">{([["الفئة المستهدفة", p.audience], ["الوصف", p.description], ["المسؤول", p.owner_name], ["المقاعد", p.seats === null ? "" : String(p.seats)], ["موافقة ولي الأمر", p.needs_consent ? "مطلوبة" : "غير مطلوبة"], ["تاريخ التحقق من المصدر", p.verified_on ?? ""]] as [string, string | null][]).filter(([, x]) => x).map(([k, x]) => <Note key={k}>{`${k}: ${x}`}</Note>)}</FormBox>
         {p.source_url ? <Button title="فتح مصدر البرنامج" variant="secondary" onPress={() => openLink(p.source_url!)} /> : null}
         <Note>{`مُقرّون ${ltr(p.counts.approved)} · مسجلون ${ltr(p.counts.registered)} · حاضرون ${ltr(p.counts.attending)} · أتمّوا ${ltr(p.counts.completed)} · موافقات معلقة ${ltr(p.counts.consent_pending)}`}</Note>
-        {(p.participants ?? []).map((s) => <Note key={s.student_id}>{`${s.name} — ${PART_LABELS.nom[s.nom as keyof typeof PART_LABELS.nom] ?? s.nom} · ${PART_LABELS.reg[s.reg as keyof typeof PART_LABELS.reg] ?? s.reg} · ${PART_LABELS.att[s.att as keyof typeof PART_LABELS.att] ?? s.att} · ${PART_LABELS.done[s.done as keyof typeof PART_LABELS.done] ?? s.done} · الموافقة: ${PART_LABELS.consent[s.consent as keyof typeof PART_LABELS.consent] ?? s.consent}`}</Note>)}
-        <Note>إنشاء البرنامج وتسجيل الطلبة والحضور والموافقات (gt_prog_save / gt_part_act) متاحة في نسخة الويب.</Note>
+        {me.coord ? (
+          <StaffActions>
+            {p.status === "open" ? <><Button title="تعديل" variant="secondary" onPress={() => onForm({ k: "prog", row: p, back: "programs" })} /><Button title="إضافة طلبة" variant="secondary" onPress={() => setTarget(!target)} /><Button title="إغلاق التسجيل" variant="secondary" disabled={busy} onPress={() => void progAct(p, "close")} /><Button title="إلغاء البرنامج" variant="secondary" disabled={busy} onPress={() => void progAct(p, "cancel")} /></> : null}
+            {p.status === "closed" ? <Button title="إعادة فتح" variant="secondary" disabled={busy} onPress={() => void progAct(p, "reopen")} /> : null}
+          </StaffActions>
+        ) : null}
+        {me.coord && target && p.status === "open" ? <Targeting school={school} onAdd={(t) => void run(async () => { const n = await rpc<number>("gt_prog_target", { _id: p.id, _p: t }); setTarget(false); return n; }, "أُضيف الطلبة المرشّحون (يُتخطّى المكرَّر)", list.reload)} /> : null}
+        {(p.participants ?? []).map((s) => me.coord && p.status !== "cancelled" ? <ParticipantCard key={s.student_id} p={p} s={s} busy={busy} act={(x, f, v) => void partAct(p, x, f, v)} /> : <Note key={s.student_id}>{`${s.name} — ${PART_LABELS.nom[s.nom as keyof typeof PART_LABELS.nom] ?? s.nom} · ${PART_LABELS.reg[s.reg as keyof typeof PART_LABELS.reg] ?? s.reg} · ${PART_LABELS.att[s.att as keyof typeof PART_LABELS.att] ?? s.att} · ${PART_LABELS.done[s.done as keyof typeof PART_LABELS.done] ?? s.done}`}</Note>)}
+        {node}{ask.node}
       </>
     );
   }
+  const items = calendarItems(list.data ?? [], plansQ.data ?? []);
   return (
+    <>
+    {me.coord ? <Button title="إنشاء برنامج" onPress={() => onForm({ k: "prog", back: "programs" })} /> : null}
+    <Pick label="العرض" value={cal ? "cal" : "list"} options={{ list: "قائمة البرامج", cal: "تقويم المواعيد" }} onChange={(v) => setCal(v === "cal")} />
+    {cal ? (items.length ? items.map((it, i) => <Note key={i}>{`${ltr(it.date)} · ${it.label}`}</Note>) : <Note>لا توجد مواعيد.</Note>) : (
     <StaffList loading={list.loading} error={list.error} rows={list.data} emptyTitle="لا توجد برامج بعد" onRetry={list.reload} render={(x) => (
       <StaffRow key={x.id} icon={Sparkles} tone="violet" title={x.title} onPress={() => onSel(x.id)} lines={[`${x.kind === "school" ? "مدرسي" : "خارجي"} · ${dom(x.domain)}`, `${ltr(x.starts_on)} · ${ltr(x.counts.total)} طالب`]} chips={[{ label: PROG_STATUS[x.status] ?? x.status, tone: "violet" }]} />
-    )} />
+    )} />)}
+    </>
   );
 };
 
 /* ───────────── المشروعات والإنجازات ───────────── */
-const Works: React.FC<{ school: string; openId: string | undefined; onSel: (id?: string) => void }> = ({ school, openId, onSel }) => {
+const Works: React.FC<{ onForm: OnForm; me: GtMe; school: string; openId: string | undefined; onSel: (id?: string) => void }> = ({ onForm, me, school, openId, onSel }) => {
   const list = useLoad(() => rpc<Work[]>("gt_work_list", { _school: school }), [school]);
+  const { busy, run, node } = useRunner(); const ask = useStaffAsk();
+  const verify = async (x: Work, v: "verified" | "rejected") => {
+    let note: string | null = null;
+    if (v === "rejected") { note = await ask.askText({ title: "سبب عدم التحقق", required: true }); if (!note?.trim()) return; }
+    await run(() => rpc("gt_work_verify", { _id: x.id, _rev: x.rev, _verify: v, _note: note }), "حُفظ التحقق", list.reload);
+  };
   const w = (list.data ?? []).find((x) => x.id === openId);
   const stats = workStats(list.data ?? []) as unknown as Record<string, number>;
   if (w) {
@@ -245,12 +293,25 @@ const Works: React.FC<{ school: string; openId: string | undefined; onSel: (id?:
         <FormBox title="التفاصيل">{([["الوصف", w.description], ["المشرف", w.supervisor], ["المخرجات", w.outputs], ["الفعالية", w.event_name], ["الجهة", w.organizer], ["التاريخ", w.event_date], ["المستوى", w.level ? WORK_LEVEL[w.level] ?? w.level : ""], ["النتيجة", w.result], ["البرنامج", w.program], ["ملاحظة التحقق", w.verify_note], ["المتحقق", w.verifier]] as [string, string | null][]).filter(([, x]) => x).map(([k, x]) => <Note key={k}>{`${k}: ${x}`}</Note>)}</FormBox>
         {w.stages.map((s, i) => <Note key={i}>{`${s.done ? "✓" : "○"} ${s.title}`}</Note>)}
         {w.links.map((l, i) => <Button key={i} title={l.title || l.url} variant="secondary" onPress={() => openLink(l.url)} />)}
-        <Note>رفع الملفات والتحقق وإضافة الأعمال متاحة في نسخة الويب.</Note>
+        {w.files.length ? <Note>{`الملفات المرفقة: ${w.files.map((f) => f.title || f.name).join("، ")}`}</Note> : null}
+        {me.coord ? (
+          <>
+            <WorkAttach w={w} busy={busy} run={run} after={list.reload} />
+            <StaffActions>
+              <Button title="تعديل" variant="secondary" onPress={() => onForm({ k: "work", row: w, back: "works" })} />
+              {w.verify !== "verified" ? <Button title="تأكيد التحقق" disabled={busy} onPress={() => void verify(w, "verified")} /> : null}
+              {w.verify === "pending" ? <Button title="غير متحقَّق" variant="secondary" disabled={busy} onPress={() => void verify(w, "rejected")} /> : null}
+            </StaffActions>
+            {w.verify === "verified" ? <Note>تعديل سجل متحقَّق يعيده إلى «بانتظار التحقق».</Note> : null}
+          </>
+        ) : null}
+        {node}{ask.node}
       </>
     );
   }
   return (
     <>
+      {me.coord ? <Button title="إنشاء سجل" onPress={() => onForm({ k: "work", back: "works" })} /> : null}
       <Note>{`إنجازات ${ltr(stats["achievements"])} (متحقق منها ${ltr(stats["verified"])}) · مشاركات ${ltr(stats["participations"])} · مشروعات ${ltr(stats["projects"])} · طلبة أصحاب إنجاز ${ltr(stats["students"])}`}</Note>
       <StaffList loading={list.loading} error={list.error} rows={list.data} emptyTitle="لا توجد مشروعات أو إنجازات بعد" onRetry={list.reload} render={(x) => (
         <StaffRow key={x.id} icon={Award} tone={x.verify === "verified" ? "mint" : "amber"} title={x.title} onPress={() => onSel(x.id)} lines={[`${WORK_KIND[x.kind] ?? x.kind} · ${dom(x.domain)}`, x.members.map((m) => m.name).join("، ")]} chips={[{ label: VERIFY[x.verify] ?? x.verify, tone: x.verify === "verified" ? "mint" : "amber" }]} />
@@ -282,4 +343,5 @@ const Reports: React.FC<{ school: string }> = ({ school }) => {
   );
 };
 
+export { FamilyGifted };
 export default StaffGifted;

@@ -22,8 +22,8 @@ import { DateField, Fld, FormBox, Kpi, KpiGrid, Note, Pick, Sheet, Sub, Toggle, 
 type Me = { counselor: boolean; can_refer: boolean; can_export: boolean; stats: boolean; stats_export: boolean };
 type Tab = "board" | "referrals" | "cases" | "sessions" | "plans" | "programs" | "reports";
 const TAB_DEFS: { key: Tab; label: string; who: "counselor" | "refer" | "stats" }[] = [
-  { key: "board", label: "لوحة العمل", who: "counselor" }, { key: "referrals", label: "الإحالات", who: "refer" }, { key: "cases", label: "الحالات", who: "counselor" },
-  { key: "sessions", label: "الجلسات", who: "counselor" }, { key: "plans", label: "خطط التدخل", who: "counselor" }, { key: "programs", label: "البرامج", who: "stats" }, { key: "reports", label: "التقارير", who: "stats" },
+  { key: "board", label: "لوحة", who: "counselor" }, { key: "referrals", label: "الإحالات", who: "refer" }, { key: "cases", label: "الحالات", who: "counselor" },
+  { key: "sessions", label: "الجلسات", who: "counselor" }, { key: "plans", label: "الخطط", who: "counselor" }, { key: "programs", label: "البرامج", who: "stats" }, { key: "reports", label: "التقارير", who: "stats" },
 ];
 type CaseRow = EduRecord & { ref_no?: string; school_id: string; shares?: CaseShare[]; limited?: boolean };
 type CaseShare = { id: string; summary: string; recommendations: string; status: string; withdraw_reason: string; created_at: string; by: string; reads: { name: string; read_at: string }[] };
@@ -126,7 +126,7 @@ const Referrals: React.FC<{ school: string; counselor: boolean; canRefer: boolea
           chips={[{ label: REF_STATUS[r.status] ?? r.status, tone: REF_TONE_[r.status] ?? "muted" }]} />
       )} />
       {total > 25 ? (
-        <StaffActions><Button title="السابق" variant="secondary" disabled={!page} onPress={() => setPage(page - 1)} /><Button title={`التالي (${ltr(page + 1)}/${ltr(Math.ceil(total / 25))})`} variant="secondary" disabled={(page + 1) * 25 >= total} onPress={() => setPage(page + 1)} /></StaffActions>
+        <StaffActions><Button title="السابق" variant="secondary" disabled={!page} onPress={() => setPage(page - 1)} /><Button title={`التالي (${ltr(`${page + 1}/${Math.ceil(total / 25)}`)})`} variant="secondary" disabled={(page + 1) * 25 >= total} onPress={() => setPage(page + 1)} /></StaffActions>
       ) : null}
     </>
   );
@@ -229,7 +229,7 @@ const ReferralWizard: React.FC<{ school: string; row?: CaseRow | undefined; clos
   }
   const STEPS = ["الطالب", "سبب الإحالة والملاحظات", "الدعم السابق", "مراجعة وإرسال"];
   return (
-    <SSubPage title={row ? "استكمال الإحالة" : "إحالة طالب إلى الموجّه"} subtitle={`${STEPS[step]} · ${ltr(step + 1)}/${ltr(4)}`} onBack={() => close()}>
+    <SSubPage title={row ? "استكمال الإحالة" : "إحالة طالب إلى الموجّه"} subtitle={`${STEPS[step]} · ${ltr(`${step + 1}/${4}`)}`} onBack={() => close()}>
       {node}
       {(row?.plan as RefPlan | undefined)?.request_note ? <Note tone="amber">طلب الموجّه: {(row!.plan as RefPlan).request_note}</Note> : null}
       {step === 0 ? (
@@ -306,7 +306,7 @@ const CaseWizard: React.FC<{ school: string; row?: CaseRow | undefined; close: (
   const STEPS = ["الطالب ومصدر الحالة", "وصف الاحتياج", "المعلومات والأدلة", "التقدير المهني", "خطة التدخل والمراجعة"];
   const area = (k: "facts" | "statements" | "assessment" | "strengths" | "supports", label: string, hint: string) => <Fld label={label} multi max={4000} placeholder={hint} value={(plan[k] as string) ?? ""} onChange={(t) => P({ [k]: t })} />;
   return (
-    <SSubPage title={row ? `تعديل ${row.ref_no ?? "الحالة"}` : "فتح حالة ودراستها"} subtitle={`${STEPS[step]} · ${ltr(step + 1)}/${ltr(5)}`} onBack={() => close()}>
+    <SSubPage title={row ? `تعديل ${row.ref_no ?? "الحالة"}` : "فتح حالة ودراستها"} subtitle={`${STEPS[step]} · ${ltr(`${step + 1}/${5}`)}`} onBack={() => close()}>
       {node}
       <Note>احفظ مسودة في أي خطوة؛ الاعتماد يحتاج الاحتياج والتقدير وخطة بأهداف قابلة للمتابعة.</Note>
       {step === 0 ? (

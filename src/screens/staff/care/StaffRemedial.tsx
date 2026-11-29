@@ -78,8 +78,8 @@ const PlanBoard: React.FC<{ school: string; kind: Kind; open: (id: string) => vo
           <Kpi icon={CheckCircle2} label="الجارية" value={s.active ?? 0} tone="mint" onPress={() => set({ tab: "active" })} />
           <Kpi icon={AlertTriangle} label="تحتاج متابعة" value={s.attention ?? 0} tone="amber" onPress={() => set({ tab: "attention" })} />
           <Kpi icon={Clock} label="المغلقة" value={s.closed ?? 0} tone="muted" onPress={() => set({ tab: "closed" })} />
-          <Kpi icon={BarChart3} label="تنفيذ الأنشطة" value={`${ltr(s.goals_done)}/${ltr(s.goals_total)}`} tone="violet" hint={`${ltr(pct(s.goals_done, s.goals_total))}%`} />
-          <Kpi icon={GraduationCap} label="تحقق الإتقان" value={`${ltr(s.goals_mastered ?? 0)}/${ltr(s.goals_total)}`} tone="mint" hint={`${ltr(pct(s.goals_mastered ?? 0, s.goals_total))}%`} />
+          <Kpi icon={BarChart3} label="تنفيذ الأنشطة" value={`${ltr(`${s.goals_done}/${s.goals_total}`)}`} tone="violet" hint={`${ltr(pct(s.goals_done, s.goals_total))}%`} />
+          <Kpi icon={GraduationCap} label="تحقق الإتقان" value={`${ltr(`${s.goals_mastered ?? 0}/${s.goals_total}`)}`} tone="mint" hint={`${ltr(pct(s.goals_mastered ?? 0, s.goals_total))}%`} />
         </KpiGrid>
       ) : null}
       {s?.by_outcome && Object.keys(s.by_outcome).length ? <Note>{Object.entries(s.by_outcome).map(([k, n]) => `${OUTCOMES[k] ?? k}: ${ltr(n)}`).join(" · ")}</Note> : null}
@@ -91,7 +91,7 @@ const PlanBoard: React.FC<{ school: string; kind: Kind; open: (id: string) => vo
         const od = isOverdue(r, schoolDay()) && r.status !== "draft";
         return (
           <StaffRow key={r.id} icon={ClipboardList} tone={STATUS_TONE[r.status] ?? "muted"} title={r.person} onPress={() => open(r.id)}
-            lines={[r.title, [r.section_label, r.skill].filter(Boolean).join(" · "), `${r.responsible ?? r.owner_name ?? ""}${r.next_date ? ` · الموعد القادم ${ltr(r.next_date)}` : ""}`, `الأنشطة ${ltr(r.goals_done ?? 0)}/${ltr(r.goals.length)} · الإتقان ${ltr(r.mastered ?? 0)}/${ltr(r.goals.length)}${r.last_session ? ` · آخر جلسة ${ltr(r.last_session)}` : ""}`]}
+            lines={[r.title, [r.section_label, r.skill].filter(Boolean).join(" · "), `${r.responsible ?? r.owner_name ?? ""}${r.next_date ? ` · الموعد القادم ${ltr(r.next_date)}` : ""}`, `الأنشطة ${ltr(`${r.goals_done ?? 0}/${r.goals.length}`)} · الإتقان ${ltr(`${r.mastered ?? 0}/${r.goals.length}`)}${r.last_session ? ` · آخر جلسة ${ltr(r.last_session)}` : ""}`]}
             chips={[{ label: PLAN_STATUS[r.status] ?? r.status, tone: STATUS_TONE[r.status] ?? "muted" }, ...(od || r.attention ? [{ label: od ? "متأخرة" : "تحتاج متابعة", tone: "amber" as StaffTone }] : [])]} />
         );
       }} />
@@ -99,7 +99,7 @@ const PlanBoard: React.FC<{ school: string; kind: Kind; open: (id: string) => vo
         <Note>{kind === "teacher_plan" ? "الخطوات: ١) اختر المعلم ٢) حدّد الاحتياج ٣) اكتب الأهداف وإجراءات الدعم ٤) تابع واحفظ." : "الخطوات: ١) اختر الطالب والمقرر ٢) حدّد الاحتياج والمهارات ٣) اكتب الأهداف والأنشطة ٤) تابع الجلسات والقياس."}</Note>
       ) : null}
       {total > 25 ? (
-        <StaffActions><Button title="السابق" variant="secondary" disabled={!page} onPress={() => setPage(page - 1)} /><Button title={`التالي (${ltr(page + 1)}/${ltr(Math.ceil(total / 25))})`} variant="secondary" disabled={(page + 1) * 25 >= total} onPress={() => setPage(page + 1)} /></StaffActions>
+        <StaffActions><Button title="السابق" variant="secondary" disabled={!page} onPress={() => setPage(page - 1)} /><Button title={`التالي (${ltr(`${page + 1}/${Math.ceil(total / 25)}`)})`} variant="secondary" disabled={(page + 1) * 25 >= total} onPress={() => setPage(page + 1)} /></StaffActions>
       ) : null}
       <Note>تصدير Excel وPDF والطباعة متاحة في نسخة الويب.</Note>
       <Sheet visible={filt} title="تصفية الخطط" onClose={() => setFilt(false)}>
@@ -180,8 +180,8 @@ const PlanDetail: React.FC<{ id: string; school: string; onBack: () => void; edi
         {tab === "summary" ? (
           <>
             <KpiGrid>
-              <Kpi icon={CheckCircle2} label="تنفيذ الأنشطة" value={`${ltr(actDone)}/${ltr(r.goals.length)}`} tone="mint" hint="أهداف أُكّد تنفيذ أنشطتها" />
-              <Kpi icon={GraduationCap} label="تحقق الإتقان" value={`${ltr(mastered)}/${ltr(r.goals.length)}`} tone="violet" hint="مؤكد بقياس، منفصل عن التنفيذ" />
+              <Kpi icon={CheckCircle2} label="تنفيذ الأنشطة" value={`${ltr(`${actDone}/${r.goals.length}`)}`} tone="mint" hint="أهداف أُكّد تنفيذ أنشطتها" />
+              <Kpi icon={GraduationCap} label="تحقق الإتقان" value={`${ltr(`${mastered}/${r.goals.length}`)}`} tone="violet" hint="مؤكد بقياس، منفصل عن التنفيذ" />
               <Kpi icon={Clock} label="آخر متابعة" value={ss.length ? ltr(ss[ss.length - 1]!.session_date) : "—"} tone="blue" hint={`${ltr(ss.length)} جلسة · ${ltr(ms.length)} قياس`} />
             </KpiGrid>
             {r.kind === "teacher_plan" ? <TeacherFacts r={r} /> : <PlanFacts r={r} />}

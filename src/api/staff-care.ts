@@ -42,3 +42,10 @@ export async function storedFileUrl(path: string, name: string): Promise<string 
 }
 export const schoolDay = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Riyadh" }).format(new Date());
 export const addDaysIso = (d: string, n: number) => { const x = new Date(`${d}T12:00:00Z`); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
+
+/** رفع ملف محلي إلى مسار مُنشأ من الخادم (rikaz-files). */
+export async function uploadStored(path: string, uri: string, mime: string): Promise<void> {
+  const buf = await (await fetch(uri)).arrayBuffer();
+  const up = await supabase.storage.from("rikaz-files").upload(path, buf, { contentType: mime });
+  if (up.error) throw up.error;
+}
