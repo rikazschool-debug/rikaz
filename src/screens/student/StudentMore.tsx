@@ -40,14 +40,14 @@ export const StudentMore: React.FC<{ onOpen: (s: StudentSub) => void; onTab: (t:
 export const MoreView: React.FC<{ q: string; onQ: (v: string) => void; onGo: (g: Item["go"]) => void }> = ({ q, onQ, onGo }) => {
   const groups = GROUPS.map((g) => ({ ...g, items: filterItems(g.items, q) })).filter((g) => g.items.length);
   return (
-    <>
+    <View style={st.wrap}>
       <SSearch value={q} onChange={onQ} placeholder="ابحث عن خدمة…" label="البحث في الخدمات" />
       {groups.length ? groups.map((g) => (
         <View key={g.id} style={st.group}>
           <View style={st.secRow}><View style={st.secBar} /><AppText weight="extrabold" color="#0F2A25" style={st.secTitle}>{g.title}</AppText></View>
           {rowsOf(g.items).map((r, i) => (
             <View key={i} style={st.row}>
-              {r.map((it) => <ServiceTile key={it.id} icon={it.icon} label={it.label} hint={it.hint} bg={it.bg} fg={it.fg} onPress={() => onGo(it.go)} />)}
+              {r.map((it) => <ServiceTile compact key={it.id} icon={it.icon} label={it.label} hint={it.hint} bg={it.bg} fg={it.fg} onPress={() => onGo(it.go)} />)}
               {Array.from({ length: 3 - r.length }, (_, k) => <View key={`s${k}`} style={st.spacer} />)}
             </View>
           ))}
@@ -55,17 +55,18 @@ export const MoreView: React.FC<{ q: string; onQ: (v: string) => void; onGo: (g:
       )) : (
         <View style={st.empty}><AppText weight="bold" color="#0F2A25" align="center">لا توجد خدمات مطابقة</AppText><AppText color="#6B7F79" align="center" style={st.hint}>جرّب كلمة أخرى.</AppText></View>
       )}
-    </>
+    </View>
   );
 };
 
 const st = StyleSheet.create({
-  group: { gap: 10 },
-  row: { flexDirection: "row", gap: 12 },
+  wrap: { gap: 20, marginHorizontal: 4, paddingTop: 6 },
+  group: { gap: 14 },
+  row: { flexDirection: "row", gap: 14 },
   spacer: { flex: 1, minWidth: 0 },
   secRow: { flexDirection: "row", alignItems: "center", gap: 10, marginTop: 6 },
-  secBar: { width: 4, height: 20, borderRadius: 3, backgroundColor: "#176B5D" },
-  secTitle: { fontSize: 17, lineHeight: 24 },
+  secBar: { width: 5, height: 22, borderRadius: 3, backgroundColor: "#176B5D" },
+  secTitle: { fontSize: 19.5, lineHeight: 26 },
   empty: { paddingVertical: 24, gap: 4 },
   hint: { fontSize: 12, lineHeight: 18 },
 });
