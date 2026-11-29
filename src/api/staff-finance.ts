@@ -44,8 +44,10 @@ export const returnCash = (a: { custody: string; amount: number; method: string;
   rpc("pc_return_cash", { _custody: a.custody, _amount: a.amount, _method: a.method, _file: a.file, _doc_date: a.docDate, _note: a.note, _key: a.key });
 export const carryCustody = (from: string, to: string, amount: number, reason: string, key: string) => rpc("pc_carry", { _from: from, _to: to, _amount: amount, _reason: reason, _key: key });
 /** مرشحو المستلم (نفس غرض PeoplePicker في الويب: pc_holder / pc_holder_mt_*). */
-export const holderCandidates = (org: string, school: string | null, purpose: string, q: string) =>
-  rpc<Row[]>("people_pick", { _purpose: purpose, _school: school, _org: org, _post: null, _q: q || null, _role: null, _dept: null, _branch: null, _limit: 50 });
+export const holderCandidates = (org: string, school: string | null, purpose: string, q: string, f?: { role?: string; dept?: string; branch?: string }) =>
+  rpc<Row[]>("people_pick", { _purpose: purpose, _school: school, _org: org, _post: null, _q: q || null, _role: f?.role || null, _dept: f?.dept || null, _branch: f?.branch || null, _limit: 50 });
+/** خيارات التصفية ضمن نفس المجموعة المصرّح بها (people_pick_facets): kind = role | dept | branch. */
+export const holderFacets = (org: string, school: string | null, purpose: string) => rpc<Row[]>("people_pick_facets", { _purpose: purpose, _school: school, _org: org, _post: null });
 
 export const expenseList = (a: { org: string; status?: string | null; q?: string | null; school?: string | null; custody?: string | null; category?: string | null; from?: string | null; to?: string | null; limit?: number; offset?: number }) =>
   rpc<{ total: number; sums: Row; rows: Row[] }>("pc_expense_list", { _org: a.org, _status: a.status ?? null, _q: a.q ?? null, _school: a.school ?? null, _custody: a.custody ?? null, _category: a.category ?? null, _from: a.from ?? null, _to: a.to ?? null, _limit: a.limit ?? 20, _offset: a.offset ?? 0 });
@@ -151,3 +153,6 @@ export const sfCreditUse = (student: string, key: string, source: string, target
 export const sfCreditRefund = (student: string, key: string, source: string, amount: number, method: string, reason: string) => rpc("sf_credit_refund", { _student: student, _request_key: key, _source: source, _amount: amount, _method: method, _reason: reason });
 /** مصادر التقارير المالية: نفس خطوط sf_* في الويب. */
 export const sfReportSource = (name: string, args: Row) => rpc<Row[]>(name, args);
+export const pcFormSave = (org: string, core: Row[], fields: Row[]) => rpc<string>("pc_form_save", { _org: org, _core: core.map((c) => ({ key: c["key"], label: c["label"], help: c["help"], required: c["required"], hidden: !!c["hidden"] })), _fields: fields, _note: null });
+export const pcFormPublish = (org: string, reason: string) => rpc<string>("pc_form_publish", { _org: org, _reason: reason });
+export const pcFormDiscard = (org: string) => rpc("pc_form_discard", { _org: org });

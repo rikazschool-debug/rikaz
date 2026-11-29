@@ -10,6 +10,7 @@ import { SCOPE_LABEL, pcCaps, sar } from "./shared";
 import { Callout } from "./ui";
 import { CustodyList, ExpenseList, NeedList, RequestList, TasksBlock, type Open } from "./ProcurementLists";
 import { CustodyDetail, ExpenseDetail, NeedDetail, RequestDetail } from "./ProcurementDetails";
+import { ExpenseBatch } from "./ProcurementBatch";
 import { CustodyForm, ExpenseForm, NeedForm, RequestForm } from "./ProcurementForms";
 import { BranchOverview, ReportsBlock, SettingsBlock, SummaryBlock } from "./ProcurementTabs";
 
@@ -22,17 +23,18 @@ type View = { t: "detail"; kind: Kind; id: string } | { t: "form"; kind: Kind; r
  * العهد والمشتريات (ws/13). مصدر الويب: routes/_authenticated/app/procurement.tsx.
  * الصلاحيات كلها من pc_me ومن أعلام can لكل سجل؛ لا نخمّن شيئًا محليًا.
  */
-export const ProcurementScreen: React.FC<{ onBack: () => void; initialTab?: string; initialDetail?: { kind: "custody" | "expense" | "request" | "need"; id: string } }> = ({ onBack, initialTab, initialDetail }) => {
+export const ProcurementScreen: React.FC<{ onBack: () => void; initialTab?: string; initialBatch?: boolean; initialDetail?: { kind: "custody" | "expense" | "request" | "need"; id: string } }> = ({ onBack, initialTab, initialBatch, initialDetail }) => {
   const { active } = useAuth();
   const org = active?.orgId ?? "";
   const meQ = useLoad(() => fetchPcMe(org), [org]);
   const [tabSel, setTab] = useState<Tab>((initialTab as Tab) || "summary");
   const [view, setView] = useState<View>(initialDetail ? { t: "detail", ...initialDetail } : null);
+  const [batch, setBatch] = useState(initialBatch ?? false);
   const [tick, setTick] = useState(0);
   const bump = () => setTick((x) => x + 1);
   const me = meQ.data;
   const shell = (body: React.ReactNode, sub?: string) => (
-    <SSubPage title="العهد والمشتريات" subtitle={sub ?? "المالية والمحاسبة"} onBack={view ? () => setView(null) : onBack} refreshing={meQ.loading} onRefresh={() => { meQ.reload(); bump(); }}>{body}</SSubPage>
+    <SSubPage title="العهد والمشتريات" subtitle={sub ?? "المالية والمحاسبة"} onBack={view ? () => setView(null) : batch ? () => setBatch(false) : onBack} refreshing={meQ.loading} onRefresh={() => { meQ.reload(); bump(); }}>{body}</SSubPage>
   );
   if (!org) return shell(<Notice tone="warning">اختر مؤسسة ودورًا أولًا.</Notice>);
   if (meQ.loading && !me) return shell(<AppText color="#6B7F79">جارٍ التحميل…</AppText>);
@@ -49,6 +51,7 @@ export const ProcurementScreen: React.FC<{ onBack: () => void; initialTab?: stri
   const common = { me, org, newRequest: (kind: string, custody: string) => setView({ t: "form", kind: "request", reqInit: { kind, custody_id: custody } }), back: () => setView(null), open, reload: bump, edit: (kind: Kind, rec: Row) => setView({ t: "form", kind, rec }), newExpense: (o?: { custody?: string; need?: string; corrects?: Row }) => setView({ t: "form", kind: "expense", ...(o ?? {}) }) };
   const capLabels: [string, string][] = [["view", "عرض"], ["create", "إنشاء"], ["review", "مراجعة"], ["approve", "اعتماد"], ["disburse", "صرف"], ["settings", "إعدادات"]];
   const capsNote = capLabels.filter(([k]) => me.caps[k as keyof typeof me.caps]).map(([k, l]) => `${l}: ${SCOPE_LABEL[me.caps[k as keyof typeof me.caps]!]}`);
+  if (batch && !view) return shell(<ExpenseBatch org={org} me={me} onCancel={() => setBatch(false)} onDone={() => { setBatch(false); bump(); }} />);
   if (view?.t === "form") {
     const fp = { org, me, onCancel: () => setView(null), onDone: done(view.kind) };
     return shell(view.kind === "custody" ? <CustodyForm {...fp} initial={view.rec} /> : view.kind === "expense" ? <ExpenseForm {...fp} initial={view.rec} {...(view.custody ? { custodyId: view.custody } : {})} {...(view.need ? { needId: view.need } : {})} {...(view.corrects ? { corrects: view.corrects } : {})} />
@@ -66,7 +69,7 @@ export const ProcurementScreen: React.FC<{ onBack: () => void; initialTab?: stri
       {tab === "needs" ? <NeedList key={tick} org={org} open={open} add={add} /> : null}
       {tab === "custodies" ? <CustodyList key={tick} org={org} me={me} canCreate={canCreate} open={open} add={add} /> : null}
       {tab === "expenses" ? (canCreate && !me.is_owner
-        ? <><Callout>تسجيل فاتورة واحدة في كل مرة (الإدخال الجماعي بالجدول متاح في الويب فقط).</Callout><StaffActions><Button title="تسجيل فاتورة" onPress={() => add("expense")} /></StaffActions><ExpenseList key={tick} org={org} canCreate={false} open={open} add={add} categories={me.categories} /></>
+        ? <><StaffActions><Button title="تسجيل فاتورة" onPress={() => add("expense")} /><Button title="كشف إدخال (عدة فواتير)" variant="secondary" onPress={() => setBatch(true)} /></StaffActions><ExpenseList key={tick} org={org} canCreate={false} open={open} add={add} categories={me.categories} /></>
         : <ExpenseList key={tick} org={org} canCreate={false} open={open} add={add} categories={me.categories} />) : null}
       {tab === "invoices" ? <ExpenseList key={tick} org={org} canCreate={false} open={open} add={add} categories={me.categories} /> : null}
       {tab === "requests" ? <RequestList key={tick} org={org} canCreate={canCreate} open={open} add={add} /> : null}
