@@ -220,9 +220,9 @@ export const SSubBar: React.FC<{ title: string; subtitle?: string; onBack: () =>
 };
 
 /** صفحة فرعية بالرأس المعتمد (رجوع، عنوان، جرس) وجسم قابل للتمرير. */
-export const SSubPage: React.FC<{ title: string; subtitle?: string; onBack: () => void; children: React.ReactNode; refreshing?: boolean; onRefresh?: () => void }> = ({ title, subtitle, onBack, children, refreshing, onRefresh }) => (
+export const SSubPage: React.FC<{ title: string; subtitle?: string; onBack: () => void; children: React.ReactNode; refreshing?: boolean; onRefresh?: () => void; card?: boolean }> = ({ title, subtitle, onBack, children, refreshing, onRefresh, card }) => (
   <View style={s.flex}>
-    <SSubBar title={title} subtitle={subtitle} onBack={onBack} />
+    <SSubBar card={card} title={title} subtitle={subtitle} onBack={onBack} />
     <ScrollView style={s.flex} keyboardShouldPersistTaps="handled"
       refreshControl={onRefresh ? <RefreshControl refreshing={!!refreshing} onRefresh={onRefresh} tintColor={S.primary} /> : undefined}
       contentContainerStyle={[s.content, { paddingTop: SPACING.md, paddingBottom: SPACING.xxxl + SPACING.lg, gap: 16 }]}>

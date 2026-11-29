@@ -117,7 +117,7 @@ export const CircularDetail: React.FC<{ c: Circular; me: string | null; onBack?:
         </View>
       </Panel>
       <Panel style={[styles.card, { borderRadius: 28 }]}>
-        <AppText weight="bold" style={{ fontSize: 14.5, lineHeight: 26 }}>{c.body ?? ""}</AppText>
+        <AppText weight="medium" style={{ fontSize: 14.5, lineHeight: 26 }}>{c.body ?? ""}</AppText>
       </Panel>
       {need ? <Button title="أقرّ بالاطلاع" icon={Check} onPress={() => void ack()} /> : null}
       {!need ? <Button title="تم الاطلاع" icon={Check} onPress={() => undefined} accessibilityHint="تم تسجيل الاطلاع" /> : null}
