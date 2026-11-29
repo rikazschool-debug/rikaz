@@ -10,15 +10,15 @@ import { G, GR, GSHADOW } from "../../theme/guardian";
 import { SPACING } from "../../theme/tokens";
 import { useReducedMotion } from "../../hooks/useReducedMotion";
 import { pressScale } from "../../lib/motion";
-export function GRow({ icon, title, subtitle, onPress, first, danger, children }: { icon: LucideIcon; title: string; subtitle?: string; onPress?: () => void; first?: boolean; danger?: boolean; children?: React.ReactNode }) {
+export function GRow({ icon, title, subtitle, onPress, first, danger, tone, children }: { icon: LucideIcon; title: string; subtitle?: string; onPress?: () => void; first?: boolean; danger?: boolean; tone?: "mint" | "amber" | "muted" | "danger" | "primary" | "blue" | "violet"; children?: React.ReactNode }) {
  const reduced = useReducedMotion();
- const body = <><SWell icon={icon} size={44} round tone={danger ? "danger" : "mint"}/><View style={s.flex}><AppText variant="bodyStrong" weight="bold" color={danger ? G.danger : G.ink}>{title}</AppText>{subtitle ? <AppText variant="caption" color={G.text2}>{subtitle}</AppText> : null}</View>{children}{onPress ? <ChevronLeft size={18} color={G.muted}/> : null}</>;
+ const body = <><SWell icon={icon} size={44} round tone={danger ? "danger" : tone ?? "mint"}/><View style={s.flex}><AppText variant="bodyStrong" weight="bold" color={danger ? G.danger : G.ink}>{title}</AppText>{subtitle ? <AppText variant="caption" color={G.text2}>{subtitle}</AppText> : null}</View>{children}{onPress ? <ChevronLeft size={18} color={G.muted}/> : null}</>;
  return onPress ? <Pressable accessibilityRole="button" accessibilityLabel={title} onPress={onPress} style={({pressed})=>[s.row,!first&&s.border,pressed&&s.pressed,{transform:[{scale:pressScale(pressed,reduced)}]}]}>{body}</Pressable> : <View style={[s.row,!first&&s.border]}>{body}</View>;
 }
 const s=StyleSheet.create({flex:{flex:1},row:{flexDirection:"row",alignItems:"center",gap:SPACING.md,paddingVertical:SPACING.lg,minHeight:72},border:{borderTopWidth:1,borderTopColor:G.border},pressed:{backgroundColor:G.mint}});
 
 /** بطاقة الملف الزمردية في «حسابي»: صورة حرفية واسم ووصف وشارة اختيارية وبلاطات إحصاء. نفسها للمعلم والطالب وولي الأمر. */
-export const ProfileHero: React.FC<{ name: string; subtitle: string; badge?: React.ReactNode; stats?: { icon: LucideIcon; label: string; value: string }[] }> = ({ name, subtitle, badge, stats }) => (
+export const ProfileHero: React.FC<{ name: string; subtitle: string; badge?: React.ReactNode; stats?: { icon?: LucideIcon; label: string; value: string }[] }> = ({ name, subtitle, badge, stats }) => (
   <View style={k.hero}>
     <View style={k.heroTop}>
       <View style={k.avatar}><AppText weight="bold" color={G.primary} style={k.initial}>{name.trim().charAt(0) || "ر"}</AppText></View>
@@ -32,10 +32,10 @@ export const ProfileHero: React.FC<{ name: string; subtitle: string; badge?: Rea
       {(stats ?? []).map((t) => {
         const Icon = t.icon;
         return (
-          <View key={t.label} style={k.stat} accessible accessibilityLabel={`${t.label}: ${t.value}`}>
-            <View style={k.statChip}><Icon size={20} color={G.mintStrong} /></View>
-            <AppText variant="micro" color={G.onPrimaryMuted} numberOfLines={2}>{t.label}</AppText>
-            <AppText variant="bodyStrong" weight="bold" color={G.onPrimary} numberOfLines={2}>{t.value}</AppText>
+          <View key={t.label} style={[k.stat, !Icon && k.statCenter]} accessible accessibilityLabel={`${t.label}: ${t.value}`}>
+            {Icon ? <View style={k.statChip}><Icon size={20} color={G.mintStrong} /></View> : null}
+            <AppText variant="micro" color={G.onPrimaryMuted} numberOfLines={2} align={Icon ? undefined : "center"}>{t.label}</AppText>
+            <AppText variant="bodyStrong" weight="bold" color={G.onPrimary} numberOfLines={2} align={Icon ? undefined : "center"} style={Icon ? undefined : k.statValueBig}>{t.value}</AppText>
           </View>
         );
       })}
@@ -76,6 +76,8 @@ const k = StyleSheet.create({
   badge: { alignSelf: "flex-start", marginTop: SPACING.xs },
   stats: { flexDirection: "row", gap: SPACING.md },
   stat: { flex: 1, minWidth: 0, gap: SPACING.xs, backgroundColor: G.onPrimarySubtle, borderRadius: GR.tile + 4, padding: SPACING.md, borderWidth: 1, borderColor: "rgba(255,255,255,0.14)" },
+  statCenter: { alignItems: "center", justifyContent: "center", gap: 4 },
+  statValueBig: { fontSize: 20, lineHeight: 28 },
   statChip: { width: 40, height: 40, borderRadius: 14, backgroundColor: "rgba(255,255,255,0.14)", alignItems: "center", justifyContent: "center", marginBottom: SPACING.xs },
   list: { backgroundColor: G.surface, paddingHorizontal: SPACING.lg, borderRadius: GR.card, ...GSHADOW.l1 },
   logout: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: SPACING.sm, minHeight: 60, borderRadius: GR.card, backgroundColor: G.dangerWash, borderWidth: 1, borderColor: G.dangerBorder },

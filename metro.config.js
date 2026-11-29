@@ -19,3 +19,10 @@ config.resolver.nodeModulesPaths = [
 config.resolver.unstable_enableSymlinks = true;
 
 module.exports = config;
+
+// HARNESS ONLY (not committed): stub native-only modules for the web preview
+const origResolve = config.resolver.resolveRequest;
+config.resolver.resolveRequest = (ctx, name, platform) => {
+  if (platform === "web" && /^react-native-agora/.test(name)) return { type: "sourceFile", filePath: "/tmp/rk/harness/empty.js" };
+  return (origResolve || ctx.resolveRequest)(ctx, name, platform);
+};

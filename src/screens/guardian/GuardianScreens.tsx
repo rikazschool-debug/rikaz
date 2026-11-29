@@ -2,14 +2,14 @@ import React, { useEffect, useMemo, useState } from "react";
 import { Alert, BackHandler, Pressable, Platform, RefreshControl, StyleSheet, View } from "react-native";
 import {
   Award, Bell, BookOpen, CalendarCheck, CalendarDays, ClipboardList, DoorOpen, IdCard, LayoutGrid, LifeBuoy, LogOut, MessagesSquare,
-  PartyPopper, GraduationCap, Repeat, School, ShieldCheck, Users, Wallet, ChevronLeft, Clock3, UserRound, type LucideIcon,
+  PartyPopper, GraduationCap, Mail, Phone, School, ShieldCheck, Users, Wallet, ChevronLeft, Clock3, UserRound, type LucideIcon,
 } from "lucide-react-native";
 import { BottomBar, type BottomItem } from "../../components/BottomBar";
 import { AppText, Button, Notice } from "../../components/ui";
 import { openSection } from "../../components/StudentKit";
 import { fetchMyProfile, type MyProfile } from "../../api/profile";
 import { canFollow, fetchFamilyChildren, type FamilyChild } from "../../api/student";
-import type { Conversation } from "../../api/family";
+import { fetchConversations, type Conversation } from "../../api/family";
 import { useAuth } from "../../hooks/useAuth";
 import { maskNationalId, maskPhone } from "../../lib/mask";
 import { StudentScope } from "../student/useStudentData";
@@ -81,9 +81,6 @@ export function GuardianShell({ onSwitch }: { onSwitch: () => void }) {
   const [revision, setRevision] = useState(0);
   const [selected, setSelected] = useState("");
   const [commTab, setCommTab] = useState<GuardianCommTab>("chats");
-  const [confirm, setConfirm] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [exitError, setExitError] = useState(false);
   const schoolId = active?.schoolId;
   const setTab = (t: GuardianTab) => { setSub(null); setTabRaw(t); };
 
@@ -111,23 +108,17 @@ export function GuardianShell({ onSwitch }: { onSwitch: () => void }) {
 
   useEffect(() => {
     const h = BackHandler.addEventListener("hardwareBackPress", () => {
-      if (confirm) { setConfirm(false); return true; }
       if (sub === "thread" || sub === "newchat") { setSub(null); setConv(null); return true; }
       if (sub) { setSub(null); return true; }
       if (tab !== "home") { setTabRaw("home"); return true; }
       return false;
     });
     return () => h.remove();
-  }, [tab, sub, confirm]);
+  }, [tab, sub]);
 
   const name = profile?.full_name || fullName || "ولي الأمر";
   const wkday = new Date(`${riyadhToday()}T12:00:00+03:00`).toLocaleDateString("ar-SA-u-ca-gregory-nu-latn", { weekday: "long", timeZone: "Asia/Riyadh" });
   const back = () => { setSub(null); setConv(null); };
-  async function leave() { setBusy(true); setExitError(!(await signOut())); setBusy(false); }
-  function askLeave() {
-    if (Platform.OS === "web") { setConfirm(true); return; }
-    Alert.alert("تسجيل الخروج", "هل تريد تسجيل الخروج من حسابك؟", [{ text: "إلغاء", style: "cancel" }, { text: "تسجيل الخروج", style: "destructive", onPress: () => void leave() }]);
-  }
 
   // الشاشات الفرعية داخل التطبيق
   const scoped = (el: React.ReactNode) => (child ? <StudentScope studentId={child.student_id} schoolId={child.school_id}>{el}</StudentScope> : null);
@@ -186,15 +177,7 @@ export function GuardianShell({ onSwitch }: { onSwitch: () => void }) {
       {tab==="more"?<>        <SCard style={[styles.row,{borderRadius:28,gap:14}]}><View style={{width:64,height:64,borderRadius:22,backgroundColor:G.primary,alignItems:"center",justifyContent:"center"}}><Users size={28} color={G.onPrimary}/></View><View style={styles.flex}><AppText weight="extrabold" color={G.ink} style={{fontSize:17,lineHeight:24}}>{`أبناؤك في ${active?.schoolName||"المدرسة"}`}</AppText><AppText variant="caption" color={G.text2}>{here.map(k=>[k.student,[k.grade,k.section].filter(Boolean).join("/")].filter(Boolean).join(" ")).join(" · ")}</AppText></View></SCard>
         <SSection title="جميع الخدمات"/><View style={styles.grid}>{(["attendance","homework","requests","visits","pickup","finance","events","schedule","classrooms","evaluation","remedial"] as (keyof typeof SUB)[]).map(tile)}</View>
       </>:null}
-      {tab==="account"?<>
-        <ProfileHero name={name} subtitle={`ولي أمر · ${active?.schoolName??""}`} badge={<SBadge label="ولي أمر" icon={ShieldCheck}/>} stats={[{icon:Users,label:"الأبناء المرتبطون",value:`${here.length} ${here.length===1?"ابن":"أبناء"}`},{icon:School,label:"المدرسة",value:active?.schoolName||"غير مسجلة"}]}/>
-        <SSection title="البيانات الشخصية"/><View style={styles.listGroup}><GRow first icon={UserRound} title="رقم الجوال" subtitle={maskPhone(profile?.phone)||"غير مسجل"}/><GRow icon={Users} title="الأبناء المرتبطون" subtitle={here.map(k=>k.student).filter(Boolean).join(" · ")||(loading?"جارٍ التحميل…":"لا يوجد أبناء مرتبطون")}/><GRow icon={School} title="المدرسة" subtitle={active?.schoolName||"غير مسجلة"}/></View>
-        <SSection title="الحساب والخدمات"/><View style={styles.listGroup}>{contexts.length>1?<GRow first icon={Repeat} title="تبديل الصفة" onPress={onSwitch}/>:null}<GRow first={contexts.length<=1} icon={ClipboardList} title="طلبات ولي الأمر والأذونات" subtitle="الموافقات والزيارات والاستئذان" onPress={()=>go("requests")}/><GRow icon={Bell} title="التنبيهات والرسائل" onPress={()=>showComm("notifications")}/><GRow icon={LifeBuoy} title="الدعم الفني والمساعدة المدرسية" onPress={()=>openSection("support")}/></View>
-        <PrivacyRows schoolId={active?.schoolId}/>
-        {exitError?<Notice tone="error">تعذر تسجيل الخروج. حاول مرة أخرى.</Notice>:null}
-        {confirm?<View style={styles.group}><AppText>تأكيد تسجيل الخروج</AppText><Button title="إلغاء" variant="secondary" onPress={()=>setConfirm(false)}/><Button title="تأكيد الخروج" variant="destructive" loading={busy} onPress={()=>void leave()}/></View>:<LogoutButton busy={busy} onPress={askLeave}/>}
-        <VersionLine/>
-      </>:null}
+      {tab==="account"?<GuardianAccount name={name} schoolName={active?.schoolName??""} schoolId={active?.schoolId} kids={here} profile={profile} kidsLoading={loading}/>:null}
     </SScreen>)}</View><BottomBar items={TABS} value={tab} onChange={setTab} palette={BAR}/>
   </View></FontSetContext.Provider>;
 }
@@ -206,3 +189,31 @@ const styles=StyleSheet.create({
  listGroup:{backgroundColor:G.surface,paddingHorizontal:SPACING.lg,borderRadius:GR.tile},group:{gap:SPACING.md},
  profileHero:{alignItems:"center"},circA:{position:"absolute",top:-50,start:-40,width:150,height:150,borderRadius:75,backgroundColor:"#DDF0E8",opacity:0.8},circB:{position:"absolute",bottom:-60,end:60,width:130,height:130,borderRadius:65,backgroundColor:"#DDF0E8",opacity:0.6},heroLight:{backgroundColor:"#EAF6F1",borderWidth:1,borderColor:"#D6ECE3",borderRadius:28,overflow:"hidden",...GSHADOW.l1},ltr:{writingDirection:"ltr",textAlign:"right",flexShrink:1},empty:{paddingVertical:SPACING.lg},academicHeader:{padding:SPACING.lg,gap:SPACING.md,backgroundColor:G.canvas}
 });
+
+/** «حسابي» لولي الأمر كما في الموك أب 58: بطاقة الملف، البيانات الشخصية، الخصوصية والحساب، تسجيل الخروج. */
+export const GuardianAccount: React.FC<{ name: string; schoolName: string; schoolId?: string | null; kids: FamilyChild[]; profile: MyProfile | null; kidsLoading?: boolean }> = ({ name, schoolName, schoolId, kids, profile, kidsLoading }) => {
+  const { signOut } = useAuth();
+  const [confirm, setConfirm] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [exitError, setExitError] = useState(false);
+  const convs = useLoad(() => (schoolId ? fetchConversations(schoolId) : Promise.resolve([])), [schoolId]);
+  const unreadMsgs = (convs.data ?? []).reduce((n, c) => n + (c.unread ?? 0), 0);
+  async function leave() { setBusy(true); setExitError(!(await signOut())); setBusy(false); }
+  function askLeave() {
+    if (Platform.OS === "web") { setConfirm(true); return; }
+    Alert.alert("تسجيل الخروج", "هل تريد تسجيل الخروج من حسابك؟", [{ text: "إلغاء", style: "cancel" }, { text: "تسجيل الخروج", style: "destructive", onPress: () => void leave() }]);
+  }
+  return <>
+    <ProfileHero name={name} subtitle={`ولي أمر · ${schoolName}`} badge={<SBadge label="ولي الأمر" icon={ShieldCheck}/>} stats={[{label:"الأبناء المرتبطون",value:`${kids.length} ${kids.length===1?"ابن":"أبناء"}`},{label:"الرسائل غير المقروءة",value:`${unreadMsgs} ${unreadMsgs===1?"رسالة":"رسائل"}`}]}/>
+    <SSection title="البيانات الشخصية"/><View style={styles.listGroup}>
+      <GRow first icon={Phone} title="رقم الجوال" subtitle={maskPhone(profile?.phone)||"غير مسجل"}/>
+      <GRow icon={Mail} tone="blue" title="البريد الإلكتروني" subtitle={profile?.email||"غير مسجل"}/>
+      <GRow icon={Users} tone="violet" title="الأبناء المرتبطون" subtitle={kids.map(k=>[k.student,[k.grade,k.section].filter(Boolean).join("/")].filter(Boolean).join(" (")+((k.grade||k.section)?")":"")).filter(Boolean).join(" · ")||(kidsLoading?"جارٍ التحميل…":"لا يوجد أبناء مرتبطون")}/>
+      <GRow icon={School} title="المدرسة" subtitle={schoolName||"غير مسجلة"}/>
+    </View>
+    <PrivacyRows schoolId={schoolId}/>
+    {exitError?<Notice tone="error">تعذر تسجيل الخروج. حاول مرة أخرى.</Notice>:null}
+    {confirm?<View style={styles.group}><AppText>تأكيد تسجيل الخروج</AppText><Button title="إلغاء" variant="secondary" onPress={()=>setConfirm(false)}/><Button title="تأكيد الخروج" variant="destructive" loading={busy} onPress={()=>void leave()}/></View>:<LogoutButton busy={busy} onPress={askLeave}/>}
+    <VersionLine/>
+  </>;
+};

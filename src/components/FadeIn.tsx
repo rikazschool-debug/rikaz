@@ -10,7 +10,7 @@ export const FadeIn: React.FC<{ children: React.ReactNode; style?: StyleProp<Vie
 
   useEffect(() => {
     const duration = enterDuration(reduced);
-    if (duration === 0) {
+    if (duration === 0 || typeof document !== "undefined") {
       progress.setValue(1);
       return;
     }

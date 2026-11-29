@@ -3,10 +3,10 @@ import { TeacherShell } from "../screens/teacher/TeacherShell";
 import { HomeworkDetail } from "../screens/shared/HomeworkDetail";
 import { Classrooms } from "../screens/shared/Classrooms";
 import { Events, EventsManage } from "../screens/shared/Events";
-import { Circulars } from "../screens/guardian/GuardianExtras";
+import { CircularDetail, Circulars } from "../screens/guardian/GuardianExtras";
 import { ChooseContextScreen } from "../screens/ChooseContextScreen";
 import { LoginScreen, OtpStep } from "../screens/LoginScreen";
-import { GuardianShell } from "../screens/guardian/GuardianScreens";
+import { GuardianAccount, GuardianShell } from "../screens/guardian/GuardianScreens";
 import { ChildFinance } from "../screens/guardian/GuardianExtras";
 import { StudentScope } from "../screens/student/useStudentData";
 import { GuardianAttendance } from "../screens/guardian/GuardianAttendance";
@@ -20,7 +20,7 @@ import { MoreView } from "../screens/student/StudentMore";
 import { StudentComm } from "../screens/student/StudentComm";
 import { Thread, NewChat, TeacherNewChat } from "../screens/shared/Conversations";
 import { ResultsView } from "../screens/student/StudentResults";
-import { SSubBar } from "../components/student/SKit";
+import { SSubBar, SubChromeContext } from "../components/student/SKit";
 import { AttendanceView } from "../screens/student/StudentAttendance";
 import { HomeworkListView } from "../screens/student/StudentHomework";
 import { HeroS } from "../screens/shared/HomeworkDetail";
@@ -59,7 +59,7 @@ import { SScreen } from "../components/student/SKit";
 import { StudentHomeView } from "../screens/student/StudentHome";
 import { STopBar } from "../components/student/SKit";
 import { BottomBar } from "../components/BottomBar";
-import { GraduationCap, MessageCircle, Home, CalendarDays, MessagesSquare, LayoutGrid, UserRound } from "lucide-react-native";
+import { GraduationCap, MessageCircle, Home, CalendarCheck, CalendarDays, MessagesSquare, LayoutGrid, UserRound, Users } from "lucide-react-native";
 
 
 // Harness-only: fixed clock per case (null = real time).
@@ -216,6 +216,13 @@ const MOCKS: Record<string, unknown> = {
     { student_id: "5", name: "لينا الزهراني", status: "late", note: null } ] },
 };
 (supabase.auth as unknown as { getUser: unknown }).getUser = async () => ({ data: { user: { id: "u1" } }, error: null });
+const MOCKS_EXTRA = {
+  my_conversations: [
+    { id: "v1", kind: "family", title: "أحمد السيد (ولي أمر)", unread: 2, last_at: "2026-11-29T06:12:00Z", last_body: "شكراً أستاذ، سأتابع الواجب مع سارة" },
+    { id: "v2", kind: "family", title: "نورة العتيبي", unread: 1, last_at: "2026-11-29T05:40:00Z", last_body: "هل يمكن تأجيل اختبار الغد؟" },
+  ],
+};
+Object.assign(MOCKS, MOCKS_EXTRA);
 const TBL: Record<string, unknown> = {
   teachers: [{ id: "t1" }],
   timetable_slots: [
@@ -247,8 +254,10 @@ globalThis.fetch = ((input: RequestInfo | URL, init?: RequestInit) => {
     if (tv !== undefined) return Promise.resolve(new Response(JSON.stringify(tv), { status: 200, headers: { "content-type": "application/json" } }));
   }
   if (/\/rest\/v1\/circulars\?/.test(url)) return Promise.resolve(new Response(JSON.stringify([
-    { id: "c1", title: "اعتماد جدول الاختبارات النهائية", body: "نود إشعاركم باعتماد جدول الاختبارات النهائية للفصل الدراسي الأول، يرجى الاطلاع على التفاصيل.", status: "published", created_at: "2026-11-29T05:00:00Z", published_at: "2026-11-29T05:00:00Z", version: 1, ack_required: true, circular_recipients: [], circular_acks: [] },
-    { id: "c2", title: "تنبيه بشأن الإجازة الرسمية", body: "تعلن المدرسة عن إجازة رسمية يوم الخميس القادم.", status: "published", created_at: "2026-11-27T05:00:00Z", published_at: "2026-11-27T05:00:00Z", version: 1, ack_required: false, circular_recipients: [], circular_acks: [] } ]), { status: 200, headers: { "content-type": "application/json" } }));
+    { id: "c1", title: "تعميم 24: جدول الاختبارات القصيرة", body: "تفيدكم إدارة المدرسة بأن الاختبارات القصيرة ستُقام خلال الأسبوع القادم وفق الجدول المرفق.", status: "published", created_at: "2026-11-28T08:00:00Z", published_at: "2026-11-28T08:00:00Z", version: 1, ack_required: true, circular_recipients: [{ user_id: "u1", opened_at: null, ack_required_version: 1 }], circular_acks: [] },
+    { id: "c2", title: "إجازة اليوم الوطني", body: "يُعلن عن تعليق الدراسة يوم الأربعاء، ويُستأنف الدوام يوم الأحد.", status: "published", created_at: "2026-11-26T08:00:00Z", published_at: "2026-11-26T08:00:00Z", version: 1, ack_required: false, circular_recipients: [{ user_id: "u1", opened_at: null, ack_required_version: null }], circular_acks: [] },
+    { id: "c3", title: "اجتماع أولياء الأمور", body: "ندعوكم لحضور لقاء أولياء الأمور يوم الخميس الساعة 5 مساءً.", status: "published", created_at: "2026-11-22T08:00:00Z", published_at: "2026-11-22T08:00:00Z", version: 1, ack_required: false, circular_recipients: [{ user_id: "u1", opened_at: "2026-11-22T09:00:00Z", ack_required_version: null }], circular_acks: [] },
+    { id: "c4", title: "تحديث مواعيد الحافلات", body: "تم تعديل مواعيد خطوط النقل المدرسي اعتباراً من الأسبوع القادم.", status: "published", created_at: "2026-11-18T08:00:00Z", published_at: "2026-11-18T08:00:00Z", version: 1, ack_required: false, circular_recipients: [{ user_id: "u1", opened_at: "2026-11-18T09:00:00Z", ack_required_version: null }], circular_acks: [] } ]), { status: 200, headers: { "content-type": "application/json" } }));
   if (/\/rest\/v1\/homework\?/.test(url)) return Promise.resolve(new Response(JSON.stringify({ id: "h1", title: "حل تمارين صفحة 45", kind: "homework", status: "published", instructions: "حل التمارين من 1 إلى 8 في صفحة 45 من كتاب الطالب، مع كتابة خطوات الحل كاملة في دفتر الواجبات. يرجى مراجعة ملخص الدرس قبل البدء.", submission_types: ["file"], max_score: 10, max_attempts: 2, due_at: "2026-11-30T09:00:00Z", late_until: null, criteria: null, school_id: "s", courses: { subjects: { name: "الرياضيات" } }, sections: { name: "3/أ" } }), { status: 200, headers: { "content-type": "application/json" } }));
   if (/\/rest\/v1\/files\?/.test(url)) return Promise.resolve(new Response(JSON.stringify([{ id: "f1", name: "ملخص الدرس.pdf", storage_path: "x", size_bytes: 245760 }]), { status: 200, headers: { "content-type": "application/json" } }));
   if (/\/rest\/v1\//.test(url)) return Promise.resolve(new Response("[]", { status: 200, headers: { "content-type": "application/json" } }));
@@ -349,7 +358,19 @@ const Screen: React.FC<{ name: string }> = ({ name }) => {
   if (name === "s-rooms") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><Classrooms onBack={noop} canComment grid /></View></FontSetContext.Provider>;
   if (name === "t-events") return <FontSetContext.Provider value={READEX}><EventsManage previewEvents={mevents} onBack={noop} /></FontSetContext.Provider>;
   if (name === "s-events") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><Events onBack={noop} /></View></FontSetContext.Provider>;
-  if (name === "g-circ") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><ScrollView><Circulars /></ScrollView></View></FontSetContext.Provider>;
+  if (name === "g-circ") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><SubChromeContext.Provider value={{ unread: true, onBell: noop }}><SSubPage title="التعاميم" subtitle="إعلانات إدارة المدرسة" onBack={noop}><Circulars /></SSubPage></SubChromeContext.Provider></View></FontSetContext.Provider>;
+  if (name === "g-circd") {
+    const c1 = { id: "c1", title: "جدول الاختبارات القصيرة للفصل الأول", body: "تفيدكم إدارة المدرسة بأن الاختبارات القصيرة ستُقام خلال الأسبوع القادم وفق الجدول المرفق.", status: "published", created_at: "2026-11-28T08:00:00Z", published_at: "2026-11-28T08:00:00Z", version: 1, ack_required: true, circular_recipients: [{ user_id: "u1", opened_at: "2026-11-28T09:00:00Z", ack_required_version: 1 }], circular_acks: [{ user_id: "u1", version: 1 }] } as never;
+    return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><SubChromeContext.Provider value={{ unread: true, onBell: noop }}><SSubPage title="تعميم رقم 24" subtitle="28 نوفمبر 2026" onBack={noop}><CircularDetail c={c1} me="u1" /></SSubPage></SubChromeContext.Provider></View></FontSetContext.Provider>;
+  }
+  if (name === "g-account") {
+    const gbar = [
+      { key: "home", label: "أبنائي", icon: Users }, { key: "kids", label: "الجدول", icon: CalendarCheck }, { key: "comm", label: "التواصل", icon: MessagesSquare },
+      { key: "more", label: "الخدمات", icon: LayoutGrid }, { key: "account", label: "حسابي", icon: UserRound },
+    ];
+    const gprofile = { full_name: "أحمد السيد", phone: "+966501234821", email: "ahmed.alsayed@example.com" } as never;
+    return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><STopBar hideAvatar title="حسابي" subtitle="إدارة بياناتك وخصوصيتك" unread onBell={noop} onAccount={noop} accountActive /><View style={{ flex: 1 }}><SScreen><GuardianAccount name="أحمد السيد" schoolName="مدرسة الاختبار" schoolId="1" kids={KIDS} profile={gprofile} /></SScreen></View><BottomBar items={gbar as never} value="account" onChange={noop} palette={BAR} /></View></FontSetContext.Provider>;
+  }
   if (name === "t-tt2") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><TeacherTimetable onLesson={noop} onDuties={noop} /></View></FontSetContext.Provider>;
   if (name === "s-pickup") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><StudentPickup onBack={noop} /></View></FontSetContext.Provider>;
   if (name === "g-pickup") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><GuardianPickup onBack={noop} /></View></FontSetContext.Provider>;

@@ -10,58 +10,106 @@ import { fetchOverview, type FamilyChild } from "../../api/student";
 import { useAuth } from "../../hooks/useAuth";
 import { errorText, useLoad } from "../../hooks/useLoad";
 import { daysAgo, riyadhToday, schoolDate, schoolTime } from "../../lib/studentData";
-import { CalendarCheck, CalendarDays, DoorOpen, FileText, Megaphone, Plus, Users } from "lucide-react-native";
-import { SChips, SSection, SWell } from "../../components/student/SKit";
+import { CalendarCheck, CalendarDays, Check, ChevronRight, DoorOpen, FileText, Info, Megaphone, Plus, School, Users } from "lucide-react-native";
+import { SBadge, SChips, SSection, SWell } from "../../components/student/SKit";
 import { COLORS, SPACING } from "../../theme/tokens";
 
 const dmFmt = (() => { try { return new Intl.DateTimeFormat("ar-SA-u-ca-gregory-nu-latn", { timeZone: "Asia/Riyadh", day: "numeric", month: "long" }); } catch { return null; } })();
 const dayMonth = (v: string) => { const d = new Date(v); return dmFmt && !Number.isNaN(d.getTime()) ? dmFmt.format(d) : schoolDate(v); };
 /* ---------- التعاميم ---------- */
-export const Circulars: React.FC = () => {
+const isUnreadCirc = (c: Circular, me: string | null) => !!c.circular_recipients?.find((x) => x.user_id === me && !x.opened_at);
+export const Circulars: React.FC<{ onOpen?: (c: Circular, me: string | null) => void }> = ({ onOpen }) => {
   const { active } = useAuth();
   const q = useLoad(() => fetchCirculars(active?.schoolId ?? ""), [active?.schoolId]);
   const [open, setOpen] = useState<string | null>(null);
-  const [err, setErr] = useState<string | null>(null);
   const [flt, setFlt] = useState("all");
+  const [err, setErr] = useState<string | null>(null);
   const me = q.data?.me ?? null;
-  const show = (c: Circular) => {
-    setOpen(open === c.id ? null : c.id);
-    const r = c.circular_recipients?.find((x) => x.user_id === me);
-    if (r && !r.opened_at) void openCircular(c.id).catch(() => undefined);
-  };
+  const rows = q.data?.rows ?? [];
   const ack = async (c: Circular) => {
     setErr(null);
     try { await ackCircular(c.id); q.reload(); } catch (e) { setErr(errorText(e)); }
   };
+  const show = (c: Circular) => {
+    const r = c.circular_recipients?.find((x) => x.user_id === me);
+    if (r && !r.opened_at) void openCircular(c.id).catch(() => undefined);
+    if (onOpen) { onOpen(c, me); return; }
+    setOpen(open === c.id ? null : c.id);
+  };
   return (
-    <DataState loading={q.loading} error={q.error} empty={!q.data?.rows.length} emptyTitle="لا توجد تعاميم" onRetry={q.reload}>
+    <DataState loading={q.loading} error={q.error} empty={!rows.length} emptyTitle="لا توجد تعاميم" onRetry={q.reload}>
       {err ? <Notice tone="error">{err}</Notice> : null}
-      <SChips label="تصفية التعاميم" value={flt} onChange={setFlt} items={[{ key: "all", label: "الكل" }, { key: "unread", label: "غير مقروءة" }, { key: "imp", label: "تتطلب إقرارًا" }]} />
+      <SChips label="تصفية التعاميم" value={flt} onChange={setFlt} items={[
+        { key: "all", label: "الكل", count: rows.length || undefined },
+        { key: "unread", label: "غير مقروءة", count: rows.filter((c) => isUnreadCirc(c, me)).length || undefined },
+        { key: "imp", label: "مهمة" }]} />
+      <SSection title="التعاميم" />
       <View style={styles.list}>
-        {(q.data?.rows ?? []).filter((c) => flt === "all" || (flt === "unread" ? !!c.circular_recipients?.find((x) => x.user_id === me && !x.opened_at) : !!c.ack_required)).map((c) => {
-          const unread = !!c.circular_recipients?.find((x) => x.user_id === me && !x.opened_at);
+        {rows.filter((c) => flt === "all" || (flt === "unread" ? isUnreadCirc(c, me) : needsAck(c, me))).map((c) => {
+          const unread = isUnreadCirc(c, me);
           const need = needsAck(c, me);
           return (
             <Pressable key={c.id} accessibilityRole="button" accessibilityLabel={c.title} onPress={() => show(c)}>
             <Panel style={[styles.card, { borderRadius: 28, gap: SPACING.sm }]}>
               <View style={styles.row}>
-                {unread ? <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: "#1FA67A" }} /> : null}
-                <View style={styles.flex} />
-                <View style={[styles.flex, { flex: 4 }]}>
+                <SWell icon={Megaphone} tone={need ? "amber" : "mint"} size={52} />
+                <View style={[styles.flex, { gap: 2 }]}>
                   <AppText weight="extrabold" style={{ fontSize: 15, lineHeight: 22 }}>{c.title}</AppText>
                   <AppText color={COLORS.mutedForeground} style={{ fontSize: 12, lineHeight: 18 }}>{`إدارة المدرسة · ${dayMonth(c.published_at ?? c.created_at)}`}</AppText>
                 </View>
-                <SWell icon={Megaphone} tone={need ? "amber" : "mint"} size={52} />
+                {unread ? <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: "#1FA67A" }} /> : null}
               </View>
-              {open === c.id ? <AppText color={COLORS.mutedForeground} style={{ fontSize: 13.5, lineHeight: 22 }}>{c.body ?? ""}</AppText> : <AppText color={COLORS.mutedForeground} numberOfLines={2} style={{ fontSize: 13.5, lineHeight: 22 }}>{c.body ?? ""}</AppText>}
-              {need ? <View style={{ flexDirection: "row" }}><Pill label="يتطلب إقرارًا" tone="danger" /></View> : null}
-              {open === c.id && need ? <Button title="أقرّ بالاطلاع" onPress={() => void ack(c)} /> : null}
+              <AppText color={COLORS.mutedForeground} numberOfLines={open === c.id ? undefined : 2} style={{ fontSize: 13.5, lineHeight: 22 }}>{c.body ?? ""}</AppText>
+              {need ? <View style={{ flexDirection: "row", justifyContent: "flex-end" }}><SBadge label="مهم" tone="danger" icon={Info} /></View> : null}
+              {open === c.id && need && !onOpen ? <Button title="أقرّ بالاطلاع" onPress={() => void ack(c)} /> : null}
             </Panel>
             </Pressable>
           );
         })}
       </View>
     </DataState>
+  );
+};
+
+/* تفاصيل التعميم كصفحة مستقلة (موك أب 57b). المرفقات ورقم التعميم لا يوجد لهما حقل بيانات بعد. */
+export const CircularDetail: React.FC<{ c: Circular; me: string | null; onBack?: () => void; onAcked?: () => void }> = ({ c, me, onBack, onAcked }) => {
+  const [err, setErr] = useState<string | null>(null);
+  const [acked, setAcked] = useState(false);
+  const need = !acked && needsAck(c, me);
+  const imp = c.ack_required || need;
+  const ack = async () => {
+    setErr(null);
+    try { await ackCircular(c.id); setAcked(true); onAcked?.(); } catch (e) { setErr(errorText(e)); }
+  };
+  return (
+    <View style={{ gap: SPACING.md }}>
+      {onBack ? (
+        <View style={styles.row}>
+          <Pressable accessibilityRole="button" accessibilityLabel="رجوع" onPress={onBack} hitSlop={8}><ChevronRight size={24} color="#0F2A25" /></Pressable>
+          <View style={styles.flex}>
+            <AppText weight="extrabold" style={{ fontSize: 17, lineHeight: 24 }}>{c.title}</AppText>
+            <AppText color={COLORS.mutedForeground} style={{ fontSize: 12, lineHeight: 18 }}>{dayMonth(c.published_at ?? c.created_at)}</AppText>
+          </View>
+        </View>
+      ) : null}
+      {err ? <Notice tone="error">{err}</Notice> : null}
+      <Panel style={[styles.card, { borderRadius: 28, gap: SPACING.md }]}>
+        <View style={styles.row}>
+          <SWell icon={Megaphone} tone={imp ? "amber" : "mint"} size={56} />
+          <AppText weight="extrabold" style={[styles.flex, { fontSize: 17, lineHeight: 25 }]}>{c.title}</AppText>
+        </View>
+        <View style={{ flexDirection: "row", gap: SPACING.sm }}>
+          {imp ? <SBadge label="مهم" tone="danger" icon={Info} /> : null}
+          <SBadge label="إدارة المدرسة" tone="mint" icon={School} />
+          <SBadge label="لأولياء الأمور" tone="blue" icon={Users} />
+        </View>
+      </Panel>
+      <Panel style={[styles.card, { borderRadius: 28 }]}>
+        <AppText style={{ fontSize: 14.5, lineHeight: 24 }}>{c.body ?? ""}</AppText>
+      </Panel>
+      {need ? <Button title="أقرّ بالاطلاع" icon={Check} onPress={() => void ack()} /> : null}
+      {!need ? <Button title="تم الاطلاع" icon={Check} variant="secondary" onPress={() => undefined} disabled /> : null}
+    </View>
   );
 };
 
