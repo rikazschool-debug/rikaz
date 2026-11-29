@@ -128,7 +128,7 @@ export async function sfFileUrl(path: string): Promise<string | null> {
   const { data, error } = await supabase.storage.from(BUCKET).createSignedUrl(path, 60);
   return error ? null : data?.signedUrl ?? null;
 }
-export const sfSearchIndex = (school: string) => rpc<Row[]>("sf_search_index", { _school: school });
+export const sfSearchIndex = (school: string) => rpc<Record<string, string>>("sf_search_index", { _school: school });
 export const academicYears = async (school: string) => {
   const { data, error } = await supabase.from("academic_years" as never).select("id,name,is_current,start_date" as never).eq("school_id" as never, school as never).order("start_date" as never, { ascending: false } as never);
   if (error) throw error;

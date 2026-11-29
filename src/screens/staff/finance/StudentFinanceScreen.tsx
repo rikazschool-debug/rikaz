@@ -1,0 +1,52 @@
+import React, { useState } from "react";
+import { Notice } from "../../../components/ui";
+import { AppText } from "../../../components/ui";
+import { SChips, SSubPage } from "../../../components/student/SKit";
+import { SelectField } from "../../../components/SelectField";
+import { useAuth } from "../../../hooks/useAuth";
+import { useLoad } from "../../../hooks/useLoad";
+import { academicYears, sfCan } from "../../../api/staff-finance";
+import { Callout } from "./ui";
+import { SF_KEY } from "./shared";
+import { yearLabel } from "./sfLabels";
+import { Accounts, AppliedList, Arrears, Buses, Dashboard, Receipts, SchoolProvider, StudentFile } from "./StudentFinanceViews";
+
+type V = "dashboard" | "accounts" | "collect" | "receipts" | "arrears" | "discounts" | "transport" | "adjustments" | "buses";
+const VIEWS: { key: V; label: string }[] = [
+  { key: "dashboard", label: "المؤشرات" }, { key: "accounts", label: "الحسابات" }, { key: "collect", label: "التحصيل" }, { key: "receipts", label: "سندات القبض" }, { key: "arrears", label: "المتأخرات" },
+  { key: "discounts", label: "الخصومات" }, { key: "transport", label: "النقل" }, { key: "adjustments", label: "التسويات" }, { key: "buses", label: "الباصات" },
+];
+
+/**
+ * الرسوم الطلابية للمفوّض له (perm student_finance.view للفرع النشط فقط).
+ * شاشات الإعداد/الترحيل/الإغلاق (للمالك) غير معروضة. الخادم هو الحَكَم عبر sf_can وcaps ملف الطالب.
+ */
+export const StudentFinanceScreen: React.FC<{ onBack: () => void }> = ({ onBack }) => {
+  const { active, perms } = useAuth();
+  const school = active?.schoolId ?? "";
+  const allowed = !!perms?.[SF_KEY];
+  const yq = useLoad(() => (school ? academicYears(school) : Promise.resolve([])), [school]);
+  const canQ = useLoad(() => (school ? sfCan(school, "view") : Promise.resolve(false)), [school]);
+  const remindQ = useLoad(() => (school ? sfCan(school, "collect") : Promise.resolve(false)), [school]);
+  const [view, setView] = useState<V>("dashboard");
+  const [yearSel, setYear] = useState("");
+  const [student, setStudent] = useState<{ id: string; collect: boolean } | null>(null);
+  const years = (yq.data ?? []) as { id: string; name: string; is_current?: boolean }[];
+  const year = yearSel || years.find((y) => y.is_current)?.id || years[0]?.id || "";
+  const yearName = years.find((y) => y.id === year)?.name ?? "";
+  const shell = (body: React.ReactNode) => <SSubPage title="الرسوم الطلابية" subtitle="المالية والمحاسبة" onBack={student ? () => setStudent(null) : onBack} refreshing={yq.loading} onRefresh={yq.reload}>{body}</SSubPage>;
+  if (!school) return shell(<Notice tone="warning">اختر مدرسة أولًا.</Notice>);
+  if (!allowed || canQ.data === false) return shell(<Callout>ليست لديك صلاحية عرض الرسوم الطلابية لهذا الفرع. تُمنح من مدير المنصة.</Callout>);
+  if (yq.loading && !years.length) return shell(<AppText color="#6B7F79">جارٍ التحميل…</AppText>);
+  if (student) return shell(<StudentFile id={student.id} yearInit={year} startCollect={student.collect} school={school} back={() => setStudent(null)} />);
+  const p = { school, year, yearName, openStudent: (id: string, collect?: boolean) => setStudent({ id, collect: !!collect }) };
+  return shell(
+    <SchoolProvider value={{ school }}>
+      <SelectField label="العام الدراسي" value={year} onChange={setYear} options={years.map((y) => ({ value: y.id, label: `${yearLabel(y.name)}${y.is_current ? " (الحالي)" : ""}` }))} />
+      <SChips items={VIEWS} value={view} onChange={(v) => setView(v as V)} label="أقسام الرسوم" />
+      {view === "dashboard" ? <Dashboard {...p} /> : view === "accounts" ? <Accounts {...p} mode="accounts" /> : view === "collect" ? <Accounts {...p} mode="collect" />
+        : view === "receipts" ? <Receipts {...p} /> : view === "arrears" ? <Arrears {...p} canRemind={!!remindQ.data} /> : view === "discounts" ? <AppliedList {...p} kind="sf_discount_list" />
+        : view === "transport" ? <AppliedList {...p} kind="sf_transport_accounts" /> : view === "adjustments" ? <AppliedList {...p} kind="sf_adjustments" /> : <Buses {...p} />}
+    </SchoolProvider>,
+  );
+};
