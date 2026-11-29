@@ -13,7 +13,9 @@ import {
   changedMarks, countMarks, DUTY_STATUS, dutyActions, EDU_STATUS, EDU_TITLE, EXEC_STATUS, HW_STATUS, LESSON_STATUS, MARK_LABEL, MARK_ORDER,
   MEETING_STATUS, nextMark, PRIORITY, slotsByDay, TASK_STATUS, type EduKind, type MarkStatus,
 } from "../../lib/teacherData";
+import { BookOpen, Check, Clock3, X } from "lucide-react-native";
 import { SPACING } from "../../theme/tokens";
+const TINTS = [{ bg: "#E3F2EC", fg: "#0F5145" }, { bg: "#FFEBD3", fg: "#B45309" }, { bg: "#EFE7FD", fg: "#6D3FD1" }, { bg: "#E4ECFD", fg: "#2F55C8" }, { bg: "#FCE4E6", fg: "#C0283A" }];
 import { HomeworkDetail } from "../shared/HomeworkDetail";
 import { NewHomework } from "./NewHomework";
 import { NewTest } from "./NewTest";
@@ -38,13 +40,51 @@ export const LessonCard: React.FC<{ l: Lesson; onOpen: (l: Lesson) => void; firs
 export const TodayLessons: React.FC<{ onBack?: () => void; embedded?: boolean; onOpen: (l: Lesson) => void }> = ({ onBack, embedded, onOpen }) => {
   const today = riyadhToday();
   const q = useLoad(() => fetchMyLessons(today), [today]);
+  const list = q.data ?? [];
+  const done = list.filter((l) => l.status === "approved").length;
+  const ratio = list.length ? done / list.length : 0;
   const body = (
-    <DataState loading={q.loading} error={q.error} empty={!q.data?.length} emptyTitle="لا توجد حصص لك اليوم" onRetry={q.reload}>
-      <Panel>{(q.data ?? []).map((l, i) => <LessonCard key={l.slot_id + (l.kind ?? "")} l={l} first={i === 0} onOpen={onOpen} />)}</Panel>
+    <DataState loading={q.loading} error={q.error} empty={!list.length} emptyTitle="لا توجد حصص لك اليوم" onRetry={q.reload}>
+      <View style={styles.hero}>
+        <View style={styles.heroTop}>
+          <View style={styles.dateChip}><AppText weight="extrabold" color="#FFFFFF" style={{ fontSize: 14, lineHeight: 20 }}>{schoolDate(today)}</AppText></View>
+          <View style={styles.heroTitle}><AppText weight="extrabold" color="#0F2A25" style={{ fontSize: 20, lineHeight: 28 }}>تحضير اليوم</AppText></View>
+        </View>
+        <View style={styles.heroMid}>
+          <AppText weight="extrabold" color="#0F5145" style={{ fontSize: 13, lineHeight: 18 }}>{`${Math.round(ratio * 100)}% مكتمل`}</AppText>
+          <AppText color="#6B7F79" style={{ fontSize: 14, lineHeight: 20 }}>{`${done} من ${list.length} حصص`}</AppText>
+        </View>
+        <View style={styles.hTrack}><View style={[styles.hFill, { width: `${Math.max(ratio, 0.04) * 100}%` }]} /></View>
+      </View>
+      <View style={styles.secRow}><View style={styles.secBar} /><AppText weight="extrabold" color="#0F2A25" style={{ fontSize: 17, lineHeight: 24 }}>حصص اليوم</AppText></View>
+      <View style={{ gap: 12 }}>
+        {list.map((l, i) => {
+          const st2 = l.status === "approved" ? { t: "تم التحضير", bg: "#E3F2EC", fg: "#0F5145" } : l.status === "draft" ? { t: "قيد الرصد", bg: "#FFEBD3", fg: "#B45309" } : { t: "لم يبدأ", bg: "#EEF1F0", fg: "#6B7F79" };
+          return (
+            <View key={l.slot_id + (l.kind ?? "")} style={styles.lcard}>
+              <View style={styles.lrow}>
+                <View style={styles.pcol}><View style={styles.pdot}><AppText weight="extrabold" color="#FFFFFF" style={{ fontSize: 18, lineHeight: 26 }}>{i + 1}</AppText></View><AppText color="#6B7F79" style={{ fontSize: 11, lineHeight: 16 }}>{hm(l.start)}</AppText></View>
+                <View style={styles.sicon}><BookOpen size={22} color="#0F5145" /></View>
+                <View style={styles.flex}>
+                  <AppText weight="extrabold" color="#0F2A25" numberOfLines={1} style={{ fontSize: 17, lineHeight: 24 }}>{l.kind === "daily" ? "التحضير اليومي" : l.subject}</AppText>
+                  <AppText color="#6B7F79" numberOfLines={1} style={{ fontSize: 13, lineHeight: 19 }}>{`${l.section}${l.substitute ? " · حصة بديلة" : ""}`}</AppText>
+                </View>
+                <View style={[styles.badge, { backgroundColor: st2.bg }]}><AppText weight="bold" color={st2.fg} style={{ fontSize: 12, lineHeight: 18 }}>{st2.t}</AppText></View>
+              </View>
+              <View style={styles.lfoot}>
+                <AppText color="#6B7F79" style={[styles.flex, { fontSize: 13, lineHeight: 19 }]}>{l.status === "approved" || l.status === "draft" ? [l.absent ? `${l.absent} غائب` : "", l.late ? `${l.late} متأخر` : ""].filter(Boolean).join(" · ") || "لا غياب" : "بانتظار الرصد"}</AppText>
+                <Pressable onPress={() => onOpen(l)} accessibilityRole="button" style={[styles.lbtn, l.status === "approved" ? styles.lbtnSoft : null]}>
+                  <AppText weight="extrabold" color={l.status === "approved" ? "#0F5145" : "#FFFFFF"} style={{ fontSize: 14, lineHeight: 20 }}>{l.status === "approved" ? "عرض" : l.status === "draft" ? "متابعة الرصد" : "بدء التحضير"}</AppText>
+                </Pressable>
+              </View>
+            </View>
+          );
+        })}
+      </View>
     </DataState>
   );
   if (embedded) return body;
-  return <SubScreen title="تحضير الحصص" eyebrow={schoolDate(today)} onBack={onBack} refreshing={q.loading} onRefresh={q.reload}>{body}</SubScreen>;
+  return <SubScreen title="تحضير الحصص" eyebrow="رصد حضور حصص اليوم" onBack={onBack} refreshing={q.loading} onRefresh={q.reload}>{body}</SubScreen>;
 };
 
 /** رصد حضور حصة: المسودة تبدأ بالجميع حاضرين، المعلم يغيّر ثم يعتمد — القواعد كلها في دوال la_* بالخادم. */
@@ -85,27 +125,41 @@ export const LessonAttendance: React.FC<{ lesson: Lesson; onBack: () => void }> 
       <DataState loading={!openErr && (!id || q.loading) && !d} error={q.error} empty={!!d && !d.marks.length} emptyTitle="لا يوجد طلاب في هذه الشعبة" onRetry={q.reload}>
         {d ? (
           <>
-            <View style={styles.stats}>
-              {MARK_ORDER.map((k) => <View key={k} style={styles.stat}><AppText variant="headline" weight="extrabold" color={COLORS.primary}>{counts[k]}</AppText><AppText variant="micro" color={COLORS.mutedForeground}>{MARK_LABEL[k]}</AppText></View>)}
+            <View style={styles.statRow}>
+              {([["present", "حاضر", Check, "#E3F2EC", "#0F5145"], ["absent", "غائب", X, "#FCE4E6", "#C0283A"], ["late", "متأخر", Clock3, "#FFEBD3", "#B45309"]] as const).map(([k, label, Ic, bg, fg]) => (
+                <View key={k} style={styles.statTile}><View style={[styles.statIcon, { backgroundColor: bg }]}><Ic size={20} color={fg} /></View><AppText weight="extrabold" color="#0F2A25" style={{ fontSize: 26, lineHeight: 34 }}>{counts[k]}</AppText><AppText color="#6B7F79" style={{ fontSize: 13, lineHeight: 19 }}>{label}</AppText></View>
+              ))}
             </View>
-            <Notice tone={approved ? "success" : "info"}>{approved ? "التحضير معتمد. أي تعديل الآن يحتاج سببًا ويُسجّل في السجل." : "الجميع حاضر افتراضيًا. المس اسم الطالب لتغيير حالته ثم اعتمد."}</Notice>
-            <Panel>
+            {approved ? <Notice tone="success">التحضير معتمد. أي تعديل الآن يحتاج سببًا ويُسجّل في السجل.</Notice> : null}
+            <View style={styles.secRow}><View style={styles.secBar} /><AppText weight="extrabold" color="#0F2A25" style={{ fontSize: 17, lineHeight: 24 }}>{`الطلاب (${d.marks.length})`}</AppText></View>
+            <View style={styles.panel}>
               {d.marks.map((m, i) => {
-                const s = marks[m.student_id] ?? m.status;
+                const s2 = marks[m.student_id] ?? m.status;
+                const tint = TINTS[[...m.name].reduce((x, c) => (x + c.charCodeAt(0)) % 997, 0) % TINTS.length]!;
                 return (
-                  <Pressable key={m.student_id} disabled={!d.can_edit || busy} accessibilityRole="button" accessibilityLabel={`${m.name}: ${MARK_LABEL[s]}`} accessibilityHint="المس لتغيير الحالة"
-                    onPress={() => setMarks((x) => ({ ...x, [m.student_id]: nextMark(s) }))} style={({ pressed }) => [styles.row, i > 0 && styles.border, pressed && { opacity: 0.75 }]}>
-                    <AppText variant="bodyStrong" style={styles.flex} numberOfLines={1}>{m.name}</AppText>
-                    <Pill label={MARK_LABEL[s]} tone={MARK_TONE[s]} />
-                  </Pressable>
+                  <View key={m.student_id} style={[styles.srow, i > 0 && styles.sborder]}>
+                    <View style={[styles.av, { backgroundColor: tint.bg }]}><AppText weight="extrabold" color={tint.fg} style={{ fontSize: 18, lineHeight: 26 }}>{m.name.trim().charAt(0)}</AppText></View>
+                    <AppText weight="extrabold" color="#0F2A25" numberOfLines={1} style={[styles.flex, { fontSize: 16, lineHeight: 22 }]}>{m.name}</AppText>
+                    <View style={styles.segs}>
+                      {([["present", "حاضر", "#E3F2EC", "#0F5145", "#0F5145"], ["absent", "غائب", "#FCE4E6", "#C0283A", "#C0283A"], ["late", "متأخر", "#FFEBD3", "#B45309", "#B45309"]] as const).map(([k, label, bg, fg, bd]) => {
+                        const on = s2 === k;
+                        return (
+                          <Pressable key={k} disabled={!d.can_edit || busy} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={`${m.name}: ${label}`}
+                            onPress={() => setMarks((x) => ({ ...x, [m.student_id]: k }))} style={[styles.seg, on && { backgroundColor: bg, borderColor: bd }]}>
+                            <AppText weight={on ? "extrabold" : "medium"} color={on ? fg : "#8A9B96"} style={{ fontSize: 13, lineHeight: 18 }}>{label}</AppText>
+                          </Pressable>
+                        );
+                      })}
+                    </View>
+                  </View>
                 );
               })}
-            </Panel>
+            </View>
             {approved && changes.length ? <TextField label="سبب التعديل" value={reason} onChangeText={setReason} /> : null}
             {msg ? <Notice tone={msg.tone}>{msg.text}</Notice> : null}
             {d.can_edit ? (
               <View style={styles.actions}>
-                {!approved ? <Button title="اعتماد التحضير" loading={busy} onPress={() => void run(true)} /> : null}
+                {!approved ? <Button title="اعتماد التحضير" icon={Check} loading={busy} onPress={() => void run(true)} /> : null}
                 {changes.length ? <Button title={`حفظ ${changes.length} تغيير`} variant="secondary" disabled={busy} onPress={() => void run(false)} /> : null}
               </View>
             ) : <Notice tone="info">لا يمكنك تعديل هذا التحضير.</Notice>}
@@ -307,6 +361,33 @@ export const EduRecords: React.FC<{ kind: EduKind; onBack: () => void; eyebrow?:
 };
 
 const styles = StyleSheet.create({
+  hero: { backgroundColor: "#EAF6F1", borderWidth: 1, borderColor: "#D6ECE3", borderRadius: 28, padding: 20, gap: 14 },
+  heroTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  heroTitle: { flexDirection: "row", alignItems: "center", gap: 8 },
+  dateChip: { backgroundColor: "#0F5145", borderRadius: 22, paddingHorizontal: 18, paddingVertical: 8 },
+  heroMid: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  hTrack: { height: 14, borderRadius: 7, backgroundColor: "#D7E6DF", overflow: "hidden", flexDirection: "row-reverse" },
+  hFill: { height: 14, borderRadius: 7, backgroundColor: "#0F5145" },
+  secRow: { flexDirection: "row", alignItems: "center", gap: 10, marginTop: 6 },
+  secBar: { width: 4, height: 20, borderRadius: 3, backgroundColor: "#176B5D" },
+  lcard: { backgroundColor: "#FFFFFF", borderRadius: 26, padding: 16, gap: 12 },
+  lrow: { flexDirection: "row", alignItems: "center", gap: 12 },
+  pcol: { alignItems: "center", gap: 3, width: 46 },
+  pdot: { width: 42, height: 42, borderRadius: 21, backgroundColor: "#0F5145", alignItems: "center", justifyContent: "center" },
+  sicon: { width: 46, height: 46, borderRadius: 16, backgroundColor: "#E3F2EC", alignItems: "center", justifyContent: "center" },
+  badge: { borderRadius: 16, paddingHorizontal: 12, paddingVertical: 6 },
+  lfoot: { flexDirection: "row", alignItems: "center", gap: 10, borderTopWidth: 1, borderTopColor: "#E8EFEC", paddingTop: 12 },
+  lbtn: { backgroundColor: "#0F5145", borderRadius: 18, paddingHorizontal: 20, paddingVertical: 10 },
+  lbtnSoft: { backgroundColor: "#E3F2EC" },
+  statRow: { flexDirection: "row", gap: 10 },
+  statTile: { flex: 1, backgroundColor: "#FFFFFF", borderRadius: 24, paddingVertical: 14, alignItems: "center", gap: 2 },
+  statIcon: { width: 40, height: 40, borderRadius: 14, alignItems: "center", justifyContent: "center", marginBottom: 4 },
+  panel: { backgroundColor: "#FFFFFF", borderRadius: 28, paddingHorizontal: 14, paddingVertical: 6 },
+  srow: { flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 10 },
+  sborder: { borderTopWidth: 1, borderTopColor: "#E8EFEC" },
+  av: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center" },
+  segs: { flexDirection: "row", gap: 6 },
+  seg: { minWidth: 44, height: 34, borderRadius: 14, backgroundColor: "#F1F4F3", borderWidth: 1.5, borderColor: "transparent", alignItems: "center", justifyContent: "center", paddingHorizontal: 7 },
   flex: { flex: 1 },
   list: { gap: SPACING.sm },
   card: { paddingVertical: SPACING.md, gap: SPACING.xs },
