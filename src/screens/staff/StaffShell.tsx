@@ -17,7 +17,7 @@ import { useAuth } from "../../hooks/useAuth";
 import { useLoad } from "../../hooks/useLoad";
 import { riyadhToday } from "../../lib/studentData";
 import { schoolDate, hm } from "../../lib/studentData";
-import { STAFF_ITEM, staffGroups, type StaffKey } from "../../lib/staffNav";
+import { STAFF_ITEM, groupKeys, staffGroups, type StaffKey } from "../../lib/staffNav";
 import { ROLE_LABELS } from "../../api/types";
 import { FontSetContext, READEX } from "../../theme/fontSet";
 import { T } from "../../theme/teacher";
@@ -29,6 +29,7 @@ import { TeacherHr } from "../teacher/hr/TeacherHr";
 import { TeacherNewChat, Thread } from "../shared/Conversations";
 
 const ICON: Record<StaffKey, LucideIcon> = {
+  procurement: Briefcase, finance: Briefcase, operations: Briefcase, maintenance: Briefcase, bus_maintenance: Car, transport: Car, hr: IdCard, support: MessageCircle, calls: MessageCircle, automation: Sparkles,
   academic: Network, teachers: UsersRound, courses: BookOpen, students: GraduationCap, guardians: Users, classrooms: School, homework: ClipboardList, tests: ClipboardCheck,
   schedule: CalendarDays, attendance: ScanLine, pickup: DoorOpen, station: ScanLine, admin: Briefcase, duties: ShieldCheck, meetings: UsersRound, circulars: Megaphone,
   comm_groups: Users, comm_manage: UserCog, family_visits: CalendarDays, events: PartyPopper, collaboration: Library, reports: BarChart3, results: Award, visits: ClipboardList,
@@ -125,10 +126,10 @@ const StaffHome: React.FC<{ name: string; role: string; keys: StaffKey[]; onOpen
 };
 
 /** «الخدمات»: كل أقسام المنصة لهذه الصفة مجمّعة مع بحث. ما لم يُبنَ داخل التطبيق يفتح صفحته في المنصة. */
-const StaffServices: React.FC<{ role: Parameters<typeof staffGroups>[0]; perms: Record<string, boolean> | null; onOpen: (k: StaffKey) => void }> = ({ role, perms, onOpen }) => {
+const StaffServices: React.FC<{ groups: ReturnType<typeof groupKeys>; onOpen: (k: StaffKey) => void }> = ({ groups: all, onOpen }) => {
   const [search, setSearch] = useState("");
   const term = search.trim();
-  const groups = useMemo(() => staffGroups(role, perms).map((g) => ({ title: g.title, keys: g.keys.filter((k) => !term || STAFF_ITEM[k].label.includes(term) || STAFF_ITEM[k].hint.includes(term)) })).filter((g) => g.keys.length), [role, perms, term]);
+  const groups = useMemo(() => all.map((g) => ({ title: g.title, keys: g.keys.filter((k) => !term || STAFF_ITEM[k].label.includes(term) || STAFF_ITEM[k].hint.includes(term)) })).filter((g) => g.keys.length), [all, term]);
   return (
     <SScreen>
       <SSearch value={search} onChange={setSearch} placeholder="ابحث عن قسم" label="البحث في الأقسام" />
@@ -145,11 +146,13 @@ const StaffServices: React.FC<{ role: Parameters<typeof staffGroups>[0]; perms: 
 };
 
 /** نفس القشرة لكل الصفات الإدارية: مدير المدرسة، الوكيل، شؤون الطلاب، رئيس القسم، المشرف، المرشد، التوجيه الصحي، الأمن. */
-export function StaffShell({ onSwitch }: { onSwitch: () => void }) {
+export type OpsProps = { keys: StaffKey[]; title: string | null; central: boolean };
+export function StaffShell({ onSwitch, ops }: { onSwitch: () => void; ops?: OpsProps }) {
   const { active, fullName, perms } = useAuth();
   const role = active?.role ?? "principal";
-  const roleLabel = active?.title ?? ROLE_LABELS[role];
-  const keys = useMemo(() => staffGroups(role, perms).flatMap((g) => g.keys), [role, perms]);
+  const roleLabel = ops?.title ?? active?.title ?? ROLE_LABELS[role];
+  const groups = useMemo(() => (ops ? groupKeys(ops.keys) : staffGroups(role, perms)), [ops, role, perms]);
+  const keys = useMemo(() => groups.flatMap((g) => g.keys), [groups]);
   const [tab, setTabRaw] = useState<Tab>("home");
   const [hr, setHr] = useState(false);
   const [sec, setSec] = useState<StaffKey | null>(null);
@@ -190,7 +193,7 @@ export function StaffShell({ onSwitch }: { onSwitch: () => void }) {
   let body: React.ReactNode;
   if (tab === "account") body = <TeacherAccount staffLabel={roleLabel} onSwitch={onSwitch} onNotifications={() => showComm("notifications")} onHr={() => setHr(true)} />;
   else if (tab === "comm") body = <SScreen><TeacherComm tab={commTab} onTab={setCommTab} onOpen={setConv} onNew={() => setNewChat(true)} /></SScreen>;
-  else if (tab === "more") body = <StaffServices role={role} perms={perms} onOpen={open} />;
+  else if (tab === "more") body = <StaffServices groups={groups} onOpen={open} />;
   else body = <StaffHome name={name} role={roleLabel} keys={keys} onOpen={open} onComm={() => setTab("comm")} />;
 
   return (

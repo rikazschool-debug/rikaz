@@ -18,6 +18,7 @@ import { GuardianShell } from "./screens/guardian/GuardianScreens";
 import { TeacherShell } from "./screens/teacher/TeacherShell";
 import { accountKind } from "./lib/contexts";
 import { StaffShell } from "./screens/staff/StaffShell";
+import { useOpsStaff } from "./hooks/useOpsStaff";
 import { Classrooms } from "./screens/shared/Classrooms";
 import { StudentPickup } from "./screens/shared/Pickup";
 import { Events } from "./screens/shared/Events";
@@ -60,6 +61,12 @@ if (!I18nManager.isRTL) {
 type Tab = "home" | "account";
 
 import { LoadingScreen, SplashScreen } from "./components/Splash";
+const TeacherOrOps: React.FC<{ onSwitch: () => void }> = ({ onSwitch }) => {
+  const ops = useOpsStaff();
+  if (ops.loading) return <LoadingScreen />;
+  if (ops.opsOnly) return <StaffShell onSwitch={onSwitch} ops={{ keys: ops.keys, title: ops.title, central: ops.central }} />;
+  return <TeacherShell onSwitch={onSwitch} />;
+};
 const Splash: React.FC<{ loading?: boolean }> = ({ loading }) => (loading ? <LoadingScreen /> : <SplashScreen />);
 
 const TabBar: React.FC<{ tab: Tab; onChange: (t: Tab) => void }> = ({ tab, onChange }) => {
@@ -232,7 +239,7 @@ const Root: React.FC = () => {
 
   if (active.role === "student") return <StudentShell onSwitch={() => setPicker(true)} />;
   if (active.role === "guardian") return <GuardianShell key={active.key} onSwitch={() => setPicker(true)} />;
-  if (active.role === "teacher") return <TeacherShell key={active.key} onSwitch={() => setPicker(true)} />;
+  if (active.role === "teacher") return <TeacherOrOps key={active.key} onSwitch={() => setPicker(true)} />;
   if (accountKind(active.role) === "staff") return <StaffShell key={active.key} onSwitch={() => setPicker(true)} />;
 
   return (

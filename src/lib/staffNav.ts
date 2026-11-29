@@ -5,7 +5,8 @@ export type StaffKey =
   | "academic" | "teachers" | "courses" | "students" | "guardians" | "classrooms" | "homework" | "tests" | "schedule" | "attendance" | "pickup" | "station"
   | "admin" | "duties" | "meetings" | "circulars" | "comm_groups" | "comm_manage" | "family_visits" | "events" | "collaboration" | "reports" | "results"
   | "visits" | "evaluation" | "health" | "student_guidance" | "gifted_care" | "remedial_plans" | "supervision" | "admissions" | "org_docs" | "school_map" | "tags"
-  | "chat_settings" | "hr_training" | "family_requests" | "my_hr";
+  | "chat_settings" | "hr_training" | "family_requests" | "my_hr"
+  | "procurement" | "finance" | "operations" | "maintenance" | "bus_maintenance" | "transport" | "hr" | "support" | "calls" | "automation";
 
 export const STAFF_ITEM: Record<StaffKey, { label: string; hint: string; path: string }> = {
   academic: { label: "الهيكل الأكاديمي", hint: "المراحل والصفوف والشعب", path: "/app/academic" },
@@ -45,15 +46,26 @@ export const STAFF_ITEM: Record<StaffKey, { label: string; hint: string; path: s
   chat_settings: { label: "ضبط المحادثات", hint: "إعدادات التواصل", path: "/app/chat-settings" },
   hr_training: { label: "التدريب والتطوير", hint: "الدورات والتطوير", path: "/app/hr/training" },
   family_requests: { label: "طلبات ولي الأمر", hint: "طلبات الأسر", path: "/app/family-requests" },
+  procurement: { label: "العهد والمشتريات", hint: "الطلبات والعهد والصرف", path: "/app/procurement" },
+  finance: { label: "حسابات الطلاب", hint: "الرسوم والمدفوعات", path: "/app/finance" },
+  operations: { label: "بوابة النقل والصيانة", hint: "طلبات التشغيل", path: "/app/operations" },
+  maintenance: { label: "إدارة صيانة المباني", hint: "طلبات صيانة المدارس", path: "/app/maintenance" },
+  bus_maintenance: { label: "تشغيل وصيانة الباصات", hint: "طلبات الباصات", path: "/app/bus-maintenance" },
+  transport: { label: "النقل المدرسي", hint: "الباصات والحركة", path: "/app/transport" },
+  hr: { label: "الموارد البشرية", hint: "الموظفون والإجازات والمسير", path: "/app/hr" },
+  support: { label: "الدعم والمساعدة", hint: "التذاكر", path: "/app/support" },
+  calls: { label: "المكالمات الهاتفية", hint: "سجل المكالمات", path: "/app/calls" },
+  automation: { label: "مركز الأتمتة الذكية", hint: "القواعد والاعتماد", path: "/app/automation" },
   my_hr: { label: "ملفي الوظيفي", hint: "الحضور والإجازات والراتب والعقد", path: "/app/my-employment" },
 };
 
 export const STAFF_GROUPS: { title: string; keys: StaffKey[] }[] = [
   { title: "الطلاب وأولياء الأمور", keys: ["attendance", "pickup", "station", "students", "guardians", "family_visits", "family_requests", "health", "admissions", "tags"] },
   { title: "الأكاديمي", keys: ["academic", "courses", "classrooms", "homework", "tests", "schedule", "results", "student_guidance", "gifted_care", "remedial_plans"] },
-  { title: "الكادر والإشراف", keys: ["teachers", "supervision", "visits", "evaluation", "hr_training", "my_hr"] },
-  { title: "الإدارة والتشغيل", keys: ["admin", "duties", "meetings", "events", "org_docs", "school_map"] },
-  { title: "التواصل", keys: ["circulars", "comm_groups", "comm_manage", "chat_settings", "collaboration"] },
+  { title: "الكادر والإشراف", keys: ["teachers", "supervision", "visits", "evaluation", "hr", "hr_training", "my_hr"] },
+  { title: "الإدارة والتشغيل", keys: ["admin", "duties", "meetings", "events", "org_docs", "school_map", "operations", "maintenance", "bus_maintenance", "transport"] },
+  { title: "المالية", keys: ["procurement", "finance"] },
+  { title: "التواصل", keys: ["circulars", "comm_groups", "comm_manage", "chat_settings", "collaboration", "support", "calls", "automation"] },
   { title: "التقارير", keys: ["reports"] },
 ];
 
@@ -116,8 +128,12 @@ export function staffKeys(role: Role, perms?: Record<string, boolean> | null): S
   for (const [perm, ks] of BT_OFF) if (perms && perms[perm] === false) out = out.filter((k) => !ks.includes(k) || granted.includes(k));
   return out;
 }
+/** تجميع مفاتيح معيّنة في مجموعات العرض بالترتيب. */
+export function groupKeys(keys: StaffKey[]) {
+  const have = new Set(keys);
+  return STAFF_GROUPS.map((g) => ({ title: g.title, keys: g.keys.filter((k) => have.has(k)) })).filter((g) => g.keys.length);
+}
 /** المجموعات التي تظهر لهذه الصفة فقط (مع ترتيب المجموعة). */
 export function staffGroups(role: Role, perms?: Record<string, boolean> | null) {
-  const have = new Set(staffKeys(role, perms));
-  return STAFF_GROUPS.map((g) => ({ title: g.title, keys: g.keys.filter((k) => have.has(k)) })).filter((g) => g.keys.length);
+  return groupKeys(staffKeys(role, perms));
 }
