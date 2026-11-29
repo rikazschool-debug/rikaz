@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { Linking, Pressable, StyleSheet, View } from "react-native";
 import { ChevronLeft, MessageCircle, Paperclip, Pin, School } from "lucide-react-native";
-import { SCard, SSection, SSubPage } from "../../components/student/SKit";
+import { SCard, SSearch, SSection, SSubPage } from "../../components/student/SKit";
 import { subjectStyle } from "../../lib/subjectStyle";
 import { AppText, Button, Notice, TextField } from "../../components/ui";
 import { DataState, IconTileBox, ListRow, Panel, SubScreen } from "../../components/StudentKit";
@@ -26,22 +26,25 @@ const TILE_TINTS = [["#E0F1EB", "#0F5145"], ["#E4ECFD", "#2F55C8"], ["#FFEBD3", 
 const Rooms: React.FC<{ onBack: () => void; onOpen: (id: string) => void; grid?: boolean }> = ({ onBack, onOpen, grid }) => {
   const { active } = useAuth();
   const q = useLoad(() => fetchRooms(active?.schoolId ?? ""), [active?.schoolId]);
+  const [term, setTerm] = useState("");
+  const rooms = (q.data ?? []).filter((r) => !term.trim() || r.title.includes(term.trim()));
   return (
     <SSubPage title="الفصول الرقمية" subtitle="شعب المواد والمنشورات" onBack={onBack}>
       <DataState loading={q.loading} error={q.error} empty={!q.data?.length} emptyTitle="لا يوجد فصل رقمي لشعبتك بعد" onRetry={q.reload}>
+        <SSearch value={term} onChange={setTerm} placeholder="ابحث في الفصول والمنشورات" label="بحث في الفصول" />
         <SSection title="فصولي" />
         {grid ? (
           <View style={styles.tiles}>
-            {(q.data ?? []).map((r, i) => { const [bg, fg] = TILE_TINTS[i % TILE_TINTS.length]!; return (
+            {rooms.map((r, i) => { const [bg, fg] = TILE_TINTS[i % TILE_TINTS.length]!; return (
               <SCard key={r.id} onPress={() => onOpen(r.id)} label={r.title} style={styles.tile}>
                 <View style={[styles.sChip, { backgroundColor: bg, width: 56, height: 56 }]}><School size={26} color={fg} /></View>
-                <AppText weight="extrabold" color="#0F2A25" numberOfLines={2} style={{ fontSize: 17, lineHeight: 24 }}>{r.title}</AppText>
-                <AppText color="#6B7F79" style={{ fontSize: 13, lineHeight: 20 }}>{[r.subjects != null ? `${r.subjects} مقرر` : null, r.posts != null ? `${r.posts} منشور` : null].filter(Boolean).join(" · ")}</AppText>
+                <AppText weight="extrabold" color="#0F2A25" numberOfLines={2} style={{ fontSize: 17, lineHeight: 24, marginTop: 6 }}>{r.title}</AppText>
+                <AppText color="#6B7F79" style={{ fontSize: 12.5, lineHeight: 20 }}>{[r.subjects != null ? `${r.subjects} مقرر` : null, r.posts != null ? `${r.posts} منشور` : null].filter(Boolean).join(" · ")}</AppText>
               </SCard>
             ); })}
           </View>
         ) : null}
-        {grid ? null : (q.data ?? []).map((r) => (
+        {grid ? null : rooms.map((r) => (
           <SCard key={r.id} onPress={() => onOpen(r.id)} label={r.title} style={styles.sRow}>
             <View style={[styles.sChip, { backgroundColor: "#E0F1EB" }]}><School size={26} color="#0F5145" /></View>
             <View style={styles.flex}>
