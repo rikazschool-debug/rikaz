@@ -6,6 +6,7 @@ import { clock as hm, StaffBtn as Button, StaffActions, StaffList, StaffRow, use
 import { PICKUP_KIND, PICKUP_STATUS } from "../../api/family";
 import { cancelPickupStaff, decideDelegate, decidePickup, fetchDelegateReviewRows, fetchPickupPending, fetchPickupQueue, handoverPickup, pickupArrived, pickupProgress, type PickupQueueRow } from "../../api/staff";
 import { useAuth } from "../../hooks/useAuth";
+import { useStaffCan } from "../../hooks/useStaffCan";
 import { useLoad } from "../../hooks/useLoad";
 import { schoolDate, riyadhToday } from "../../lib/studentData";
 
@@ -13,8 +14,11 @@ const STATUS_TONE: Record<string, StaffTone> = { approved: "mint", arrived: "blu
 const mode = (r: PickupQueueRow) => (r.delegate_mode === "one_time" ? `تفويض لهذا الطلب${r.phone_hint ? ` · جوال ${r.phone_hint}` : ""} · تحقق بآخر 4 أرقام من الهوية` : r.delegate_mode === "authorized" ? `مستلم معتمد${r.pickup_national_id ? ` · الهوية: ${r.pickup_national_id}` : ""}` : "ولي الأمر نفسه");
 
 /** الخروج والاستئذان (للكادر الإداري): قرارات الاستئذان، اعتماد التفويضات، وطابور الاستلام اليوم. نفس RPCs الويب؛ الخادم هو الحكم. */
-export const StaffPickup: React.FC<{ onBack: () => void; canApprove: boolean; gate: boolean }> = ({ onBack, canApprove, gate }) => {
+export const StaffPickup: React.FC<{ onBack: () => void }> = ({ onBack }) => {
   const { active } = useAuth();
+  const cap = useStaffCan();
+  const canApprove = cap.approveAttendance;
+  const gate = cap.gate;
   const school = active?.schoolId ?? "";
   const pending = useLoad(() => (canApprove ? fetchPickupPending(school) : Promise.resolve([])), [school, canApprove]);
   const deleg = useLoad(() => (canApprove ? fetchDelegateReviewRows(school).then((r) => r ?? []) : Promise.resolve([])), [school, canApprove]);

@@ -6,6 +6,7 @@ import { AppText, Notice } from "../../components/ui";
 import { clock as hm, StaffBtn as Button, StaffActions, StaffList, StaffRow, useRunner, useStaffAsk } from "../../components/staff/StaffKit";
 import { escalateAbsence, decideCorrection, fetchBoard, fetchCorrections, fetchPendingAbsences, resolveAbsence } from "../../api/staff";
 import { useAuth } from "../../hooks/useAuth";
+import { useStaffCan } from "../../hooks/useStaffCan";
 import { useLoad } from "../../hooks/useLoad";
 import { riyadhToday, schoolDate } from "../../lib/studentData";
 import { T } from "../../theme/teacher";
@@ -13,8 +14,10 @@ import { T } from "../../theme/teacher";
 const DAY: Record<string, string> = { present: "حاضر", late: "متأخر", absent: "غائب", excused: "بعذر", pending_review: "قيد المراجعة", early_out: "خروج مبكر" };
 
 /** المواظبة (للكادر الإداري): لوحة اليوم (attendance.view/record)، مراجعة الغياب والتصحيح (attendance.approve فقط؛ غير ذلك للعرض). */
-export const StaffAttendance: React.FC<{ onBack: () => void; canApprove: boolean }> = ({ onBack, canApprove }) => {
+export const StaffAttendance: React.FC<{ onBack: () => void }> = ({ onBack }) => {
   const { active } = useAuth();
+  const cap = useStaffCan();
+  const canApprove = cap.approveAttendance;
   const school = active?.schoolId ?? "";
   const date = riyadhToday();
   const board = useLoad(() => fetchBoard(school, date), [school, date]);

@@ -451,11 +451,11 @@ const srows = [
 const Screen: React.FC<{ name: string }> = ({ name }) => {
   CURRENT_CASE = name;
   FAKE_NOW = CASE_DATA[name]?.NOW ?? null;
-const sctx = { key: "s", role: "principal", personName: "عبدالله الراشد", orgId: "o", orgName: "مدرسة الاختبار", schoolId: "1", schoolName: "مدرسة الاختبار", departmentId: null, title: "مدير المدرسة" }; const sauth = (n: React.ReactNode) => <FontSetContext.Provider value={READEX}><AuthPreviewContext.Provider value={{ fullName: "عبدالله الراشد", contexts: [sctx], active: sctx, perms: null, chooseContext: async () => {}, contextsLoading: false, contextsError: false, reloadContexts: async () => {}, signOut: async () => true } as never}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}>{n}</View></AuthPreviewContext.Provider></FontSetContext.Provider>;
-  if (name === "s-att") return sauth(<StaffAttendance onBack={noop} canApprove />);
-  if (name === "s-att-view") return sauth(<StaffAttendance onBack={noop} canApprove={false} />);
-  if (name === "s-pk") return sauth(<StaffPickup onBack={noop} canApprove gate />);
-  if (name === "s-pk-nogate") return sauth(<StaffPickup onBack={noop} canApprove={false} gate={false} />);
+const sctx = { key: "s", role: "principal", personName: "عبدالله الراشد", orgId: "o", orgName: "مدرسة الاختبار", schoolId: "1", schoolName: "مدرسة الاختبار", departmentId: null, title: "مدير المدرسة" }; const sauth = (n: React.ReactNode, perms: Record<string, boolean> | null = null) => <FontSetContext.Provider value={READEX}><AuthPreviewContext.Provider value={{ fullName: "عبدالله الراشد", contexts: [sctx], active: sctx, perms, chooseContext: async () => {}, contextsLoading: false, contextsError: false, reloadContexts: async () => {}, signOut: async () => true } as never}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}>{n}</View></AuthPreviewContext.Provider></FontSetContext.Provider>;
+  if (name === "s-att") return sauth(<StaffAttendance onBack={noop} />);
+  if (name === "s-att-view") return sauth(<StaffAttendance onBack={noop} />, { "attendance.view": true });
+  if (name === "s-pk") return sauth(<StaffPickup onBack={noop} />);
+  if (name === "s-pk-nogate") return sauth(<StaffPickup onBack={noop} />, { "attendance.view": true });
   if (name === "s-shell") return sauth(<StaffShell onSwitch={noop} />);
   if (name === "g-att") return <FontSetContext.Provider value={READEX}><SubChromeContext.Provider value={{ unread: true, onBell: noop }}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><StudentScope studentId="1" schoolId="1"><GuardianAttendance onBack={noop} childName="سارة · الثالث أ" kids={KIDS} kid="k1" onKid={noop} /></StudentScope></View></SubChromeContext.Provider></FontSetContext.Provider>;
   if (name === "g-fin") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><ChildFinance studentId="1" name="سارة" onBack={noop} /></View></FontSetContext.Provider>;

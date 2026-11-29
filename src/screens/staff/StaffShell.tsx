@@ -24,9 +24,7 @@ import { T } from "../../theme/teacher";
 import { SPACING } from "../../theme/tokens";
 import { TeacherAccount } from "../teacher/TeacherAccount";
 import { TeacherComm, type TeacherCommTab } from "../teacher/TeacherComm";
-import { StaffAttendance } from "./StaffAttendance";
-import { StaffPickup } from "./StaffPickup";
-import { canApproveAttendance, canOperateGate } from "../../lib/staffCaps";
+import { NATIVE_SCREENS } from "./registry";
 import { TeacherHr } from "../teacher/hr/TeacherHr";
 import { TeacherNewChat, Thread } from "../shared/Conversations";
 
@@ -152,41 +150,35 @@ export function StaffShell({ onSwitch }: { onSwitch: () => void }) {
   const role = active?.role ?? "principal";
   const roleLabel = active?.title ?? ROLE_LABELS[role];
   const keys = useMemo(() => staffGroups(role, perms).flatMap((g) => g.keys), [role, perms]);
-  const canApprove = canApproveAttendance(role, perms);
-  const gate = canOperateGate(role, perms);
   const [tab, setTabRaw] = useState<Tab>("home");
   const [hr, setHr] = useState(false);
-  const [att, setAtt] = useState(false);
-  const [pk, setPk] = useState(false);
+  const [sec, setSec] = useState<StaffKey | null>(null);
   const [conv, setConv] = useState<Conversation | null>(null);
   const [newChat, setNewChat] = useState(false);
   const [commTab, setCommTab] = useState<TeacherCommTab>("chats");
-  const setTab = (t: Tab) => { setHr(false); setAtt(false); setPk(false); setConv(null); setNewChat(false); setTabRaw(t); };
+  const setTab = (t: Tab) => { setHr(false); setSec(null); setConv(null); setNewChat(false); setTabRaw(t); };
   const showComm = (t: TeacherCommTab) => { setCommTab(t); setTab("comm"); };
   const open = (k: StaffKey) => {
     if (k === "my_hr") { setHr(true); return; }
-    if (k === "attendance") { setAtt(true); return; }
-    if (k === "pickup") { setPk(true); return; }
+    if (NATIVE_SCREENS[k]) { setSec(k); return; }
     openWeb(STAFF_ITEM[k].path);
   };
   useEffect(() => {
     const h = BackHandler.addEventListener("hardwareBackPress", () => {
       if (hr) { setHr(false); return true; }
-      if (att) { setAtt(false); return true; }
-      if (pk) { setPk(false); return true; }
+      if (sec) { setSec(null); return true; }
       if (conv) { setConv(null); return true; }
       if (newChat) { setNewChat(false); return true; }
       if (tab !== "home") { setTabRaw("home"); return true; }
       return false;
     });
     return () => h.remove();
-  }, [tab, hr, att, pk, conv, newChat]);
+  }, [tab, hr, sec, conv, newChat]);
 
   const name = fullName || roleLabel;
   let screen: React.ReactNode = null;
   if (hr) screen = <TeacherHr onBack={() => setHr(false)} />;
-  else if (pk) screen = <StaffPickup onBack={() => setPk(false)} canApprove={canApprove} gate={gate} />;
-  else if (att) screen = <StaffAttendance onBack={() => setAtt(false)} canApprove={canApprove} />;
+  else if (sec && NATIVE_SCREENS[sec]) { const Sec = NATIVE_SCREENS[sec]!; screen = <Sec onBack={() => setSec(null)} />; }
   else if (conv) screen = <Thread conv={conv} onBack={() => setConv(null)} eyebrow={conv.kind === "family" ? `ولي أمر${conv.student_name ? ` ${conv.student_name}` : ""}` : undefined} />;
   else if (newChat) screen = <TeacherNewChat onBack={() => setNewChat(false)} onCreated={async (id) => {
     const rows = await fetchConversations(active?.schoolId ?? "").catch(() => []);
