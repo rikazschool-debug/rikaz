@@ -28,7 +28,7 @@ export function BottomBar<K extends string>({ items, value, onChange, palette }:
   const activeColor = palette?.active ?? COLORS.primary;
   const inactive = palette?.inactive ?? INACTIVE;
   return (
-    <View pointerEvents="box-none" style={[styles.wrap, { paddingBottom: Math.max(insets.bottom, 6) }]}>
+    <View pointerEvents="box-none" style={[styles.wrap, { paddingBottom: Math.max(insets.bottom - 4, 4) }]}>
       <View style={[styles.bar, palette?.surface ? { backgroundColor: palette.surface } : null]} accessibilityRole="tablist">
         {items.map((it) => {
           const on = it.key === value;
@@ -68,13 +68,13 @@ export function BottomBar<K extends string>({ items, value, onChange, palette }:
 
 const INACTIVE = "#7C908A";
 const styles = StyleSheet.create({
-  wrap: { paddingHorizontal: 13, paddingTop: 2 },
+  wrap: { paddingHorizontal: 13, paddingTop: 0 },
   bar: {
     flexDirection: "row",
     alignItems: "center",
     backgroundColor: "#FFFFFF",
-    borderRadius: 28,
-    height: 56,
+    borderRadius: 26,
+    height: 52,
     paddingHorizontal: 5,
     shadowColor: "#0F5145",
     shadowOffset: { width: 0, height: 10 },
@@ -82,9 +82,9 @@ const styles = StyleSheet.create({
     shadowRadius: 22,
     elevation: 14,
   },
-  item: { flex: 1, height: 46, alignItems: "center", justifyContent: "center" },
+  item: { flex: 1, height: 44, alignItems: "center", justifyContent: "center" },
   itemOn: { flex: 1.22 },
-  pill: { width: "100%", height: 46, borderRadius: 23, alignItems: "center", justifyContent: "center", gap: 1, overflow: "hidden" },
+  pill: { width: "100%", height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", gap: 1, overflow: "hidden" },
   plain: { alignItems: "center", justifyContent: "center", gap: 1 },
   label: { fontSize: 11.5, lineHeight: 14 },
 });
