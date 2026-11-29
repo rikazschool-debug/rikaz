@@ -317,7 +317,7 @@ export const TeacherNewChat: React.FC<{ onBack: () => void; onCreated: (id: stri
     const flat = rows.flat();
     return [...new Map(flat.map((r) => [`${r.guardian_id}:${r.student_id}`, r])).values()];
   }, [mode, students.data]);
-  const sections = [...new Set(uniq.map((x) => x.section).filter((x): x is string => !!x))].sort((a, b) => b.localeCompare(a, "ar"));
+  const sections = [...new Set(uniq.map((x) => x.section).filter((x): x is string => !!x))];
   const term = search.trim();
   const shownGuardians = (guardians.data ?? []).filter((r) => (!sec || r.section === sec) && (!term || r.full_name.includes(term) || r.student.includes(term)));
   const shownStaff = (staff.data ?? []).filter((x) => !term || x.full_name.includes(term));
@@ -362,7 +362,7 @@ export const TeacherNewChat: React.FC<{ onBack: () => void; onCreated: (id: stri
             <View style={styles.chipRow}>
               {["", ...sections].map((c) => { const on = sec === c; return (
                 <Pressable key={c || "all"} onPress={() => setSec(c)} accessibilityRole="button" accessibilityState={{ selected: on }} style={[styles.chip, on && styles.chipOn]}>
-                  <AppText weight="extrabold" color={on ? "#FFFFFF" : "#0F2A25"} style={{ fontSize: 14, lineHeight: 20 }}>{c || "الكل"}</AppText>
+                  <AppText weight="extrabold" color={on ? "#0F5145" : "#0F2A25"} style={{ fontSize: 14, lineHeight: 20 }}>{c || "الكل"}</AppText>
                 </Pressable>); })}
             </View>
           ) : null}
@@ -424,7 +424,7 @@ const styles = StyleSheet.create({
   gAvatar: { width: 46, height: 46, borderRadius: 23, alignItems: "center", justifyContent: "center" },
   chipRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   chip: { height: 40, paddingHorizontal: 18, borderRadius: 20, backgroundColor: "#FFFFFF", borderWidth: 2, borderColor: "transparent", alignItems: "center", justifyContent: "center" },
-  chipOn: { backgroundColor: "#0F5145" },
+  chipOn: { borderColor: "#0F5145" },
   secHead: { flexDirection: "row", alignItems: "center", gap: 10, marginTop: 4 },
   secBar: { width: 4, height: 20, borderRadius: 3, backgroundColor: "#176B5D" },
   pickChip: { flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: "#DFF0E8", borderRadius: 18, paddingHorizontal: 12, paddingVertical: 8 },

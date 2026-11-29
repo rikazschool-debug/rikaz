@@ -81,7 +81,7 @@ const CASE_DATA: Record<string, { NOW?: number | null; MOCKS?: Record<string, un
       timetable_slots: [
         { id: "s1", day: 0, periods: { name: "الأولى", sort_order: 1, start_time: "07:30:00", end_time: "08:15:00" }, courses: { subjects: { name: "الرياضيات" } }, sections: { name: "أ", grades: { name: "الثالث" } }, rooms: { name: "12" } },
         { id: "s2", day: 0, periods: { name: "الثانية", sort_order: 2, start_time: "08:20:00", end_time: "09:05:00" }, courses: { subjects: { name: "الرياضيات" } }, sections: { name: "ب", grades: { name: "الثالث" } }, rooms: { name: "14" } },
-        { id: "s3", day: 0, periods: { name: "الثالثة", sort_order: 3, start_time: "09:25:00", end_time: "10:10:00" }, courses: { subjects: { name: "الرياضيات" } }, sections: { name: "ج", grades: { name: "الثاني" } }, rooms: { name: "9" } },
+        { id: "s3", day: 0, periods: { name: "الثالثة", sort_order: 3, start_time: "09:25:00", end_time: "10:15:00" }, courses: { subjects: { name: "الرياضيات" } }, sections: { name: "ج", grades: { name: "الثاني" } }, rooms: { name: "9" } },
         { id: "s5", day: 0, periods: { name: "الخامسة", sort_order: 5, start_time: "11:10:00", end_time: "12:25:00" }, courses: { subjects: { name: "الرياضيات" } }, sections: { name: "د", grades: { name: "الأول" } }, rooms: { name: "3" } },
       ],
     },
@@ -137,8 +137,8 @@ const CASE_DATA: Record<string, { NOW?: number | null; MOCKS?: Record<string, un
   "t-nchat": {
     MOCKS: {
       teacher_students: [
-        { student_id: "st1", full_name: "سارة", section: "3/أ", subject: "الرياضيات" },
-        { student_id: "st2", full_name: "خالد", section: "1/أ", subject: "الرياضيات" },
+        { student_id: "st1", full_name: "سارة", section: "1/أ", subject: "الرياضيات" },
+        { student_id: "st2", full_name: "خالد", section: "3/ب", subject: "الرياضيات" },
         { student_id: "st3", full_name: "ريم", section: "3/ب", subject: "الرياضيات" },
         { student_id: "st4", full_name: "يوسف", section: "3/ب", subject: "الرياضيات" },
         { student_id: "st5", full_name: "لينا", section: "2/ج", subject: "الرياضيات" },
@@ -316,7 +316,7 @@ const Screen: React.FC<{ name: string }> = ({ name }) => {
   FAKE_NOW = CASE_DATA[name]?.NOW ?? null;
   if (name === "g-att") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><StudentScope studentId="1" schoolId="1"><GuardianAttendance onBack={noop} /></StudentScope></View></FontSetContext.Provider>;
   if (name === "g-fin") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><ChildFinance studentId="1" name="سارة" onBack={noop} /></View></FontSetContext.Provider>;
-  if (name === "t-tt") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><STopBar hideAvatar title="جدولي" subtitle="29 نوفمبر - 3 ديسمبر" unread onBell={noop} onAccount={noop} /><View style={{ flex: 1 }}><TeacherTimetable onLesson={noop} onDuties={noop} /></View><BottomBar items={bar as never} value="schedule" onChange={noop} palette={BAR} /></View></FontSetContext.Provider>;
+  if (name === "t-tt") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><View style={{ paddingTop: 10 }}><STopBar hideAvatar title="جدولي" subtitle="29 نوفمبر - 3 ديسمبر" unread onBell={noop} onAccount={noop} /></View><View style={{ flex: 1 }}><TeacherTimetable onLesson={noop} onDuties={noop} /></View><BottomBar items={bar as never} value="schedule" onChange={noop} palette={BAR} /></View></FontSetContext.Provider>;
   if (name === "t-hw") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><TeacherHomework onBack={noop} /></View></FontSetContext.Provider>;
   if (name === "t-tasks") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><TeacherTasks onBack={noop} /></View></FontSetContext.Provider>;
   if (name === "t-meet") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><TeacherMeetings onBack={noop} /></View></FontSetContext.Provider>;

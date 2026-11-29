@@ -72,7 +72,7 @@ export const SubScreen: React.FC<{ title: string; eyebrow?: string; onBack?: () 
   return (
     <View style={s.flex}>
       <StatusBar style="dark" />
-      <View style={[s.headWrap, { paddingTop: insets.top + SPACING.sm }]}>
+      <View style={[s.headWrap, { paddingTop: insets.top + SPACING.sm + 10 }]}>
         <View style={s.headRow}>
           {onBack ? (
             <Pressable onPress={onBack} accessibilityRole="button" accessibilityLabel="رجوع" hitSlop={TOUCH.hitSlop} style={({ pressed }) => [s.back, pressed && { backgroundColor: "#DCEFE7" }]}>
