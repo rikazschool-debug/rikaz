@@ -14,7 +14,7 @@ import {
   changedMarks, countMarks, DUTY_STATUS, dutyActions, EDU_STATUS, EDU_TITLE, EXEC_STATUS, HW_STATUS, LESSON_STATUS, MARK_LABEL, MARK_ORDER,
   MEETING_STATUS, nextMark, PRIORITY, slotsByDay, TASK_STATUS, type EduKind, type MarkStatus,
 } from "../../lib/teacherData";
-import { BookOpen, Check, ClipboardList, Clock3, FileText, Flag, Mic, Plus, ShieldCheck, Users, X } from "lucide-react-native";
+import { BookOpen, Check, ClipboardList, Clock3, FileText, Flag, Mic, MoreVertical, Plus, ShieldCheck, Users, X } from "lucide-react-native";
 import { SPACING } from "../../theme/tokens";
 const TINTS = [{ bg: "#E3F2EC", fg: "#0F5145" }, { bg: "#FFEBD3", fg: "#B45309" }, { bg: "#EFE7FD", fg: "#6D3FD1" }, { bg: "#E4ECFD", fg: "#2F55C8" }, { bg: "#FCE4E6", fg: "#C0283A" }];
 import { HomeworkDetail } from "../shared/HomeworkDetail";
@@ -24,6 +24,9 @@ import { MeetingRoom } from "./MeetingRoom";
 import { fetchVisits, VISIT_REASON, VISIT_SOURCE, VISIT_STATUS } from "../../api/family";
 
 const addDays = (d: string, n: number) => new Date(Date.parse(d + "T00:00:00Z") + n * 864e5).toISOString().slice(0, 10);
+const OverflowBtn = () => (
+  <Pressable accessibilityRole="button" accessibilityLabel="خيارات" onPress={() => undefined} style={styles.ovf}><MoreVertical size={20} color="#0F5145" /></Pressable>
+);
 const MARK_TONE: Record<MarkStatus, "success" | "danger" | "accent" | "muted"> = { present: "success", absent: "danger", late: "accent", excused: "muted" };
 
 /* ---------- حصص اليوم ---------- */
@@ -286,7 +289,7 @@ export const TeacherTasks: React.FC<{ onBack: () => void }> = ({ onBack }) => {
   const nDo = all.filter((t) => t.status !== "done" && !isLate(t)).length;
   const rows = f === "late" ? all.filter(isLate) : f === "task" ? all.filter((t) => !isCommittee(t)) : f === "committee" ? all.filter(isCommittee) : all;
   return (
-    <SubScreen title="التكليفات" eyebrow="مهام ولجان مدرسية" onBack={onBack} refreshing={q.loading} onRefresh={q.reload}>
+    <SubScreen title="التكليفات" eyebrow="مهام ولجان مدرسية" onBack={onBack} refreshing={q.loading} onRefresh={q.reload} action={<OverflowBtn />}>
       <View style={styles.hero}>
         <View style={styles.statRow}>
           {([[all.length, "إجمالي التكليفات", "#0F5145"], [nDo, "قيد التنفيذ", "#2F55C8"], [nLate, "متأخرة", "#C0283A"]] as const).map(([n, l, c]) => (
@@ -357,7 +360,7 @@ export const TeacherDuties: React.FC<{ onBack: () => void }> = ({ onBack }) => {
     ? { t: "تم التوثيق", bg: "#E3F2EC", fg: "#0F5145" }
     : { t: "لم تبدأ", bg: "#EEF1F0", fg: "#6B7F79" };
   return (
-    <SubScreen title="المناوبات" eyebrow="جدول المناوبة والتوثيق" onBack={onBack} refreshing={q.loading} onRefresh={q.reload}>
+    <SubScreen title="المناوبات" eyebrow="جدول المناوبة والتوثيق" onBack={onBack} refreshing={q.loading} onRefresh={q.reload} action={<OverflowBtn />}>
       {err ? <Notice tone="error">{err}</Notice> : null}
       <View style={styles.dayStrip}>
         {[0, 1, 2, 3, 4].map((i) => { const d = addDays(today, i); const on = i === 0; return (
@@ -485,7 +488,7 @@ export const TeacherMeetings: React.FC<{ onBack: () => void }> = ({ onBack }) =>
     </>
   ) : null;
   return (
-    <SubScreen title="الاجتماعات" eyebrow="مجالس القسم والإدارة" onBack={onBack} refreshing={q.loading} onRefresh={q.reload}>
+    <SubScreen title="الاجتماعات" eyebrow="مجالس القسم والإدارة" onBack={onBack} refreshing={q.loading} onRefresh={q.reload} action={<OverflowBtn />}>
       <View style={styles.pills}>
         {([["all", "الكل"], ["today", "اليوم"], ["next", "القادمة"], ["past", "السابقة"]] as const).map(([k, l]) => (
           <Pressable key={k} onPress={() => setF(k)} accessibilityRole="button" accessibilityState={{ selected: f === k }} style={[styles.pill, { paddingHorizontal: 16 }, f === k && styles.pillOn]}><AppText weight="extrabold" color={f === k ? "#0F5145" : "#0F2A25"} style={{ fontSize: 15, lineHeight: 22 }}>{l}</AppText></Pressable>
@@ -546,6 +549,7 @@ const styles = StyleSheet.create({
   pillsWrap: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   pairRow: { flexDirection: "row", alignItems: "center", gap: SPACING.sm },
   dayStrip: { flexDirection: "row", gap: 8 },
+  ovf: { width: 40, height: 40, borderRadius: 14, backgroundColor: "#E3F2EC", alignItems: "center", justifyContent: "center" },
   dayTile: { flex: 1, backgroundColor: "#FFFFFF", borderRadius: 18, paddingVertical: 10, alignItems: "center", gap: 2 },
   dayTileOn: { backgroundColor: "#0F5145" },
   pill: { height: 44, paddingHorizontal: 22, borderRadius: 22, backgroundColor: "#FFFFFF", borderWidth: 2, borderColor: "transparent", alignItems: "center", justifyContent: "center" },
