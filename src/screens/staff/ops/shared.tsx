@@ -52,6 +52,13 @@ export const ShoppingCart = wrap(L.ShoppingCart as LucideIcon);
 export const Hammer = wrap(L.Hammer as LucideIcon);
 export const GitBranch = wrap(L.GitBranch as LucideIcon);
 export const Headset = wrap(L.Headset as LucideIcon);
+export const CalendarClock = wrap(L.CalendarClock as LucideIcon);
+export const FlaskConical = wrap(L.FlaskConical as LucideIcon);
+export const MessageSquareText = wrap(L.MessageSquareText as LucideIcon);
+export const UserCog = wrap(L.UserCog as LucideIcon);
+export const ClipboardCheck = wrap(L.ClipboardCheck as LucideIcon);
+export const BadgeCheck = wrap(L.BadgeCheck as LucideIcon);
+export const Layers = wrap(L.Layers as LucideIcon);
 
 // ---- formatting (same locales/timezone as the web) ----
 export const dt = (d?: string | null) => (d ? new Date(d).toLocaleString("ar-SA-u-ca-gregory-nu-latn", { timeZone: "Asia/Riyadh", dateStyle: "medium", timeStyle: "short" }) : "—");

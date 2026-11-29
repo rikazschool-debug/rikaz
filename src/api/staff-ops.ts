@@ -214,3 +214,66 @@ export const mqLiveTicket = (org: string, d: Record<string, unknown>) => rpc<{ t
 });
 export const mqRecentCalls = (org: string, minutes: number) => rpc<Row[]>("mq_recent_calls", { _org: org, _minutes: minutes });
 export const mqPendingTickets = (call: string) => rpc<Row[]>("mq_pending_tickets", { _org: null, _call: call });
+
+// ---------------------------------------------------------------- automation (au_*)
+// Web source: smart-school-management/src/components/automation/{page,lib,dashboard,rules,runs,approvals,access,channels-tab,simulation,templates}.tsx
+// Permission model: caps come only from au_me (+ per-rule _au_rule_caps embedded in list rows); UI mirrors them.
+export type AuMe = { owner: boolean; full: boolean; perms: Record<string, boolean>; separate_approver: boolean; delegations: Row[] };
+
+export const auMe = (org: string) => rpc<AuMe>("au_me", { _org: org });
+export const auRegistry = (org: string) => rpc<Row>("au_registry", { _org: org });
+export const auLogDenied = (org: string, what: string) => rpc<unknown>("au_log_denied", { _org: org, _what: what });
+export const auDashboard = (org: string, f: Record<string, unknown>) =>
+  rpc<Row>("au_dashboard", { _org: org, _from: f.from || null, _to: f.to || null, _school: f.school || null, _section: f.section || null, _rule: null, _status: f.status || null });
+export const auRulesList = (org: string, f: Record<string, unknown>, limit: number, offset: number) =>
+  rpc<{ rows: Row[]; total: number }>("au_rules_list", {
+    _org: org, _q: f.q ?? null, _status: f.status ?? null, _event: f.event ?? null, _section: f.section ?? null,
+    _school: f.school ?? null, _sort: f.sort ?? "updated", _limit: limit, _offset: offset,
+  });
+export const auRuleGet = (id: string) => rpc<Row>("au_rule_get", { _id: id });
+export const auRuleClone = (id: string) => rpc<unknown>("au_rule_clone", { _id: id });
+export const auRuleValidate = (id: string) => rpc<unknown>("au_rule_validate", { _id: id });
+export const auRuleSimulate = (id: string) => rpc<Row>("au_rule_simulate", { _id: id });
+export const auRuleSubmit = (id: string) => rpc<unknown>("au_rule_submit", { _id: id });
+export const auRuleSetActive = (id: string, on: boolean) => rpc<unknown>("au_rule_set_active", { _id: id, _on: on });
+export const auRuleRunNow = (id: string) => rpc<unknown>("au_rule_run_now", { _id: id });
+export const auRuleArchive = (id: string, on: boolean) => rpc<unknown>("au_rule_archive", { _id: id, _on: on });
+export const auRuleRestoreVersion = (id: string, version: number) => rpc<unknown>("au_rule_restore_version", { _id: id, _version: version });
+export const auApprovals = (org: string) => rpc<Row>("au_approvals", { _org: org });
+export const auRuleDecide = (id: string, decision: "pass" | "changes" | "reject", note: string | null) =>
+  rpc<unknown>("au_rule_decide", { _id: id, _decision: decision, _note: note });
+export const auRuleApprove = (id: string) => rpc<unknown>("au_rule_approve", { _id: id });
+export const auJobsList = (org: string, f: Record<string, unknown>, limit: number, offset: number) =>
+  rpc<{ rows: Row[]; total: number }>("au_jobs_list", {
+    _org: org, _status: f.status || null, _rule: f.rule || null, _school: f.school || null,
+    _from: f.from || null, _to: f.to || null, _limit: limit, _offset: offset,
+  });
+export const auJobDetail = (id: number) => rpc<Row>("au_job_detail", { _id: id });
+export const auJobRetry = (id: number) => rpc<unknown>("au_job_retry", { _id: id });
+export const auAuditList = (org: string, action: string | null, limit: number, offset: number) =>
+  rpc<{ rows: Row[]; total: number }>("au_audit_list", { _org: org, _rule: null, _action: action, _limit: limit, _offset: offset });
+export const auAccess = (org: string) => rpc<Row>("au_access", { _org: org });
+export const auPolicySave = (org: string, separate: boolean) => rpc<unknown>("au_policy_save", { _org: org, _separate: separate });
+export const auDelegRevoke = (id: string, reason: string) => rpc<Row>("au_deleg_revoke", { _id: id, _reason: reason });
+export const auDelegSave = (org: string, d: Record<string, unknown>) =>
+  rpc<unknown>("au_deleg_save", {
+    _org: org, _user: d.user, _schools: d.schools ?? null, _central: !!d.central, _sections: d.sections ?? null, _events: null,
+    _actions: d.actions ?? null, _recipients: d.recipients ?? null, _starts: d.starts ?? null, _ends: d.ends ?? null, _reason: d.reason ?? "",
+  });
+export const auChannelsInfo = (org: string) => rpc<Row>("au_channels_info", { _org: org });
+export const auWaTemplatesList = (org: string) => rpc<{ items: Row[] }>("au_wa_templates_list", { _org: org, _q: null });
+export const auMsgsList = (org: string, status: string | null) => rpc<Row[]>("au_msgs_list", { _org: org, _status: status, _limit: 200 });
+export const auTplList = (org: string) => rpc<Row[]>("au_tpl_list", { _org: org });
+export const auTplUse = (org: string, id: string, name: string, schools: string[] | null, vals: Record<string, unknown>) =>
+  rpc<string>("au_tpl_use", { _org: org, _id: id, _name: name, _schools: schools, _vals: vals });
+export const auTplSetStatus = (id: string, status: string) => rpc<unknown>("au_tpl_set_status", { _id: id, _status: status });
+export const auTplSave = (org: string, d: Record<string, unknown>) =>
+  rpc<unknown>("au_tpl_save", { _org: org, _id: d.id ?? null, _rule: d.rule, _name: d.name, _description: d.description, _category: d.category, _note: d.note ?? null });
+export const auMonitor = (org: string) => rpc<Row>("au_monitor", { _org: org });
+export const auExistingJobs = (org: string) => rpc<Row>("au_existing_jobs", { _org: org });
+export const auSetKill = (org: string, on: boolean, reason: string | null) => rpc<unknown>("au_set_kill", { _org: org, _on: on, _reason: reason });
+export const auSettingsSave = (org: string, s: Record<string, unknown>) =>
+  rpc<unknown>("au_settings_save", {
+    _org: org, _quiet_start: s.quiet_start ?? null, _quiet_end: s.quiet_end ?? null, _workdays: s.workdays,
+    _max: s.max, _family_max: s.family_max, _cap_defer_days: s.cap_defer_days, _merge_rules: !!s.merge_rules,
+  });
