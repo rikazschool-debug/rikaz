@@ -157,3 +157,31 @@ export const noticeFileUrl = (path: string, name: string) => signedFileUrl(path,
 /* ------------------------------------------------------------------ قائمة المجموعات (my_conversations / search_messages) */
 export const fetchMyConvs = (school: string | null) => rpc<Row[]>("my_conversations", { _school: school }).then((r) => r ?? []);
 export const searchMessages = (q: string, school: string | null) => rpc<Row[]>("search_messages", { _q: q, _school: school }).then((r) => r ?? []);
+
+/* ------------------------------------------------------------------ المحادثات (thread.tsx / new-chat.tsx / classes.tsx) */
+export const editMessage = (id: string, body: string) => rpc<unknown>("edit_message", { _id: id, _body: body });
+export const deleteMessage = (id: string) => rpc<unknown>("delete_message", { _id: id });
+export const pinMessage = (id: string, pin: boolean) => rpc<unknown>("pin_message", { _id: id, _pin: pin });
+export const setMemberPrefs = (conv: string, p: { muted?: boolean; archived?: boolean }) => rpc<unknown>("set_member_prefs", { _conv: conv, _muted: p.muted ?? null, _archived: p.archived ?? null });
+export const coSenderLabels = (conv: string) => rpc<Row[]>("co_sender_labels", { _conv: conv }).then((r) => r ?? []);
+export type XbState = { mode: "off" | "all" | "scoped"; schools: string[]; roles: string[]; me: boolean; owner: boolean };
+export const xbGet = (org: string) => rpc<XbState>("xb_get", { _org: org });
+export const csCommMe = (org: string) => rpc<boolean>("cs_comm_me", { _org: org }).then((r) => r === true).catch(() => false);
+export const csStartConversation = (org: string, other: string) => rpc<string>("cs_start_conversation", { _org: org, _other: other });
+export const startXbranchConversation = (org: string, other: string) => rpc<string>("start_xbranch_conversation", { _org: org, _other: other });
+
+/* مجموعات الشعب (classes.tsx): العضوية والإعدادات عبر class_group_* فقط */
+export const mySectionGroups = (school: string) => rpc<Row[]>("my_section_groups", { _school: school }).then((r) => r ?? []);
+export const classGroupMembers = (conv: string) => rpc<Row[]>("class_group_members", { _conv: conv }).then((r) => r ?? []);
+export const classGroupCandidates = (conv: string, q: string) => rpc<Row[]>("class_group_candidates", { _conv: conv, _q: q }).then((r) => r ?? []);
+export const classGroupAddMember = (conv: string, user: string, reason: string) => rpc<unknown>("class_group_add_member", { _conv: conv, _user: user, _reason: reason });
+export const classGroupSetRole = (conv: string, user: string, role: "member" | "moderator") => rpc<unknown>("class_group_set_role", { _conv: conv, _user: user, _role: role });
+export const classGroupRemoveMember = (conv: string, user: string, reason: string) => rpc<unknown>("class_group_remove_member", { _conv: conv, _user: user, _reason: reason });
+export const classGroupRestoreAuto = (conv: string, user: string) => rpc<unknown>("class_group_restore_auto", { _conv: conv, _user: user });
+export const classGroupSuccessor = async (conv: string): Promise<string | null> => {
+  const next = (await rpc<string | null>("class_group_successor", { _conv: conv })) ?? null;
+  return next ? ((await rpc<string | null>("class_group_room", { _conv: next })) ?? null) : null;
+};
+export const setClassGroupSettings = (conv: Row, patch: { post?: string; replies?: boolean; files?: boolean }) => rpc<unknown>("set_class_group_settings", { _conv: conv["id"], _post_policy: patch.post ?? conv["post_policy"], _allow_replies: patch.replies ?? conv["allow_replies"], _allow_attachments: patch.files ?? conv["allow_attachments"] });
+export const courseRoster = (course: string) => rpc<Row[]>("course_roster", { _course: course }).then((r) => r ?? []);
+export const sectionCourse = async (section: string) => ((await tbl("courses").select("id").eq("section_id", section).limit(1)).data?.[0]?.id ?? "") as string;
