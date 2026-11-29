@@ -212,7 +212,8 @@ const Root: React.FC = () => {
   const justSignedIn = welcome || (prevStatus.current === "signedOut" && status === "signedIn");
   if (status === "loading" || minSplash) return <Splash />;
   if (status === "signedOut") return <LoginScreen />;
-  if (contextsLoading && contexts.length === 0) return justSignedIn ? <Splash loading /> : <Splash />;
+  // أثناء تحميل الصفات وتطبيق الصفة الوحيدة لا نعرض اختيار الحساب (كان يومض قبل الرئيسية)
+  if (contextsLoading && !active) return justSignedIn ? <Splash loading /> : <Splash />;
   if (mustChoose || !active || contextsError) return <ChooseContextScreen />;
   if (welcome && !picker) return <PostLoginWelcome onStart={() => setWelcome(false)} onSwitch={() => setPicker(true)} />;
   if (picker) return <ChooseContextScreen onClose={() => setPicker(false)} />;
