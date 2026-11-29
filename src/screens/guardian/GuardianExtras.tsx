@@ -78,17 +78,17 @@ export const FamilyRequests: React.FC<{ kids: FamilyChild[]; onBack: () => void 
     <SubScreen title="طلبات ولي الأمر" eyebrow="طلباتك للمدرسة" onBack={onBack} refreshing={q.loading} onRefresh={q.reload}>
       {msg ? <Notice tone={msg.tone}>{msg.text}</Notice> : null}
       {!form ? <Button title="طلب جديد" onPress={() => setForm(true)} disabled={!kids.length} /> : (
-        <Panel style={styles.card}>
-          <AppText variant="label" weight="bold">الابن / الابنة</AppText>
+        <View style={{ gap: SPACING.md }}>
+          <AppText variant="label" weight="bold">الابن</AppText>
           <Chips label="الأبناء" value={kid} onChange={setKid} items={kids.map((k) => ({ key: k.student_id, label: k.student ?? "" }))} />
           <AppText variant="label" weight="bold">نوع الطلب</AppText>
           <Chips label="نوع الطلب" value={kind} onChange={setKind} items={Object.entries(REQ_KIND).map(([key, label]) => ({ key, label }))} />
-          <TextField label="تفاصيل الطلب" value={body} onChangeText={setBody} multiline maxLength={4000} />
+          <TextField label="سبب الطلب" value={body} onChangeText={setBody} multiline maxLength={4000} />
           <View style={styles.row}>
-            <View style={styles.flex}><Button title="تقديم الطلب" onPress={() => void submit()} loading={busy} disabled={!kid || body.trim().length < 3} /></View>
+            <View style={styles.flex}><Button title="إرسال الطلب" onPress={() => void submit()} loading={busy} disabled={!kid || body.trim().length < 3} /></View>
             <View style={styles.flex}><Button title="إلغاء" variant="secondary" onPress={() => setForm(false)} /></View>
           </View>
-        </Panel>
+        </View>
       )}
       <DataState loading={q.loading && !q.data} error={q.error} empty={!q.data?.length} emptyTitle="لا توجد طلبات" onRetry={q.reload}>
         <View style={{ gap: SPACING.md }}>
