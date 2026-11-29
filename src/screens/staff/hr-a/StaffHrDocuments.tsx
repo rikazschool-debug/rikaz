@@ -16,7 +16,7 @@ import { useAuth } from "../../../hooks/useAuth";
 import { useLoad } from "../../../hooks/useLoad";
 import { hrCan } from "../../../lib/staffCaps.hr-a";
 import { docCaps, docFileUrl, docGet, docList, docReview, docTypeSave, docTypes, docUpload, hrEmployees, type DocCaps, type DocRow, type DocType, type DocVersion } from "../../../api/staff-hr-a";
-import { EventLog, FormCard, HrGate, Hint, PickField, SaveCancel, Tiles, Toggle, ViewOnly, ltr, day } from "./kit";
+import { EventLog, FormCard, HrGate, Hint, PickField, SaveCancel, Tiles, Toggle, ViewOnly, ltr, day, ShareText } from "./kit";
 
 export const D_STATUS: Record<string, string> = { missing: "مطلوب — لم يُرفع", required: "مطلوب", under_review: "تحت المراجعة", accepted: "مقبول", rejected: "مرفوض — يلزم إعادة الرفع", expired: "منتهٍ" };
 const DV_STATUS: Record<string, string> = { under_review: "تحت المراجعة", accepted: "مقبولة", rejected: "مرفوضة", superseded: "سابقة (استُبدلت)" };
@@ -76,6 +76,7 @@ function Workspace({ org, k, canView, canUpload, onOpen, onTypes, onUp }: { org:
           {upRow ? (
             <UploadForm org={org} type={(types.data ?? []).find((t) => t.id === upRow.type_id)} employeeId={upRow.employee_id} onDone={() => { setUpRow(null); list.reload(); }} onCancel={() => setUpRow(null)} />
           ) : null}
+          {k.caps.export ? <ShareText title="مستندات الموظفين" header={["الموظف", "الرقم", "النوع", "الحالة"]} rows={rows.map((r) => [r.employee, r.employee_no, r.type, r.status])} /> : null}
           <StaffList loading={list.loading} error={list.error} rows={rows} emptyTitle="لا توجد مستندات مطابقة" onRetry={list.reload} render={(r) => (
             <StaffRow key={(r.id ?? "m") + r.employee_id + r.type_id} icon={FileText} tone={TONE[r.status] ?? "muted"} title={r.employee} onPress={r.id ? () => onOpen(r.id!) : undefined}
               chips={[{ label: D_STATUS[r.status] ?? r.status, tone: TONE[r.status] }, ...(r.confidential ? [{ label: "سري", tone: "violet" as StaffTone }] : [])]}

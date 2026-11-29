@@ -14,7 +14,7 @@ import { useAuth } from "../../../hooks/useAuth";
 import { useLoad } from "../../../hooks/useLoad";
 import { hrCan } from "../../../lib/staffCaps.hr-a";
 import { contractApprover, contractCaps, contractEnd, contractGet, contractIssue, contractList, contractPaperAck, contractSave, contractTemplateSave, contractTemplates, contractWithdraw, hrEmployees, hrSettings, hrSettingsAlerts, hrSettingsSave, type CCaps, type CDetail, type CompLine, type CRow, type CVersion } from "../../../api/staff-hr-a";
-import { EventLog, FormCard, HrGate, Hint, Line, PickField, SaveCancel, Tiles, Toggle, ViewOnly, ltr, ridayh, stamp } from "./kit";
+import { EventLog, FormCard, HrGate, Hint, Line, PickField, SaveCancel, Tiles, Toggle, ViewOnly, ltr, ridayh, stamp, ShareText } from "./kit";
 
 export const C_STATUS: Record<string, string> = { draft: "مسودة", pending: "بانتظار إقرار الموظف", active: "ساري", terminated: "منتهٍ بالإنهاء", cancelled: "ملغى" };
 const V_STATUS: Record<string, string> = { draft: "مسودة", issued: "صادر بانتظار الإقرار", accepted: "مقبول (ساري)", superseded: "سابق (استُبدل)", rejected: "مرفوض", withdrawn: "مسحوب" };
@@ -101,6 +101,7 @@ function Workspace({ org, k, onOpen, onNew, onTpl }: { org: string; k: CCaps; on
       <SChips label="الحالة" value={f.status} onChange={(v) => set("status", v)} items={[{ key: "", label: "كل الحالات" }, ...Object.entries(C_STATUS).map(([key, label]) => ({ key, label }))]} />
       <SChips label="النوع" value={f.kind} onChange={(v) => set("kind", v)} items={[{ key: "", label: "كل الأنواع" }, ...Object.entries(KIND).map(([key, label]) => ({ key, label }))]} />
       <SChips label="قرب الانتهاء" value={f.expiring} onChange={(v) => set("expiring", v)} items={[{ key: "", label: "كل التواريخ" }, { key: "30", label: "خلال 30 يومًا" }, { key: "60", label: "خلال 60 يومًا" }, { key: "90", label: "خلال 90 يومًا" }]} />
+      {k.caps.export ? <ShareText title="العقود" header={["رقم العقد", "الموظف", "المدرسة", "الحالة", "من", "إلى"]} rows={rows.map((r) => [r.contract_no, r.employee, r.school, C_STATUS[r.status] ?? r.status, r.start_date, r.end_date])} /> : null}
       <StaffList loading={list.loading} error={list.error} rows={rows} emptyTitle="لا توجد عقود مطابقة" onRetry={list.reload} render={(r) => (
         <StaffRow key={r.id} icon={FileText} tone={r.status === "active" && !r.expired ? "mint" : r.status === "pending" ? "amber" : "muted"} title={r.employee} onPress={() => onOpen(r.id)} chips={statusChips(r)}
           lines={[`${r.school} · ${KIND[r.kind] ?? r.kind} · ${ltr(r.contract_no)}`, `${ltr(r.start_date)} ← ${r.end_date ? ltr(r.end_date) : "غير محددة"}`, showPay && r.basic ? `الأساسي ${money(r.basic)} ${PERIOD[r.basic.period] ?? ""}` : null]} />

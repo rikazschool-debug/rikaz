@@ -15,7 +15,7 @@ import { useLoad } from "../../../hooks/useLoad";
 import { hrCan } from "../../../lib/staffCaps.hr-a";
 import { extList, pfAssign, pfCycleSave, pfEvaluators, pfFormSave, pfGet, pfList, pfPeople, pfPublish, pfResolve, pfReview, pfSave, pfSetup, type Ext, type PfRev, type PfSetup } from "../../../api/staff-hr-a";
 import { Extensions } from "./ext";
-import { EventLog, FormCard, HrGate, Hint, Line, PickField, SaveCancel, Toggle, ViewOnly, ltr, ridayh } from "./kit";
+import { EventLog, FormCard, HrGate, Hint, Line, PickField, SaveCancel, ShareText, Toggle, ViewOnly, ltr, ridayh } from "./kit";
 
 const PF_ST: Record<string, string> = { assigned: "بانتظار التقييم", submitted: "بانتظار المراجعة", returned: "أُعيد للمقيّم", reviewed: "روجع — بانتظار النشر", published: "منشور — بانتظار رد الموظف", acknowledged: "أقرّ الموظف", objected: "اعتراض قائم", resolved: "بُتّ في الاعتراض" };
 const CAT: Record<string, string> = { teacher: "المعلمون", admin: "الإداريون", support: "الخدمات المساندة", staff: "عام" };
@@ -135,6 +135,7 @@ function Reviews({ org, s, d }: { org: string; s: PfSetup; d: Ext }) {
           <PickField label="المقيّم" value={asg.evaluator} placeholder="اختر…" onChange={(v) => setAsg({ ...asg, evaluator: v })} options={(evs.data ?? []).map((x) => ({ value: x.user_id, label: x.name }))} />
         </FormCard>
       ) : null}
+      {s.caps.export ? <ShareText title="تقرير الأداء (بلا أدلة)" header={["الموظف", "الرقم", "المدرسة", "الدورة", "المقيّم", "الحالة", "النتيجة"]} rows={(q.data ?? []).map((r) => [r.employee, r.employee_no, r.school, r.cycle, r.evaluator, PF_ST[r.status] ?? r.status, r.total])} /> : null}
       <StaffList loading={q.loading} error={q.error} rows={q.data} emptyTitle="لا توجد تقييمات" onRetry={q.reload} render={(r) => (
         <React.Fragment key={r.id}>
           <StaffRow icon={Users} tone={["published", "acknowledged", "resolved"].includes(r.status) ? "mint" : r.status === "objected" ? "danger" : "amber"} title={r.employee} onPress={() => setOpen(open === r.id ? null : r.id)}
