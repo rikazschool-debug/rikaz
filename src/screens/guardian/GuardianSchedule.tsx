@@ -114,8 +114,8 @@ export const GuardianScheduleView: React.FC<{
             ) : (
               <View key={`b-${it.start}`} style={st.breakRow} accessible accessibilityLabel={`فسحة ${it.minutes} دقيقة`}>
                 <View style={st.line} />
-                <AppText weight="bold" color="#6B7C76" style={st.breakText}>{`فسحة · ${clock(it.start)} - ${clock(it.end)}`}</AppText>
                 <Coffee size={16} color="#6B7C76" />
+                <AppText weight="bold" color="#6B7C76" style={st.breakText}>{`فسحة · ${clock(it.start)} - ${clock(it.end)}`}</AppText>
                 <View style={st.line} />
               </View>
             ),
@@ -154,15 +154,15 @@ const GLessonCard: React.FC<{ slot: Slot; state: "done" | "now" | "next" | "none
 
 const st = StyleSheet.create({
   kids: { flexDirection: "row", gap: 12 },
-  kid: { flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: "#FFFFFF", borderRadius: 24, paddingVertical: 5, paddingHorizontal: 8, paddingEnd: 16, shadowColor: "#0F5145", shadowOpacity: 0.07, shadowRadius: 10, shadowOffset: { width: 0, height: 3 }, elevation: 1 },
+  kid: { flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: "#FFFFFF", borderRadius: 24, paddingVertical: 7, paddingHorizontal: 8, paddingEnd: 18, shadowColor: "#0F5145", shadowOpacity: 0.07, shadowRadius: 10, shadowOffset: { width: 0, height: 3 }, elevation: 1 },
   kidOn: { backgroundColor: "#0F5145", shadowOpacity: 0.25, shadowRadius: 14, shadowOffset: { width: 0, height: 8 }, elevation: 6 },
-  kidAvatar: { width: 28, height: 28, borderRadius: 14, backgroundColor: "#E4F2EC", alignItems: "center", justifyContent: "center" },
+  kidAvatar: { width: 34, height: 34, borderRadius: 17, backgroundColor: "#E4F2EC", alignItems: "center", justifyContent: "center" },
   kidAvatarOn: { backgroundColor: "#3F736A" },
   kidInitial: { fontSize: 14, lineHeight: 20 },
-  kidName: { fontSize: 15, lineHeight: 22 },
+  kidName: { fontSize: 16, lineHeight: 23 },
   days: { flexDirection: "row", gap: 8 },
   dayCard: { flex: 1, backgroundColor: "#FFFFFF", borderRadius: 20, minHeight: 69, alignItems: "center", justifyContent: "center", gap: 2, shadowColor: "#0F5145", shadowOpacity: 0.07, shadowRadius: 10, shadowOffset: { width: 0, height: 3 }, elevation: 1 },
-  dayOn: { backgroundColor: "#0F5145", shadowOpacity: 0.25, shadowRadius: 14, shadowOffset: { width: 0, height: 8 }, elevation: 6 },
+  dayOn: { backgroundColor: "#0F5145", marginVertical: -7, shadowOpacity: 0.25, shadowRadius: 14, shadowOffset: { width: 0, height: 8 }, elevation: 6 },
   dayLabel: { fontSize: 11.5, lineHeight: 17 },
   dayNum: { fontSize: 20, lineHeight: 28 },
   secRow: { flexDirection: "row", alignItems: "center", gap: 10, marginTop: 8, marginBottom: 6 },
