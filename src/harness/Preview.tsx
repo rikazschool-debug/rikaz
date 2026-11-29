@@ -87,6 +87,11 @@ class HarnessDate extends RealDate {
 
 // Harness-only: per-case data overrides (keyed by case name) so each screen gets the mockup's exact sample data.
 const CASE_DATA: Record<string, { NOW?: number | null; MOCKS?: Record<string, unknown>; TBL?: Record<string, unknown> }> = {
+  "g-hwd": {
+    TBL: {
+      homework_grades: [{ id: "gr1", status: "graded", score: null, feedback: "سارة متميزة، أرجو التركيز على كتابة خطوات الحل بشكل مرتب.", published_at: "2026-11-29T05:20:00Z" }],
+    },
+  },
   "t-tt": {
     NOW: Date.parse("2026-11-29T04:40:00.000Z"),
     MOCKS: { la_my_lessons: [] },
@@ -442,7 +447,7 @@ const Screen: React.FC<{ name: string }> = ({ name }) => {
   if (name === "s-nchat") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><NewChat role="student" onBack={noop} onCreated={noop} previewContacts={CONTACTS} /></View></FontSetContext.Provider>;
   if (name === "t-nchat") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><TeacherNewChat onBack={noop} onCreated={noop} previewPicked={["g1", "g2"]} /></View></FontSetContext.Provider>;
   if (name === "g-hw") return <FontSetContext.Provider value={READEX}><SubChromeContext.Provider value={{ unread: true, onBell: noop }}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><StudentScope studentId="1" schoolId="1"><GuardianHomework onBack={noop} childName="سارة · الثالث أ" kids={KIDS} kid="k1" onKid={noop} /></StudentScope></View></SubChromeContext.Provider></FontSetContext.Provider>;
-  if (name === "g-hwd") return <FontSetContext.Provider value={READEX}><SubChromeContext.Provider value={{ unread: true, onBell: noop }}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><HomeworkDetail id="h1" role="guardian" onBack={noop} /></View></SubChromeContext.Provider></FontSetContext.Provider>;
+  if (name === "g-hwd") return <FontSetContext.Provider value={READEX}><SubChromeContext.Provider value={{ unread: true, onBell: noop }}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><StudentScope studentId="1" schoolId="1"><HomeworkDetail id="h1" role="guardian" onBack={noop} childName="سارة" onMessageTeacher={noop} /></StudentScope></View></SubChromeContext.Provider></FontSetContext.Provider>;
   if (name === "g-services") { const gctx = { key: "g", role: "guardian", personName: "أحمد السيد", orgId: "o", orgName: "مدرسة الاختبار", schoolId: "1", schoolName: "مدرسة الاختبار", departmentId: null }; return <FontSetContext.Provider value={READEX}><AuthPreviewContext.Provider value={{ fullName: "أحمد السيد", contexts: [gctx], active: gctx, chooseContext: async () => {}, contextsLoading: false, contextsError: false, reloadContexts: async () => {}, signOut: async () => true } as never}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><GuardianShell onSwitch={noop} initialTab="more" /></View></AuthPreviewContext.Provider></FontSetContext.Provider>; }
   if (name.startsWith("g-home")) return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><GuardianShell onSwitch={noop} /></View></FontSetContext.Provider>;
   if (name === "t-lessons") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><STopBar hideAvatar title="تحضير الحصص" subtitle="رصد حضور حصص اليوم" unread onBell={noop} onAccount={noop} /><View style={{ flex: 1 }}><SScreen><TodayLessons embedded onOpen={noop} /></SScreen></View><BottomBar items={bar as never} value="home" onChange={noop} palette={BAR} /></View></FontSetContext.Provider>;

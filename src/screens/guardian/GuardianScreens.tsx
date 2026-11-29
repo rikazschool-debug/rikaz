@@ -137,7 +137,7 @@ export function GuardianShell({ onSwitch, initialTab }: { onSwitch: () => void; 
   else if (sub === "newchat") screen = <NewChat role="guardian" onBack={back} onCreated={(id) => { setConv({ id, title: "محادثة جديدة", kind: "family" }); setSub("thread"); }} />;
   else if (sub === "attendance") screen = scoped(<GuardianAttendance onBack={back} childName={child ? [child.student, child.grade].filter(Boolean).join(" · ") : undefined} kids={kids} kid={selected} onKid={setSelected} />);
   else if (sub === "schedule") screen = scoped(<StudentSchedule onBack={back} />);
-  else if (sub === "homework") screen = scoped(<GuardianHomework onBack={back} />);
+  else if (sub === "homework") screen = scoped(<GuardianHomework onBack={back} onMessageTeacher={() => { setTab("comm"); setSub("newchat"); }} />);
   else if (sub === "finance" && child) screen = <ChildFinance studentId={child.student_id} name={child.student ?? ""} onBack={back} kids={kids.map((k) => ({ id: k.student_id, name: k.student ?? "" }))} onSwitch={setSelected} />;
   else if (sub === "classrooms") screen = <Classrooms onBack={back} canComment={false} />;
   else if (sub === "pickup") screen = <GuardianPickup onBack={back} initialChild={child?.student_id} />;

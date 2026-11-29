@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from "react";
 import { Linking, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
-import { CalendarDays, Check, ChevronDown, ChevronRight, ClipboardList, Download, FileText, MoreVertical, Paperclip, X } from "lucide-react-native";
+import { CalendarDays, Check, ChevronDown, ChevronRight, ClipboardList, Clock3, Download, FileText, MessageCircle, MoreVertical, Paperclip, UserRound, X } from "lucide-react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
 import { T } from "../../theme/teacher";
@@ -15,7 +15,7 @@ import {
 } from "../../api/homework";
 import { useLoad, errorText } from "../../hooks/useLoad";
 import { useStudentQuery } from "../student/useStudentData";
-import { schoolTime, SUB_STATUS } from "../../lib/studentData";
+import { riyadhToday, schoolClock, schoolTime, SUB_STATUS } from "../../lib/studentData";
 import { CHOICE_TYPES, examAnswers, toggleChoice, unanswered, criteriaTotal, filterRows, GRADE_STATUS, readyToPublish, safeLink, scoreError, submitLabel, submitted, type Att, type GradeFilter, type TargetRow } from "../../lib/homeworkRules";
 import { AttachBar } from "./ChatMedia";
 import { extendHw, publishHw, reviseHw, setHwStatus } from "../../api/teacher";
@@ -140,22 +140,105 @@ const HeroSStatus: React.FC<{ h: HwDetail }> = ({ h }) => {
 };
 
 /** صفحة الواجب: الطالب يسلّم، ولي الأمر يطّلع، والمعلم يصحّح — كما في المنصة. */
-export const HomeworkDetail: React.FC<{ id: string; role: "student" | "guardian" | "teacher"; onBack: () => void; previewExpanded?: string }> = ({ id, role, onBack, previewExpanded }) => {
+export const HomeworkDetail: React.FC<{ id: string; role: "student" | "guardian" | "teacher"; onBack: () => void; previewExpanded?: string; childName?: string; onMessageTeacher?: () => void }> = ({ id, role, onBack, previewExpanded, childName, onMessageTeacher }) => {
   const q = useLoad(() => fetchHomeworkDetail(id), [id]);
   const h = q.data;
   if (role === "teacher") return <TeacherHw id={id} onBack={onBack} previewExpanded={previewExpanded} />;
+  if (role === "guardian") return <GuardianHw id={id} onBack={onBack} childName={childName} onMessageTeacher={onMessageTeacher} />;
   {
     return (
       <View style={styles.flex}>
         <SSubBar title={h?.kind === "test" ? "تفاصيل الاختبار" : "تفاصيل الواجب"} subtitle={h?.courses?.subjects?.name ?? undefined} onBack={onBack} />
         <ScrollView style={styles.flex} contentContainerStyle={styles.sContent} keyboardShouldPersistTaps="handled">
           <DataState loading={q.loading && !h} error={q.error} onRetry={q.reload}>
-            {h ? (<>{role === "student" ? <HeroSStatus h={h} /> : <HeroS h={h} tiles />}<MinePanel h={h} readOnly={role === "guardian"} flat /></>) : null}
+            {h ? (<><HeroSStatus h={h} /><MinePanel h={h} readOnly={false} flat /></>) : null}
           </DataState>
         </ScrollView>
       </View>
     );
   }
+};
+
+/* ---------- ولي الأمر: حالة تسليم الابن وملاحظة المعلمة كما في الموك أب ---------- */
+const G_HW_STATUS: Record<string, string> = { none: "قيد التنفيذ", draft: "قيد التنفيذ", submitted: "تم التسليم", resubmitted: "تم التسليم", paper: "تم التسليم", returned: "أعيد للاستكمال" };
+const gPill = (st: string) => st === "returned"
+  ? { label: G_HW_STATUS[st] ?? st, bg: "#FBE3E1", fg: "#C93B33" }
+  : ["submitted", "resubmitted", "paper"].includes(st)
+    ? { label: G_HW_STATUS[st] ?? st, bg: "#D8EBE3", fg: "#0F5145" }
+    : { label: G_HW_STATUS[st] ?? st, bg: "#FDEBD3", fg: "#C46A0A" };
+const noteWhen = (v: string) => (riyadhToday(new Date(v)) === riyadhToday() ? `اليوم ${schoolClock(v)}` : `${dueDay(v)} ${schoolClock(v)}`);
+
+const GuardianHw: React.FC<{ id: string; onBack: () => void; childName?: string; onMessageTeacher?: () => void }> = ({ id, onBack, childName, onMessageTeacher }) => {
+  const q = useLoad(() => fetchHomeworkDetail(id), [id]);
+  const h = q.data;
+  const d = useStudentQuery((_, sid) => fetchMySubmission(id, sid), [id]);
+  const subj = h?.courses?.subjects?.name ?? "";
+  const sty = subjectStyle(subj);
+  const Icon = sty.icon;
+  const pill = gPill(d.data?.sub?.status ?? "none");
+  const feedback = d.data?.grade?.feedback ?? null;
+  const gradedAt = d.data?.grade?.published_at ?? null;
+  return (
+    <View style={styles.flex}>
+      <SSubBar title={h?.kind === "test" ? "تفاصيل الاختبار" : "تفاصيل الواجب"} subtitle={[subj, childName].filter(Boolean).join(" · ") || undefined} onBack={onBack} />
+      <ScrollView style={styles.flex} contentContainerStyle={[styles.sContent, { gap: 24 }]} keyboardShouldPersistTaps="handled">
+        <DataState loading={q.loading && !h} error={q.error} onRetry={q.reload}>
+          {h ? (
+            <>
+              <View style={[styles.sHero, styles.sHeroWhite]}>
+                <View style={styles.sHeroTop}>
+                  <View style={[styles.sChip, { backgroundColor: sty.bg }]}><Icon size={28} color={sty.fg} /></View>
+                  <View style={styles.flex}>
+                    <AppText weight="extrabold" color="#0F2A25" style={{ fontSize: 19, lineHeight: 28 }}>{h.title}</AppText>
+                    <View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginTop: 4 }}>
+                      <View style={{ flexDirection: "row", alignItems: "center", gap: 5, backgroundColor: pill.bg, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 }}>
+                        <Clock3 size={13} color={pill.fg} />
+                        <AppText weight="bold" color={pill.fg} style={{ fontSize: 12.5, lineHeight: 18 }}>{pill.label}</AppText>
+                      </View>
+                    </View>
+                  </View>
+                </View>
+                <View style={styles.sTiles}>
+                  <View style={styles.sTile}><AppText weight="semibold" color="#6B7F79" style={{ fontSize: 12.5, lineHeight: 18 }}>التقييم</AppText><AppText weight="extrabold" color="#0F2A25" style={{ fontSize: 14.5, lineHeight: 22 }}>{h.max_score == null ? "دون درجة" : `${h.max_score} درجات`}</AppText></View>
+                  <View style={styles.sTile}><AppText weight="semibold" color="#6B7F79" style={{ fontSize: 12.5, lineHeight: 18 }}>تاريخ التسليم</AppText><AppText weight="extrabold" color="#0F2A25" style={{ fontSize: 14.5, lineHeight: 22 }}>{dueDay(h.due_at)}</AppText></View>
+                </View>
+              </View>
+              {h.instructions ? (
+                <>
+                  <SSection title={h.kind === "test" ? "وصف الاختبار" : "وصف الواجب"} />
+                  <View style={styles.sCard}><AppText color="#1E3A33" style={{ fontSize: 15, lineHeight: 28 }}>{h.instructions}</AppText></View>
+                </>
+              ) : null}
+              {h.files.length ? <SSection title="المرفقات" /> : null}
+              {h.files.map((f) => (
+                <Pressable key={f.id} accessibilityRole="link" accessibilityLabel={`فتح ${f.name}`} onPress={async () => { const u = await fileUrl(f); if (u) void Linking.openURL(u); }} style={[styles.sCard, styles.sFile]}>
+                  <View style={styles.sFileIcon}><FileText size={24} color="#D6453D" /></View>
+                  <View style={styles.flex}>
+                    <AppText weight="extrabold" color="#0F2A25" numberOfLines={1} style={{ fontSize: 15, lineHeight: 22 }}>{f.name}</AppText>
+                    {kbOf(f.size_bytes) ? <AppText color="#6B7F79" style={{ fontSize: 12.5, lineHeight: 18 }}>{kbOf(f.size_bytes)}</AppText> : null}
+                  </View>
+                  <View style={styles.sDl}><Download size={20} color="#0F5145" /></View>
+                </Pressable>
+              ))}
+              {feedback ? (
+                <>
+                  <SSection title="ملاحظة المعلمة" />
+                  <View style={[styles.sCard, { flexDirection: "row", gap: 12, alignItems: "flex-start" }]}>
+                    <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: "#D8EBE3", alignItems: "center", justifyContent: "center" }}><UserRound size={22} color="#0F5145" /></View>
+                    <View style={styles.flex}>
+                      <AppText color="#1E3A33" style={{ fontSize: 14.5, lineHeight: 24 }}>{feedback}</AppText>
+                      {gradedAt ? <AppText color="#6B7F79" style={{ fontSize: 12.5, lineHeight: 18, marginTop: 4 }}>{noteWhen(gradedAt)}</AppText> : null}
+                    </View>
+                  </View>
+                </>
+              ) : null}
+              {onMessageTeacher ? <Button title="مراسلة المعلمة" icon={MessageCircle} onPress={onMessageTeacher} style={{ borderRadius: 999 }} /> : null}
+            </>
+          ) : null}
+        </DataState>
+      </ScrollView>
+    </View>
+  );
 };
 
 /* ---------- إجراءات المعلم: نشر المسودة، التعديل بعد النشر، التمديد، الإغلاق، الأرشفة، الإلغاء ---------- */
@@ -590,7 +673,7 @@ const styles = StyleSheet.create({
   sChip: { width: 60, height: 60, borderRadius: 20, alignItems: "center", justifyContent: "center" },
   sHeroWhite: { backgroundColor: "#FFFFFF", borderColor: "#FFFFFF", borderRadius: 28, shadowColor: "#0F5145", shadowOpacity: 0.07, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 2 },
   sTiles: { flexDirection: "row", gap: 10 },
-  sTile: { flex: 1, backgroundColor: "#F1F8F5", borderRadius: 20, paddingVertical: 10, paddingHorizontal: 14, gap: 2 },
+  sTile: { flex: 1, backgroundColor: "#F1F8F5", borderRadius: 20, paddingVertical: 14, paddingHorizontal: 14, gap: 3 },
   sPills: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   sPill: { flexDirection: "row", alignItems: "center", gap: 5, borderRadius: 999, paddingHorizontal: 9, paddingVertical: 5 },
   sCard: { backgroundColor: "#FFFFFF", borderRadius: 26, padding: 18, shadowColor: "#0F5145", shadowOpacity: 0.07, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 2 },

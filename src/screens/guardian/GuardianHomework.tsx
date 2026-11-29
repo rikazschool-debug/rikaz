@@ -32,14 +32,14 @@ const G_GROUP_LABEL: Record<string, string> = { all: "الكل", due: "قيد ا
 const G_SUB: Record<string, string> = { none: "قيد التنفيذ", draft: "قيد التنفيذ", submitted: "تم التسليم", resubmitted: "تم التسليم", paper: "تم التسليم", returned: "أعيد للاستكمال" };
 
 /** الواجبات والاختبارات كما في مذكرة الواجبات بالمنصة. */
-export const GuardianHomework: React.FC<{ onBack: () => void; childName?: string; kids?: FamilyChild[]; kid?: string; onKid?: (id: string) => void }> = ({ onBack, childName, kids, kid, onKid }) => {
+export const GuardianHomework: React.FC<{ onBack: () => void; childName?: string; kids?: FamilyChild[]; kid?: string; onKid?: (id: string) => void; onMessageTeacher?: () => void }> = ({ onBack, childName, kids, kid, onKid, onMessageTeacher }) => {
   const [kind, setKind] = useState<"homework" | "test">("homework");
   const [group, setGroup] = useState<HwGroup>("all");
   const [open, setOpen] = useState<string | null>(null);
   const q = useStudentQuery((_, id) => fetchHomework(id), [open]);
   const groups = groupHomework(byKind(q.data ?? [], kind), Date.now());
   const rows = groups[group];
-  if (open) return <HomeworkDetail id={open} role="guardian" onBack={() => setOpen(null)} />;
+  if (open) return <HomeworkDetail id={open} role="guardian" onBack={() => setOpen(null)} childName={childName ? childName.split("·")[0]!.trim().split(" ")[0] : undefined} onMessageTeacher={onMessageTeacher} />;
   return (
     <SScreen topInset>
       <SHeader eyebrow={childName ?? "مذكرة الواجبات"} title="الواجبات" action={<SCircleButton icon={ChevronRight} label="رجوع" onPress={onBack}/>}/>
