@@ -132,9 +132,9 @@ const GROUPS = [...new Set(REPORTS.map((r) => r.group))];
 
 const gk = (r: Rec) => [r.stage, r.grade].filter(Boolean).join(" — ");
 
-export const ReportsCatalog: React.FC<{ school: string; year: string; openStudent: (id: string) => void }> = ({ school, year, openStudent }) => {
+export const ReportsCatalog: React.FC<{ school: string; year: string; openStudent: (id: string) => void; canExport: boolean }> = ({ school, year, openStudent, canExport }) => {
   const [q, setQ] = useState(""); const [open, setOpen] = useState<Rep | null>(null);
-  if (open) return <ReportView rep={open} school={school} year={year} openStudent={openStudent} back={() => setOpen(null)} />;
+  if (open) return <ReportView rep={open} school={school} year={year} openStudent={openStudent} canExport={canExport} back={() => setOpen(null)} />;
   const list = REPORTS.filter((r) => !q || r.title.includes(q) || r.group.includes(q));
   return (
     <>
@@ -148,7 +148,7 @@ export const ReportsCatalog: React.FC<{ school: string; year: string; openStuden
   );
 };
 
-export const ReportView: React.FC<{ rep: Rep; school: string; year: string; openStudent: (id: string) => void; back: () => void }> = ({ rep, school, year, openStudent, back }) => {
+export const ReportView: React.FC<{ rep: Rep; school: string; year: string; openStudent: (id: string) => void; canExport?: boolean; back: () => void }> = ({ rep, school, year, openStudent, canExport = true, back }) => {
   const [term, setTerm] = useState("1");
   const args: Record<string, unknown> = rep.src === "rcpt" ? { _school: school, _q: null, _from: null, _to: null, _method: null, _year: year || null } : rep.src === "bus" ? { _school: school, _year: year, _term: Number(term) } : { _school: school, _year: year || null };
   const d = useLoad(() => sfReportSource(RPC[rep.src], args), [rep.key, school, year, term]);
@@ -167,7 +167,7 @@ export const ReportView: React.FC<{ rep: Rep; school: string; year: string; open
       {node}
       <SSection title={rep.title} />
       <AppText color="#6B7F79" style={{ fontSize: 12 }}>{rep.group}</AppText>
-      <StaffActions><Button title="→ كل التقارير" variant="ghost" onPress={back} /><Button title="مشاركة (CSV)" variant="secondary" disabled={!rows.length} onPress={() => void run(() => shareTable(rep.title, rep.headers, rows.map((r) => r.cells)), "جاهز للمشاركة")} /></StaffActions>
+      <StaffActions><Button title="→ كل التقارير" variant="ghost" onPress={back} />{canExport ? <Button title="مشاركة (CSV)" variant="secondary" disabled={!rows.length} onPress={() => void run(() => shareTable(rep.title, rep.headers, rows.map((r) => r.cells)), "جاهز للمشاركة")} /> : null}</StaffActions>
       <SSearch value={f.s} onChange={(v) => { setF({ ...f, s: v }); setLimit(40); }} placeholder="بحث" label="بحث" />
       {rep.src === "bus" ? <SelectField label="الفصل" value={term} onChange={setTerm} options={[{ value: "1", label: "الفصل الأول" }, { value: "2", label: "الفصل الثاني" }]} /> : null}
       {sel("stage", "المرحلة", opts("stage").map((x) => [x, x]))}
