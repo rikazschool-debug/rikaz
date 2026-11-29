@@ -199,13 +199,19 @@ export const NewChat: React.FC<{ role: Role; onBack: () => void; onCreated: (id:
     <SubScreen title="محادثة جديدة" eyebrow="اختر جهة من الإدارة" onBack={onBack}>
       {role === "guardian" ? (
         <DataState loading={kids.loading} error={kids.error} empty={!kids.data?.length} emptyTitle="لا يوجد أبناء موثّقون في هذه المدرسة" onRetry={kids.reload}>
-          <AppText variant="label" weight="bold">الابن / الابنة</AppText>
-          <Chips label="الأبناء" value={kid} onChange={(v) => { setKid(v); setTo(""); }} items={(kids.data ?? []).map((k) => ({ key: k.student_id, label: k.name }))} />
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}><View style={styles.step}><AppText weight="extrabold" color="#fff" style={{ fontSize: 16 }}>1</AppText></View><AppText weight="extrabold" color="#0F2A25" style={{ fontSize: 20, lineHeight: 28 }}>اختر الابن</AppText></View>
+          <View style={{ flexDirection: "row", gap: 12 }}>{(kids.data ?? []).map((k, i) => { const on = kid === k.student_id; return (
+            <Pressable key={k.student_id} onPress={() => { setKid(k.student_id); setTo(""); }} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={k.name} style={[styles.kidCard, on && { borderColor: "#0F5145", backgroundColor: "#EAF6F0" }]}>
+              <View style={[styles.cAvatar, { width: 64, height: 64, borderRadius: 32, backgroundColor: CT[i % CT.length]!.bg }]}><AppText weight="extrabold" color={CT[i % CT.length]!.fg} style={{ fontSize: 24, lineHeight: 32 }}>{k.name.trim().charAt(0)}</AppText></View>
+              <AppText weight="extrabold" color="#0F2A25" style={{ fontSize: 16 }}>{k.name}</AppText>
+              <View style={[styles.radio, on && styles.radioOn, { position: "absolute", top: 12, end: 12 }]}>{on ? <Check size={14} color="#fff" strokeWidth={3} /> : null}</View>
+            </Pressable>); })}</View>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}><View style={styles.step}><AppText weight="extrabold" color="#fff" style={{ fontSize: 16 }}>2</AppText></View><AppText weight="extrabold" color="#0F2A25" style={{ fontSize: 20, lineHeight: 28 }}>اختر جهة التواصل</AppText></View>
         </DataState>
       ) : null}
       {role === "student" || kid ? (
         <DataState loading={contacts.loading} error={contacts.error} empty={!contacts.data?.length} emptyTitle="لا توجد جهة إدارية متاحة حاليًا" onRetry={contacts.reload}>
-          <SSection title="جهات الإدارة" end={<AppText weight="bold" color="#6B7F79" style={{ fontSize: 13 }}>{`${(contacts.data ?? []).length} جهات`}</AppText>} />
+          {role === "guardian" ? null : <SSection title="جهات الإدارة" end={<AppText weight="bold" color="#6B7F79" style={{ fontSize: 13 }}>{`${(contacts.data ?? []).length} جهات`}</AppText>} />}
           <Panel>
             {(contacts.data ?? []).map((c, i) => (
               <Pressable key={c.user_id} onPress={() => setTo(c.user_id)} accessibilityRole="radio" accessibilityState={{ checked: to === c.user_id }} style={[styles.conv, i > 0 && styles.border, to === c.user_id && styles.rowOn]}>
@@ -323,6 +329,8 @@ export { Pill };
 
 const CT = [{ bg: "#EDE4FB", fg: "#7A3FD6" }, { bg: "#E6EEFF", fg: "#2F5BD3" }, { bg: "#FDEFD9", fg: "#C46A0A" }, { bg: "#FCE4EE", fg: "#C0306C" }, { bg: "#DDF1EB", fg: "#0F7A6A" }, { bg: "#FAF1D2", fg: "#A67C00" }];
 const styles = StyleSheet.create({
+  step: { width: 36, height: 36, borderRadius: 18, backgroundColor: "#0F5145", alignItems: "center", justifyContent: "center" },
+  kidCard: { flex: 1, alignItems: "center", gap: 8, paddingVertical: 20, borderRadius: 28, backgroundColor: "#fff", borderWidth: 1.5, borderColor: "transparent" },
   meta: { flexDirection: "row", alignItems: "center", gap: 6 },
   time: { fontSize: 12, lineHeight: 18 },
   cAvatar: { width: 54, height: 54, borderRadius: 27, alignItems: "center", justifyContent: "center" },
