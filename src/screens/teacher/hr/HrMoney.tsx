@@ -5,6 +5,7 @@ import { AppText, Notice } from "../../../components/ui";
 import { Button, DataState, SubScreen, TextField } from "../../../components/teacher/TInner";
 import { errorText, useLoad } from "../../../hooks/useLoad";
 import { fetchMyMoney, fetchMyPayslip, requestAdvance, type HrMoney } from "../../../api/hr";
+import { riyadhToday } from "../../../lib/studentData";
 import { HrBadge, HrCard, HrDivider, HrProgress, HrRow, HrSection, money, monthLabel, type Tone } from "./HrKit";
 import { T, TR, TSHADOW } from "../../../theme/teacher";
 import { SPACING } from "../../../theme/tokens";
@@ -40,9 +41,9 @@ export function HrSalary({ org, onBack, onOpen, onAdvances }: { org: string; onB
         {activeAdv ? (
           <HrCard>
             <HrRow icon={HandCoins} tone="amber" title={`سلفة قائمة · ${money(activeAdv.amount)} ر.س`}
-              sub={`تسدد ${activeAdv.paid_installments ?? 0} من ${activeAdv.installments ?? "…"} أقساط`}
+              sub={`سُدد ${money(activeAdv.repaid)} من ${money(activeAdv.amount)} ر.س`}
               end={<HrBadge label="قيد السداد" tone="amber" />} />
-            <View style={st.padRow}><HrProgress ratio={(activeAdv.paid_installments ?? 0) / Math.max(1, activeAdv.installments ?? 1)} color={T.amber} /></View>
+            <View style={st.padRow}><HrProgress ratio={(activeAdv.repaid ?? 0) / Math.max(1, activeAdv.amount ?? 1)} color={T.amber} /></View>
           </HrCard>
         ) : null}
 
@@ -159,18 +160,20 @@ export function HrAdvances({ org, onBack }: { org: string; onBack: () => void })
   const advances = q.data?.advances ?? [];
   const [amount, setAmount] = useState("");
   const [installments, setInstallments] = useState("");
+  const [startMonth, setStartMonth] = useState(riyadhToday().slice(0, 7));
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [done, setDone] = useState(false);
   const amt = Number(amount);
   const inst = Number(installments);
-  const valid = Number.isFinite(amt) && amt > 0 && Number.isInteger(inst) && inst >= 1 && inst <= 24;
+  const monthOk = /^\d{4}-\d{2}$/.test(startMonth) && startMonth >= riyadhToday().slice(0, 7);
+  const valid = Number.isFinite(amt) && amt > 0 && Number.isInteger(inst) && inst >= 1 && inst <= 240 && monthOk && reason.trim().length >= 3;
 
   async function submit() {
     setBusy(true); setErr(null); setDone(false);
     try {
-      await requestAdvance(org, amt, inst, reason.trim() || null);
+      await requestAdvance(org, amt, inst, startMonth, reason.trim());
       setDone(true); setAmount(""); setInstallments(""); setReason("");
       q.reload();
     } catch (e) { setErr(errorText(e)); } finally { setBusy(false); }
@@ -184,9 +187,10 @@ export function HrAdvances({ org, onBack }: { org: string; onBack: () => void })
       <HrSection title="طلب سلفة جديدة" />
       <HrCard style={st.form}>
         <TextField label="المبلغ (ر.س)" value={amount} onChangeText={setAmount} placeholder="3000" keyboardType="numeric" ltr />
-        <TextField label="عدد الأقساط الشهرية" value={installments} onChangeText={setInstallments} placeholder="3" keyboardType="numeric" ltr />
-        <TextField label="السبب (اختياري)" value={reason} onChangeText={setReason} placeholder="مثال: ظرف طارئ" multiline />
-        {valid ? <AppText color={T.text2} style={{ fontSize: 12, paddingHorizontal: 4 }}>{`قسط شهري تقريبي: ${money(Math.ceil(amt / inst))} ر.س × ${inst} أشهر`}</AppText> : null}
+        <TextField label="عدد الأقساط الشهرية (1-240)" value={installments} onChangeText={setInstallments} placeholder="3" keyboardType="numeric" ltr />
+        <TextField label="شهر بدء الخصم (سنة-شهر)" value={startMonth} onChangeText={setStartMonth} placeholder={riyadhToday().slice(0, 7)} keyboardType="numbers-and-punctuation" ltr hint="لا يمكن أن يكون قبل الشهر الحالي" />
+        <TextField label="السبب" value={reason} onChangeText={setReason} placeholder="مثال: ظرف طارئ" multiline hint="3 أحرف على الأقل" />
+        {valid ? <AppText color={T.text2} style={{ fontSize: 12, paddingHorizontal: 4 }}>{`قسط شهري تقريبي: ${money(Math.ceil(amt / inst))} ر.س × ${inst} أشهر، من ${monthLabel(startMonth + "-01")}`}</AppText> : null}
         <Button title="إرسال الطلب" icon={Plus} onPress={() => void submit()} loading={busy} disabled={!valid} />
       </HrCard>
 
@@ -199,7 +203,7 @@ export function HrAdvances({ org, onBack }: { org: string; onBack: () => void })
               <React.Fragment key={a.id}>
                 {i ? <HrDivider /> : null}
                 <HrRow icon={HandCoins} tone={a.status === "rejected" ? "danger" : "amber"} title={`${money(a.amount)} ر.س${a.installments ? ` · ${a.installments} ${a.installments === 1 ? "قسط" : "أقساط"}` : ""}`}
-                  sub={`${a.requested_at ? `طلبت في ${a.requested_at.slice(0, 10)}` : ""}${a.installment_amount ? ` · قسط ${money(a.installment_amount)} ر.س` : ""}${a.reason ? ` · ${a.reason}` : ""}`}
+                  sub={`${a.requested_at ? `طلبت في ${a.requested_at.slice(0, 10)}` : ""}${a.start_month ? ` · يبدأ الخصم ${monthLabel(a.start_month + "-01")}` : ""}${a.installment_amount ? ` · قسط ${money(a.installment_amount)} ر.س` : ""}${a.outstanding != null && a.status !== "pending" ? ` · متبقٍ ${money(a.outstanding)} ر.س` : ""}${a.decision_reason ? ` · ${a.decision_reason}` : a.reason ? ` · ${a.reason}` : ""}`}
                   end={<HrBadge label={meta.label} tone={meta.tone} />} />
               </React.Fragment>
             );

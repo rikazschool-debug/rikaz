@@ -54,12 +54,12 @@ export function HrLeaves({ org, onBack, onNew }: { org: string; onBack: () => vo
         <HrCard>
           {requests.map((r, i) => {
             const meta = LEAVE_STATUS[r.status ?? ""] ?? { label: r.status ?? "—", tone: "muted" as Tone };
-            const sick = (r.type_name ?? r.type ?? "").includes("مرض");
+            const sick = (r.type ?? "").includes("مرض");
             return (
               <React.Fragment key={r.id}>
                 {i ? <HrDivider /> : null}
                 <HrRow icon={sick ? Thermometer : TreePalm} tone={sick ? "danger" : "blue"}
-                  title={`${r.type_name ?? "إجازة"}${r.days != null ? ` · ${r.days} ${r.days === 1 ? "يوم" : "أيام"}` : ""}`}
+                  title={`${r.type ?? "إجازة"}${r.days != null ? ` · ${r.days} ${r.days === 1 ? "يوم" : "أيام"}` : ""}`}
                   sub={`${rangeAr(r.start_date, r.end_date)}${r.decision_reason ? ` · ${r.decision_reason}` : ""}`}
                   end={cancellable(r.status) ? (
                     <Button variant="secondary" title="إلغاء" onPress={() => { setCancelId(cancelId === r.id ? null : r.id); setReason(""); }} style={{ alignSelf: "flex-start" }} />

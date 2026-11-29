@@ -1,6 +1,6 @@
 import React, { useState } from "react";
-import { Linking, Pressable, StyleSheet, View } from "react-native";
-import { CircleAlert, Download, FilePenLine, FileText, Gavel, Package, Wallet } from "lucide-react-native";
+import { StyleSheet, View } from "react-native";
+import { CircleAlert, FilePenLine, FileText, Gavel, Package, Wallet } from "lucide-react-native";
 import { AppText, Notice } from "../../../components/ui";
 import { Button, DataState, SubScreen } from "../../../components/teacher/TInner";
 import { errorText, useLoad } from "../../../hooks/useLoad";
@@ -40,7 +40,7 @@ export function HrCustody({ org, onBack }: { org: string; onBack: () => void }) 
               <React.Fragment key={a.id}>
                 {i ? <HrDivider /> : null}
                 <HrRow icon={Package} tone={pending ? "amber" : "mint"} title={a.asset ?? "عهدة"}
-                  sub={`${a.category ? `${a.category} · ` : ""}${a.serial ? `تسلسلي ${a.serial} · ` : ""}${a.handed_at ? `سلمت في ${a.handed_at.slice(0, 10)}` : ""}`}
+                  sub={`${a.category ? `${a.category} · ` : ""}${a.serial ? `تسلسلي ${a.serial} · ` : ""}${a.handed_at ? `سلمت في ${a.handed_at.slice(0, 10)}` : ""}${a.condition_out ? ` · حالتها عند التسليم: ${a.condition_out}` : ""}${closed && a.outcome ? ` · النتيجة: ${a.outcome}` : ""}${closed && a.condition_in ? ` · حالتها عند الإعادة: ${a.condition_in}` : ""}`}
                   end={pending ? (
                     <Button title="تأكيد الاستلام" loading={busy === a.id} onPress={() => void ack(a)} style={{ alignSelf: "flex-start" }} />
                   ) : <HrBadge label={closed ? "أعيدت" : "بحوزتك"} tone={closed ? "muted" : "mint"} />} />
@@ -123,6 +123,9 @@ export function HrContract({ org, onBack }: { org: string; onBack: () => void })
   const current = (contracts.data ?? [])[0];
   const c = current?.contract;
   const version = (current?.versions ?? [])[0];
+  const vData = (version?.data ?? {}) as Record<string, unknown>;
+  const comp = (vData.comp ?? vData.compensation ?? {}) as Record<string, unknown>;
+  const salary = version?.comp_hidden ? null : (typeof vData.basic_salary === "number" ? vData.basic_salary : typeof comp.basic_salary === "number" ? comp.basic_salary : null);
   const docData = docs.data && docs.data.employee ? docs.data : null;
   const docRows = docData?.documents ?? [];
   const missing = docData?.missing ?? [];
@@ -144,9 +147,9 @@ export function HrContract({ org, onBack }: { org: string; onBack: () => void })
               <View style={st.heroIc}><FilePenLine size={26} color={T.primary} /></View>
             </View>
             <View style={st.heroStats}>
-              <View style={st.heroStat}><AppText style={st.heroStatL}>الراتب الأساسي</AppText><AppText style={st.heroStatV} weight="extrabold">{version?.basic_salary != null ? `${money(version.basic_salary)} ر.س` : "—"}</AppText></View>
+              <View style={st.heroStat}><AppText style={st.heroStatL}>الراتب الأساسي</AppText><AppText style={st.heroStatV} weight="extrabold">{salary != null ? `${money(salary)} ر.س` : "—"}</AppText></View>
               <View style={st.heroStat}><AppText style={st.heroStatL}>الحالة</AppText><AppText style={st.heroStatV} weight="extrabold">{c.in_force ? "سارٍ" : c.status ?? "—"}</AppText></View>
-              <View style={st.heroStat}><AppText style={st.heroStatL}>الإصدارات</AppText><AppText style={st.heroStatV} weight="extrabold">{`${(current?.versions ?? []).length}`}</AppText></View>
+              <View style={st.heroStat}><AppText style={st.heroStatL}>ساري من</AppText><AppText style={st.heroStatV} weight="extrabold">{version?.effective_from ?? c.start_date ?? "—"}</AppText></View>
             </View>
           </View>
         ) : null}
@@ -170,16 +173,18 @@ export function HrContract({ org, onBack }: { org: string; onBack: () => void })
       <HrSection title="الوثائق" note={docRows.length ? `${docRows.length} وثائق` : undefined} />
       <DataState loading={docs.loading} error={docs.error} empty={!docRows.length} emptyTitle="لا توجد وثائق بعد" emptyHint="تظهر هنا خطابات التعريف والوثائق التي تصدرها المدرسة." onRetry={docs.reload}>
         <HrCard>
-          {docRows.map((d, i) => (
-            <React.Fragment key={d.id}>
-              {i ? <HrDivider /> : null}
-              <Pressable disabled={!d.url} onPress={() => d.url && void Linking.openURL(d.url)} accessibilityRole="button" accessibilityLabel={`فتح ${d.name ?? d.title ?? "وثيقة"}`} style={({ pressed }) => pressed && { backgroundColor: T.mint }}>
-                <HrRow icon={FileText} tone="blue" title={d.name ?? d.title ?? "وثيقة"}
-                  sub={`${d.type ?? "وثيقة"}${d.updated_at ? ` · حدثت في ${d.updated_at.slice(0, 10)}` : ""}${d.status ? ` · ${d.status}` : ""}`}
-                  end={d.url ? <Download size={18} color={T.primary} /> : <HrBadge label="غير متاحة" tone="muted" />} />
-              </Pressable>
-            </React.Fragment>
-          ))}
+          {docRows.map((d, i) => {
+            const cur = d.current;
+            const title = cur?.title ?? d.type ?? "وثيقة";
+            return (
+              <React.Fragment key={d.id}>
+                {i ? <HrDivider /> : null}
+                <HrRow icon={FileText} tone="blue" title={title}
+                  sub={`${d.type ?? "وثيقة"}${cur?.issuer ? ` · ${cur.issuer}` : ""}${cur?.expires_on ? ` · تنتهي ${cur.expires_on}` : ""}${cur?.uploaded_at ? ` · رفعت ${cur.uploaded_at.slice(0, 10)}` : ""}${cur?.review_reason ? ` · ${cur.review_reason}` : ""}`}
+                  end={cur?.has_file ? <HrBadge label={cur.file_name ? "ملف مرفق" : "مرفقة"} tone="mint" /> : <HrBadge label="بلا ملف" tone="muted" />} />
+              </React.Fragment>
+            );
+          })}
         </HrCard>
       </DataState>
     </SubScreen>

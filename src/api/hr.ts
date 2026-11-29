@@ -2,8 +2,7 @@ import { supabase } from "./client";
 
 /**
  * «ملفي الوظيفي» للمعلم: قراءات وكتابات self-service من موديول الموارد البشرية (hr_*).
- * الأشكال هنا موثقة من مصدر دوال الباك إند (hr-self-service-rpc-source)؛ الحقول غير المؤكدة
- * داخليًا (نتائج الدوال المساعدة _hr_*_json/_row) معرّفة اختيارية وتُعرض بوجودها فقط.
+ * الأشكال هنا موثقة من مصدر دوال الباك إند ومطابقة لقاعدة البيانات الحية (مراجعة المكامل).
  * الإتاحة من الخادم: hr_my_employment يعيد null عند إيقاف القسم أو عدم وجود ملف،
  * و{pending:true} عندما لم يُفعّل self_access بعد.
  */
@@ -15,20 +14,30 @@ const rpc = async <T>(name: string, args?: Json): Promise<T> => {
 };
 
 /* ---------- التوظيف ---------- */
+export type HrAssignment = {
+  school?: string | null;
+  job_title?: string | null;
+  department?: string | null;
+  manager?: string | null;
+  start_date?: string | null;
+  end_date?: string | null;
+  is_primary?: boolean;
+  active?: boolean;
+};
 export type HrEmployee = {
   id: string;
-  full_name?: string | null;
-  job_title?: string | null;
   employee_no?: string | null;
-  department?: string | null;
-  start_date?: string | null;
+  full_name?: string | null;
+  display_name?: string | null;
+  job_title?: string | null;
   hire_date?: string | null;
-  contract_type?: string | null;
   status?: string | null;
+  end_date?: string | null;
+  self_access?: boolean;
 };
 export type HrEmployment =
   | { pending: true; employee?: never }
-  | { employee: HrEmployee; assignments?: unknown[] };
+  | { employee: HrEmployee; assignments?: HrAssignment[] };
 /** null: لا ملف أو القسم موقوف · {pending:true}: بانتظار تفعيل الوصول الذاتي · غير ذلك: ملف نشط. */
 export const fetchMyEmployment = (org: string) => rpc<HrEmployment | null>("hr_my_employment", { _org: org });
 
@@ -36,18 +45,25 @@ export const fetchMyEmployment = (org: string) => rpc<HrEmployment | null>("hr_m
 export type HrAttDay = {
   date?: string;
   status?: string;
-  check_in?: string | null;
-  check_out?: string | null;
-  late_minutes?: number | null;
-  note?: string | null;
-  correction?: { id?: string; status?: string } | null;
+  shift?: string | null;
+  first_in?: string | null;
+  last_out?: string | null;
+  late_min?: number | null;
+  early_min?: number | null;
+  worked_min?: number | null;
+  punches?: number | null;
+  duplicates?: number | null;
+  closed?: boolean;
 };
+export type HrAttCorrection = { id: string; date?: string; kind?: string; at?: string | null; reason?: string | null; status?: string; decision_reason?: string | null };
 export type HrAttendance = {
   employee: boolean;
   allow_self_punch?: boolean;
   punch_schools?: { id: string; name: string; configured?: boolean }[];
   days?: HrAttDay[];
-  today?: HrAttDay | null;
+  punches?: { at?: string; source?: string; reason?: string | null }[];
+  shifts?: unknown[];
+  corrections?: HrAttCorrection[];
 } & Record<string, unknown>;
 export const fetchMyAttendance = (org: string, from: string, to: string) =>
   rpc<HrAttendance>("hr_att_my", { _org: org, _from: from, _to: to });
@@ -76,7 +92,7 @@ export type HrLeaveRequest = {
   days?: number | null;
   note?: string | null;
   decision_reason?: string | null;
-  type_name?: string | null;
+  /** اسم نوع الإجازة كما يرجع من الخادم */
   type?: string | null;
 };
 export type HrLeavesData =
@@ -107,11 +123,20 @@ export type HrAdvance = {
   id: string;
   amount?: number;
   installments?: number;
-  paid_installments?: number | null;
   installment_amount?: number | null;
-  status?: string;
-  requested_at?: string | null;
+  start_month?: string | null;
   reason?: string | null;
+  status?: string;
+  rev?: number;
+  requested_at?: string | null;
+  decision_reason?: string | null;
+  payment_status?: string | null;
+  /** المتبقي من السلفة */
+  outstanding?: number | null;
+  /** ما سُدد منها (مبلغ) */
+  repaid?: number | null;
+  moves?: unknown[];
+  can?: { cancel?: boolean };
 };
 export type HrCashCustody = { id: string; ref?: string | null; purpose?: string | null; status?: string | null; amount?: number; currency?: string | null; settle_due?: string | null; book?: number | null; available?: number | null };
 export type HrMoney = { has_file?: boolean; active?: boolean; advances?: HrAdvance[]; custodies?: HrCashCustody[]; payslips?: HrPayslipRow[] };
@@ -125,12 +150,24 @@ export type HrPayslip = {
 };
 export const fetchMyPayslip = (id: string) => rpc<HrPayslip>("hr_my_payslip", { _id: id });
 
-/** طلب سلفة: حقول jsonb الاسمية (amount/installments/reason) موثقة لدى التكامل. */
-export const requestAdvance = (org: string, amount: number, installments: number, reason: string | null) =>
-  rpc<string>("hr_advance_request", { _org: org, _p: { amount, installments, reason } });
+/** طلب سلفة: start_month بصيغة 'YYYY-MM' وليس قبل الشهر الحالي، والسبب 3 أحرف فأكثر. */
+export const requestAdvance = (org: string, amount: number, installments: number, startMonth: string, reason: string) =>
+  rpc<string>("hr_advance_request", { _org: org, _p: { amount, installments, start_month: startMonth, reason } });
 
 /* ---------- العقود ---------- */
-export type HrContractVersion = { id?: string; version?: number; status?: string; basic_salary?: number | null; start_date?: string | null; end_date?: string | null } & Record<string, unknown>;
+export type HrContractVersion = {
+  id?: string;
+  version?: number;
+  status?: string;
+  effective_from?: string | null;
+  reason?: string | null;
+  updated_at?: string | null;
+  /** بيانات الإصدار؛ مكونات الأجر تحذف ما لم تكن مسموحة */
+  data?: Record<string, unknown> | null;
+  comp_hidden?: boolean;
+  issued_at?: string | null;
+  ack_at?: string | null;
+};
 export type HrContract = {
   self?: boolean;
   contract?: { id: string; contract_no?: string | null; status?: string | null; in_force?: boolean; start_date?: string | null; end_date?: string | null; ended_on?: string | null; school?: string | null };
@@ -140,13 +177,48 @@ export const fetchMyContracts = (org: string) => rpc<HrContract[]>("hr_my_contra
 export const fetchMyContract = (id: string) => rpc<HrContract>("hr_my_contract", { _id: id });
 
 /* ---------- الوثائق ---------- */
-export type HrDocument = { id: string; name?: string | null; title?: string | null; type?: string | null; status?: string | null; url?: string | null; updated_at?: string | null };
+export type HrDocVersion = {
+  title?: string | null;
+  doc_no?: string | null;
+  issuer?: string | null;
+  issued_on?: string | null;
+  expires_on?: string | null;
+  has_file?: boolean;
+  file_id?: string | null;
+  file_name?: string | null;
+  uploaded_at?: string | null;
+  review_reason?: string | null;
+};
+export type HrDocument = {
+  id: string;
+  type_id?: string;
+  type?: string | null;
+  status?: string | null;
+  confidential?: boolean;
+  contract_id?: string | null;
+  contract_no?: string | null;
+  accepted_version?: string | null;
+  current?: HrDocVersion | null;
+  latest?: unknown;
+};
 export type HrDocMissing = { type_id: string; type: string; employee_upload?: boolean; needs_number?: boolean; needs_expiry?: boolean };
 export type HrDocumentsData = { employee: boolean; documents?: HrDocument[]; missing?: HrDocMissing[]; types?: { id: string; name: string }[]; employee_id?: string };
 export const fetchMyDocuments = (org: string) => rpc<HrDocumentsData>("hr_my_documents", { _org: org });
 
 /* ---------- العهد العينية ---------- */
-export type HrAsset = { id: string; asset?: string | null; serial?: string | null; category?: string | null; handed_at?: string | null; ack_at?: string | null; closed_at?: string | null; status?: string | null };
+export type HrAsset = {
+  id: string;
+  asset?: string | null;
+  serial?: string | null;
+  category?: string | null;
+  handed_at?: string | null;
+  condition_out?: string | null;
+  ack_at?: string | null;
+  closed_at?: string | null;
+  outcome?: string | null;
+  condition_in?: string | null;
+  close_note?: string | null;
+};
 export const fetchMyAssets = (org: string) => rpc<HrAsset[]>("hr_asset_my", { _org: org }).then((r) => r ?? []);
 /** تأكيد استلام عهدة (إقرار إلكتروني)، المعامل هو معرّف العهدة نفسها. */
 export const ackAsset = (custody: string) => rpc<unknown>("hr_asset_ack", { _custody: custody });

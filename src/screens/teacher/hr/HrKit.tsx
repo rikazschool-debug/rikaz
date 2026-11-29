@@ -14,9 +14,10 @@ export const dayMonth = (iso: string) => `${Number(iso.slice(8, 10))} ${MONTHS[N
 export const money = (n: number | null | undefined) => (n ?? 0).toLocaleString("en-US");
 export const t12 = (t: string | null | undefined) => {
   if (!t) return "";
-  const h = Number.parseInt(t, 10);
+  const s = t.includes("T") ? t.split("T")[1] : t;
+  const h = Number.parseInt(s, 10);
   if (Number.isNaN(h)) return t;
-  return `${h % 12 || 12}:${t.slice(3, 5)} ${h < 12 ? "ص" : "م"}`;
+  return `${h % 12 || 12}:${s.slice(3, 5)} ${h < 12 ? "ص" : "م"}`;
 };
 
 export type Tone = "mint" | "amber" | "blue" | "violet" | "danger" | "muted";

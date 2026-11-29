@@ -57,6 +57,7 @@ function HrHome({ org, emp, onBack, go }: { org: string; emp: ReturnType<typeof 
   const data = emp.data;
   const pending = !!data && "pending" in data && data.pending;
   const e = data && "employee" in data ? data.employee : undefined;
+  const primary = (data && "assignments" in data ? data.assignments : undefined)?.find((a) => a.is_primary) ?? (data && "assignments" in data ? data.assignments : undefined)?.[0];
   const leaves = useLoad(() => (e ? fetchMyLeaves(org) : Promise.resolve(null)), [org, e?.id]);
   const att = useLoad(() => (e ? fetchMyAttendance(org, today.slice(0, 8) + "01", today) : Promise.resolve(null)), [org, e?.id, today]);
   const mon = useLoad(() => (e ? fetchMyMoney(org) : Promise.resolve(null)), [org, e?.id]);
@@ -94,7 +95,7 @@ function HrHome({ org, emp, onBack, go }: { org: string; emp: ReturnType<typeof 
                 <View style={st.heroTx}>
                   <AppText weight="extrabold" color={T.onPrimary} style={st.heroName} numberOfLines={1}>{e.job_title ?? "موظف"}</AppText>
                   <AppText color={T.onPrimaryMuted} style={st.heroSub} numberOfLines={2}>
-                    {[e.full_name, e.employee_no ? `رقم ${e.employee_no}` : null, (e.start_date ?? e.hire_date) ? `بدأ ${dayMonthAr((e.start_date ?? e.hire_date)!)}` : null, e.department].filter(Boolean).join(" · ")}
+                    {[e.display_name ?? e.full_name, e.employee_no ? `رقم ${e.employee_no}` : null, e.hire_date ? `بدأ ${dayMonthAr(e.hire_date)}` : null, primary?.department].filter(Boolean).join(" · ")}
                   </AppText>
                   <View style={st.heroBadge}><AppText weight="bold" color={T.primary} style={st.heroBadgeT}>{e.status === "active" ? "نشط" : "نشط"}</AppText></View>
                 </View>
@@ -159,7 +160,7 @@ export function HrAttendance({ org, onBack }: { org: string; onBack: () => void 
   const workable = present + late + absent;
   const pct = workable ? Math.round(((present + late) / workable) * 100) : 100;
   const commitment = pct >= 90 ? "التزام ممتاز" : pct >= 75 ? "جيد جدًا" : pct >= 60 ? "جيد" : "يحتاج متابعة";
-  const t = q.data?.today ?? null;
+  const t = useMemo(() => days.find((d) => d.date === today) ?? null, [days, today]);
 
   async function punch() {
     setBusy(true); setErr(null);
@@ -202,8 +203,8 @@ export function HrAttendance({ org, onBack }: { org: string; onBack: () => void 
               </View>
               <HrBadge label="متاح" tone="mint" />
             </View>
-            <Button title={t?.check_in && !t.check_out ? "تسجيل بصمة الانصراف" : "تسجيل بصمة الحضور"} onPress={() => void punch()} loading={busy} />
-            {t?.check_in ? <AppText color={T.text2} align="center" style={{ fontSize: 11.5 }}>{`بصمة اليوم: حضور ${t12(t.check_in)}${t.check_out ? ` · انصراف ${t12(t.check_out)}` : " · لم تسجل الانصراف بعد"}`}</AppText> : null}
+            <Button title={t?.first_in && !t.last_out ? "تسجيل بصمة الانصراف" : "تسجيل بصمة الحضور"} onPress={() => void punch()} loading={busy} />
+            {t?.first_in ? <AppText color={T.text2} align="center" style={{ fontSize: 11.5 }}>{`بصمة اليوم: حضور ${t12(t.first_in)}${t.last_out ? ` · انصراف ${t12(t.last_out)}` : " · لم تسجل الانصراف بعد"}`}</AppText> : null}
             <View style={st.locNote}><MapPin size={13} color={T.text2} /><AppText color={T.text2} style={{ fontSize: 11 }}>يتحقق الخادم من موقعك عند التسجيل</AppText></View>
           </HrCard>
         ) : null}
@@ -213,15 +214,16 @@ export function HrAttendance({ org, onBack }: { org: string; onBack: () => void 
           <HrCard>
             {days.map((d, i) => {
               const meta = ATT_STATUS[d.status ?? ""] ?? { label: d.status ?? "—", tone: "muted" as Tone };
+              const corr = (q.data?.corrections ?? []).find((c) => c.date === d.date && c.status);
               const sub = d.status === "present" || d.status === "late"
-                ? `حضور ${t12(d.check_in)}${d.check_out ? ` · انصراف ${t12(d.check_out)}` : ""}${d.status === "late" && d.late_minutes ? ` · تأخر ${d.late_minutes} دقيقة` : ""}`
-                : d.note ?? (d.status === "absent" ? "بدون بصمة" : "");
+                ? `حضور ${t12(d.first_in)}${d.last_out ? ` · انصراف ${t12(d.last_out)}` : ""}${d.status === "late" && d.late_min ? ` · تأخر ${d.late_min} دقيقة` : ""}`
+                : d.status === "absent" ? "بدون بصمة" : d.shift ?? "";
               return (
                 <React.Fragment key={d.date ?? i}>
                   {i ? <HrDivider /> : null}
                   <HrRow icon={d.status === "present" ? Check : d.status === "late" ? CalendarClock : X} tone={meta.tone}
-                    title={d.date ? dayTitle(d.date) : "—"} sub={d.correction ? `${sub} · تصحيح ${d.correction.status === "approved" ? "مقبول" : "قيد المراجعة"}` : sub}
-                    end={<HrBadge label={d.correction?.status === "approved" ? "مصحح" : meta.label} tone={d.correction?.status === "approved" ? "blue" : meta.tone} />} />
+                    title={d.date ? dayTitle(d.date) : "—"} sub={corr ? `${sub} · تصحيح ${corr.status === "approved" ? "مقبول" : corr.status === "rejected" ? "مرفوض" : "قيد المراجعة"}` : sub}
+                    end={<HrBadge label={corr?.status === "approved" ? "مصحح" : meta.label} tone={corr?.status === "approved" ? "blue" : meta.tone} />} />
                 </React.Fragment>
               );
             })}
