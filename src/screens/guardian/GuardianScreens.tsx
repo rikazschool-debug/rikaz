@@ -107,7 +107,7 @@ export function GuardianShell({ onSwitch, initialTab }: { onSwitch: () => void; 
   const overview=useLoad(()=>child?fetchOverview(child.student_id):Promise.resolve(null),[child?.student_id,schoolId,revision]);
   const hwAll=useLoad(()=>child?fetchHomework(child.student_id):Promise.resolve([]),[child?.student_id,schoolId,revision]);
   const circs=useLoad(()=>schoolId?fetchCirculars(schoolId):Promise.resolve(null),[schoolId,revision]);
-  const openHw=(hwAll.data??[]).filter((r)=>!["submitted","resubmitted","paper"].includes(r.sub_status)).length;
+  const openHw=(hwAll.data??[]).filter((r)=>!["submitted","resubmitted","paper","returned"].includes(r.sub_status)).length;
   const circBadge=(circs.data?.rows??[]).filter((c)=>!c.circular_recipients?.find((x)=>x.user_id===circs.data?.me&&x.opened_at)||needsAck(c,circs.data?.me??null)).length;
   const finBadge=overview.data?.finance?.linked&&(overview.data.finance.balance??0)>0?1:0;
   const [clock,setClock]=useState(()=>Date.now());
@@ -149,10 +149,10 @@ export function GuardianShell({ onSwitch, initialTab }: { onSwitch: () => void; 
   else if (sub === "remedial") screen = <EduRecords kind="student_plan" eyebrow="الخطط المشاركة معك" onBack={back} />;
 
   const go = (k: keyof typeof SUB) => setSub(k);
-  const tile = (k: keyof typeof SUB, badge?: number) => {
+  const tile = (k: keyof typeof SUB, badge?: number, hint?: string) => {
     const item=SUB[k]; const off=!!item.child&&!child;
     const tone=k==="homework"?"amber":k==="pickup"?"danger":k==="requests"||k==="evaluation"?"violet":k==="finance"?"blue":k==="events"||k==="circulars"?"amber":"mint";
-    return <View key={k} style={styles.tileWrap}><SCard onPress={off?undefined:()=>go(k)} label={item.label} style={[styles.tile,{borderRadius:28,gap:6},off&&styles.disabled]}><SWell icon={item.icon} tone={tone} size={56}/><AppText weight="extrabold" color={G.ink} style={{fontSize:17,lineHeight:24}}>{item.label}</AppText><AppText variant="caption" color={G.text2}>{item.hint}</AppText></SCard>{badge?<View style={styles.tileBadge}><AppText weight="extrabold" color="#FFFFFF" style={{fontSize:13,lineHeight:18}}>{badge}</AppText></View>:null}</View>;
+    return <View key={k} style={styles.tileWrap}><SCard onPress={off?undefined:()=>go(k)} label={item.label} style={[styles.tile,{borderRadius:28,gap:6},off&&styles.disabled]}><SWell icon={item.icon} tone={tone} size={56}/><AppText weight="extrabold" color={G.ink} style={{fontSize:17,lineHeight:24}}>{item.label}</AppText><AppText variant="caption" color={G.text2}>{hint ?? item.hint}</AppText></SCard>{badge?<View style={styles.tileBadge}><AppText weight="extrabold" color="#FFFFFF" style={{fontSize:13,lineHeight:18}}>{badge}</AppText></View>:null}</View>;
   };
   const titles={home:"أبنائي",kids:"الجدول",comm:"التواصل",more:"الخدمات",account:"حسابي"};
   const showComm=(value:GuardianCommTab)=>{setCommTab(value);setTab("comm");};
@@ -180,8 +180,8 @@ export function GuardianShell({ onSwitch, initialTab }: { onSwitch: () => void; 
       </>:null}
       {tab==="kids"&&!child?<><SHeader title="أبنائي"/>{pending.map(k=><SCard key={k.student_id}><GRow first icon={Users} title={k.student??"بانتظار توثيق العلاقة"} subtitle="ستظهر البيانات بعد توثيق المدرسة للعلاقة"/></SCard>)}</>:null}
       {tab==="comm"?<GuardianComm tab={commTab} onTab={setCommTab} onOpen={c=>{setConv(c);setSub("thread");}} onNew={()=>setSub("newchat")}/>:null}
-      {tab==="more"?<>        <SCard style={[styles.row,{borderRadius:28,gap:14}]}><View style={{width:64,height:64,borderRadius:22,backgroundColor:G.primary,alignItems:"center",justifyContent:"center"}}><Users size={28} color={G.onPrimary}/></View><View style={styles.flex}><AppText weight="extrabold" color={G.ink} style={{fontSize:17,lineHeight:24}}>{`أبناؤك في ${active?.schoolName||"المدرسة"}`}</AppText><AppText variant="caption" color={G.text2}>{here.map(k=>{const gs=[k.grade,k.section].filter(Boolean).join("/");return `${k.student??""}${gs?` (${gs})`:""}`;}).join(" · ")}</AppText></View></SCard>
-        <SSection title="جميع الخدمات"/><View style={styles.grid}>{(["attendance","evaluation","homework","requests","visits","pickup","finance","circulars"] as (keyof typeof SUB)[]).map((k)=>k==="circulars"?tile(k,circBadge||undefined):k==="homework"?tile(k,openHw||undefined):k==="finance"?tile(k,finBadge||undefined):tile(k))}</View>
+      {tab==="more"?<>        <SCard style={[styles.row,{borderRadius:28,gap:14}]}><View style={{width:64,height:64,borderRadius:22,backgroundColor:G.primary,alignItems:"center",justifyContent:"center"}}><Users size={28} color={G.onPrimary}/></View><View style={styles.flex}><AppText weight="extrabold" color={G.ink} style={{fontSize:17,lineHeight:24}}>{`أبناؤك في ${active?.schoolName||"المدرسة"}`}</AppText><AppText variant="caption" color={G.text2}>{here.map(k=>{const gs=[k.grade,k.section].filter(Boolean).join("/");return `${(k.student??"").split(" ")[0]}${gs?` (${gs})`:""}`;}).join(" · ")}</AppText></View></SCard>
+        <SSection title="جميع الخدمات"/><View style={styles.grid}>{(["attendance","evaluation","homework","requests","visits","pickup","finance","circulars"] as (keyof typeof SUB)[]).map((k)=>k==="circulars"?tile(k,circBadge||undefined):k==="homework"?tile(k,openHw||undefined):k==="finance"?tile(k,finBadge||undefined,overview.data?.finance?.note??undefined):tile(k))}</View>
         <SSection title="خدمات أخرى"/><View style={styles.grid}>{(["schedule","classrooms","events","remedial"] as (keyof typeof SUB)[]).map((k)=>tile(k))}</View>
       </>:null}
       {tab==="account"?<GuardianAccount name={name} schoolName={active?.schoolName??""} schoolId={active?.schoolId} kids={here} profile={profile} kidsLoading={loading}/>:null}

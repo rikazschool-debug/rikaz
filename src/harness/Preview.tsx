@@ -183,8 +183,8 @@ let CURRENT_CASE = "";
 const MOCKS: Record<string, unknown> = {
   my_profile: { full_name: "أحمد السيد", national_id: null, phone: "0512345678", email: null, section: null },
   family_children: [
-    { student_id: "1", student: "سارة أحمد", grade: "الثالث", section: "أ", verified: true, can_follow: true },
-    { student_id: "2", student: "يوسف أحمد", grade: "الخامس", section: "ب", verified: true, can_follow: true },
+    { student_id: "1", student: "سارة أحمد", school_id: "1", grade: "الثالث", section: "أ", verified: true, can_follow: true },
+    { student_id: "2", student: "يوسف أحمد", school_id: "1", grade: "الخامس", section: "ب", verified: true, can_follow: true },
   ],
   edu_find: { total: 3, rows: [
     { id: "e1", person: "نورة العتيبي", course: "3/أ", title: "برنامج إثراء الرياضيات", description: "", record_date: "2026-11-24", goals: [], status: "active", priority: "normal", due_date: null, goals_done: 0, actions: "", rating: null },
@@ -221,7 +221,7 @@ const MOCKS: Record<string, unknown> = {
     { id: "h2", title: "كتابة فقرة عن الأسرة", kind: "homework", subject: "اللغة العربية", section: "3/ب", status: "published", due_at: "2026-12-01T20:00:00Z", targets: 26, submitted: 9, late: 0, to_grade: 0 },
     { id: "h3", title: "بحث عن دورة الماء", kind: "homework", subject: "العلوم", section: "3/أ", status: "draft", due_at: null, targets: null, submitted: null, late: null, to_grade: null },
   ],
-  family_child: { finance: { linked: true, balance: 4500, currency: "ر.س", synced_at: "2026-11-29T05:00:00Z", payments: [{ amount: 5500, paid_at: "2026-10-01T09:00:00Z", ref: "2041" }, { amount: 5000, paid_at: "2026-09-01T09:00:00Z", ref: "1873" }], banks: [], links: [] } },
+  family_child: { finance: { linked: true, balance: 4500, currency: "ر.س", note: "القسط القادم 15 ديسمبر", synced_at: "2026-11-29T05:00:00Z", payments: [{ amount: 5500, paid_at: "2026-10-01T09:00:00Z", ref: "2041" }, { amount: 5000, paid_at: "2026-09-01T09:00:00Z", ref: "1873" }], banks: [], links: [] } },
   family_attendance_range: { today: "2026-11-29", rows: [1,2,3,4,5,8,9,11,12,15,16,17,19,22,23,25,26].map((d) => ({ date: `2026-11-${String(d).padStart(2, "0")}`, status: d === 10 ? "absent" : d === 24 ? "late" : "present", note: null as string | null })).concat([{ date: "2026-11-10", status: "absent", note: "غياب بدون عذر" }, { date: "2026-11-18", status: "absent", note: "غياب بعذر مرضي" }, { date: "2026-11-24", status: "late", note: "تأخر 12 دقيقة" }]) },
   la_my_lessons: [
     { slot_id: "s1", start: "07:30:00", end: "08:15:00", period: "الأولى", subject: "رياضيات", section: "3/أ", session_id: "x", status: "approved", absent: 2, late: 1 },
@@ -428,7 +428,7 @@ const Screen: React.FC<{ name: string }> = ({ name }) => {
   if (name === "t-nchat") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><TeacherNewChat onBack={noop} onCreated={noop} previewPicked={["g1", "g2"]} /></View></FontSetContext.Provider>;
   if (name === "g-hw") return <FontSetContext.Provider value={READEX}><SubChromeContext.Provider value={{ unread: true, onBell: noop }}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><StudentScope studentId="1" schoolId="1"><GuardianHomework onBack={noop} childName="سارة · الثالث أ" kids={KIDS} kid="k1" onKid={noop} /></StudentScope></View></SubChromeContext.Provider></FontSetContext.Provider>;
   if (name === "g-hwd") return <FontSetContext.Provider value={READEX}><SubChromeContext.Provider value={{ unread: true, onBell: noop }}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><HomeworkDetail id="h1" role="guardian" onBack={noop} /></View></SubChromeContext.Provider></FontSetContext.Provider>;
-  if (name === "g-services") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><GuardianShell onSwitch={noop} initialTab="more" /></View></FontSetContext.Provider>;
+  if (name === "g-services") { const gctx = { key: "g", role: "guardian", personName: "أحمد السيد", orgId: "o", orgName: "مدرسة الاختبار", schoolId: "1", schoolName: "مدرسة الاختبار", departmentId: null }; return <FontSetContext.Provider value={READEX}><AuthPreviewContext.Provider value={{ fullName: "أحمد السيد", contexts: [gctx], active: gctx, chooseContext: async () => {}, contextsLoading: false, contextsError: false, reloadContexts: async () => {}, signOut: async () => true } as never}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><GuardianShell onSwitch={noop} initialTab="more" /></View></AuthPreviewContext.Provider></FontSetContext.Provider>; }
   if (name.startsWith("g-home")) return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><GuardianShell onSwitch={noop} /></View></FontSetContext.Provider>;
   if (name === "t-lessons") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><STopBar hideAvatar title="تحضير الحصص" subtitle="رصد حضور حصص اليوم" unread onBell={noop} onAccount={noop} /><View style={{ flex: 1 }}><SScreen><TodayLessons embedded onOpen={noop} /></SScreen></View><BottomBar items={bar as never} value="home" onChange={noop} palette={BAR} /></View></FontSetContext.Provider>;
   if (name === "t-att") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><LessonAttendance lesson={{ slot_id: "s1", start: "07:30:00", end: "08:15:00", period: "الأولى", subject: "رياضيات", section: "3/أ", room: "12", session_id: "x", status: "draft", present: 24, absent: 2, late: 1, total: 27 }} onBack={noop} /></View></FontSetContext.Provider>;
