@@ -3,7 +3,7 @@ import { ActivityIndicator, BackHandler, I18nManager, Platform, Pressable, Style
 import { StatusBar } from "expo-status-bar";
 import { SafeAreaProvider, useSafeAreaInsets } from "react-native-safe-area-context";
 import { Cairo_400Regular, Cairo_500Medium, Cairo_600SemiBold, Cairo_700Bold, Cairo_800ExtraBold, useFonts } from "@expo-google-fonts/cairo";
-import { CalendarDays, Home, LayoutGrid, MessagesSquare, UserRound, type LucideIcon } from "lucide-react-native";
+import { CalendarDays, GraduationCap, Home, MessagesSquare, LayoutGrid, MessageCircle, UserRound, type LucideIcon } from "lucide-react-native";
 import { BottomBar, type BottomItem } from "./components/BottomBar";
 import { StudentHome, type StudentSub, type StudentTab } from "./screens/student/StudentHome";
 import { StudentHomework } from "./screens/student/StudentHomework";
@@ -88,12 +88,12 @@ const TabBar: React.FC<{ tab: Tab; onChange: (t: Tab) => void }> = ({ tab, onCha
   );
 };
 
-// تصميم الطالب المعتمد: الترتيب يبدأ من اليمين — الرئيسية، الجدول، التواصل، المزيد، حسابي
+// تصميم الطالب المعتمد: الترتيب يبدأ من اليمين — الرئيسية، جدولي، التواصل، الخدمات، حسابي
 const STUDENT_TABS: BottomItem<StudentTab>[] = [
-  { key: "home", label: "الرئيسية", icon: Home },
-  { key: "schedule", label: "الجدول", icon: CalendarDays },
-  { key: "comm", label: "التواصل", icon: MessagesSquare },
-  { key: "more", label: "المزيد", icon: LayoutGrid },
+  { key: "home", label: "الرئيسية", icon: GraduationCap },
+  { key: "schedule", label: "جدولي", icon: CalendarDays },
+  { key: "comm", label: "التواصل", icon: MessageCircle },
+  { key: "more", label: "الخدمات", icon: LayoutGrid },
   { key: "account", label: "حسابي", icon: UserRound },
 ];
 const STUDENT_TITLES: Record<StudentTab, string> = { home: "الرئيسية", schedule: "الجدول", comm: "التواصل", more: "المزيد", account: "حسابي" };
