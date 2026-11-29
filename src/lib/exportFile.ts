@@ -16,7 +16,7 @@ export function buildXlsx(sheetName: string, rows: Cell[][]): Uint8Array {
   const data = rows.map((r, ri) => `<row r="${ri + 1}">${r.map((v, ci) => {
     const ref = `${col(ci)}${ri + 1}`;
     if (v === null || v === undefined || v === "") return "";
-    return typeof v === "number" && Number.isFinite(v) ? `<c r="${ref}"><v>${v}</v></c>` : `<c r="${ref}" t="inlineStr"><is><t xml:space="preserve">${esc(String(v))}</t></is></c>`;
+    return typeof v === "number" && Number.isFinite(v) ? `<c r="${ref}"><v>${v}</v></c>` : `<c r="${ref}" t="inlineStr"><is><t xml:space="preserve">${esc(String(v))}</t></is></c>`; // نص مضمّن: لا يُقيَّم كصيغة
   }).join("")}</row>`).join("");
   const files: Record<string, Uint8Array> = {
     "[Content_Types].xml": strToU8(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>`),
@@ -45,7 +45,8 @@ export async function shareXlsx(name: string, rows: Cell[][]) {
   await shareFile(file.uri, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "org.openxmlformats.spreadsheetml.sheet");
 }
 export async function shareCsv(name: string, rows: Cell[][]) {
-  const q = (v: Cell) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+  // خلية تبدأ بـ = + - @ أو tab/CR تُعامل كصيغة في Excel: نسبقها بفاصلة علوية لمنع حقن الصيغ.
+  const q = (v: Cell) => { let t = String(v ?? ""); if (typeof v !== "number" && /^[=+\-@\t\r]/.test(t)) t = "'" + t; return `"${t.replace(/"/g, '""')}"`; };
   const file = new FileSystem.File(FileSystem.Paths.cache, `${safeName(name)}.csv`);
   if (file.exists) file.delete();
   file.create();
