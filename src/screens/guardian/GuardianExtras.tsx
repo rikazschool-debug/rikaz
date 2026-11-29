@@ -11,9 +11,11 @@ import { useAuth } from "../../hooks/useAuth";
 import { errorText, useLoad } from "../../hooks/useLoad";
 import { daysAgo, riyadhToday, schoolDate, schoolTime } from "../../lib/studentData";
 import { CalendarDays, DoorOpen, FileText, Megaphone, Users } from "lucide-react-native";
-import { SWell } from "../../components/student/SKit";
+import { SChips, SWell } from "../../components/student/SKit";
 import { COLORS, SPACING } from "../../theme/tokens";
 
+const dmFmt = (() => { try { return new Intl.DateTimeFormat("ar-SA-u-ca-gregory-nu-latn", { timeZone: "Asia/Riyadh", day: "numeric", month: "long" }); } catch { return null; } })();
+const dayMonth = (v: string) => { const d = new Date(v); return dmFmt && !Number.isNaN(d.getTime()) ? dmFmt.format(d) : schoolDate(v); };
 /* ---------- التعاميم ---------- */
 export const Circulars: React.FC = () => {
   const { active } = useAuth();
@@ -34,7 +36,7 @@ export const Circulars: React.FC = () => {
   return (
     <DataState loading={q.loading} error={q.error} empty={!q.data?.rows.length} emptyTitle="لا توجد تعاميم" onRetry={q.reload}>
       {err ? <Notice tone="error">{err}</Notice> : null}
-      <Chips label="تصفية التعاميم" value={flt} onChange={setFlt} items={[{ key: "all", label: "الكل" }, { key: "unread", label: "غير مقروءة" }, { key: "imp", label: "تتطلب إقرارًا" }]} />
+      <SChips label="تصفية التعاميم" value={flt} onChange={setFlt} items={[{ key: "all", label: "الكل" }, { key: "unread", label: "غير مقروءة" }, { key: "imp", label: "تتطلب إقرارًا" }]} />
       <View style={styles.list}>
         {(q.data?.rows ?? []).filter((c) => flt === "all" || (flt === "unread" ? !!c.circular_recipients?.find((x) => x.user_id === me && !x.opened_at) : !!c.ack_required)).map((c) => {
           const unread = !!c.circular_recipients?.find((x) => x.user_id === me && !x.opened_at);
@@ -46,12 +48,12 @@ export const Circulars: React.FC = () => {
                 {unread ? <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: "#1FA67A" }} /> : null}
                 <View style={styles.flex} />
                 <View style={[styles.flex, { flex: 4 }]}>
-                  <AppText weight="extrabold" style={{ fontSize: 16, lineHeight: 24 }}>{c.title}</AppText>
-                  <AppText variant="caption" color={COLORS.mutedForeground}>{`إدارة المدرسة · ${schoolDate(c.published_at ?? c.created_at)}`}</AppText>
+                  <AppText weight="extrabold" style={{ fontSize: 15, lineHeight: 22 }}>{c.title}</AppText>
+                  <AppText color={COLORS.mutedForeground} style={{ fontSize: 12, lineHeight: 18 }}>{`إدارة المدرسة · ${dayMonth(c.published_at ?? c.created_at)}`}</AppText>
                 </View>
                 <SWell icon={Megaphone} tone={need ? "amber" : "mint"} size={52} />
               </View>
-              {open === c.id ? <AppText variant="body">{c.body ?? ""}</AppText> : <AppText variant="body" color={COLORS.mutedForeground} numberOfLines={2}>{c.body ?? ""}</AppText>}
+              {open === c.id ? <AppText color={COLORS.mutedForeground} style={{ fontSize: 13.5, lineHeight: 22 }}>{c.body ?? ""}</AppText> : <AppText color={COLORS.mutedForeground} numberOfLines={2} style={{ fontSize: 13.5, lineHeight: 22 }}>{c.body ?? ""}</AppText>}
               {need ? <View style={{ flexDirection: "row" }}><Pill label="يتطلب إقرارًا" tone="danger" /></View> : null}
               {open === c.id && need ? <Button title="أقرّ بالاطلاع" onPress={() => void ack(c)} /> : null}
             </Panel>
