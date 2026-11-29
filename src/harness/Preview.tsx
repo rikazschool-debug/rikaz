@@ -52,6 +52,15 @@ const GCONTACTS = [
   { user_id: "t3", full_name: "فيصل الحربي", label: "معلم العلوم", kind: "teacher" },
   { user_id: "t4", full_name: "هند الشهري", label: "معلمة اللغة الإنجليزية", kind: "teacher" },
 ] as never;
+const G1KID = [{ student_id: "k1", guardian_id: "g1", name: "سارة", grade: "الثالث", section: "أ" }] as never;
+const G1CONTACTS = [
+  { user_id: "m1", full_name: "أ. عبدالله الراشد", label: "مدير المدرسة", kind: "admin" },
+  { user_id: "m2", full_name: "أ. سلطان الغامدي", label: "وكيل الشؤون الطلابية", kind: "admin" },
+  { user_id: "m3", full_name: "أ. منيرة السبيعي", label: "وكيلة الشؤون التعليمية", kind: "admin" },
+  { user_id: "m4", full_name: "أ. هدى الزهراني", label: "المرشدة الطلابية", kind: "admin" },
+  { user_id: "m5", full_name: "أ. لمى الحربي", label: "رائدة النشاط", kind: "admin" },
+  { user_id: "m6", full_name: "سكرتارية المدرسة", label: "شؤون الطلاب", kind: "admin" },
+] as never;
 const KIDS = [{ student_id: "k1", student: "سارة أحمد", school_id: "s", school: "مدرسة", verified: true, can_follow: true, relationship: "أب", grade: "الثالث", section: "أ" }, { student_id: "k2", student: "يوسف أحمد", school_id: "s", school: "مدرسة", verified: true, can_follow: true, relationship: "أب", grade: "الخامس", section: "ب" }] as never;
 const CONTACTS = [{ user_id: "a", full_name: "شؤون الطلاب", label: "الإدارة" }, { user_id: "b", full_name: "وكيل الشؤون التعليمية", label: "الإدارة" }] as never;
 import { LoadingScreen, SplashScreen } from "../components/Splash";
@@ -432,6 +441,7 @@ const Screen: React.FC<{ name: string }> = ({ name }) => {
   if (name === "notifs2") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><NotificationsPage onBack={noop} previewRows={nrows} /></View></FontSetContext.Provider>;
   if (name === "notifs-empty") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><NotificationsPage onBack={noop} previewRows={[]} /></View></FontSetContext.Provider>;
   if (name === "s-notifs") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><SSubPage title="الإشعارات" subtitle="3 غير مقروءة" onBack={noop}><NotificationsList cards previewRows={srows} /></SSubPage><BottomBar items={bar as never} value="more" onChange={noop} palette={BAR} /></View></FontSetContext.Provider>;
+  if (name === "g-nchat1") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><NewChat role="guardian" onBack={noop} onCreated={noop} previewKids={G1KID} previewContacts={G1CONTACTS} previewTo="m3" /></View></FontSetContext.Provider>;
   if (name === "g-nchat") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><NewChat role="guardian" onBack={noop} onCreated={noop} previewKids={GKIDS} previewContacts={GCONTACTS} previewTo="t1" /></View></FontSetContext.Provider>;
   if (name === "hwd") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><SSubBar title="تفاصيل الواجب" subtitle="الرياضيات" onBack={noop} /><ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40, gap: 16 }}><HeroS h={hd} /></ScrollView></View></FontSetContext.Provider>;
   if (name === "homework") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><SSubBar title="الواجبات والاختبارات" subtitle="4 مطلوبة" onBack={noop} /><ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40, gap: 16 }}><HomeworkListView rows={hw} tab="all" onTab={noop} now={new Date("2026-11-28T09:00:00Z").getTime()} onOpen={noop} /></ScrollView></View></FontSetContext.Provider>;

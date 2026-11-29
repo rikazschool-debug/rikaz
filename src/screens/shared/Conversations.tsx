@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Alert, Pressable, StyleSheet, TextInput, View } from "react-native";
-import { Briefcase, Check, Home, MessageCircle, Plus, Send, Users, X } from "lucide-react-native";
+import { Briefcase, Check, Home, MessageCircle, Plus, Search, Send, Users, X } from "lucide-react-native";
 import { AppText, Button, Notice, TextField } from "../../components/ui";
 import { Chips, DataState, Panel, Pill, SubScreen } from "../../components/StudentKit";
 import { SubScreen as TSubScreen } from "../../components/teacher/TInner";
@@ -192,9 +192,11 @@ export const NewChat: React.FC<{ role: Role; onBack: () => void; onCreated: (id:
   const [to, setTo] = useState(previewTo ?? "");
   const [body, setBody] = useState("");
   const [term, setTerm] = useState("");
+  const [showQ, setShowQ] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const key = useRef(newKey());
+  const showPicker = role === "guardian" && (kids.data?.length ?? 0) > 1;
   const link = kids.data?.find((k) => k.student_id === kid);
   const start = async () => {
     setBusy(true); setErr(null);
@@ -228,9 +230,11 @@ export const NewChat: React.FC<{ role: Role; onBack: () => void; onCreated: (id:
     );
   };
   return (
-    <SubScreen title="محادثة جديدة" eyebrow={role === "guardian" ? "اختر الابن ثم جهة التواصل" : "اختر جهة من الإدارة"} onBack={onBack}>
+    <SubScreen title="محادثة جديدة" eyebrow={showPicker ? "اختر الابن ثم جهة التواصل" : "اختر جهة من الإدارة"} onBack={onBack}
+      action={showPicker ? undefined : <Pressable onPress={() => { setShowQ((v) => !v); setTerm(""); }} accessibilityRole="button" accessibilityLabel="بحث في الجهات" hitSlop={6} style={({ pressed }) => [styles.searchBtn, pressed && { opacity: 0.7 }]}><Search size={22} color="#0F5145" /></Pressable>}>
       {role === "guardian" ? (
         <DataState loading={kids.loading} error={kids.error} empty={!kids.data?.length} emptyTitle="لا يوجد أبناء موثّقون في هذه المدرسة" onRetry={kids.reload}>
+          {showPicker ? (<>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}><AppText weight="extrabold" color="#0F2A25" style={{ fontSize: 20, lineHeight: 28, flex: 1 }}>اختر الابن</AppText><View style={styles.step}><AppText weight="extrabold" color="#fff" style={{ fontSize: 16 }}>1</AppText></View></View>
           <View style={{ flexDirection: "row", gap: 12 }}>{(kids.data ?? []).map((k, i) => { const on = kid === k.student_id; const tint = KID_TINTS[i % KID_TINTS.length]!; return (
             <Pressable key={k.student_id} onPress={() => { setKid(k.student_id); setTo(""); }} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={k.name} style={[styles.kidCard, on && { borderColor: "#0F5145", backgroundColor: "#FFFFFF" }]}>
@@ -240,12 +244,13 @@ export const NewChat: React.FC<{ role: Role; onBack: () => void; onCreated: (id:
               <View style={[styles.radio, on && styles.radioOn, { position: "absolute", top: 12, end: 12 }]}>{on ? <Check size={14} color="#fff" strokeWidth={3} /> : null}</View>
             </Pressable>); })}</View>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}><AppText weight="extrabold" color="#0F2A25" style={{ fontSize: 20, lineHeight: 28, flex: 1 }}>اختر جهة التواصل</AppText><View style={styles.step}><AppText weight="extrabold" color="#fff" style={{ fontSize: 16 }}>2</AppText></View></View>
+          </>) : null}
         </DataState>
       ) : null}
       {role === "student" || kid ? (
         <DataState loading={contacts.loading} error={contacts.error} empty={!all.length} emptyTitle={q ? "لا نتائج مطابقة" : "لا توجد جهة إدارية متاحة حاليًا"} onRetry={contacts.reload}>
-          {role === "guardian" ? <SSearch value={term} onChange={setTerm} placeholder="ابحث عن معلم أو إداري" label="البحث عن جهة" /> : null}
-          {role === "guardian" ? (
+          {showPicker ? <SSearch value={term} onChange={setTerm} placeholder="ابحث عن معلم أو إداري" label="البحث عن جهة" /> : showQ ? <TextInput value={term} onChangeText={setTerm} placeholder="ابحث عن جهة…" placeholderTextColor="#8A9C96" accessibilityLabel="بحث في الجهات" style={styles.searchField} /> : null}
+          {showPicker ? (
             <View style={{ gap: 10 }}>
               {admins.length ? <AppText weight="bold" color="#6B7F79" style={{ fontSize: 13, lineHeight: 19 }}>الإدارة</AppText> : null}
               {admins.map((c, i) => contactRow(c, i, false))}
@@ -268,7 +273,7 @@ export const NewChat: React.FC<{ role: Role; onBack: () => void; onCreated: (id:
           )}
         </DataState>
       ) : null}
-      {role === "guardian" ? (
+      {showPicker ? (
         <Pressable onPress={() => void start()} disabled={busy || !to || !link} accessibilityRole="button" accessibilityLabel="بدء المحادثة" style={[styles.startBtn, (busy || !to || !link) && { opacity: 0.6 }]}>
           <MessageCircle size={22} color="#FFFFFF" />
           <AppText weight="extrabold" color="#FFFFFF" style={{ fontSize: 17, lineHeight: 24 }}>بدء المحادثة</AppText>
@@ -276,12 +281,12 @@ export const NewChat: React.FC<{ role: Role; onBack: () => void; onCreated: (id:
       ) : (
         <>
           <SSection title="رسالتك" />
-          <TextInput value={body} onChangeText={setBody} multiline maxLength={4000} placeholder="اكتب رسالتك…" placeholderTextColor="#8A9C96" accessibilityLabel="الرسالة الأولى (اختياري)" style={styles.area} />
+          <TextInput value={body} onChangeText={setBody} multiline maxLength={4000} placeholder={to ? `اكتب رسالتك ل${(contacts.data ?? []).find((c) => c.user_id === to)?.label ?? ""}…` : "اكتب رسالتك…"} placeholderTextColor="#8A9C96" accessibilityLabel="الرسالة الأولى (اختياري)" style={styles.area} />
           {err ? <Notice tone="error">{err}</Notice> : null}
           <GradButton title="بدء المحادثة" icon={Send} onPress={() => void start()} loading={busy} disabled={!to} />
         </>
       )}
-      {role === "guardian" && err ? <Notice tone="error">{err}</Notice> : null}
+      {showPicker && err ? <Notice tone="error">{err}</Notice> : null}
     </SubScreen>
   );
 };
@@ -437,6 +442,8 @@ const styles = StyleSheet.create({
   time: { fontSize: 12, lineHeight: 18 },
   cAvatar: { width: 54, height: 54, borderRadius: 27, alignItems: "center", justifyContent: "center" },
   rowOn: { backgroundColor: "#E9F5F0", borderRadius: 18 },
+  searchBtn: { width: 46, height: 46, borderRadius: 16, backgroundColor: "#E8F3EE", alignItems: "center", justifyContent: "center" },
+  searchField: { borderWidth: 1.5, borderColor: "#DCE8E3", borderRadius: 18, backgroundColor: "#fff", paddingHorizontal: 16, paddingVertical: 12, fontFamily: FONTS.regular, fontSize: 15, textAlign: "right", color: COLORS.foreground },
   area: { minHeight: 90, borderWidth: 1.5, borderColor: "#DCE8E3", borderRadius: 24, backgroundColor: "#fff", padding: 16, fontFamily: FONTS.regular, fontSize: 15, textAlign: "right", textAlignVertical: "top", color: COLORS.foreground },
   hAvatar: { width: 46, height: 46, borderRadius: 23, alignItems: "center", justifyContent: "center" },
   hInitial: { fontSize: 20, lineHeight: 28 },
