@@ -1,74 +1,120 @@
 import React, { useState } from "react";
-import { ScrollView, StyleSheet, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { StatusBar } from "expo-status-bar";
+import { Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { CalendarDays, ChevronLeft, ClipboardCheck, PencilLine } from "lucide-react-native";
 import { AppText } from "../../components/ui";
-import { FadeIn } from "../../components/FadeIn";
-import { BackHeader, DataState, Panel, Pill, SegmentTabs, studentStyles } from "../../components/StudentKit";
+import { DataState } from "../../components/StudentKit";
+import { SCard, SPillTabs, SSection, SSubBar } from "../../components/student/SKit";
 import { fetchHomework } from "../../api/student";
-import { byKind, groupHomework, HW_GROUP_LABEL, schoolTime, SUB_STATUS, type HwGroup } from "../../lib/studentData";
+import { byKind, groupHomework, SUB_STATUS, type HomeworkRow, type HwGroup } from "../../lib/studentData";
+import { subjectStyle } from "../../lib/subjectStyle";
 import { useStudentQuery, useStudentScope } from "./useStudentData";
 import { HomeworkDetail } from "../shared/HomeworkDetail";
-import { Pressable } from "react-native";
-import { COLORS, SPACING } from "../../theme/tokens";
+const SECTIONS: { key: HwGroup; title: string }[] = [
+  { key: "due", title: "مطلوب" }, { key: "late", title: "فات موعده" }, { key: "returned", title: "معاد للاستكمال" }, { key: "done", title: "تم تسليمها" },
+];
+const PILL: Record<string, { bg: string; fg: string }> = {
+  none: { bg: "#FDEBD3", fg: "#C46A0A" }, draft: { bg: "#E3ECFF", fg: "#2F5BD3" }, returned: { bg: "#FBE0E0", fg: "#D43D3D" },
+  submitted: { bg: "#DDF3E8", fg: "#17855E" }, resubmitted: { bg: "#DDF3E8", fg: "#17855E" }, paper: { bg: "#DDF3E8", fg: "#17855E" },
+};
+const when = (v: string) => {
+  try { return new Intl.DateTimeFormat("ar-SA-u-ca-gregory-nu-latn", { timeZone: "Asia/Riyadh", weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit" }).format(new Date(v)); } catch { return v; }
+};
+const whenDay = (v: string) => {
+  try { return new Intl.DateTimeFormat("ar-SA-u-ca-gregory-nu-latn", { timeZone: "Asia/Riyadh", weekday: "long", day: "numeric", month: "long" }).format(new Date(v)); } catch { return v; }
+};
 
-const GROUPS: HwGroup[] = ["due", "late", "returned", "done", "all"];
-const tone = (s: string) => (s === "returned" ? "danger" : ["submitted", "resubmitted", "paper"].includes(s) ? "success" : "accent") as "danger" | "success" | "accent";
-
-/** الواجبات والاختبارات كما في مذكرة الواجبات بالمنصة. */
-export const StudentHomework: React.FC<{ onBack: () => void }> = ({ onBack }) => {
-  const insets = useSafeAreaInsets();
-  const [kind, setKind] = useState<"homework" | "test">("homework");
-  const [group, setGroup] = useState<HwGroup>("due");
-  const scope = useStudentScope();
-  const [open, setOpen] = useState<string | null>(null);
-  const q = useStudentQuery((_, id) => fetchHomework(id), [open]);
-  const groups = groupHomework(byKind(q.data ?? [], kind), Date.now());
-  const rows = groups[group];
-  if (open) return <HomeworkDetail id={open} role={scope ? "guardian" : "student"} onBack={() => setOpen(null)} />;
+type Tab = "all" | "homework" | "test";
+/** عرض القائمة (بلا بيانات حية)؛ يُستعمل أيضًا للمعاينة. */
+export const HomeworkListView: React.FC<{ rows: HomeworkRow[]; tab: Tab; onTab: (t: Tab) => void; now: number; onOpen: (id: string) => void }> = ({ rows, tab, onTab, now, onOpen }) => {
+  const shown = tab === "all" ? rows : byKind(rows, tab);
+  const groups = groupHomework(shown, now);
+  const next = [...groups.due].sort((a, b) => (a.effective_due < b.effective_due ? -1 : 1))[0];
   return (
-    <ScrollView style={studentStyles.screen} contentContainerStyle={[studentStyles.content, { paddingTop: insets.top + SPACING.md, paddingBottom: SPACING.xxxl }]}>
-      <StatusBar style="dark" />
-      <BackHeader eyebrow="مذكرة الواجبات" title="الواجبات والاختبارات" onBack={onBack} />
-      <SegmentTabs label="النوع" value={kind} onChange={setKind} items={[{ key: "homework", label: "الواجبات" }, { key: "test", label: "الاختبارات" }]} />
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
-        {GROUPS.map((g) => (
-          <AppText key={g} onPress={() => setGroup(g)} accessibilityRole="tab" accessibilityState={{ selected: g === group }} variant="label" weight="bold"
-            color={g === group ? COLORS.primaryForeground : COLORS.mutedForeground} style={[styles.chip, g === group && styles.chipOn]}>
-            {`${HW_GROUP_LABEL[g]} (${groups[g].length})`}
-          </AppText>
-        ))}
-      </ScrollView>
-      <FadeIn key={`${kind}-${group}`}>
-        <DataState loading={q.loading} error={q.error} missing={q.missing} empty={!rows.length} emptyTitle={kind === "test" ? "لا توجد اختبارات هنا" : "لا توجد واجبات هنا"} onRetry={q.reload}>
-          <View style={styles.list}>
-            {rows.map((r) => (
-              <Pressable key={r.id} accessibilityRole="button" accessibilityLabel={r.title} onPress={() => setOpen(r.id)} style={({ pressed }) => pressed && { opacity: 0.85 }}>
-              <Panel style={styles.card}>
-                <View style={styles.head}>
-                  <AppText variant="bodyStrong" style={styles.flex} numberOfLines={2}>{r.title}</AppText>
-                  <Pill label={SUB_STATUS[r.sub_status] ?? r.sub_status} tone={tone(r.sub_status)} />
-                </View>
-                <AppText variant="micro" color={COLORS.mutedForeground}>{`${r.kind === "test" ? "اختبار" : "واجب"} · ${r.subject}`}</AppText>
-                <AppText variant="caption">{`الموعد: ${schoolTime(r.effective_due)}${r.effective_due !== r.due_at ? " (ممدد)" : ""}`}</AppText>
-                {r.last_late ? <AppText variant="micro" color={COLORS.destructive}>سُلّم متأخرًا</AppText> : null}
-                {r.removed ? <AppText variant="micro" color={COLORS.mutedForeground}>انتقلت من الشعبة؛ يبقى للاطلاع فقط</AppText> : null}
-              </Panel>
-              </Pressable>
-            ))}
+    <>
+      <SPillTabs label="النوع" value={tab} onChange={onTab} items={[{ key: "all", label: "الكل" }, { key: "homework", label: "الواجبات" }, { key: "test", label: "الاختبارات" }]} />
+      {next ? (
+        <Pressable accessibilityRole="button" accessibilityLabel={next.title} onPress={() => onOpen(next.id)} style={st.hero}>
+          <View style={st.heroIcon}><ClipboardCheck size={30} color="#0F5145" /></View>
+          <View style={st.flex}>
+            <AppText color="#4B635C" style={{ fontSize: 13, lineHeight: 20 }}>{next.kind === "test" ? "الاختبار القادم" : "المطلوب قريباً"}</AppText>
+            <AppText weight="extrabold" color="#0F2A25" numberOfLines={2} style={{ fontSize: 19, lineHeight: 28 }}>{next.title}</AppText>
+            <AppText color="#6B7F79" style={{ fontSize: 13, lineHeight: 20 }}>{when(next.effective_due)}</AppText>
           </View>
-        </DataState>
-      </FadeIn>
-    </ScrollView>
+        </Pressable>
+      ) : null}
+      {!shown.length ? <View style={st.empty}><AppText weight="bold" color="#0F2A25" align="center">{tab === "test" ? "لا توجد اختبارات هنا" : tab === "homework" ? "لا توجد واجبات هنا" : "لا توجد واجبات أو اختبارات"}</AppText></View> : null}
+      {SECTIONS.map((g) => groups[g.key].length ? (
+        <View key={g.key} style={st.gap}>
+          <SSection title={g.title} />
+          {groups[g.key].map((r) => {
+            const sty = subjectStyle(r.subject);
+            const Icon = r.kind === "test" ? PencilLine : sty.icon;
+            const bg = r.kind === "test" ? "#FDEBD3" : sty.bg; const fg = r.kind === "test" ? "#C46A0A" : sty.fg;
+            const pill = r.kind === "test" && ["none", "draft"].includes(r.sub_status) ? { label: "اختبار", bg: "#EDE4FB", fg: "#7A3FD6" } : { label: SUB_STATUS[r.sub_status] ?? r.sub_status, ...(PILL[r.sub_status] ?? PILL.none!) };
+            return (
+              <SCard key={r.id} onPress={() => onOpen(r.id)} label={r.title} style={st.card}>
+                <View style={st.head}>
+                  <View style={[st.chip, { backgroundColor: bg }]}><Icon size={26} color={fg} /></View>
+                  <View style={st.flex}>
+                    <AppText weight="extrabold" color="#0F2A25" numberOfLines={2} style={st.title}>{r.title}</AppText>
+                    <AppText color="#6B7F79" numberOfLines={1} style={st.sub}>{r.subject}</AppText>
+                  </View>
+                  <View style={[st.pill, { backgroundColor: pill.bg }]}><AppText weight="bold" color={pill.fg} style={{ fontSize: 12.5, lineHeight: 18 }}>{pill.label}</AppText></View>
+                </View>
+                <View style={st.dash} />
+                <View style={st.foot}>
+                  <View style={st.dateRow}>
+                    <CalendarDays size={18} color="#6B7F79" />
+                    <AppText color="#6B7F79" style={{ fontSize: 13.5, lineHeight: 20 }}>{`${["done"].includes(g.key) ? "الموعد" : "التسليم"}: ${whenDay(r.effective_due)}${r.effective_due !== r.due_at ? " (ممدد)" : ""}`}</AppText>
+                  </View>
+                  <View style={st.dateRow}><AppText weight="extrabold" color="#0F5145" style={{ fontSize: 14, lineHeight: 20 }}>عرض التفاصيل</AppText><ChevronLeft size={18} color="#0F5145" /></View>
+                </View>
+                {r.last_late ? <AppText color="#D43D3D" style={st.sub}>سُلّم متأخرًا</AppText> : null}
+                {r.removed ? <AppText color="#6B7F79" style={st.sub}>انتقلت من الشعبة؛ يبقى للاطلاع فقط</AppText> : null}
+              </SCard>
+            );
+          })}
+        </View>
+      ) : null)}
+    </>
   );
 };
 
-const styles = StyleSheet.create({
+/** الواجبات والاختبارات كما في مذكرة الواجبات بالمنصة. */
+export const StudentHomework: React.FC<{ onBack: () => void }> = ({ onBack }) => {
+  const [tab, setTab] = useState<Tab>("all");
+  const scope = useStudentScope();
+  const [open, setOpen] = useState<string | null>(null);
+  const q = useStudentQuery((_, id) => fetchHomework(id), [open]);
+  const now = Date.now();
+  if (open) return <HomeworkDetail id={open} role={scope ? "guardian" : "student"} onBack={() => setOpen(null)} />;
+  const dueCount = groupHomework(q.data ?? [], now).due.length;
+  return (
+    <View style={st.flex}>
+      <SSubBar title="الواجبات والاختبارات" subtitle={`${dueCount} مطلوبة`} onBack={onBack} />
+      <ScrollView style={st.flex} contentContainerStyle={st.content}>
+        <DataState loading={q.loading} error={q.error} missing={q.missing} onRetry={q.reload}>
+          <HomeworkListView rows={q.data ?? []} tab={tab} onTab={setTab} now={now} onOpen={setOpen} />
+        </DataState>
+      </ScrollView>
+    </View>
+  );
+};
+
+const st = StyleSheet.create({
   flex: { flex: 1 },
-  chips: { gap: SPACING.sm, paddingVertical: 2 },
-  chip: { borderWidth: 1, borderColor: COLORS.border, backgroundColor: COLORS.card, borderRadius: 999, paddingHorizontal: SPACING.md, paddingVertical: 6, overflow: "hidden" },
-  chipOn: { backgroundColor: COLORS.primary, borderColor: COLORS.primary },
-  list: { gap: SPACING.md },
-  card: { paddingVertical: SPACING.md, gap: 4 },
-  head: { flexDirection: "row", alignItems: "flex-start", gap: SPACING.sm },
+  content: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 40, gap: 16, width: "100%", maxWidth: 600, alignSelf: "center" },
+  gap: { gap: 14 },
+  hero: { flexDirection: "row", alignItems: "center", gap: 16, backgroundColor: "#E9F4EF", borderRadius: 30, padding: 20, borderWidth: 1, borderColor: "#D5E8E0" },
+  heroIcon: { width: 62, height: 62, borderRadius: 22, backgroundColor: "#D3E9E0", alignItems: "center", justifyContent: "center" },
+  empty: { padding: 24 },
+  card: { borderRadius: 28, padding: 16, gap: 12 },
+  head: { flexDirection: "row", alignItems: "center", gap: 12 },
+  chip: { width: 58, height: 58, borderRadius: 20, alignItems: "center", justifyContent: "center" },
+  title: { fontSize: 16, lineHeight: 23 },
+  sub: { fontSize: 13, lineHeight: 20 },
+  pill: { borderRadius: 999, paddingHorizontal: 14, paddingVertical: 4 },
+  dash: { borderTopWidth: 1.5, borderTopColor: "#DCE8E3", borderStyle: "dashed" },
+  foot: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  dateRow: { flexDirection: "row", alignItems: "center", gap: 6 },
 });
