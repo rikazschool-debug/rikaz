@@ -9,9 +9,11 @@ import { ATT_LABEL, ATT_STATUSES, countBy, isWeekend, monthGrid, monthRange, MON
 import { useStudentQuery } from "../student/useStudentData";
 import { SPACING } from "../../theme/tokens";
 import { G } from "../../theme/guardian";
-import { SCard, SHeader, SScreen, SCircleButton, SBadge } from "../../components/student/SKit";
+import { SCard, SSubBar, SScreen, SBadge } from "../../components/student/SKit";
 
-const WEEK = ["أحد", "اثنين", "ثلاثاء", "أربعاء", "خميس", "جمعة", "سبت"];
+const WEEK = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
+const DAYN = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
+const dayLabel = (d: string) => { const dt = new Date(d + "T12:00:00Z"); return `${DAYN[dt.getUTCDay()]} ${dt.getUTCDate()} ${MONTHS[dt.getUTCMonth()]}`; };
 const TONE: Record<string, { bg: string; fg: string; pill: "success" | "accent" | "primary" | "danger" | "muted" }> = {
   present: { bg: G.mint, fg: G.primary, pill: "success" },
   late: { bg: G.amberWash, fg: G.amberText, pill: "accent" },
@@ -36,10 +38,10 @@ export const GuardianAttendance: React.FC<{ onBack: () => void }> = ({ onBack })
   return (
     <SScreen topInset>
       <StatusBar style="dark" />
-      <SHeader eyebrow="سجل الانضباط الأكاديمي" title="الحضور والغياب" action={<SCircleButton icon={ChevronRight} label="رجوع" onPress={onBack}/>}/>
+      <SSubBar title="الحضور والغياب" subtitle={`${MONTHS[ym.m]} ${ym.y}`} onBack={onBack} />
       {rows.length ? <View style={styles.tiles}>{([["present","أيام الحضور",Check,G.mint,G.primary],["absent","أيام الغياب",X,G.dangerWash,G.danger],["late","مرات التأخر",Clock3,G.amberWash,G.amberText]] as const).map(([k,l,I,bg,fg])=>(
         <View key={k} style={styles.tile}><View style={[styles.tileIcon,{backgroundColor:bg}]}><I size={22} color={fg}/></View><AppText weight="extrabold" color={G.ink} style={{fontSize:28,lineHeight:36}}>{String((c[k]??0)+(k==="absent"?(c.in_school_absent??0):0))}</AppText><AppText variant="caption" weight="semibold" color={G.text2}>{l}</AppText></View>))}</View> : null}
-      <SCard style={styles.panel}>
+      <SCard style={[styles.panel, { borderRadius: 28 }]}>
         <View style={styles.monthRow}>
           <Pressable onPress={() => move(-1)} accessibilityRole="button" accessibilityLabel="الشهر السابق" style={styles.nav}><ChevronRight size={18} color={G.ink} /></Pressable>
           <AppText variant="bodyStrong" weight="extrabold" accessibilityRole="header">{`${MONTHS[ym.m]} ${ym.y}`}</AppText>
@@ -47,7 +49,7 @@ export const GuardianAttendance: React.FC<{ onBack: () => void }> = ({ onBack })
         </View>
         <DataState loading={q.loading} error={q.error} missing={q.missing} onRetry={q.reload}>
           <View style={styles.grid}>
-            {WEEK.map((w) => <AppText key={w} variant="micro" weight="bold" color={G.muted} align="center" style={styles.cell}>{w}</AppText>)}
+            {WEEK.map((w) => <AppText key={w} weight="bold" color={G.muted} align="center" numberOfLines={1} style={[styles.cell, { fontSize: 11.5 }]}>{w}</AppText>)}
             {monthGrid(ym.y, ym.m).map((d, i) => {
               if (!d) return <View key={`b${i}`} style={styles.cell} />;
               const r = byDate.get(d);
@@ -57,14 +59,15 @@ export const GuardianAttendance: React.FC<{ onBack: () => void }> = ({ onBack })
               return (
                 <View key={d} style={styles.cell}>
                   <Pressable onPress={() => setPick(d)} accessibilityRole="button" accessibilityLabel={`${Number(d.slice(8))}، ${label}`}
-                    style={[styles.dayBox, { backgroundColor: t?.bg ?? (off ? G.well : G.surface) }, d === q.data?.today && styles.today, pick === d && styles.picked]}>
-                    <AppText variant="label" weight="bold" color={t?.fg ?? (off ? G.muted : G.ink)} align="center">{String(Number(d.slice(8)))}</AppText>
+                    style={[styles.dayBox, { backgroundColor: d === q.data?.today ? G.primary : t?.bg ?? "transparent" }, !r && !off && d !== q.data?.today && styles.empty, pick === d && styles.picked]}>
+                    <AppText variant="label" weight="bold" color={d === q.data?.today ? "#fff" : t?.fg ?? (off ? "#B4C2BD" : G.ink)} align="center">{String(Number(d.slice(8)))}</AppText>
                   </Pressable>
                 </View>
               );
             })}
           </View>
         </DataState>
+        <View style={{ flexDirection: "row", justifyContent: "center", gap: 18 }}>{([["حاضر", "#8FD3BB"],["غائب", "#F2A6A0"],["متأخر", "#F2C27C"],["عطلة", "#D5DEDB"]] as const).map(([l, bg]) => <View key={l} style={{ flexDirection: "row", alignItems: "center", gap: 6 }}><View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: bg }} /><AppText variant="caption" weight="bold" color={G.text2}>{l}</AppText></View>)}</View>
       </SCard>
       {pick ? (
         <SCard style={styles.detail}>
@@ -79,7 +82,7 @@ export const GuardianAttendance: React.FC<{ onBack: () => void }> = ({ onBack })
           {rows.filter((r) => r.status !== "present").sort((x, y) => (x.date < y.date ? 1 : -1)).map((r, i) => { const t = TONE[r.status] ?? TONE.pending_review; return (
             <View key={r.date} style={[styles.logRow, i > 0 && { borderTopWidth: 1, borderTopColor: G.border }]}>
               <View style={[styles.tileIcon, { backgroundColor: t.bg, width: 52, height: 52, borderRadius: 16 }]}>{r.status === "late" ? <Clock3 size={22} color={t.fg} /> : <X size={22} color={t.fg} />}</View>
-              <View style={{ flex: 1 }}><AppText weight="extrabold" color={G.ink} style={{ fontSize: 16, lineHeight: 24 }}>{r.date}</AppText>{r.note ? <AppText variant="caption" color={G.text2}>{r.note}</AppText> : null}</View>
+              <View style={{ flex: 1 }}><AppText weight="extrabold" color={G.ink} style={{ fontSize: 16, lineHeight: 24 }}>{dayLabel(r.date)}</AppText>{r.note ? <AppText variant="caption" color={G.text2}>{r.note}</AppText> : null}</View>
               <SBadge label={ATT_LABEL[r.status] ?? r.status} tone={r.status === "late" ? "amber" : r.status.includes("absent") ? "danger" : "mint"} />
             </View>); })}
         </SCard></>) : null}
@@ -99,8 +102,9 @@ const styles = StyleSheet.create({
   nav: { width: 44, height: 44, borderRadius: 12, borderWidth: 1, borderColor: G.border, alignItems: "center", justifyContent: "center" },
   grid: { flexDirection: "row", flexWrap: "wrap" },
   cell: { width: `${100 / 7}%`, padding: 2 },
-  dayBox: { aspectRatio: 1, borderRadius: 999, borderWidth: 1, borderColor: G.border, alignItems: "center", justifyContent: "center" },
-  today: { borderColor: G.primary, borderWidth: 2 },
+  dayBox: { aspectRatio: 1, borderRadius: 999, alignItems: "center", justifyContent: "center" },
+  empty: { borderWidth: 1.5, borderStyle: "dashed", borderColor: "#C5D3CE" },
+  today0: { borderColor: G.primary, borderWidth: 2 },
   picked: { borderColor: G.ink, borderWidth: 2 },
   detail: { paddingVertical: SPACING.md, gap: SPACING.xs },
   summary: { flexDirection: "row", flexWrap: "wrap", gap: SPACING.sm },
