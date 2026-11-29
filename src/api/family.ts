@@ -216,6 +216,31 @@ export async function fetchTimeline(student: string, from: string): Promise<Time
   for (const r of (p.data ?? []) as Json[]) out.push({ at: String(r.handed_at ?? r.created_at), kind: "pickup", label: `${PICKUP_KIND[String(r.kind)] ?? r.kind} · ${PICKUP_STATUS[String(r.status)] ?? r.status}`, note: (r.pickup_name as string | null) ?? null });
   return out.sort((x, y) => y.at.localeCompare(x.at));
 }
+export type TodayPathItem = { at: string; kind: "attendance" | "gate" | "pickup"; reqKind?: string; status?: string; note: string | null };
+/** حركات اليوم فقط للطالب: الحضور، الخروج من البوابة، طلبات الاستلام بحالتها. */
+export async function fetchTodayPath(student: string, today: string): Promise<TodayPathItem[]> {
+  const [a, g, p] = await Promise.all([
+    supabase.from("attendance_days").select("first_in_at, note").eq("student_id", student).eq("date", today),
+    supabase.from("gate_movements").select("kind, at, note").eq("student_id", student).eq("date", today),
+    supabase.from("pickup_requests").select("kind, status, created_at, handed_at, pickup_name").eq("student_id", student).eq("req_date", today),
+  ]);
+  for (const r of [a, g, p]) if (r.error) throw r.error;
+  const out: TodayPathItem[] = [];
+  for (const r of (a.data ?? []) as Json[]) if (r.first_in_at) out.push({ at: String(r.first_in_at), kind: "attendance", note: (r.note as string | null) ?? null });
+  for (const r of (g.data ?? []) as Json[]) if (r.kind !== "in") out.push({ at: String(r.at), kind: "gate", note: (r.note as string | null) ?? null });
+  for (const r of (p.data ?? []) as Json[]) out.push({ at: String(r.handed_at ?? r.created_at), kind: "pickup", reqKind: String(r.kind), status: String(r.status), note: (r.pickup_name as string | null) ?? null });
+  return out.sort((x, y) => x.at.localeCompare(y.at));
+}
+/** خطة استلام اليوم: أحدث طلب له وقت مخطط، وإلا أحدث طلب. */
+export async function fetchTodayPickupPlan(student: string, today: string): Promise<{ kind: string; status: string; planned_at: string | null; pickup_name: string | null } | null> {
+  const { data, error } = await supabase.from("pickup_requests").select("kind, status, planned_at, pickup_name, created_at").eq("student_id", student).eq("req_date", today);
+  if (error) throw error;
+  const rows = (data ?? []) as Json[];
+  rows.sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
+  const r = (rows.find((x) => x.planned_at) ?? rows[0]) as Json | undefined;
+  return r ? { kind: String(r.kind), status: String(r.status), planned_at: (r.planned_at as string | null) ?? null, pickup_name: (r.pickup_name as string | null) ?? null } : null;
+}
+
 export async function fetchSelfStudent(): Promise<string | null> {
   const me = await uid();
   if (!me) return null;

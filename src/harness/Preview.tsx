@@ -28,7 +28,7 @@ import { AttendanceView } from "../screens/student/StudentAttendance";
 import { HomeworkListView } from "../screens/student/StudentHomework";
 import { HeroS } from "../screens/shared/HomeworkDetail";
 import { NotificationsList, NotificationsPage } from "../screens/shared/Notifications";
-import { SSubPage } from "../components/student/SKit";
+import { SSubPage, SubChromeContext } from "../components/student/SKit";
 import { StudentAccount } from "../screens/student/StudentAccount";
 import { TeacherHome } from "../screens/teacher/TeacherHome";
 import { TeacherServices } from "../screens/teacher/TeacherShell";
@@ -90,6 +90,18 @@ const CASE_DATA: Record<string, { NOW?: number | null; MOCKS?: Record<string, un
   "g-hwd": {
     TBL: {
       homework_grades: [{ id: "gr1", status: "graded", score: null, feedback: "سارة متميزة، أرجو التركيز على كتابة خطوات الحل بشكل مرتب.", published_at: "2026-11-29T05:20:00Z" }],
+    },
+  },
+  "s-pickup": {
+    TBL: {
+      students: [{ id: "st1", user_id: "u1" }],
+      attendance_days: [{ student_id: "st1", date: "2026-11-29", status: "present", late_minutes: 0, first_in_at: "2026-11-29T03:52:00.000Z", note: "تم تسجيل الحضور عند البوابة" }],
+      gate_movements: [],
+      pickup_requests: [
+        { id: "sp1", student_id: "st1", req_date: "2026-11-29", kind: "permission", status: "under_review", created_at: "2026-11-29T06:05:00.000Z", handed_at: null, pickup_name: null, planned_at: null },
+        { id: "sp2", student_id: "st1", req_date: "2026-11-29", kind: "quick", status: "approved", created_at: "2026-11-29T09:40:00.000Z", handed_at: null, pickup_name: "أحمد السيد (ولي الأمر)", planned_at: "2026-11-29T10:30:00.000Z" },
+        { id: "sp3", student_id: "st1", req_date: "2026-11-29", kind: "quick", status: "handed_over", created_at: "2026-11-29T10:30:00.000Z", handed_at: "2026-11-29T10:30:00.000Z", pickup_name: "أحمد السيد · ولي الأمر", planned_at: null },
+      ],
     },
   },
   "t-tt": {
@@ -432,7 +444,7 @@ const Screen: React.FC<{ name: string }> = ({ name }) => {
     return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><STopBar hideAvatar title="حسابي" subtitle="إدارة بياناتك وخصوصيتك" unread onBell={noop} onAccount={noop} accountActive /><View style={{ flex: 1 }}><SScreen><GuardianAccount name="أحمد السيد" schoolName="مدرسة الاختبار" schoolId="1" kids={KIDS} profile={gprofile} /></SScreen></View><BottomBar items={gbar as never} value="account" onChange={noop} palette={BAR} /></View></FontSetContext.Provider>;
   }
   if (name === "t-tt2") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><TeacherTimetable onLesson={noop} onDuties={noop} /></View></FontSetContext.Provider>;
-  if (name === "s-pickup") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><StudentPickup onBack={noop} /></View></FontSetContext.Provider>;
+  if (name === "s-pickup") return <FontSetContext.Provider value={READEX}><SubChromeContext.Provider value={{ unread: true, onBell: noop }}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><View style={{ flex: 1 }}><StudentPickup onBack={noop} /></View><BottomBar items={bar as never} value="more" onChange={noop} palette={BAR} /></View></SubChromeContext.Provider></FontSetContext.Provider>;
   if (name === "g-pickup") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><GuardianPickup onBack={noop} /></View></FontSetContext.Provider>;
   if (name === "splash") return <SplashScreen />;
   if (name === "loading") return <LoadingScreen />;
@@ -469,8 +481,8 @@ const Screen: React.FC<{ name: string }> = ({ name }) => {
   if (name === "notifs") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><SSubPage title="الإشعارات" subtitle="2 غير مقروءة" onBack={noop}><NotificationsList cards previewRows={nrows} /></SSubPage></View></FontSetContext.Provider>;
   if (name === "notifs2") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><NotificationsPage onBack={noop} previewRows={nrows} /></View></FontSetContext.Provider>;
   if (name === "notifs-empty") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><NotificationsPage onBack={noop} previewRows={[]} /></View></FontSetContext.Provider>;
-  if (name === "s-notifs") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><SSubPage title="الإشعارات" subtitle="3 غير مقروءة" onBack={noop}><NotificationsList cards previewRows={srows} /></SSubPage><BottomBar items={bar as never} value="more" onChange={noop} palette={BAR} /></View></FontSetContext.Provider>;
-  if (name === "g-nchat1") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><NewChat role="guardian" onBack={noop} onCreated={noop} previewKids={G1KID} previewContacts={G1CONTACTS} previewTo="m3" /></View></FontSetContext.Provider>;
+  if (name === "s-notifs") return <FontSetContext.Provider value={READEX}><SubChromeContext.Provider value={{ unread: true, onBell: noop }}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><SSubPage title="الإشعارات" subtitle="3 غير مقروءة" onBack={noop}><NotificationsList cards previewRows={srows} /></SSubPage><BottomBar items={bar as never} value="more" onChange={noop} palette={BAR} /></View></SubChromeContext.Provider></FontSetContext.Provider>;
+  if (name === "g-nchat1") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><NewChat role="guardian" onBack={noop} onCreated={noop} previewKids={G1KID} previewContacts={G1CONTACTS} previewTo="m3" /></View></FontSetContext.Provider>; (Student pickup (41): today plan card, today path with request states, early-dismissal request form [skip eas])
   if (name === "g-nchat") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><NewChat role="guardian" onBack={noop} onCreated={noop} previewKids={GKIDS} previewContacts={GCONTACTS} previewTo="t1" /></View></FontSetContext.Provider>;
   if (name === "hwd") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><SSubBar title="تفاصيل الواجب" subtitle="الرياضيات" onBack={noop} /><ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40, gap: 16 }}><HeroS h={hd} /></ScrollView></View></FontSetContext.Provider>;
   if (name === "homework") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><SSubBar title="الواجبات والاختبارات" subtitle="4 مطلوبة" onBack={noop} /><ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40, gap: 16 }}><HomeworkListView rows={hw} tab="all" onTab={noop} now={new Date("2026-11-28T09:00:00Z").getTime()} onOpen={noop} /></ScrollView></View></FontSetContext.Provider>;

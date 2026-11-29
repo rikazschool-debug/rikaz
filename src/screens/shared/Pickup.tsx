@@ -1,14 +1,13 @@
 import React, { useEffect, useState } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
-import { Car, Check, Clock, DoorOpen } from "lucide-react-native";
-import { ScrollView } from "react-native";
+import { Alert, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
+import { Car, Check, ChevronDown, Clock, DoorOpen, Send, ShieldCheck } from "lucide-react-native"; (Student pickup (41): today plan card, today path with request states, early-dismissal request form [skip eas])
 import { SSection, SSubPage } from "../../components/student/SKit";
 import { GAvatar, GCta, GHeader, GKids, GPill, GSection, GTONE } from "../../components/guardian/GSub";
 import { AppText, Button, Notice, TextField } from "../../components/ui";
 import { Chips, DataState, Panel, Pill, SegmentTabs, SubScreen } from "../../components/StudentKit";
 import {
-  CANCELLABLE, cancelPickup, fetchAuthorizedPickups, fetchMyPickupRequests, fetchPickupChildren, fetchSelfStudent, fetchTimeline,
-  PICKUP_KIND, PICKUP_STATUS, plannedAt, recipientError, submitPickup, type PickupChild, type PickupRequest, type Recipient,
+  CANCELLABLE, cancelPickup, fetchAuthorizedPickups, fetchMyPickupRequests, fetchPickupChildren, fetchSelfStudent, fetchTimeline, fetchTodayPath, fetchTodayPickupPlan,
+  PICKUP_KIND, PICKUP_STATUS, plannedAt, recipientError, submitPickup, type PickupChild, type PickupRequest, type Recipient, type TodayPathItem, (Student pickup (41): today plan card, today path with request states, early-dismissal request form [skip eas])
 } from "../../api/family";
 import { useAuth } from "../../hooks/useAuth";
 import { errorText, useLoad } from "../../hooks/useLoad";
@@ -41,14 +40,107 @@ export const Timeline: React.FC<{ studentId: string | null }> = ({ studentId }) 
   );
 };
 
-/** الطالب: عرض فقط (لا يقدّم طلبات)، كما في المنصة. */
+const PATH_STYLE: Record<string, { I: typeof Check; bg: string; fg: string; title: string; sub: (r: TodayPathItem) => string }> = {
+  attendance: { I: Check, bg: "#DDF3E8", fg: "#17855E", title: "تسجيل الحضور", sub: (r) => r.note ?? "تم تسجيل الحضور عند البوابة" },
+  gate: { I: DoorOpen, bg: "#E3ECFF", fg: "#2F5BD3", title: "الخروج من البوابة", sub: (r) => r.note ?? "" },
+};
+const pathDisplay = (r: TodayPathItem): { I: typeof Check; bg: string; fg: string; title: string; sub: string } => {
+  if (r.kind === "pickup") {
+    if (r.status === "under_review" || r.status === "submitted") return { I: Clock, bg: "#FDEBD3", fg: "#C46A0A", title: r.reqKind === "permission" ? "طلب انصراف مبكر" : "طلب استلام", sub: "قيد مراجعة الإدارة" };
+    if (["rejected", "cancelled"].includes(r.status ?? "")) return { I: Clock, bg: "#FCE3E3", fg: "#C62828", title: "طلب مرفوض", sub: r.note ?? "" };
+    if (r.status === "handed_over") return { I: DoorOpen, bg: "#E3ECFF", fg: "#2F5BD3", title: "الاستلام", sub: r.note ?? "" };
+    return { I: ShieldCheck, bg: "#EDE4FA", fg: "#6B2FD0", title: "موافقة الإدارة", sub: "اعتمدت الإدارة الطلب" };
+  }
+  const b = PATH_STYLE[r.kind] ?? PATH_STYLE.attendance!;
+  return { I: b.I, bg: b.bg, fg: b.fg, title: b.title, sub: b.sub(r) };
+};
+
+const timeOf = (iso: string) => new Date(iso).toLocaleTimeString("ar-SA-u-nu-latn", { timeZone: "Asia/Riyadh", hour: "numeric", minute: "2-digit" });
+const EARLY_TIMES = ["11:30", "12:00", "12:30", "13:00", "13:30", "14:00"];
+const EARLY_REASONS = ["موعد طبي", "ظرف عائلي", "ظرف طارئ", "أخرى"];
+
+/** الطالب: خطة استلام اليوم، مسار اليوم، ونموذج طلب جديد كما في التصميم. */
 export const StudentPickup: React.FC<{ onBack: () => void }> = ({ onBack }) => {
   const me = useLoad(fetchSelfStudent, []);
+  const today = riyadhToday();
+  const path = useLoad(() => (me.data ? fetchTodayPath(me.data, today) : Promise.resolve([])), [me.data, today]);
+  const plan = useLoad(() => (me.data ? fetchTodayPickupPlan(me.data, today) : Promise.resolve(null)), [me.data, today]);
+  const [tab, setTab] = useState<"early" | "recipient">("early");
+  const [time, setTime] = useState("11:30");
+  const [reason, setReason] = useState(EARLY_REASONS[0]!);
+  const [notes, setNotes] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<{ tone: "error" | "success"; text: string } | null>(null);
+  const todayLabel = new Date().toLocaleDateString("ar-SA-u-nu-latn", { timeZone: "Asia/Riyadh", weekday: "long", day: "numeric", month: "long" });
+  const choose = (title: string, opts: string[], set: (v: string) => void, fmt?: (v: string) => string) =>
+    Alert.alert(title, undefined, [...opts.map((o) => ({ text: fmt ? fmt(o) : o, onPress: () => set(o) })), { text: "إلغاء", style: "cancel" as const }]);
+  const submit = async () => {
+    if (!me.data) return;
+    setMsg(null);
+    setBusy(true);
+    try {
+      await submitPickup({ student: me.data, kind: tab === "early" ? "permission" : "quick", reason: tab === "early" ? (notes ? `${reason} — ${notes}` : reason) : notes || null, planned: plannedAt(time, today), recipient: EMPTY });
+      setMsg({ tone: "success", text: "أُرسل الطلب إلى الإدارة" });
+      setNotes("");
+      path.reload();
+    } catch (e) { setMsg({ tone: "error", text: errorText(e) }); } finally { setBusy(false); }
+  };
   return (
-    <SSubPage title="الاستلام والانصراف" subtitle="سجل آخر 30 يومًا" onBack={onBack}>
-      <AppText color="#6B7F79" style={{ fontSize: 13.5, lineHeight: 22 }}>طلبات الاستلام والاستئذان يقدّمها ولي الأمر، وتظهر هنا مع حضورك وحركات خروجك.</AppText>
-      <SSection title="مسار الأيام" />
-      {me.loading ? <DataState loading /> : <Timeline studentId={me.data} />}
+    <SSubPage title="الاستلام والانصراف" subtitle={`اليوم: ${todayLabel}`} onBack={onBack}>
+      {plan.data ? (
+        <View style={styles.planCard}>
+          <View style={styles.planChip}><Car size={26} color="#0F5145" /></View>
+          <View style={styles.flex}>
+            <AppText color="#4E6760" style={{ fontSize: 13, lineHeight: 19 }}>وقت الاستلام المعتاد</AppText>
+            <AppText weight="extrabold" color="#0F2A25" style={{ fontSize: 26, lineHeight: 34 }}>{plan.data.planned_at ? timeOf(plan.data.planned_at) : "—"}</AppText>
+            {plan.data.pickup_name ? <AppText color="#4E6760" style={{ fontSize: 12.5, lineHeight: 18 }}>{`المستلم: ${plan.data.pickup_name}`}</AppText> : null}
+          </View>
+          <View style={styles.planBadge}><AppText weight="bold" color="#0F7A5B" style={{ fontSize: 12 }}>{plan.data.status === "handed_over" ? "تم" : "مجدول"}</AppText></View>
+        </View>
+      ) : null}
+      <SSection title="مسار اليوم" />
+      <DataState loading={me.loading || path.loading} error={path.error} missing={!me.loading && !me.data} empty={!path.loading && !path.data?.length} emptyTitle="لا توجد حركات اليوم" onRetry={path.reload}>
+        <View style={styles.tl}>
+          {(path.data ?? []).map((r, i) => {
+            const d = pathDisplay(r);
+            return (
+              <View key={`${r.at}-${i}`} style={[styles.pathRow, i < (path.data ?? []).length - 1 && styles.pathBorder]}>
+                <View style={[styles.pathChip, { backgroundColor: d.bg }]}><d.I size={20} color={d.fg} /></View>
+                <View style={styles.flex}>
+                  <AppText weight="extrabold" color="#0F2A25" style={{ fontSize: 15, lineHeight: 22 }}>{d.title}</AppText>
+                  {d.sub ? <AppText color="#6B7F79" style={{ fontSize: 12.5, lineHeight: 18 }}>{d.sub}</AppText> : null}
+                </View>
+                <AppText color="#6B7F79" style={styles.pathTime}>{timeOf(r.at)}</AppText>
+              </View>
+            );
+          })}
+        </View>
+      </DataState>
+      <SSection title="طلب جديد" />
+      <View style={styles.reqCard}>
+        <View style={styles.tabs}>
+          {([["early", "انصراف مبكر"], ["recipient", "تغيير المستلم"]] as const).map(([k, l]) => (
+            <Pressable key={k} accessibilityRole="button" accessibilityState={{ selected: tab === k }} onPress={() => setTab(k)} style={[styles.tabBtn, tab === k && styles.tabBtnOn]}>
+              <AppText weight="extrabold" color={tab === k ? "#FFFFFF" : "#4E6760"} style={{ fontSize: 14 }}>{l}</AppText>
+            </Pressable>
+          ))}
+        </View>
+        <AppText weight="bold" color="#0F2A25" style={styles.fieldLabel}>وقت الانصراف</AppText>
+        <Pressable accessibilityRole="button" onPress={() => choose("وقت الانصراف", EARLY_TIMES, setTime, (v) => timeOf(plannedAt(v, today) ?? v))} style={styles.select}>
+          <Clock size={20} color="#0F5145" />
+          <AppText weight="bold" color="#0F2A25" style={styles.selectText}>{timeOf(plannedAt(time, today) ?? time)}</AppText>
+          <ChevronDown size={18} color="#6B7F79" />
+        </Pressable>
+        <AppText weight="bold" color="#0F2A25" style={styles.fieldLabel}>السبب</AppText>
+        <Pressable accessibilityRole="button" onPress={() => choose("السبب", EARLY_REASONS, setReason)} style={styles.select}>
+          <ChevronDown size={18} color="#6B7F79" />
+          <AppText weight="bold" color="#0F2A25" style={styles.selectText}>{reason}</AppText>
+        </Pressable>
+        <AppText weight="bold" color="#0F2A25" style={styles.fieldLabel}>ملاحظات للإدارة</AppText>
+        <TextInput value={notes} onChangeText={setNotes} placeholder="اكتب أي تفاصيل إضافية…" placeholderTextColor="#8A9C96" multiline maxLength={500} accessibilityLabel="ملاحظات للإدارة" style={styles.textarea} />
+        {msg ? <Notice tone={msg.tone}>{msg.text}</Notice> : null}
+        <Button title="إرسال الطلب" icon={Send} onPress={() => void submit()} loading={busy} disabled={!me.data} />
+      </View>
     </SSubPage>
   );
 };
@@ -211,6 +303,20 @@ const styles = StyleSheet.create({
   tlLineOn: { backgroundColor: "#0F5145" },
   reqCard: { backgroundColor: "#FFFFFF", borderRadius: 28, padding: SPACING.lg, gap: SPACING.md },
   reqCardMint: { backgroundColor: "#EDF6F1", borderRadius: 28, borderWidth: 1, borderColor: "#DEEDE5", padding: SPACING.lg, gap: SPACING.md },
+  planCard: { flexDirection: "row", alignItems: "center", gap: 14, backgroundColor: "#E4F2EC", borderRadius: 28, padding: 14 },
+  planChip: { width: 56, height: 56, borderRadius: 18, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center" },
+  planBadge: { position: "absolute", top: 14, end: 14, backgroundColor: "#FFFFFF", borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
+  pathRow: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 7 },
+  pathBorder: { borderBottomWidth: 1, borderBottomColor: "#EEF4F1" },
+  pathTime: { fontSize: 12.5, lineHeight: 18, textAlign: "left" },
+  pathChip: { width: 44, height: 44, borderRadius: 14, alignItems: "center", justifyContent: "center" },
+  tabs: { flexDirection: "row", backgroundColor: "#F3F9F6", borderRadius: 999, padding: 4, gap: 4 },
+  tabBtn: { flex: 1, minHeight: 44, borderRadius: 999, alignItems: "center", justifyContent: "center" },
+  tabBtnOn: { backgroundColor: "#0F5145" },
+  fieldLabel: { fontSize: 13, lineHeight: 19 },
+  select: { flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#E3EEE9", borderRadius: 18, paddingHorizontal: 14, minHeight: 52 },
+  selectText: { flex: 1, fontSize: 14, lineHeight: 20 },
+  textarea: { backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#E3EEE9", borderRadius: 18, padding: 12, minHeight: 92, textAlignVertical: "top", fontSize: 14, lineHeight: 22, color: "#0F2A25", textAlign: "right" }, (Student pickup (41): today plan card, today path with request states, early-dismissal request form [skip eas])
   kid: { flexDirection: "row", alignItems: "center", gap: 8, minHeight: 48, borderRadius: 24, backgroundColor: "#F3F9F6", paddingHorizontal: 12 },
   kidOn: { backgroundColor: "#0F5145" },
   kidAv: { width: 30, height: 30, borderRadius: 15, backgroundColor: "#E1F1EA", alignItems: "center", justifyContent: "center" },
