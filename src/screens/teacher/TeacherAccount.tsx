@@ -49,8 +49,8 @@ export function TeacherAccount({ onSwitch, onNotifications, onHr }: { onSwitch: 
       {p.error ? <Notice tone="warning">تعذر تحميل بياناتك الآن. اسحب للتحديث.</Notice> : null}
       <SSection title="البيانات المهنية والوظيفية" end={<AppText variant="micro" color={T.text2}>من منصة</AppText>} />
       <View style={tStyles.list}>
-        <GRow first icon={IdCard} title="رقم الهوية الوطنية">{value(maskNationalId(p.data?.national_id))}</GRow>
-        <GRow tone="blue" icon={School} title="المدرسة التابع لها" subtitle={active?.schoolName || "غير مسجلة"} />
+        {maskNationalId(p.data?.national_id) ? <GRow first icon={IdCard} title="رقم الهوية الوطنية">{value(maskNationalId(p.data?.national_id))}</GRow> : null}
+        <GRow first={!maskNationalId(p.data?.national_id)} tone="blue" icon={School} title="المدرسة التابع لها" subtitle={active?.schoolName || "غير مسجلة"} />
         <GRow tone="violet" icon={UsersRound} title="الشعب والفصول المسندة" subtitle={load.sections.length ? load.sections.join("، ") : tt.loading ? "جارٍ التحميل…" : "لا توجد شعب في الجدول المنشور"} />
         {email ? <GRow icon={Mail} title="البريد الإلكتروني">{value(email)}</GRow> : null}
         {p.data?.phone ? <GRow icon={Smartphone} title="رقم الجوال المسجل">{value(maskPhone(p.data?.phone))}</GRow> : null}
