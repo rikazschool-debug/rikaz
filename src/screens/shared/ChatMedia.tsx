@@ -1,9 +1,9 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Image, Linking, Pressable, StyleSheet, View } from "react-native";
+import { Alert, Image, Linking, Pressable, StyleSheet, View } from "react-native";
 import * as DocumentPicker from "expo-document-picker";
 import * as ImagePicker from "expo-image-picker";
 import { RecordingPresets, requestRecordingPermissionsAsync, setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus, useAudioRecorder, useAudioRecorderState } from "expo-audio";
-import { Camera, FileText, ImageIcon, Mic, Paperclip, Pause, Play, Square, Trash2, X } from "lucide-react-native";
+import { FileText, ImageIcon, Mic, Paperclip, Pause, Play, Square, Trash2, X } from "lucide-react-native";
 import { AppText } from "../../components/ui";
 import { signedFileUrl, type ChatFile, type ChatLimits } from "../../api/family";
 import { clipSeconds, fileKind, fmtSec } from "../../lib/chatFiles";
@@ -101,11 +101,16 @@ export const AttachBar: React.FC<{ disabled?: boolean; onPick: (files: PickedFil
   const run = async (fn: () => Promise<PickedFile[] | "denied">) => {
     try { const r = await fn(); if (r === "denied") onError("يلزم السماح بالوصول من إعدادات الجهاز"); else if (r.length) onPick(r); } catch { onError("تعذر فتح الملفات"); }
   };
+  const choose = () =>
+    Alert.alert("إرفاق", "اختر نوع المرفق", [
+      { text: "ملف", onPress: () => void run(pickDocuments) },
+      { text: "صورة من المعرض", onPress: () => void run(() => pickImages(false)) },
+      { text: "التقاط صورة", onPress: () => void run(() => pickImages(true)) },
+      { text: "إلغاء", style: "cancel" },
+    ]);
   return (
     <View style={styles.bar}>
-      <IconBtn icon={Paperclip} label="إرفاق ملف" disabled={disabled} onPress={() => void run(pickDocuments)} />
-      <IconBtn icon={ImageIcon} label="إرفاق صورة" disabled={disabled} onPress={() => void run(() => pickImages(false))} />
-      <IconBtn icon={Camera} label="التقاط صورة" disabled={disabled} onPress={() => void run(() => pickImages(true))} />
+      <IconBtn icon={Paperclip} label="إرفاق ملف أو صورة" disabled={disabled} onPress={choose} />
     </View>
   );
 };

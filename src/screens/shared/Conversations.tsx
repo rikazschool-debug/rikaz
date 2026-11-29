@@ -139,15 +139,15 @@ export const Thread: React.FC<{ conv: Conversation; onBack: () => void; preview?
             return (
             <React.Fragment key={m.id}>
             {newDay ? <View style={styles.dayChip}><AppText variant="micro" weight="bold" color={COLORS.primary}>{day}</AppText></View> : null}
-            <View style={[styles.bubble, m.mine ? styles.mine : styles.theirs]}>
+            <Pressable onLongPress={!m.mine && !m.deleted_at ? () => askReport(m.id) : undefined} accessibilityLabel={!m.mine && !m.deleted_at ? "إبلاغ عن الرسالة (ضغطة مطولة)" : undefined} style={[styles.bubble, m.mine ? styles.mine : styles.theirs]}>
               {!m.mine && (conv.kind === "group" || conv.kind === "family") ? <AppText variant="micro" weight="bold" color={COLORS.primary}>{`${m.sender_name ?? ""}${m.sender_label ? ` · ${m.sender_label}` : ""}`}</AppText> : null}
-              <AppText variant="body" style={{ fontSize: 15, lineHeight: 24 }} color={m.mine ? COLORS.primaryForeground : COLORS.foreground}>{m.deleted_at ? "حُذفت هذه الرسالة" : m.body ?? ""}</AppText>
               {m.files?.length && !m.deleted_at ? <MessageFiles files={m.files} mine={m.mine} /> : null}
+              {m.body || m.deleted_at ? <AppText variant="body" style={{ fontSize: 15, lineHeight: 24 }} color={m.mine ? COLORS.primaryForeground : COLORS.foreground}>{m.deleted_at ? "حُذفت هذه الرسالة" : m.body ?? ""}</AppText> : null}
               <View style={styles.meta}>
+                {m.mine && !m.deleted_at ? <Check size={13} color="#BFD8CF" strokeWidth={3} /> : null}
                 {m.created_at ? <AppText color={m.mine ? "#BFD8CF" : "#6B7F79"} style={styles.time}>{schoolClock(m.created_at)}</AppText> : null}
-                {!m.mine && !m.deleted_at ? <Pressable onPress={() => askReport(m.id)} accessibilityRole="button" accessibilityLabel="إبلاغ عن الرسالة" hitSlop={8}><AppText weight="bold" color="#6B7F79" style={styles.time}>· إبلاغ</AppText></Pressable> : null}
               </View>
-            </View>
+            </Pressable>
             </React.Fragment>
             );
           })}
@@ -158,7 +158,7 @@ export const Thread: React.FC<{ conv: Conversation; onBack: () => void; preview?
         {pending.length ? <PendingList items={pending} onRemove={(k) => setPending((x) => x.filter((p) => p.key !== k))} /> : null}
         <View style={styles.composerCard}>
         <View style={styles.composer}>
-          <Pressable onPress={() => void send()} disabled={busy || (!body.trim() && !pending.length)} accessibilityRole="button" accessibilityLabel="إرسال" style={[styles.plus, (busy || (!body.trim() && !pending.length)) && { opacity: 0.5 }]}><Send size={22} color={COLORS.primaryForeground} /></Pressable>
+          <Pressable onPress={() => void send()} disabled={busy || (!body.trim() && !pending.length)} accessibilityRole="button" accessibilityLabel="إرسال" style={[styles.plus, busy && { opacity: 0.5 }]}><Send size={22} color={COLORS.primaryForeground} /></Pressable>
           <TextInput value={body} onChangeText={setBody} placeholder="اكتب رسالة…" placeholderTextColor="#8A9C96" multiline maxLength={4000} accessibilityLabel="نص الرسالة" style={styles.input} />
           <View style={styles.tools}>
             {allowFiles ? <AttachBar disabled={busy} onPick={(f) => setPending((x) => [...x, ...f])} onError={setSendErr} /> : null}
