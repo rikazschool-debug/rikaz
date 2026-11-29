@@ -14,6 +14,7 @@ import { currentOrNext, planDay, riyadhMinutes, toMinutes, upcomingWork } from "
 import { subjectStyle } from "../../lib/subjectStyle";
 import { useStudentQuery } from "./useStudentData";
 
+const mer = (t: string) => (Number.parseInt(t, 10) < 12 ? "ص" : "م");
 export type StudentTab = "account" | "comm" | "home" | "schedule" | "more";
 /** شاشات بيانات الطالب داخل التطبيق. */
 export type StudentSub = "homework" | "results" | "attendance" | "classrooms" | "pickup" | "events" | "notifications";
@@ -82,7 +83,7 @@ export const StudentHomeView: React.FC<{ today: Slot[]; nowMin: number; loading?
                 </View>
               </View>
               <View style={st.timeRow}>
-                <AppText weight="bold" color="#FFFFFF" style={st.timeText}>{`${clock(cur.slot.start)} - ${clock(cur.slot.end)}`}</AppText>
+                <AppText weight="bold" color="#FFFFFF" style={st.timeText}>{`${clock(cur.slot.start)} - ${clock(cur.slot.end)} ${mer(cur.slot.end)}`}</AppText>
                 {live && left !== null ? <AppText weight="bold" color="rgba(255,255,255,0.9)" style={st.timeText}>{`متبقي ${left} دقيقة`}</AppText> : <AppText weight="bold" color="rgba(255,255,255,0.9)" style={st.timeText}>{`بعد ${Math.max(cur.startsIn, 1)} دقيقة`}</AppText>}
               </View>
               <View style={st.track} accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: Math.round(progress * 100) }}>
@@ -92,7 +93,7 @@ export const StudentHomeView: React.FC<{ today: Slot[]; nowMin: number; loading?
                 <View style={st.nextBox}>
                   <View style={st.nextTile}><NextIcon size={22} color="#FFFFFF" /></View>
                   <AppText weight="bold" color="#FFFFFF" numberOfLines={1} style={[st.flex, st.nextText]}>{`التالية: ${next.subject}`}</AppText>
-                  <AppText color="rgba(255,255,255,0.85)" style={st.nextTime}>{clock(next.start)}</AppText>
+                  <AppText color="rgba(255,255,255,0.85)" style={st.nextTime}>{`${clock(next.start)} ${mer(next.start)}`}</AppText>
                 </View>
               ) : null}
             </>
