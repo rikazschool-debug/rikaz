@@ -12,6 +12,9 @@ import { useLoad } from "../../../hooks/useLoad";
 import { riyadhToday } from "../../../lib/studentData";
 import { T } from "../../../theme/teacher";
 import { Sheet } from "../students/kit";
+import { useExport } from "../../../components/staff/useExport";
+import { RECORD_HEADERS, recordRow } from "./exports";
+import { useAuth } from "../../../hooks/useAuth";
 import { Hint, hm, StatusPill, ymd } from "./common";
 import { DataState } from "../../../components/StudentKit";
 
@@ -34,6 +37,7 @@ const Timeline: React.FC<{ id: string; days: number }> = ({ id, days }) => {
 const CORR = [{ value: "present", label: "حاضر" }, { value: "late", label: "متأخر" }, { value: "absent", label: "غائب" }, { value: "excused", label: "بعذر" }];
 
 export const RecordsTab: React.FC<{ school: string; canCorrect: boolean }> = ({ school, canCorrect }) => {
+  const ex = useExport(); const { active } = useAuth();
   const [from, setFrom] = useState(riyadhToday()); const [to, setTo] = useState(riyadhToday());
   const [status, setStatus] = useState("all"); const [section, setSection] = useState("all"); const [search, setSearch] = useState("");
   const [tl, setTl] = useState<{ id: string; name: string } | null>(null);
@@ -51,6 +55,8 @@ export const RecordsTab: React.FC<{ school: string; canCorrect: boolean }> = ({ 
       <SChips label="الحالة" value={status} onChange={setStatus} items={[{ key: "all", label: "كل الحالات" }, ...Object.entries(DAY_STATUS).map(([key, label]) => ({ key, label }))]} />
       {sections.length > 1 ? <SChips label="الشعبة" value={section} onChange={setSection} items={[{ key: "all", label: "كل الشعب" }, ...sections.map((x) => ({ key: x, label: x }))]} /> : null}
       <Hint>{`${rows.length} سجل`}</Hint>
+      {rows.length ? <StaffActions><StaffBtn title="تصدير السجلات (Excel / PDF / CSV)" variant="secondary" onPress={() => void ex.exportTable(`سجل الحضور ${from} — ${to}`, RECORD_HEADERS, rows.map(recordRow), [active?.schoolName ?? "", [s && `بحث: ${s}`, status !== "all" && `الحالة: ${DAY_STATUS[status] ?? status}`, section !== "all" && `الشعبة: ${section}`].filter(Boolean).join(" · ")])} /></StaffActions> : null}
+      {ex.node}
       <StaffList loading={q.loading} error={q.error} rows={rows.slice(0, 300)} emptyTitle={all.length ? "لا نتائج مطابقة" : "لا توجد سجلات في هذه الفترة"} onRetry={q.reload} render={(d) => (
         <StaffRow key={d["id"]} icon={ClipboardList} tone={d["status"] === "absent" ? "danger" : d["status"] === "late" ? "amber" : "mint"} title={d["student_name"]} onPress={() => setTl({ id: d["student_id"], name: d["student_name"] })}
           lines={[`${ymd(d["date"])} · ${d["section"] ?? ""}`, d["first_in_at"] ? `الدخول ${hm(d["first_in_at"])}${d["status"] === "late" ? ` · ${d["late_minutes"]} د` : ""}` : null]}
@@ -68,7 +74,7 @@ export const RecordsTab: React.FC<{ school: string; canCorrect: boolean }> = ({ 
   );
 };
 
-const CorrectionForm: React.FC<{ day: Row; onDone: () => void }> = ({ day, onDone }) => {
+export const CorrectionForm: React.FC<{ day: Row; onDone: () => void }> = ({ day, onDone }) => {
   const [st, setSt] = useState(""); const [late, setLate] = useState(""); const [why, setWhy] = useState("");
   const { busy, run, node } = useRunner();
   const lateN = st === "late" ? Number(late) || 1 : 0;

@@ -9,6 +9,9 @@ import { addPickupPerson, fetchActiveCards, fetchActiveStudents, fetchPickupPers
 import { useLoad } from "../../../hooks/useLoad";
 import { T } from "../../../theme/teacher";
 import { Sheet } from "../students/kit";
+import { useExport } from "../../../components/staff/useExport";
+import { useAuth } from "../../../hooks/useAuth";
+import { CARD_HEADERS, cardRow, cardsHtml, printHtml } from "./exports";
 import { Hint, ltr } from "./common";
 import { DataState } from "../../../components/StudentKit";
 
@@ -18,31 +21,45 @@ export const CardsTab: React.FC<{ school: string; canManage: boolean }> = ({ sch
   const [q, setQ] = useState(""); const [f, setF] = useState("all");
   const [persons, setPersons] = useState<Row | null>(null);
   const ask = useStaffAsk(); const { busy, run, node } = useRunner();
+  const ex = useExport(); const { active } = useAuth();
   const byStudent = new Map((cards.data ?? []).map((c) => [c["student_id"], c]));
   const s = q.trim();
   const rows = (students.data ?? []).filter((x) => (!s || String(x["full_name"]).includes(s)) && (f === "all" || (f === "has" ? byStudent.has(x["id"]) : !byStudent.has(x["id"]))));
   const reload = () => { cards.reload(); };
+  const print = (list: Row[]) => {
+    const html = cardsHtml(list.map((x) => ({ name: x["full_name"], section: sectionOf(x), id: String(x["id"]), token: byStudent.get(x["id"])?.["token"] ?? null })), active?.schoolName ?? "");
+    if (!html) return void ask.info("لا توجد بطاقات صادرة للطباعة");
+    void run(() => printHtml(html), "أُرسلت البطاقات للطباعة");
+  };
   return (
     <View style={{ gap: 12 }}>
       {node}
       <Hint>لكل طالب بطاقة نشطة واحدة؛ تُلغى القديمة عند الإصدار البديل. يستخدم الرمز في مسح البوابة.</Hint>
       <SSearch value={q} onChange={setQ} placeholder="ابحث باسم الطالب" label="بحث في البطاقات" />
       <SChips label="البطاقة" value={f} onChange={setF} items={[{ key: "all", label: "الكل" }, { key: "has", label: "لديه بطاقة" }, { key: "no", label: "بلا بطاقة" }]} />
+      {rows.length ? (
+        <StaffActions>
+          <StaffBtn title="تصدير القائمة (Excel / PDF / CSV)" variant="secondary" onPress={() => void ex.exportTable("بطاقات الطلاب", CARD_HEADERS, rows.map((x) => cardRow(x["full_name"], sectionOf(x), byStudent.get(x["id"]))), [active?.schoolName ?? ""])} />
+          <StaffBtn title="طباعة بطاقات النتائج" variant="secondary" disabled={busy} onPress={() => print(rows)} />
+        </StaffActions>
+      ) : null}
+      {ex.node}
       <StaffList loading={students.loading || cards.loading} error={students.error || cards.error} rows={rows.slice(0, 200)} emptyTitle="لا يوجد طلاب" onRetry={() => { students.reload(); cards.reload(); }} render={(x) => {
         const c = byStudent.get(x["id"]);
         return (
           <StaffRow key={x["id"]} icon={IdCard} tone={c ? "mint" : "muted"} title={x["full_name"]} lines={[sectionOf(x)]} chips={[{ label: c ? "لديه بطاقة" : "بلا بطاقة", tone: c ? "mint" : "muted" }]}>
-            {canManage ? (
+            {(
               <StaffActions>
-                {!c ? <StaffBtn title="إصدار بطاقة" disabled={busy} onPress={() => run(() => issueCard(x["id"], null), "أُصدرت البطاقة", reload)} /> : (
+                {!canManage ? null : !c ? <StaffBtn title="إصدار بطاقة" disabled={busy} onPress={() => run(() => issueCard(x["id"], null), "أُصدرت البطاقة", reload)} /> : (
                   <>
                     <StaffBtn title="بطاقة بديلة" variant="secondary" disabled={busy} onPress={async () => { const r = await ask.askText({ title: "سبب البطاقة البديلة", label: "السبب", required: true }); if (r) await run(() => issueCard(x["id"], r), "أُصدرت بطاقة بديلة", reload); }} />
                     <StaffBtn title="إلغاء" variant="ghost" disabled={busy} onPress={async () => { const r = await ask.askText({ title: "سبب إلغاء البطاقة", label: "السبب", required: true }); if (r) await run(() => revokeCard(c["id"], r), "أُلغيت البطاقة", reload); }} />
                   </>
                 )}
+                {c ? <StaffBtn title="طباعة" variant="secondary" disabled={busy} onPress={() => print([x])} /> : null}
                 <StaffBtn title="المستلمون المفوضون" variant="secondary" onPress={() => setPersons(x)} />
               </StaffActions>
-            ) : null}
+            )}
           </StaffRow>
         );
       }} />
