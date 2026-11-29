@@ -181,9 +181,9 @@ export const GuardianGrades: React.FC<{
             const [Icon, color] = subjectStyle(r.subject_name, i) as [React.ComponentType<{ size?: number; color?: string }>, string];
             const pct = Math.min(100, (100 * r.total) / r.max_total);
             return (
-              <View key={r.id} style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 18, borderTopWidth: i ? 1 : 0, borderTopColor: G.border }}>
+              <View key={r.id} style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 12, borderTopWidth: i ? 1 : 0, borderTopColor: G.border }}>
                 <View style={{ width: 52, height: 52, borderRadius: 16, backgroundColor: `${color}1A`, alignItems: "center", justifyContent: "center" }}><Icon size={24} color={color} /></View>
-                <View style={{ flex: 1, gap: 6 }}>
+                <View style={{ flex: 1, gap: 5 }}>
                   <AppText weight="extrabold" color={G.ink} style={{ fontSize: 16, lineHeight: 24 }}>{r.subject_name}</AppText>
                   {r.section_name ? <AppText variant="caption" color={G.text2}>{r.section_name}</AppText> : null}
                   <View style={{ height: 6, borderRadius: 3, backgroundColor: "#E2EEE9", overflow: "hidden" }}>
