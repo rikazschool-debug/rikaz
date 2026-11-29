@@ -36,7 +36,7 @@ export function BottomBar<K extends string>({ items, value, onChange, palette }:
           const color = on ? "#FFFFFF" : inactive;
           const inner = (
             <>
-              <Icon size={19} color={color} strokeWidth={on ? 2.2 : 1.9} />
+              <Icon size={18} color={color} strokeWidth={on ? 2.2 : 1.9} />
               <ScaledText numberOfLines={1} style={[styles.label, { color, fontFamily: on ? F.bold : F.medium }]}>{it.label}</ScaledText>
             </>
           );
@@ -74,7 +74,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     backgroundColor: "#FFFFFF",
     borderRadius: 26,
-    height: 52,
+    minHeight: 60,
     paddingHorizontal: 5,
     shadowColor: "#0F5145",
     shadowOffset: { width: 0, height: 10 },
@@ -82,9 +82,9 @@ const styles = StyleSheet.create({
     shadowRadius: 22,
     elevation: 14,
   },
-  item: { flex: 1, height: 44, alignItems: "center", justifyContent: "center" },
+  item: { flex: 1, minHeight: 52, alignItems: "center", justifyContent: "center" },
   itemOn: { flex: 1.22 },
-  pill: { width: "100%", height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", gap: 1, overflow: "hidden" },
-  plain: { alignItems: "center", justifyContent: "center", gap: 1 },
-  label: { fontSize: 11.5, lineHeight: 14 },
+  pill: { width: "100%", minHeight: 52, borderRadius: 26, alignItems: "center", justifyContent: "center", gap: 4, paddingVertical: 5, overflow: "hidden" },
+  plain: { alignItems: "center", justifyContent: "center", gap: 4, paddingVertical: 5 },
+  label: { fontSize: 11.5, lineHeight: 16, includeFontPadding: false },
 });
