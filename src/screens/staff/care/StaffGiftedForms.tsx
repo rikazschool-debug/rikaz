@@ -15,6 +15,7 @@ import {
   ACT_TYPES, CARE_LABEL, GOAL_STATUS, GT_DOMAINS, GT_SOURCES, GT_STATUS, PART_LABELS, PLAN_STATUS, VERIFY, WORK_KIND, WORK_LEVEL, NOTE_STATUS, PROG_STATUS, canRegister, consentOpen, familyNoteIssues, nomIssues, planIssues, planProgress,
   type FamilyFile, type GtStudentRow, type Indicator, type Nomination, type Participant, type Plan, type PlanDraft, type Program, type Work,
 } from "./model/gifted";
+import { pickEdited } from "./EvidenceAdd";
 import { DateField, Fld, FormBox, Note, Pick, PickList, Sub, Toggle, ltr, openLink } from "./careKit";
 
 const useBack = (fn: () => void, deps: unknown[]) => {
@@ -347,12 +348,17 @@ export const WorkAttach: React.FC<{ w: Work; busy: boolean; run: (fn: () => Prom
         <Button title="تصوير" variant="secondary" onPress={() => void pickImages(true).then(add)} />
         <Button title="من الصور" variant="secondary" onPress={() => void pickImages(false).then(add)} />
         <Button title="ملف PDF" variant="secondary" onPress={() => void pickDocuments().then((r) => add(r as Picked[]))} />
+        <Button title="تصوير وتحرير (تدوير/قص)" variant="secondary" onPress={() => void pickEdited(true).then(add)} />
       </StaffActions>
       {files.map((f) => (
         <FormBox key={f.key}>
           <Note>{f.name}</Note>
           <Fld label="عنوان الشاهد (اختياري)" value={titles[f.key] ?? ""} onChange={(v) => setTitles({ ...titles, [f.key]: v })} />
-          <Button title="إزالة" variant="secondary" onPress={() => setFiles((x) => x.filter((y) => y.key !== f.key))} />
+          <StaffActions>
+            <Button title="أعلى" variant="secondary" disabled={files[0] === f} onPress={() => setFiles((x) => { const i = x.indexOf(f); if (i < 1) return x; const n = [...x]; [n[i - 1], n[i]] = [n[i]!, n[i - 1]!]; return n; })} />
+            <Button title="أسفل" variant="secondary" disabled={files[files.length - 1] === f} onPress={() => setFiles((x) => { const i = x.indexOf(f); if (i < 0 || i >= x.length - 1) return x; const n = [...x]; [n[i + 1], n[i]] = [n[i]!, n[i + 1]!]; return n; })} />
+            <Button title="إزالة" variant="secondary" onPress={() => setFiles((x) => x.filter((y) => y.key !== f.key))} />
+          </StaffActions>
         </FormBox>
       ))}
       {files.length ? <Button title={`رفع ${ltr(files.length)} ملف`} disabled={busy} onPress={() => void run(async () => {
