@@ -21,7 +21,7 @@ import { T, TR } from "../../theme/teacher";
 import { SPACING } from "../../theme/tokens";
 
 /** «حسابي» للمعلم: بيانات my_profile مقنّعة، والنصاب والشعب من الجدول المنشور؛ لا تعديل للبيانات من التطبيق. */
-export function TeacherAccount({ onSwitch, onNotifications, onHr }: { onSwitch: () => void; onNotifications: () => void; onHr?: () => void }) {
+export function TeacherAccount({ onSwitch, onNotifications, onHr, staffLabel }: { onSwitch: () => void; onNotifications: () => void; onHr?: () => void; staffLabel?: string }) {
   const { active, contexts, fullName, session, signOut } = useAuth();
   const p = useLoad(() => fetchMyProfile(active?.schoolId), [active?.schoolId]);
   const hr = useLoad(() => (active?.orgId ? fetchMyEmployment(active.orgId) : Promise.resolve(null)), [active?.orgId]);
@@ -45,15 +45,15 @@ export function TeacherAccount({ onSwitch, onNotifications, onHr }: { onSwitch: 
 
   return (
     <SScreen refresh={<RefreshControl refreshing={p.loading} onRefresh={() => { p.reload(); tt.reload(); }} tintColor={T.primary} />}>
-      <ProfileHero name={name} subtitle={`معلم · ${active?.schoolName ?? ""}`} badge={active ? <SBadge label={contextLabel(active)} icon={ShieldCheck} /> : undefined}
-        stats={[{ icon: BookOpenCheck, label: "النصاب الدراسي", value: tt.loading ? "…" : `${load.weekly} حصة / أسبوع` }, { icon: UsersRound, label: "الشعب المسندة", value: tt.loading ? "…" : `${load.sections.length} شعب` }]} />
+      <ProfileHero name={name} subtitle={`${staffLabel ?? "معلم"} · ${active?.schoolName ?? ""}`} badge={active ? <SBadge label={contextLabel(active)} icon={ShieldCheck} /> : undefined}
+        stats={staffLabel ? [] : [{ icon: BookOpenCheck, label: "النصاب الدراسي", value: tt.loading ? "…" : `${load.weekly} حصة / أسبوع` }, { icon: UsersRound, label: "الشعب المسندة", value: tt.loading ? "…" : `${load.sections.length} شعب` }]} />
 
       {p.error ? <Notice tone="warning">تعذر تحميل بياناتك الآن. اسحب للتحديث.</Notice> : null}
       <SSection title="البيانات المهنية والوظيفية" end={<AppText variant="micro" color={T.text2}>من منصة</AppText>} />
       <View style={tStyles.list}>
         {nid ? <GRow first icon={IdCard} title="رقم الهوية الوطنية">{value(nid)}</GRow> : null}
         <GRow first={!nid} tone="blue" icon={School} title="المدرسة التابع لها" subtitle={active?.schoolName || "غير مسجلة"} />
-        <GRow tone="violet" icon={UsersRound} title="الشعب والفصول المسندة" subtitle={load.sections.length ? load.sections.join("، ") : tt.loading ? "جارٍ التحميل…" : "لا توجد شعب في الجدول المنشور"} />
+        {staffLabel ? null : (<GRow tone="violet" icon={UsersRound} title="الشعب والفصول المسندة" subtitle={load.sections.length ? load.sections.join("، ") : tt.loading ? "جارٍ التحميل…" : "لا توجد شعب في الجدول المنشور"} />)}
         {emp?.employee_no ? <GRow icon={Briefcase} tone="mint" title="الرقم الوظيفي">{value(emp.employee_no)}</GRow> : null}
         {emp?.job_title ? <GRow icon={Briefcase} tone="mint" title="المسمى الوظيفي">{value(emp.job_title)}</GRow> : null}
         {email ? <GRow icon={Mail} title="البريد الإلكتروني">{value(email)}</GRow> : null}
