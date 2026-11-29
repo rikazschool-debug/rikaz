@@ -10,7 +10,7 @@ import { fetchOverview, type FamilyChild } from "../../api/student";
 import { useAuth } from "../../hooks/useAuth";
 import { errorText, useLoad } from "../../hooks/useLoad";
 import { daysAgo, riyadhToday, schoolDate, schoolTime } from "../../lib/studentData";
-import { CalendarDays, DoorOpen, FileText, Megaphone, Plus, Users } from "lucide-react-native";
+import { CalendarCheck, CalendarDays, DoorOpen, FileText, Megaphone, Plus, Users } from "lucide-react-native";
 import { SChips, SSection, SWell } from "../../components/student/SKit";
 import { COLORS, SPACING } from "../../theme/tokens";
 
@@ -151,11 +151,10 @@ export const Visits: React.FC<{ kids: FamilyChild[]; onBack: () => void }> = ({ 
     try { await visitAction(v, a, why); setReasonFor(null); setReason(""); q.reload(); } catch (e) { setMsg({ tone: "error", text: errorText(e) }); q.reload(); }
   };
   return (
-    <SubScreen title="الزيارات" eyebrow="مواعيدك مع المدرسة" onBack={onBack} refreshing={q.loading} onRefresh={q.reload}>
+    <SubScreen title="الزيارات" eyebrow="احجز موعداً مع المعلم" onBack={onBack} refreshing={q.loading} onRefresh={q.reload}>
       {msg ? <Notice tone={msg.tone}>{msg.text}</Notice> : null}
-      {form ? <VisitForm kids={kids} onClose={() => setForm(false)} onDone={() => { setForm(false); setMsg({ tone: "success", text: "أُرسل طلب الزيارة للمدرسة" }); q.reload(); }} />
-        : <Button title="طلب زيارة للمدرسة" onPress={() => setForm(true)} disabled={!kids.length} />}
-      <DataState loading={q.loading && !q.data} error={q.error} empty={!q.data?.length} emptyTitle="لا توجد زيارات" onRetry={q.reload}>
+      {(q.data ?? []).length ? <SSection title="زيارتي القادمة" /> : null}
+      <DataState loading={q.loading && !q.data} error={q.error} empty={!q.data?.length} emptyTitle="لا توجد زيارات قادمة" onRetry={q.reload}>
         <View style={styles.list}>
           {(q.data ?? []).map((v) => (
             <Panel key={v.id} style={[styles.card, { borderRadius: 28, gap: SPACING.sm }]}>
@@ -189,6 +188,8 @@ export const Visits: React.FC<{ kids: FamilyChild[]; onBack: () => void }> = ({ 
           ))}
         </View>
       </DataState>
+      <SSection title="حجز زيارة جديدة" />
+      <VisitForm kids={kids} onClose={() => undefined} onDone={() => { setMsg({ tone: "success", text: "أُرسل طلب الزيارة للمدرسة" }); q.reload(); }} />
     </SubScreen>
   );
 };
@@ -201,7 +202,7 @@ const VisitForm: React.FC<{ kids: FamilyChild[]; onClose: () => void; onDone: ()
   const [day, setDay] = useState("");
   const [time, setTime] = useState("");
   useEffect(() => { setDay(""); setTime(""); }, [school]);
-  const [cat, setCat] = useState("academic");
+  const cat = "academic";
   const [details, setDetails] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -209,25 +210,33 @@ const VisitForm: React.FC<{ kids: FamilyChild[]; onClose: () => void; onDone: ()
     setBusy(true); setErr(null);
     try { await createVisit({ student: kid, reason: cat, details: details.trim(), date: day, time }); onDone(); } catch (e) { setErr(errorText(e)); } finally { setBusy(false); }
   };
+  const wk = (d: string) => ["الأحد", "الإثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"][new Date(d + "T00:00:00Z").getUTCDay()] ?? "";
+  const mer = (t: string) => { const h = Number.parseInt(t, 10); return `${h % 12 || 12}:${t.slice(3, 5)} ${h < 12 ? "ص" : "م"}`; };
+  const allDay = [...new Set((slots.data ?? []).map((x) => x.day))].slice(0, 7);
   return (
-    <Panel style={styles.card}>
-      <AppText variant="bodyStrong" weight="extrabold">طلب زيارة للمدرسة</AppText>
-      <AppText variant="label" weight="bold">الابن / الابنة</AppText>
-      <Chips label="الأبناء" value={kid} onChange={setKid} items={kids.map((k) => ({ key: k.student_id, label: k.student ?? "" }))} />
-      <AppText variant="label" weight="bold">سبب الزيارة</AppText>
-      <Chips label="السبب" value={cat} onChange={setCat} items={Object.entries(VISIT_REASON).map(([key, label]) => ({ key, label }))} />
-      <TextField label="التفاصيل" value={details} onChangeText={setDetails} multiline />
-      <AppText variant="label" weight="bold">اليوم والوقت</AppText>
-      <DataState loading={slots.loading} error={slots.error} empty={!days.length} emptyTitle="لا توجد مواعيد متاحة خلال الأسابيع القادمة" onRetry={slots.reload}>
-        <Chips label="اليوم" value={day} onChange={(d) => { setDay(d); setTime(""); }} items={days.map((d) => ({ key: d, label: d }))} />
-        {day ? <Chips label="الوقت" value={time} onChange={setTime} items={(slots.data ?? []).filter((s) => s.day === day && s.free).map((s) => ({ key: s.at, label: String(s.at).slice(0, 5) }))} /> : null}
+    <View style={{ gap: SPACING.md }}>
+      {kids.length > 1 ? <SChips label="الأبناء" value={kid} onChange={setKid} items={kids.map((k) => ({ key: k.student_id, label: k.student ?? "" }))} /> : null}
+      <AppText weight="bold" color={COLORS.mutedForeground} style={{ fontSize: 13 }}>التاريخ</AppText>
+      <DataState loading={slots.loading} error={slots.error} empty={!allDay.length} emptyTitle="لا توجد مواعيد متاحة خلال الأسابيع القادمة" onRetry={slots.reload}>
+        <View style={styles.row}>{allDay.slice(0, 5).map((d) => (
+          <Pressable key={d} accessibilityRole="button" accessibilityState={{ selected: day === d }} onPress={() => { setDay(d); setTime(""); }} style={[styles.dayBox, day === d && styles.dayOn]}>
+            <AppText color={day === d ? "#FFFFFF" : "#6B7F79"} style={{ fontSize: 12, lineHeight: 18 }}>{wk(d)}</AppText>
+            <AppText weight="extrabold" color={day === d ? "#FFFFFF" : "#0F2A25"} style={{ fontSize: 22, lineHeight: 30 }}>{Number(d.slice(8))}</AppText>
+          </Pressable>
+        ))}</View>
+        {day ? <>
+          <AppText weight="bold" color={COLORS.mutedForeground} style={{ fontSize: 13 }}>الوقت المتاح</AppText>
+          <View style={styles.slotsWrap}>{(slots.data ?? []).filter((x) => x.day === day).map((x) => (
+            <Pressable key={x.at} disabled={!x.free} accessibilityRole="button" accessibilityState={{ selected: time === x.at, disabled: !x.free }} onPress={() => setTime(x.at)} style={[styles.slot, time === x.at && styles.dayOn, !x.free && styles.slotOff]}>
+              <AppText weight="extrabold" color={time === x.at ? "#FFFFFF" : "#0F2A25"} style={[{ fontSize: 15 }, !x.free && { textDecorationLine: "line-through", color: "#9AAAA5" }]}>{mer(String(x.at))}</AppText>
+            </Pressable>
+          ))}</View>
+        </> : null}
       </DataState>
+      <TextField label="سبب الزيارة" value={details} onChangeText={setDetails} />
       {err ? <Notice tone="error">{err}</Notice> : null}
-      <View style={styles.row}>
-        <View style={styles.flex}><Button title="إرسال الطلب" onPress={() => void save()} loading={busy} disabled={!kid || !day || !time} /></View>
-        <View style={styles.flex}><Button title="إلغاء" variant="secondary" onPress={onClose} /></View>
-      </View>
-    </Panel>
+      <Button title="تأكيد الحجز" icon={CalendarCheck} onPress={() => void save()} loading={busy} disabled={!kid || !day || !time} />
+    </View>
   );
 };
 
@@ -275,6 +284,11 @@ export const ChildFinance: React.FC<{ studentId: string; name: string; onBack: (
 };
 
 const styles = StyleSheet.create({
+  dayBox: { flex: 1, minHeight: 70, borderRadius: 22, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center" },
+  dayOn: { backgroundColor: "#0F5145" },
+  slotsWrap: { flexDirection: "row", flexWrap: "wrap", gap: SPACING.sm },
+  slot: { width: "31%", flexGrow: 1, minHeight: 52, borderRadius: 18, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center" },
+  slotOff: { backgroundColor: "#ECF1EF" },
   hero: { backgroundColor: "#E9F4EF", borderRadius: 28, padding: SPACING.lg, gap: SPACING.md, borderWidth: 1, borderColor: "#D5E8DF" },
   plus: { width: 56, height: 56, borderRadius: 20, backgroundColor: "#0F5145", alignItems: "center", justifyContent: "center" },
   quick: { flex: 1, backgroundColor: "#FFFFFF", borderRadius: 20, paddingVertical: SPACING.md, paddingHorizontal: 4, alignItems: "center", gap: 6, minHeight: 96 },
