@@ -60,7 +60,7 @@ export function OpsSupport() {
   const pick = (t: SupportTab, st2?: string) => { setPresetStatus(st2); setTab(t); };
 
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: T.muted }} contentContainerStyle={{ padding: 16, gap: 12 }} keyboardShouldPersistTaps="handled">
+    <ScrollView style={{ flex: 1, backgroundColor: T.canvas }} contentContainerStyle={{ padding: 16, gap: 12 }} keyboardShouldPersistTaps="handled">
       <View style={st.head}>
         <Headset size={22} color={T.primary} />
         <View style={{ flex: 1, gap: 2 }}>

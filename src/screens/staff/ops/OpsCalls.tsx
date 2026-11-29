@@ -18,13 +18,13 @@ import { MqReportsPanel } from "./mq-reports";
 import { MqLivePanel } from "./mq-live";
 import { MqSettingsPanel } from "./mq-settings";
 
-export function OpsCalls() {
+export function OpsCalls({ initial }: { initial?: MqSection } = {}) {
   const { active } = useAuth();
   const orgId = active?.orgId ?? null;
   const capsQ = useLoad(() => (orgId ? mqCaps(orgId) : Promise.resolve({ enabled: false } as MqCaps)), [orgId]);
   // assignable (support.assign_new) لنموذج التذكرة من المكالمة — نفس مصدر الويب.
   const spQ = useLoad(() => (orgId ? supportCaps(orgId) : Promise.resolve(NO_SUPPORT_CAPS)), [orgId]);
-  const [sec, setSec] = useState<MqSection | null>(null);
+  const [sec, setSec] = useState<MqSection | null>(initial ?? null);
   const [callId, setCallId] = useState<string | null>(null);
   const [callsPreset, setCallsPreset] = useState<Partial<MqFilters> | undefined>(undefined);
 
@@ -34,7 +34,7 @@ export function OpsCalls() {
   const sections = mqSections(c);
   if (!sections.length) {
     return (
-      <View style={{ flex: 1, backgroundColor: T.muted, padding: 16 }}>
+      <View style={{ flex: 1, backgroundColor: T.canvas, padding: 16 }}>
         <OpEmpty title="مركز الاتصال غير مفعّل" hint="يربط مالك المؤسسة حساب Maqsam من إعدادات الاتصال في منصة الويب لتفعيل هذا القسم." />
       </View>
     );
@@ -42,7 +42,7 @@ export function OpsCalls() {
   const cur: MqSection = sec && sections.includes(sec) ? sec : sections[0]!;
 
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: T.muted }} contentContainerStyle={{ padding: 16, gap: 12 }} keyboardShouldPersistTaps="handled">
+    <ScrollView style={{ flex: 1, backgroundColor: T.canvas }} contentContainerStyle={{ padding: 16, gap: 12 }} keyboardShouldPersistTaps="handled">
       <View style={st.head}>
         <Headset size={22} color={T.primary} />
         <View style={{ flex: 1, gap: 2 }}>

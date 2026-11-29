@@ -50,18 +50,18 @@ export function OpsAutomation() {
   if (meQ.loading && !meQ.data) return <AppText color={T.text2} align="center" style={{ paddingVertical: 24 }}>جارٍ التحميل…</AppText>;
   if (!me || (!me.owner && !me.perms?.["au_view.center"])) {
     return (
-      <View style={{ flex: 1, backgroundColor: T.muted, padding: 16 }}>
+      <View style={{ flex: 1, backgroundColor: T.canvas, padding: 16 }}>
         <OpEmpty title="مركز الأتمتة الذكية" hint="لا تملك الوصول إلى مركز الأتمتة. تُمنح الصلاحيات من الأدوار والصلاحيات ضمن «مركز الأتمتة الذكية»." />
       </View>
     );
   }
   const groups = allowedGroups(me);
-  if (!groups.length) return <View style={{ flex: 1, backgroundColor: T.muted, padding: 16 }}><OpEmpty title="مركز الأتمتة الذكية" hint="لا تملك صلاحية أي قسم من أقسام المركز بعد." /></View>;
+  if (!groups.length) return <View style={{ flex: 1, backgroundColor: T.canvas, padding: 16 }}><OpEmpty title="مركز الأتمتة الذكية" hint="لا تملك صلاحية أي قسم من أقسام المركز بعد." /></View>;
   const g = groups[Math.min(grp, groups.length - 1)]!;
   const cur: AuTab = tab && tabAllowed(me, tab) ? tab : (g.tabs[0]?.k ?? groups[0]!.tabs[0]!.k);
 
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: T.muted }} contentContainerStyle={{ padding: 16, gap: 12 }} keyboardShouldPersistTaps="handled">
+    <ScrollView style={{ flex: 1, backgroundColor: T.canvas }} contentContainerStyle={{ padding: 16, gap: 12 }} keyboardShouldPersistTaps="handled">
       <View style={st.head}>
         <Zap size={22} color={T.primary} />
         <View style={{ flex: 1, gap: 2 }}>
