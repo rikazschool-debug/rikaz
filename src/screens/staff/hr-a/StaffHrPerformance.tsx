@@ -30,7 +30,7 @@ export const StaffHrPerformance: React.FC<{ onBack: () => void }> = ({ onBack })
   const p = d?.performance;
   const can = !!p && (hrCan(p.view, perms, "hr_performance", "view") || hrCan(p.assign, perms, "hr_performance", "assign") || hrCan(p.review, perms, "hr_performance", "review") || hrCan(p.publish, perms, "hr_performance", "publish") || p.evaluator);
   return (
-    <SSubPage title="الأداء الوظيفي" subtitle="تكليف ← تقييم ← مراجعة من غير المقيّم ← نشر ← إقرار أو اعتراض ← بتّ" onBack={onBack} refreshing={q.loading} onRefresh={q.reload}>
+    <SSubPage title="الأداء الوظيفي" subtitle="تقييم ومراجعة ونشر وإقرار" onBack={onBack} refreshing={q.loading} onRefresh={q.reload}>
       <HrGate loading={q.loading && !d} error={q.error} onRetry={q.reload} locked={!!d && !d.hr}>
         {d ? (
           <>

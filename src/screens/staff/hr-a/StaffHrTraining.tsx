@@ -53,7 +53,11 @@ function PdHours({ org }: { org: string }) {
   const [from, setFrom] = useState(`${y}-08-01`); const [to, setTo] = useState(dayR(t.toISOString()));
   const [school, setSchool] = useState(""); const [prog, setProg] = useState(""); const [q, setQ] = useState(""); const [view, setView] = useState<"sum" | "rows">("sum");
   const bad = !from || !to || from > to;
-  const r = useLoad(() => (bad ? Promise.resolve(null) : pdHours(org, from, to)), [org, from, to]);
+  const r = useLoad(async () => {
+    if (bad) return null;
+    try { return { denied: false, ...(await pdHours(org, from, to)) }; }
+    catch (e) { if (/صلاحية الموارد البشرية/.test(String((e as { message?: string })?.message ?? ""))) return { denied: true, schools: [], rows: [] as PdHourRow[] }; throw e; }
+  }, [org, from, to]);
   const all = r.data?.rows ?? [];
   const programs = useMemo(() => [...new Map(all.map((x) => [x.program_id, x.program])).entries()], [all]);
   const rows = all.filter((x) => (!school || x.school_id === school) && (!prog || x.program_id === prog) && (!q.trim() || x.name.includes(q.trim())));
@@ -68,6 +72,7 @@ function PdHours({ org }: { org: string }) {
       <TextField label="المعلم" value={q} onChangeText={setQ} />
       <SChips label="العرض" value={view} onChange={setView} items={[{ key: "sum", label: "إجمالي المعلمين" }, { key: "rows", label: "الجلسات" }]} />
       {bad ? <Hint tone="danger">تاريخ البداية يجب أن يسبق تاريخ النهاية.</Hint>
+        : r.data?.denied ? <DataState empty emptyTitle="لا تملك صلاحية عرض الساعات" emptyHint="تظهر لمن لديه صلاحية عرض الموارد البشرية في الفرع." />
        
         : r.loading && !r.data ? <DataState loading />
         : r.error ? <DataState error onRetry={r.reload} />
