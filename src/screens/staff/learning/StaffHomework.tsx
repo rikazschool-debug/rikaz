@@ -15,6 +15,7 @@ import { T } from "../../../theme/teacher";
 import { canViewHomework, canViewTests, GRADE_STATUS, HW_STATUS, LATE_LABEL, SUB_FILTERS, SUB_STATUS, TYPE_LABEL, hwEventLabel, statusTone, subFilterFn, subFilterLabel, type SubFilter } from "../../../lib/staffCaps.learning";
 import { examAnswersText, fetchExamPaper, fetchFeedbackFiles, fetchHomeworkList, fetchHwCourses, fetchHwEvents, fetchHwFull, fetchHwSubmissions, safeHref, schoolTime, type HwListRow, type Row } from "../../../api/staff-learning";
 import { fileUrl } from "../../../api/family";
+import { HomeworkDetail as TeacherHomeworkDetail } from "../../shared/HomeworkDetail";
 
 const ltr = (v: unknown) => `\u2066${v ?? "—"}\u2069`;
 const ALL = "الكل";
@@ -84,6 +85,8 @@ export const HwDetail: React.FC<{ id: string; onBack: () => void }> = ({ id, onB
   const h = q.data;
   const isTest = h?.kind === "test";
   const ev = useLoad(() => fetchHwEvents(id), [id]);
+  // معلم المقرر (نفس شرط الويب isTeacher): واجهة التعديل والتمديد والإلغاء والتصحيح والنشر نفسها.
+  if (h?.isTeacher) return <TeacherHomeworkDetail id={id} role="teacher" onBack={onBack} />;
   return (
     <SSubPage title={h?.title ?? (isTest ? "الاختبار" : "الواجب")} subtitle={h ? `${h.courses?.subjects?.name ?? "—"} · ${h.sections?.grades?.name ?? ""} ${h.sections?.name ?? ""}`.trim() : undefined} onBack={onBack}>
       <DataState loading={q.loading && !h} error={q.error} empty={!q.loading && !q.error && !h} emptyTitle="غير موجود أو لا تملك صلاحية عرضه" onRetry={q.reload}>
