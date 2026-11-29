@@ -270,88 +270,85 @@ export const EventsManage: React.FC<{ onBack?: () => void; previewEvents?: Famil
   const feat = up[0] ?? all[0];
   const chips = [{ key: "all", label: "الكل" }, { key: "exhibition", label: "معارض" }, { key: "competition", label: "مسابقات" }, { key: "general", label: "عامة" }];
   return (
-    <SSubPage title="الأنشطة والفعاليات" onBack={() => onBack?.()}>
+    <ScrollView style={mstyles.flex} contentContainerStyle={mstyles.page}>
       <View style={mstyles.headRow}>
-        <Pressable onPress={onBack} accessibilityRole="button" accessibilityLabel="رجوع" style={mstyles.addBtn}><ChevronRight size={16} color="#FFFFFF" /></Pressable>
-        <AppText weight="extrabold" style={mstyles.headTitle}>إدارة الأنشطة</AppText>
-        <Pressable accessibilityRole="button" accessibilityLabel="إضافة فعالية" style={mstyles.addBtn}><Plus size={16} color="#FFFFFF" /></Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel="إضافة فعالية" style={mstyles.addBtn}><Plus size={18} color="#FFFFFF" /></Pressable>
+        <View style={mstyles.headCard}>
+          <Pressable onPress={onBack} accessibilityRole="button" accessibilityLabel="رجوع" style={mstyles.backBtn}><ChevronRight size={18} color="#0F5145" /></Pressable>
+          <View style={mstyles.headTxt}>
+            <AppText weight="extrabold" style={mstyles.headTitle}>الأنشطة والفعاليات</AppText>
+            <AppText color="#6B7F79" style={mstyles.headSub}>الأنشطة المدرسية واللاصفية</AppText>
+          </View>
+        </View>
       </View>
       {feat ? (
         <View style={mstyles.feat}>
-          <View style={mstyles.featTop}>
+          <View style={mstyles.featTile}><Trophy size={26} color="#D97E0F" /></View>
+          <View style={mstyles.featBody}>
+            <AppText color="#6B7F79" style={mstyles.featKick}>الفعالية القادمة · {dueLabel(dateOf(feat), Date.now()).label}</AppText>
             <AppText weight="extrabold" style={mstyles.featTitle}>{feat.title}</AppText>
-            <View style={mstyles.featDate}><AppText weight="extrabold" style={mstyles.featDateTxt}>{dueLabel(dateOf(feat), Date.now()).label}</AppText></View>
-          </View>
-          <View style={mstyles.featMeta}>
-            <Clock size={12} color="#BCEBE4" /><AppText weight="bold" style={mstyles.featMetaTxt}>{timeOf(dateOf(feat))}</AppText>
-            <MapPin size={12} color="#BCEBE4" /><AppText weight="bold" style={mstyles.featMetaTxt}>{feat.location}</AppText>
+            <AppText color="#6B7F79" style={mstyles.featMeta}>{weekDay(dateOf(feat))} {dayNum(dateOf(feat))} {monthName(dateOf(feat))} · {timeOf(dateOf(feat))}</AppText>
           </View>
         </View>
       ) : null}
       <View style={mstyles.chipRow}>
-        <Pressable accessibilityRole="button" accessibilityLabel="تصفية" style={mstyles.filtBtn}><ChevronLeft size={14} color="#0F5145" /></Pressable>
         {chips.map((c) => (
           <Pressable key={c.key} onPress={() => setKind(c.key)} accessibilityRole="button" accessibilityState={{ selected: kind === c.key }} accessibilityLabel={c.label} style={[mstyles.chip, kind === c.key && mstyles.chipOn]}>
-            <AppText weight={kind === c.key ? "extrabold" : "bold"} color={kind === c.key ? "#0F5145" : "#6B7F79"} style={mstyles.chipTxt}>{c.label}</AppText>
+            <AppText weight={kind === c.key ? "extrabold" : "bold"} color={kind === c.key ? "#0F2A25" : "#6B7F79"} style={mstyles.chipTxt}>{c.label}</AppText>
           </Pressable>
         ))}
       </View>
+      <View style={mstyles.secRow}><View style={mstyles.secBar} /><AppText weight="extrabold" color="#0F2A25" style={mstyles.secTitle}>الفعاليات القادمة</AppText></View>
       {q.loading && !previewEvents ? <DataState loading /> : null}
       {q.error && !previewEvents ? <DataState error>{errorText(q.error)}</DataState> : null}
       {list.map((e, i) => {
         const t = MTINTS[i % MTINTS.length];
         return (
-          <View key={e.id} style={mstyles.card}>
-            <View style={mstyles.cardRow}>
-              <Pressable accessibilityRole="button" accessibilityLabel="خيارات" style={mstyles.optBtn}><View style={mstyles.optDot} /><View style={mstyles.optDot} /><View style={mstyles.optDot} /></Pressable>
-              <View style={mstyles.cardBody}>
-                <View style={mstyles.cardHead}>
-                  <View style={[mstyles.kindTag, { backgroundColor: t.bg }]}><AppText weight="extrabold" color={t.fg} style={mstyles.kindTxt}>{EVT_KIND[e.kind] ?? e.kind}</AppText></View>
-                  <AppText weight="extrabold" style={mstyles.cardTitle}>{e.title}</AppText>
-                </View>
-                <View style={mstyles.metaRow}><Clock size={11} color="#9DB4AE" /><AppText color="#6B7F79" style={mstyles.meta}>{weekDay(dateOf(e))} {timeOf(dateOf(e))}</AppText></View>
-                <View style={mstyles.metaRow}><MapPin size={11} color="#9DB4AE" /><AppText color="#6B7F79" style={mstyles.meta}>{e.location}</AppText></View>
-              </View>
-              <View style={mstyles.dateBox}>
-                <AppText weight="extrabold" color="#0F5145" style={mstyles.dateNum}>{dayNum(dateOf(e))}</AppText>
-                <AppText weight="bold" color="#0F5145" style={mstyles.dateMon}>{monthName(dateOf(e))}</AppText>
-              </View>
+          <Pressable key={e.id} accessibilityRole="button" accessibilityLabel={e.title} style={mstyles.card}>
+            <View style={mstyles.cardBody}>
+              <AppText weight="extrabold" style={mstyles.cardTitle}>{e.title}</AppText>
+              <AppText color="#6B7F79" style={mstyles.cardSub}>{EVT_KIND[e.kind] ?? e.kind} · {e.location}</AppText>
             </View>
-          </View>
+            <View style={[mstyles.dateBox, { backgroundColor: t.bg, borderColor: t.bg }]}>
+              <AppText weight="extrabold" color={t.fg} style={mstyles.dateNum}>{dayNum(dateOf(e))}</AppText>
+              <AppText weight="bold" color={t.fg} style={mstyles.dateMon}>{monthName(dateOf(e))}</AppText>
+            </View>
+            <ChevronLeft size={18} color="#9DB4AE" />
+          </Pressable>
         );
       })}
-    </SSubPage>
+    </ScrollView>
   );
 };
 
 const mstyles = StyleSheet.create({
-  headRow: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 20 },
-  headTitle: { flex: 1, fontSize: 16, color: "#0F5145", textAlign: "center" },
-  addBtn: { width: 34, height: 34, borderRadius: 12, backgroundColor: "#0F5145", alignItems: "center", justifyContent: "center" },
-  feat: { backgroundColor: "#0F5145", borderRadius: 20, padding: 18, marginHorizontal: 20, gap: 10 },
-  featTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
-  featTitle: { flex: 1, fontSize: 15, color: "#FFFFFF" },
-  featDate: { backgroundColor: "#FFFFFF", borderRadius: 12, paddingHorizontal: 12, paddingVertical: 5 },
-  featDateTxt: { fontSize: 10, color: "#0F5145" },
-  featMeta: { flexDirection: "row", alignItems: "center", gap: 6 },
-  featMetaTxt: { fontSize: 10, color: "#BCEBE4" },
-  chipRow: { flexDirection: "row-reverse", alignItems: "center", gap: 8, paddingHorizontal: 20 },
-  filtBtn: { width: 34, height: 34, borderRadius: 12, borderWidth: 1, borderColor: "#C9DAD5", backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center" },
-  chip: { paddingHorizontal: 16, height: 34, borderRadius: 12, borderWidth: 1, borderColor: "#C9DAD5", backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center" },
-  chipOn: { backgroundColor: "#0F5145", borderColor: "#0F5145" },
-  chipTxt: { fontSize: 11 },
-  card: { backgroundColor: "#FFFFFF", borderRadius: 20, borderWidth: 1, borderColor: "#E3EDE9", padding: 18, marginHorizontal: 20 },
-  cardRow: { flexDirection: "row", alignItems: "center", gap: 12 },
-  dateBox: { width: 70, height: 78, borderRadius: 18, backgroundColor: "#EFF8F5", borderWidth: 1, borderColor: "#D7EBE4", alignItems: "center", justifyContent: "center", gap: 2 },
-  dateNum: { fontSize: 24 },
+  flex: { flex: 1, backgroundColor: "#F3F9F6" },
+  page: { padding: 16, gap: 14 },
+  headRow: { flexDirection: "row", alignItems: "center", gap: 10 },
+  addBtn: { width: 44, height: 44, borderRadius: 14, backgroundColor: "#0F5145", alignItems: "center", justifyContent: "center" },
+  headCard: { flex: 1, flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: "#FFFFFF", borderRadius: 18, paddingHorizontal: 12, paddingVertical: 10 },
+  backBtn: { width: 34, height: 34, borderRadius: 12, alignItems: "center", justifyContent: "center" },
+  headTxt: { flex: 1, gap: 2 },
+  headTitle: { fontSize: 16, color: "#0F2A25", textAlign: "right" },
+  headSub: { fontSize: 10, textAlign: "right" },
+  feat: { flexDirection: "row", alignItems: "center", gap: 14, backgroundColor: "#EFF6F3", borderRadius: 22, padding: 16 },
+  featTile: { width: 60, height: 60, borderRadius: 18, backgroundColor: "#FBEFD3", alignItems: "center", justifyContent: "center" },
+  featBody: { flex: 1, gap: 3 },
+  featKick: { fontSize: 10, textAlign: "right" },
+  featTitle: { fontSize: 17, color: "#0F2A25", textAlign: "right" },
+  featMeta: { fontSize: 11, textAlign: "right" },
+  chipRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 4 },
+  chip: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: 12, borderWidth: 1.5, borderColor: "transparent" },
+  chipOn: { borderColor: "#0F2A25", backgroundColor: "#FFFFFF" },
+  chipTxt: { fontSize: 12 },
+  secRow: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 4 },
+  secBar: { width: 4, height: 18, borderRadius: 2, backgroundColor: "#0F8B7A" },
+  secTitle: { fontSize: 15 },
+  card: { flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: "#FFFFFF", borderRadius: 22, padding: 16 },
+  cardBody: { flex: 1, gap: 4 },
+  cardTitle: { fontSize: 14, color: "#0F2A25", textAlign: "right" },
+  cardSub: { fontSize: 11, textAlign: "right" },
+  dateBox: { width: 62, height: 70, borderRadius: 18, borderWidth: 1, alignItems: "center", justifyContent: "center", gap: 2 },
+  dateNum: { fontSize: 22 },
   dateMon: { fontSize: 10 },
-  cardBody: { flex: 1, gap: 6 },
-  cardHead: { flexDirection: "row", alignItems: "center", gap: 8 },
-  kindTag: { borderRadius: 999, paddingHorizontal: 10, paddingVertical: 3 },
-  kindTxt: { fontSize: 9 },
-  cardTitle: { flex: 1, fontSize: 13 },
-  metaRow: { flexDirection: "row", alignItems: "center", gap: 6 },
-  meta: { fontSize: 10 },
-  optBtn: { width: 24, alignItems: "center", gap: 4 },
-  optDot: { width: 4, height: 4, borderRadius: 2, backgroundColor: "#9DB4AE" },
 });
