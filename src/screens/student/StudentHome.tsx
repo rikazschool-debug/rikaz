@@ -61,7 +61,7 @@ export const StudentHomeView: React.FC<{ today: Slot[]; nowMin: number; loading?
   return (
     <SScreen>
       <FadeIn>
-        <LinearGradient colors={["#176B5D", "#0F5145", "#0B3F36"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={st.hero}>
+        <LinearGradient colors={["#247A6A", "#1E6355", "#1A564A"]} start={{ x: 0, y: 0 }} end={{ x: 0.25, y: 1 }} style={st.hero}>
           <View pointerEvents="none" style={st.circA} />
           <View pointerEvents="none" style={st.circB} />
           <View style={st.heroTop}>
@@ -140,7 +140,7 @@ export const StudentHomeView: React.FC<{ today: Slot[]; nowMin: number; loading?
 
 const st = StyleSheet.create({
   flex: { flex: 1 },
-  hero: { borderRadius: 26, padding: 20, gap: 14, overflow: "hidden", shadowColor: "#0F5145", shadowOpacity: 0.25, shadowRadius: 22, shadowOffset: { width: 0, height: 12 }, elevation: 8 },
+  hero: { borderRadius: 26, padding: 16, gap: 10, overflow: "hidden", shadowColor: "#0F5145", shadowOpacity: 0.25, shadowRadius: 22, shadowOffset: { width: 0, height: 12 }, elevation: 8 },
   circA: { position: "absolute", end: -70, top: -60, width: 230, height: 230, borderRadius: 115, backgroundColor: "rgba(255,255,255,0.07)" },
   circB: { position: "absolute", start: 20, bottom: -90, width: 220, height: 220, borderRadius: 110, backgroundColor: "rgba(255,255,255,0.06)" },
   heroTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
@@ -149,13 +149,13 @@ const st = StyleSheet.create({
   heroDate: { fontSize: 11.5, lineHeight: 17, flexShrink: 1 },
   subjectRow: { flexDirection: "row", alignItems: "center", gap: 14 },
   subjectTile: { width: 84, height: 84, borderRadius: 26, backgroundColor: "rgba(255,255,255,0.16)", alignItems: "center", justifyContent: "center" },
-  heroTitle: { fontSize: 30, lineHeight: 40 },
+  heroTitle: { fontSize: 28, lineHeight: 37 },
   heroSub: { fontSize: 12, lineHeight: 18 },
   timeRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   timeText: { fontSize: 12, lineHeight: 18 },
   track: { height: 9, borderRadius: 5, backgroundColor: "rgba(255,255,255,0.22)", overflow: "hidden" },
   fill: { height: 9, borderRadius: 5, backgroundColor: "#FFFFFF" },
-  nextBox: { flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: "rgba(255,255,255,0.14)", borderRadius: 22, paddingHorizontal: 12, height: 62 },
+  nextBox: { flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: "rgba(255,255,255,0.14)", borderRadius: 20, paddingHorizontal: 12, height: 54 },
   nextTile: { width: 42, height: 42, borderRadius: 15, backgroundColor: "rgba(255,255,255,0.16)", alignItems: "center", justifyContent: "center" },
   nextText: { fontSize: 13, lineHeight: 19 },
   nextTime: { fontSize: 12, lineHeight: 18 },
