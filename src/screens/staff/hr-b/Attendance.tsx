@@ -8,7 +8,7 @@ import { UserCheck } from "../../../lib/icons";
 import { SSearch } from "../../../components/student/SKit";
 import { StaffList, StaffRow, StaffActions, StaffBtn, useRunner, useStaffAsk } from "../../../components/staff/StaffKit";
 import { AT_STATUS, SOURCE, WEEKDAYS, LTR, addDays, attAssign, attAssignEnd, attAssignments, attBoard, attCaps, attClose, attCorrDecide, attCorrList, attEmpDays, attHolidayDelete, attHolidaySave, attPunchAdd, attReopen, attReport, attSettingsSave, attSetup, attShiftSave, attSiteSave, attSites, attUnassigned, dtm, latin, mins, riyadhToday, tm, type AttCaps, type BoardRow, type AttSite } from "../../../api/staff-hr-b";
-import { Block, DateField, FormSheet, Hint, HrPage, Pick, ReadOnlyNote, Stats, Tabs, TextField, TimeField, Toggle, toneOf, useLoad } from "./kit";
+import { Block, ExportBar, DateField, FormSheet, Hint, HrPage, Pick, ReadOnlyNote, Stats, Tabs, TextField, TimeField, Toggle, toneOf, useLoad } from "./kit";
 
 const EmpSheet: React.FC<{ id: string; onClose: () => void }> = ({ id, onClose }) => {
   const today = riyadhToday();
@@ -96,7 +96,7 @@ const Corrections: React.FC<{ org: string }> = ({ org }) => {
   );
 };
 
-const Report: React.FC<{ org: string }> = ({ org }) => {
+const Report: React.FC<{ org: string; canExport: boolean }> = ({ org, canExport }) => {
   const today = riyadhToday();
   const [f, setF] = useState({ from: addDays(today, -30), to: addDays(today, -1), q: "" });
   const q = useLoad(() => attReport(org, f.from, f.to, f.q), [org, f.from, f.to, f.q]);
@@ -106,6 +106,9 @@ const Report: React.FC<{ org: string }> = ({ org }) => {
       <DateField label="إلى" value={f.to} max={today} onChange={(v) => setF({ ...f, to: v })} />
       <SSearch value={f.q} onChange={(v) => setF({ ...f, q: v })} placeholder="بحث بالاسم أو الرقم" label="بحث" />
       <Hint>مصدر قابل للمراجعة؛ لا يُطبق منه أي خصم مالي إلا عبر مسار الرواتب المعتمد.</Hint>
+      <ExportBar show={canExport} title="تقرير الحضور" head={["الموظف", "الرقم الوظيفي", "المدرسة", "حاضر", "متأخر", "غائب", "ناقص", "إجازة", "معذور", "دقائق التأخير", "دقائق الخروج المبكر", "ساعات العمل"]}
+        rows={(q.data ?? []).map((r) => [r.employee, r.employee_no, r.school ?? "", r.present, r.late, r.absent, r.incomplete, r.leave, r.excused, r.late_min, r.early_min, Math.round(r.worked_min / 6) / 10])}
+        notes={[`من ${f.from}`, `إلى ${f.to}`, "مصدر قابل للمراجعة؛ لا يُطبق منه أي خصم مالي إلا عبر مسار الرواتب المعتمد."]} />
       <StaffList loading={q.loading} error={!!q.error} rows={q.data} emptyTitle="لا توجد بيانات للفترة" onRetry={q.reload} render={(r) => (
         <StaffRow key={r.employee_id} icon={UserCheck} title={r.employee} lines={[`${r.employee_no} · ${r.school ?? ""}`, `حاضر ${r.present} · متأخر ${r.late} · غائب ${r.absent} · ناقص ${r.incomplete} · إجازة ${r.leave} · معذور ${r.excused} · تأخير ${r.late_min}د · عمل ${mins(r.worked_min)}`]} />
       )} />
@@ -232,7 +235,7 @@ const Workspace: React.FC<{ org: string; k: AttCaps }> = ({ org, k }) => {
   return (
     <>
       <Tabs items={tabs} value={tab} onChange={setTab} label="أقسام الحضور" />
-      {tab === "day" ? <DayBoard org={org} /> : tab === "corrections" ? <Corrections org={org} /> : tab === "report" ? <Report org={org} /> : <Shifts org={org} k={k} />}
+      {tab === "day" ? <DayBoard org={org} /> : tab === "corrections" ? <Corrections org={org} /> : tab === "report" ? <Report org={org} canExport={k.caps.export} /> : <Shifts org={org} k={k} />}
     </>
   );
 };

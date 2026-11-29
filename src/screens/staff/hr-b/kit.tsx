@@ -9,6 +9,7 @@ import { TimeField } from "../../../components/TimeField";
 import { StaffBtn, StaffActions, useRunner, useStaffAsk } from "../../../components/staff/StaffKit";
 import { useAuth } from "../../../hooks/useAuth";
 import { useLoad } from "../../../hooks/useLoad";
+import { useExport } from "../../../components/staff/useExport";
 import { T } from "../../../theme/teacher";
 
 export { SBadge, SCard, SSection, StaffBtn, StaffActions, useRunner, useStaffAsk, useLoad, DateField, TimeField, TextField, Notice, AppText };
@@ -163,3 +164,10 @@ const st = StyleSheet.create({
   box: { width: 22, height: 22, borderRadius: 7, borderWidth: 1.5, borderColor: "#B7C8C1", alignItems: "center", justifyContent: "center" },
   boxOn: { backgroundColor: "#0F5145", borderColor: "#0F5145" },
 });
+
+/** تصدير جدول (Excel / PDF / CSV) بنفس أعمدة الويب؛ يظهر فقط عند وجود صلاحية التصدير وصفوف. */
+export const ExportBar: React.FC<{ title: string; head: string[]; rows: (string | number | null | undefined)[][]; notes?: string[]; show?: boolean; label?: string }> = ({ title, head, rows, notes, show = true, label = "تصدير" }) => {
+  const { exportTable, node } = useExport();
+  if (!show || !rows.length) return null;
+  return <><StaffActions><StaffBtn title={label} variant="ghost" onPress={() => void exportTable(title, head, rows.map((r) => r.map((v) => (v === null || v === undefined ? "" : v))), notes)} /></StaffActions>{node}</>;
+};

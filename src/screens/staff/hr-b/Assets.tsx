@@ -6,7 +6,7 @@ import { Package } from "../../../lib/icons";
 import { SSearch } from "../../../components/student/SKit";
 import { StaffList, StaffRow, StaffActions, StaffBtn, useRunner, useStaffAsk } from "../../../components/staff/StaffKit";
 import { AS_CAT, AS_OUT, AS_STATUS, LTR, assetCaps, assetClose, assetHand, assetList, assetPeople, assetSave, assetSetStatus, type Asset, type AssetCaps } from "../../../api/staff-hr-b";
-import { FormSheet, Hint, HrPage, Pick, TextField, toneOf, useLoad } from "./kit";
+import { ExportBar, FormSheet, Hint, HrPage, Pick, TextField, toneOf, useLoad } from "./kit";
 
 type Mode = "hand" | "returned" | "transferred" | "lost" | "damaged";
 
@@ -68,6 +68,9 @@ const Body: React.FC<{ org: string; caps: AssetCaps }> = ({ org, caps }) => {
       <Pick label="الحالة" value={status} onChange={setStatus} options={[{ value: "", label: "كل الحالات" }, ...Object.entries(AS_STATUS).map(([k, v]) => ({ value: k, label: v }))]} />
       <SSearch value={qs} onChange={setQs} placeholder="بحث بالاسم أو الرقم التسلسلي" label="بحث" />
       {mg.length ? <StaffBtn title="صنف جديد" onPress={() => setNf({ school: mg[0]!.id, name: "", category: "device", serial: "", notes: "" })} /> : null}
+      <ExportBar show={caps.schools.some((x) => x.export)} label="تصدير Excel / PDF" title="العهد العينية" head={["الصنف", "النوع", "الرقم التسلسلي", "الفرع", "الحالة", "الموظف", "تاريخ التسليم", "الإقرار"]}
+        rows={(q.data ?? []).map((a) => [a.name, AS_CAT[a.category] ?? "", a.serial ?? "", a.school, AS_STATUS[a.status] ?? "", a.open?.employee ?? "", a.open?.handed_at.slice(0, 10) ?? "", a.open ? (a.open.ack_at ? "أقرّ" : "بانتظار") : ""])}
+        notes={[school ? caps.schools.find((x) => x.id === school)?.name ?? "" : "كل الفروع", status ? AS_STATUS[status] ?? "" : "كل الحالات", `${(q.data ?? []).length} صنف`]} />
       <StaffList loading={q.loading} error={!!q.error} rows={q.data} emptyTitle="لا توجد أصناف" onRetry={q.reload} render={(a) => <Card key={a.id} a={a} onDone={q.reload} />} />
       <FormSheet open={!!nf} title="صنف جديد" onClose={() => setNf(null)} busy={busy} submitLabel="حفظ الصنف" canSubmit={!!nf?.name.trim()}
         onSubmit={async () => { if (nf && (await run(() => assetSave(org, nf), "أُضيف الصنف", q.reload))) setNf(null); }}>
