@@ -1,3 +1,4 @@
+import { SelectField } from "../../../components/SelectField";
 import { DateField } from "../../../components/DateField";
 import React, { useEffect, useState } from "react";
 import { StyleSheet, View } from "react-native";
@@ -138,13 +139,11 @@ export function HrLeaveNew({ org, onBack }: { org: string; onBack: () => void })
     <SubScreen title="طلب إجازة" eyebrow="يُرسل للاعتماد" onBack={onBack}>
       {err ? <Notice tone="error">{err}</Notice> : null}
       {done ? <Notice tone="success">أُرسل الطلب للاعتماد.</Notice> : null}
-      <AppText weight="extrabold" color={T.ink} style={st.label}>نوع الإجازة</AppText>
-      <View style={st.seg}>
-        {types.map((t) => (
-          <AppText key={t.id} onPress={() => setType(t.id)} style={[st.segO, chosen === t.id && st.segOn]}>{t.name}</AppText>
-        ))}
-        {!types.length && !q.loading ? <AppText color={T.text2} style={{ fontSize: 12 }}>لا توجد أنواع إجازات مفعّلة.</AppText> : null}
-      </View>
+      {types.length ? (
+        <SelectField label="نوع الإجازة" value={chosen} options={types.map((t) => ({ value: t.id, label: t.name }))} onChange={setType} />
+      ) : !q.loading ? (
+        <Notice tone="warning">لا توجد أنواع إجازات مفعّلة لهذه المنظمة. تُضاف من إعدادات الإجازات في لوحة الموارد البشرية.</Notice>
+      ) : null}
       <View style={st.frow}>
         <View style={st.fgroup}>
           <DateField label="من تاريخ" value={from} onChange={(v) => { setFrom(v); if (to && to < v) setTo(v); }} />
