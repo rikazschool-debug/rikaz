@@ -4,8 +4,9 @@
  * مفاتيح الصلاحيات: circulars.publish (إنشاء مسودة/تعديل/معاينة ونشر/إصدار معدّل/تذكير/أرشفة/إعادة فتح للقائمة، والخادم يعيد التحقق بـ can_manage_circular لكل تعميم)،
  * والعرض والاطلاع والإقرار للمستلمين بلا مفتاح (صلاحية القراءة من RLS).
  */
+import { useExport } from "../../../components/staff/useExport";
 import React, { useEffect, useMemo, useState } from "react";
-import { Linking, Share, View } from "react-native";
+import { Linking, View } from "react-native";
 import { CheckCircle2, Megaphone, Paperclip } from "../../../lib/icons";
 import { SBadge, SCard, SChips, SSearch, SSection, SSubPage } from "../../../components/student/SKit";
 import { AppText, TextField } from "../../../components/ui";
@@ -204,6 +205,7 @@ const Stats: React.FC<{ id: string; title: string }> = ({ id, title }) => {
   const q = useLoad(() => circularStats(id), [id]);
   const [f, setF] = useState({ branch: "", role: "", version: "" });
   const [gone, setGone] = useState(false);
+  const { exportTable, node: exportNode } = useExport();
   if (q.loading && !q.data) return <DataState loading />;
   if (q.error) return <DataState error onRetry={q.reload} />;
   const all = q.data ?? [];
@@ -217,17 +219,15 @@ const Stats: React.FC<{ id: string; title: string }> = ({ id, title }) => {
   const ackedN = need.filter((r) => r["acked_version"] != null && r["acked_version"] >= r["ack_required_version"]).length;
   const ackText = (r: Row) => !r["ack_required_version"] ? "غير مطلوب" : r["acked_at"] ? `${dt(r["acked_at"])} (إ${ltr(r["acked_version"])})${r["acked_version"] < r["ack_required_version"] ? " — إصدار أقدم" : ""}` : "لم يقر";
   const exportCsv = () => {
-    const esc = (x: unknown) => { const v = String(x ?? ""); return `"${(/^[=+\-@\t\r]/.test(v) ? `'${v}` : v).replace(/"/g, '""')}"`; };
-    const lines = [["الاسم", "الفرع", "الدور", "مؤهل حاليًا", "طريقة الإضافة", "الفتح", "الإقرار"].map(esc).join(",")]
-      .concat(filtered.map((r) => [r["full_name"], r["school_name"], r["role"], r["eligible"] ? "نعم" : "لا", r["added_reason"] === "manual" ? "إضافة لاحقة" : "عند النشر", r["opened_at"] ?? "", ackText(r)].map(esc).join(",")));
-    void Share.share({ title: `تقرير-${title}.csv`, message: "\ufeff" + lines.join("\n") });
+    void exportTable(`تقرير-${title}`, ["الاسم", "الفرع", "الدور", "مؤهل حاليًا", "طريقة الإضافة", "الفتح", "الإقرار"],
+      filtered.map((r) => [String(r["full_name"] ?? ""), String(r["school_name"] ?? ""), String(r["role"] ?? ""), r["eligible"] ? "نعم" : "لا", r["added_reason"] === "manual" ? "إضافة لاحقة" : "عند النشر", String(r["opened_at"] ?? ""), ackText(r)]));
   };
   return (
     <Block title={`المستهدفون المؤهلون: ${ltr(rows.length)} • شاهدوا: ${ltr(opened)}${need.length ? ` • أقروا: ${ltr(ackedN)} • لم يقروا: ${ltr(need.length - ackedN)}` : ""}${goneRows.length ? ` • زالت أهليتهم: ${ltr(goneRows.length)}` : ""}`}>
       {branches.length > 1 ? <SelectField label="تصفية حسب الفرع" value={f.branch} onChange={(branch) => setF({ ...f, branch })} options={[{ value: "", label: "كل الفروع" }, ...branches.map(([k, n]) => ({ value: String(k), label: String(n) }))]} /> : null}
       <SelectField label="تصفية حسب الدور" value={f.role} onChange={(role) => setF({ ...f, role })} options={[{ value: "", label: "كل الأدوار" }, ...rolesSet.map((r) => ({ value: r, label: ROLE_AR[r] ?? r }))]} />
       <SelectField label="تصفية حسب الإصدار المُقر به" value={f.version} onChange={(version) => setF({ ...f, version })} options={[{ value: "", label: "كل الإصدارات" }, ...[...new Set(all.map((r) => r["acked_version"]).filter((x) => x != null))].map((v) => ({ value: String(v), label: `الإصدار ${v}` }))]} />
-      <StaffActions><StaffBtn title="تصدير CSV" variant="secondary" onPress={exportCsv} /></StaffActions>
+      <StaffActions><StaffBtn title="تصدير" variant="secondary" onPress={exportCsv} /></StaffActions>
       {rows.map((r) => (
         <SCard key={r["user_id"]}><View style={{ gap: 2 }}>
           <AppText weight="bold" color={T.ink} style={{ fontSize: 13.5 }}>{`${r["full_name"]}${r["added_reason"] === "manual" ? " (أضيف لاحقًا)" : ""}`}</AppText>
@@ -241,6 +241,7 @@ const Stats: React.FC<{ id: string; title: string }> = ({ id, title }) => {
           {gone ? goneRows.map((r) => <Hint key={r["user_id"]}>{`${r["full_name"]} — ${r["school_name"]} — ${ackText(r)}`}</Hint>) : null}
         </>
       ) : null}
+      {exportNode}
     </Block>
   );
 };
