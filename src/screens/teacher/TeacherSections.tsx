@@ -519,18 +519,28 @@ export const TeacherVisits: React.FC<{ onBack: () => void }> = ({ onBack }) => {
       <SegmentTabs label="الزيارات" value={box} onChange={setBox} items={[{ key: "upcoming", label: "القادمة" }, { key: "past", label: "السابقة" }]} />
       <DataState loading={q.loading && !q.data} error={q.error} empty={!rows.length} emptyTitle={box === "upcoming" ? "لا توجد مقابلات قادمة" : "لا توجد زيارات سابقة"} emptyHint="تحدد إدارة المدرسة المسؤول عن كل زيارة." onRetry={q.reload}>
         <View style={styles.list}>
-          {rows.map((v) => (
-            <Panel key={v.id} style={styles.card}>
-              <View style={styles.head}>
-                <AppText variant="bodyStrong" weight="extrabold" style={styles.flex}>{`زيارة ${v.student ?? ""}`}</AppText>
-                <Pill label={VISIT_STATUS[v.status] ?? v.status} tone={["confirmed", "completed", "arrived"].includes(v.status) ? "success" : ["rejected", "cancelled", "no_show", "expired"].includes(v.status) ? "danger" : "accent"} />
+          {rows.map((v) => {
+            const tone = ["confirmed", "completed", "arrived"].includes(v.status) ? { bg: "#E3F2EC", fg: "#0F5145" } : ["rejected", "cancelled", "no_show", "expired"].includes(v.status) ? { bg: "#FCE4E6", fg: "#C0283A" } : { bg: "#FFEBD3", fg: "#B45309" };
+            const nm = (v.guardian || v.student || "؟").trim();
+            return (
+              <View key={v.id} style={styles.lcard}>
+                <View style={styles.lrow}>
+                  <View style={[styles.av, { width: 52, height: 52, borderRadius: 26 }]}><AppText weight="extrabold" color="#2F55C8" style={{ fontSize: 20, lineHeight: 28 }}>{nm.charAt(0)}</AppText></View>
+                  <View style={styles.flex}>
+                    <AppText weight="extrabold" color="#0F2A25" numberOfLines={1} style={{ fontSize: 17, lineHeight: 24 }}>{v.guardian || `زيارة ${v.student ?? ""}`}</AppText>
+                    <AppText color="#6B7F79" numberOfLines={2} style={{ fontSize: 13, lineHeight: 19 }}>{[v.student && `ولي أمر ${v.student}`, v.section, v.reason_cat ? VISIT_REASON[v.reason_cat] : null].filter(Boolean).join(" · ")}</AppText>
+                  </View>
+                  <View style={[styles.badge, { backgroundColor: tone.bg }]}><AppText weight="bold" color={tone.fg} style={{ fontSize: 12, lineHeight: 18 }}>{VISIT_STATUS[v.status] ?? v.status}</AppText></View>
+                </View>
+                <View style={styles.lfoot}>
+                  <Clock3 size={16} color="#6B7F79" />
+                  <AppText color="#6B7F79" style={[styles.flex, { fontSize: 13, lineHeight: 19 }]}>{`${v.slot_time} · ${schoolDate(v.slot_date)}`}</AppText>
+                </View>
+                {v.details ? <AppText color="#0F2A25" style={{ fontSize: 14, lineHeight: 21 }}>{v.details}</AppText> : null}
+                {v.decision_reason ? <AppText color="#6B7F79" style={{ fontSize: 12.5, lineHeight: 18 }}>{`ملاحظة: ${v.decision_reason}`}</AppText> : null}
               </View>
-              <AppText variant="caption">{`${schoolDate(v.slot_date)} — ${v.slot_time}`}</AppText>
-              <AppText variant="micro" color={COLORS.mutedForeground}>{[v.guardian && `ولي الأمر: ${v.guardian}`, v.section && `شعبة ${v.section}`, VISIT_SOURCE[v.source], v.reason_cat ? VISIT_REASON[v.reason_cat] : null].filter(Boolean).join(" · ")}</AppText>
-              {v.details ? <AppText variant="body">{v.details}</AppText> : null}
-              {v.decision_reason ? <AppText variant="micro" color={COLORS.mutedForeground}>{`ملاحظة: ${v.decision_reason}`}</AppText> : null}
-            </Panel>
-          ))}
+            );
+          })}
         </View>
       </DataState>
     </SubScreen>
