@@ -26,7 +26,7 @@
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#FFFFFF"
+        "backgroundColor": "#006561"
       },
       "package": "com.rikazschool.app",
       "softwareKeyboardLayoutMode": "resize",
@@ -57,7 +57,7 @@
         "expo-notifications",
         {
           "color": "#006560",
-          "icon": "./assets/adaptive-icon.png"
+          "icon": "./assets/notification-icon.png"
         }
       ],
       [
