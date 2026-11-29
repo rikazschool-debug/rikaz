@@ -17,7 +17,7 @@ import { ItemFiles } from "./EventFiles";
 import { AppPill } from "./EventApps";
 import { T } from "../../../theme/teacher";
 
-const ApplyForm: React.FC<{ item: string; kids: Fam["children"]; conditions: string | null; onDone: () => void }> = ({ item, kids, conditions, onDone }) => {
+export const ApplyForm: React.FC<{ item: string; kids: Fam["children"]; conditions: string | null; onDone: () => void }> = ({ item, kids, conditions, onDone }) => {
   const form = useLoad(() => evtApplyForm(item), [item]);
   const [student, setStudent] = useState(kids.length === 1 ? kids[0]!.id : "");
   const [ans, setAns] = useState<Answers>({});
@@ -48,8 +48,8 @@ const ApplyForm: React.FC<{ item: string; kids: Fam["children"]; conditions: str
   );
 };
 
-const FamilyEvent: React.FC<{ e: Fam["events"][number]; guardian: boolean; onDone: () => void }> = ({ e, guardian, onDone }) => {
-  const [open, setOpen] = useState(false);
+export const FamilyEvent: React.FC<{ e: Fam["events"][number]; guardian: boolean; onDone: () => void; startOpen?: boolean }> = ({ e, guardian, onDone, startOpen }) => {
+  const [open, setOpen] = useState(!!startOpen);
   const [p, setP] = useState({ emergency_name: e.consent?.emergency_name ?? "", emergency_phone: e.consent?.emergency_phone ?? "", medical_ack: e.consent?.medical_ack ?? false, medical_note: e.consent?.medical_note ?? "" });
   const { busy, run, node } = useRunner();
   const late = !!e.consent_deadline && Date.now() > Date.parse(e.consent_deadline);

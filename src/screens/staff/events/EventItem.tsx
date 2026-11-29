@@ -137,7 +137,7 @@ export const ItemForm: React.FC<{ kind: Kind; school: string; item?: EvtItem; on
 };
 
 /* ---------------- المشاركون والحضور ---------------- */
-const PeopleTab: React.FC<{ item: EvtItem }> = ({ item }) => {
+export const PeopleTab: React.FC<{ item: EvtItem }> = ({ item }) => {
   const q = useLoad(() => evtRoster(item.id), [item.id, item.rev]);
   const [sid, setSid] = useState("");
   const [marks, setMarks] = useState<Record<string, string>>({});
@@ -173,7 +173,7 @@ const PeopleTab: React.FC<{ item: EvtItem }> = ({ item }) => {
 };
 
 /* ---------------- موافقات الرحلة ---------------- */
-const ConsentsTab: React.FC<{ item: EvtItem }> = ({ item }) => {
+export const ConsentsTab: React.FC<{ item: EvtItem }> = ({ item }) => {
   const q = useLoad(() => evtConsents(item.id), [item.id]);
   const [f, setF] = useState("");
   useEffect(() => { const t = setInterval(q.reload, 20000); return () => clearInterval(t); }, [q.reload]);
@@ -204,7 +204,7 @@ const ConsentsTab: React.FC<{ item: EvtItem }> = ({ item }) => {
 };
 
 /* ---------------- التفويض ---------------- */
-const StaffTab: React.FC<{ item: EvtItem; onChanged: () => void }> = ({ item, onChanged }) => {
+export const StaffTab: React.FC<{ item: EvtItem; onChanged: () => void }> = ({ item, onChanged }) => {
   const [pick, setPick] = useState<string[]>([]);
   const [names, setNames] = useState<Record<string, string>>({});
   const [caps, setCaps] = useState<string[]>(["apps"]);
@@ -247,10 +247,10 @@ export const RegChecklist: React.FC<{ it: EvtItem }> = ({ it }) => {
 };
 
 /* ---------------- التفاصيل ---------------- */
-type ITab = "details" | "apps" | "people" | "consents" | "form" | "settings" | "log";
-export const ItemDetail: React.FC<{ id: string; app?: string | null; onChanged: () => void; onClose: () => void }> = ({ id, app: initialApp, onChanged, onClose }) => {
+export type ITab = "details" | "apps" | "people" | "consents" | "form" | "settings" | "log";
+export const ItemDetail: React.FC<{ id: string; app?: string | null; initialTab?: ITab; onChanged: () => void; onClose: () => void }> = ({ id, app: initialApp, initialTab, onChanged, onClose }) => {
   const q = useLoad(() => evtGet(id), [id]);
-  const [tab, setTab] = useState<ITab>(initialApp ? "apps" : "details");
+  const [tab, setTab] = useState<ITab>(initialApp ? "apps" : (initialTab ?? "details"));
   const [statusF, setStatusF] = useState("");
   const [editing, setEditing] = useState(false);
   const [app, setApp] = useState<string | null>(initialApp ?? null);
