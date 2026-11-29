@@ -66,13 +66,13 @@ const Hero: React.FC<{ h: HwDetail }> = ({ h }) => (
 
 const kbOf = (n?: number | null) => (n ? `${Math.max(1, Math.ceil(n / 1024))} ك.ب` : "");
 /** رأس الواجب للطالب وولي الأمر: بطاقة نعناعية بأيقونة المادة وشارات الموعد والدرجة. */
-export const HeroS: React.FC<{ h: HwDetail }> = ({ h }) => {
+export const HeroS: React.FC<{ h: HwDetail; tiles?: boolean }> = ({ h, tiles }) => {
   const subj = h.courses?.subjects?.name ?? "";
   const sty = subjectStyle(subj);
   const Icon = sty.icon;
   return (
     <>
-      <View style={styles.sHero}>
+      <View style={[styles.sHero, tiles && styles.sHeroWhite]}>
         <View style={styles.sHeroTop}>
           <View style={[styles.sChip, { backgroundColor: sty.bg }]}><Icon size={28} color={sty.fg} /></View>
           <View style={styles.flex}>
@@ -80,11 +80,17 @@ export const HeroS: React.FC<{ h: HwDetail }> = ({ h }) => {
             <AppText color="#6B7F79" style={{ fontSize: 13, lineHeight: 20 }}>{[subj, h.sections?.name && `شعبة ${h.sections.name}`].filter(Boolean).join(" · ")}</AppText>
           </View>
         </View>
-        <View style={styles.sPills}>
+        {tiles ? (
+          <View style={styles.sTiles}>
+            <View style={styles.sTile}><AppText weight="semibold" color="#6B7F79" style={{ fontSize: 12.5, lineHeight: 18 }}>تاريخ التسليم</AppText><AppText weight="extrabold" color="#0F2A25" style={{ fontSize: 14.5, lineHeight: 22 }}>{schoolTime(h.due_at)}</AppText></View>
+            <View style={styles.sTile}><AppText weight="semibold" color="#6B7F79" style={{ fontSize: 12.5, lineHeight: 18 }}>التقييم</AppText><AppText weight="extrabold" color="#0F2A25" style={{ fontSize: 14.5, lineHeight: 22 }}>{h.max_score == null ? "دون درجة" : `${h.max_score} درجات`}</AppText></View>
+          </View>
+        ) : null}
+        {tiles ? null : <View style={styles.sPills}>
           <View style={[styles.sPill, { backgroundColor: "#FDEBD3" }]}><CalendarDays size={16} color="#C46A0A" /><AppText weight="bold" color="#C46A0A" style={{ fontSize: 13, lineHeight: 20 }}>{`التسليم: ${schoolTime(h.due_at)}`}</AppText></View>
           <View style={[styles.sPill, { backgroundColor: "#D8EBE3" }]}><AppText weight="bold" color="#0F2A25" style={{ fontSize: 13, lineHeight: 20 }}>{h.max_score == null ? "دون درجة" : `${h.max_score} درجات`}</AppText></View>
           <View style={[styles.sPill, { backgroundColor: "#E6ECFB" }]}><AppText weight="bold" color="#2F5BD3" style={{ fontSize: 13, lineHeight: 20 }}>{`${h.submission_types.map((t) => TYPE_LABEL[t] ?? t).join("، ")} · ${h.max_attempts} محاولة`}</AppText></View>
-        </View>
+        </View>}
       </View>
       {h.instructions ? (
         <>
@@ -116,7 +122,7 @@ export const HomeworkDetail: React.FC<{ id: string; role: "student" | "guardian"
         <SSubBar title={h?.kind === "test" ? "تفاصيل الاختبار" : "تفاصيل الواجب"} subtitle={h?.courses?.subjects?.name ?? undefined} onBack={onBack} />
         <ScrollView style={styles.flex} contentContainerStyle={styles.sContent} keyboardShouldPersistTaps="handled">
           <DataState loading={q.loading && !h} error={q.error} onRetry={q.reload}>
-            {h ? (<><HeroS h={h} /><MinePanel h={h} readOnly={role === "guardian"} flat /></>) : null}
+            {h ? (<><HeroS h={h} tiles={role === "guardian"} /><MinePanel h={h} readOnly={role === "guardian"} flat /></>) : null}
           </DataState>
         </ScrollView>
       </View>
@@ -419,6 +425,9 @@ const styles = StyleSheet.create({
   sHero: { backgroundColor: "#E9F4EF", borderRadius: 30, padding: 18, borderWidth: 1, borderColor: "#D5E8E0", gap: 14 },
   sHeroTop: { flexDirection: "row", alignItems: "center", gap: 14 },
   sChip: { width: 60, height: 60, borderRadius: 20, alignItems: "center", justifyContent: "center" },
+  sHeroWhite: { backgroundColor: "#FFFFFF", borderColor: "#FFFFFF", borderRadius: 28, shadowColor: "#0F5145", shadowOpacity: 0.07, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 2 },
+  sTiles: { flexDirection: "row", gap: 10 },
+  sTile: { flex: 1, backgroundColor: "#F1F8F5", borderRadius: 20, paddingVertical: 10, paddingHorizontal: 14, gap: 2 },
   sPills: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   sPill: { flexDirection: "row", alignItems: "center", gap: 6, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 5 },
   sCard: { backgroundColor: "#FFFFFF", borderRadius: 26, padding: 18, shadowColor: "#0F5145", shadowOpacity: 0.07, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 2 },
