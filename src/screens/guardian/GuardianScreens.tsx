@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { Alert, BackHandler, Pressable, Platform, RefreshControl, StyleSheet, View } from "react-native";
 import {
   Award, Bell, BookOpen, CalendarCheck, CalendarDays, ClipboardList, DoorOpen, IdCard, LayoutGrid, LifeBuoy, LogOut, MessagesSquare,
-  PartyPopper, GraduationCap, Mail, Phone, School, ShieldCheck, Users, Wallet, ChevronLeft, Clock3, UserRound, type LucideIcon,
+  Car, Megaphone, PartyPopper, GraduationCap, Mail, Phone, Repeat, School, ShieldCheck, Users, Wallet, ChevronLeft, Clock3, UserRound, type LucideIcon,
 } from "lucide-react-native";
 import { BottomBar, type BottomItem } from "../../components/BottomBar";
 import { AppText, Button, Notice } from "../../components/ui";
@@ -22,15 +22,16 @@ import { Events } from "../shared/Events";
 import { GuardianPickup } from "../shared/Pickup";
 import { GuardianGrades } from "./GuardianEvaluation";
 import { EduRecords } from "../teacher/TeacherSections";
-import { ChildFinance, FamilyRequests, Visits } from "./GuardianExtras";
+import { ChildFinance, Circulars, FamilyRequests, Visits } from "./GuardianExtras";
 import { SPACING } from "../../theme/tokens";
 import { G, GR, GSHADOW } from "../../theme/guardian";
 import { FontSetContext, READEX } from "../../theme/fontSet";
-import { SBadge, SCard, SChips, SCircleButton, SHeader, SSearch, SScreen, SSection, STopBar, SWell } from "../../components/student/SKit";
+import { SBadge, SCard, SChips, SCircleButton, SHeader, SSearch, SScreen, SSection, SSubPage, STopBar, SWell } from "../../components/student/SKit";
 import { GRow, LogoutButton, PrivacyRows, ProfileHero, VersionLine } from "../../components/guardian/GKit";
 import { GuardianComm, type GuardianCommTab } from "./GuardianComm";
 import { GuardianSchedule } from "./GuardianSchedule";
-import { fetchOverview } from "../../api/student";
+import { fetchHomework, fetchOverview } from "../../api/student";
+import { fetchCirculars, needsAck } from "../../api/family";
 import { useLoad } from "../../hooks/useLoad";
 import { currentOrNext, riyadhMinutes } from "../../lib/studentDay";
 import { lessonsOn, riyadhWeekday, hm, riyadhToday, schoolDate } from "../../lib/studentData";
@@ -50,17 +51,18 @@ export const GUARDIAN_TABS = TABS;
 export const GUARDIAN_BAR = BAR;
 
 /** أقسام داخل التطبيق؛ «ابن» = تخص الابن المختار. */
-type Sub = "evaluation" | "remedial" | "attendance" | "schedule" | "homework" | "classrooms" | "finance" | "pickup" | "visits" | "requests" | "events" | "thread" | "newchat";
+type Sub = "evaluation" | "remedial" | "attendance" | "schedule" | "homework" | "classrooms" | "finance" | "pickup" | "visits" | "requests" | "events" | "circulars" | "thread" | "newchat";
 const SUB: Record<Exclude<Sub, "thread" | "newchat">, { label: string; hint: string; icon: LucideIcon; child?: boolean }> = {
   attendance: { label: "الحضور والغياب", hint: "سجل أيام الحضور", icon: CalendarCheck, child: true },
   schedule: { label: "الجدول", hint: "حصص اليوم والأسبوع", icon: CalendarDays, child: true },
   homework: { label: "الواجبات", hint: "المهام والتسليم", icon: ClipboardList, child: true },
   classrooms: { label: "الفصول الرقمية", hint: "الدروس والمنشورات", icon: School },
   finance: { label: "الرسوم والمدفوعات", hint: "الرصيد والمدفوعات", icon: Wallet, child: true },
-  pickup: { label: "الاستلام", hint: "طلب وتتبع حالة", icon: DoorOpen },
+  pickup: { label: "الاستلام", hint: "طلب وتتبع حالة", icon: Car },
   visits: { label: "الزيارات", hint: "احجز موعداً مع المعلم", icon: Users },
   requests: { label: "الطلبات الأسرية", hint: "إجازة واستئذان", icon: ClipboardList },
   events: { label: "الأنشطة والفعاليات", hint: "الرحلات والموافقات", icon: PartyPopper },
+  circulars: { label: "التعاميم", hint: "إعلانات المدرسة", icon: Megaphone },
   evaluation: { label: "الدرجات والتقييم", hint: "نتائج الأبناء", icon: Award, child: true },
   remedial: { label: "الخطط العلاجية", hint: "خطط دعم أبنائك", icon: BookOpen },
 };
@@ -72,9 +74,9 @@ const MORE: { title: string; keys: (keyof typeof SUB)[] }[] = [
 ];
 
 /** ولي الأمر: أبناؤه الموثّقون في المدرسة النشطة كما تعيدهم المنصة؛ لا أسماء أو أرقام مصطنعة. */
-export function GuardianShell({ onSwitch }: { onSwitch: () => void }) {
+export function GuardianShell({ onSwitch, initialTab }: { onSwitch: () => void; initialTab?: GuardianTab }) {
   const { active, fullName, contexts, signOut } = useAuth();
-  const [tab, setTabRaw] = useState<GuardianTab>("home");
+  const [tab, setTabRaw] = useState<GuardianTab>(initialTab ?? "home");
   const [sub, setSub] = useState<Sub | null>(null);
   const [conv, setConv] = useState<Conversation | null>(null);
   const [profile, setProfile] = useState<MyProfile | null>(null);
@@ -103,6 +105,11 @@ export function GuardianShell({ onSwitch }: { onSwitch: () => void }) {
   useEffect(() => { const first = kids[0]; if (first && !kids.some((k) => k.student_id === selected)) setSelected(first.student_id); }, [kids, selected]);
   const child = kids.find((k) => k.student_id === selected);
   const overview=useLoad(()=>child?fetchOverview(child.student_id):Promise.resolve(null),[child?.student_id,schoolId,revision]);
+  const hwAll=useLoad(()=>child?fetchHomework(child.student_id):Promise.resolve([]),[child?.student_id,schoolId,revision]);
+  const circs=useLoad(()=>schoolId?fetchCirculars(schoolId):Promise.resolve(null),[schoolId,revision]);
+  const openHw=(hwAll.data??[]).filter((r)=>!["submitted","resubmitted","paper"].includes(r.sub_status)).length;
+  const circBadge=(circs.data?.rows??[]).filter((c)=>!c.circular_recipients?.find((x)=>x.user_id===circs.data?.me&&x.opened_at)||needsAck(c,circs.data?.me??null)).length;
+  const finBadge=overview.data?.finance?.linked&&(overview.data.finance.balance??0)>0?1:0;
   const [clock,setClock]=useState(()=>Date.now());
   useEffect(()=>{const timer=setInterval(()=>setClock(Date.now()),60000);return()=>clearInterval(timer);},[]);
   const next=currentOrNext(lessonsOn(overview.data?.timetable??[],riyadhWeekday(new Date(clock))),riyadhMinutes(new Date(clock)));
@@ -137,14 +144,15 @@ export function GuardianShell({ onSwitch }: { onSwitch: () => void }) {
   else if (sub === "visits") screen = <Visits kids={kids} onBack={back} />;
   else if (sub === "requests") screen = <FamilyRequests kids={kids} onBack={back} />;
   else if (sub === "events") screen = <Events onBack={back} />;
+  else if (sub === "circulars") screen = <SSubPage title="التعاميم" subtitle="إعلانات المدرسة" onBack={back}><Circulars /></SSubPage>;
   else if (sub === "evaluation") screen = scoped(<GuardianGrades onBack={back} childName={child?.student ?? undefined} kids={kids} kid={selected} onKid={setSelected} />);
   else if (sub === "remedial") screen = <EduRecords kind="student_plan" eyebrow="الخطط المشاركة معك" onBack={back} />;
 
   const go = (k: keyof typeof SUB) => setSub(k);
-  const tile = (k: keyof typeof SUB) => {
+  const tile = (k: keyof typeof SUB, badge?: number) => {
     const item=SUB[k]; const off=!!item.child&&!child;
-    const tone=k==="homework"?"amber":k==="pickup"?"danger":k==="requests"?"violet":k==="finance"?"blue":k==="events"?"amber":"mint";
-    return <View key={k} style={styles.tileWrap}><SCard onPress={off?undefined:()=>go(k)} label={item.label} style={[styles.tile,{borderRadius:28,gap:6},off&&styles.disabled]}><SWell icon={item.icon} tone={tone} size={56}/><AppText weight="extrabold" color={G.ink} style={{fontSize:17,lineHeight:24}}>{item.label}</AppText><AppText variant="caption" color={G.text2}>{item.hint}</AppText></SCard></View>;
+    const tone=k==="homework"?"amber":k==="pickup"?"danger":k==="requests"||k==="evaluation"?"violet":k==="finance"?"blue":k==="events"||k==="circulars"?"amber":"mint";
+    return <View key={k} style={styles.tileWrap}><SCard onPress={off?undefined:()=>go(k)} label={item.label} style={[styles.tile,{borderRadius:28,gap:6},off&&styles.disabled]}><SWell icon={item.icon} tone={tone} size={56}/><AppText weight="extrabold" color={G.ink} style={{fontSize:17,lineHeight:24}}>{item.label}</AppText><AppText variant="caption" color={G.text2}>{item.hint}</AppText></SCard>{badge?<View style={styles.tileBadge}><AppText weight="extrabold" color="#FFFFFF" style={{fontSize:13,lineHeight:18}}>{badge}</AppText></View>:null}</View>;
   };
   const titles={home:"أبنائي",kids:"الجدول",comm:"التواصل",more:"الخدمات",account:"حسابي"};
   const showComm=(value:GuardianCommTab)=>{setCommTab(value);setTab("comm");};
@@ -172,8 +180,9 @@ export function GuardianShell({ onSwitch }: { onSwitch: () => void }) {
       </>:null}
       {tab==="kids"&&!child?<><SHeader title="أبنائي"/>{pending.map(k=><SCard key={k.student_id}><GRow first icon={Users} title={k.student??"بانتظار توثيق العلاقة"} subtitle="ستظهر البيانات بعد توثيق المدرسة للعلاقة"/></SCard>)}</>:null}
       {tab==="comm"?<GuardianComm tab={commTab} onTab={setCommTab} onOpen={c=>{setConv(c);setSub("thread");}} onNew={()=>setSub("newchat")}/>:null}
-      {tab==="more"?<>        <SCard style={[styles.row,{borderRadius:28,gap:14}]}><View style={{width:64,height:64,borderRadius:22,backgroundColor:G.primary,alignItems:"center",justifyContent:"center"}}><Users size={28} color={G.onPrimary}/></View><View style={styles.flex}><AppText weight="extrabold" color={G.ink} style={{fontSize:17,lineHeight:24}}>{`أبناؤك في ${active?.schoolName||"المدرسة"}`}</AppText><AppText variant="caption" color={G.text2}>{here.map(k=>[k.student,[k.grade,k.section].filter(Boolean).join("/")].filter(Boolean).join(" ")).join(" · ")}</AppText></View></SCard>
-        <SSection title="جميع الخدمات"/><View style={styles.grid}>{(["attendance","homework","requests","visits","pickup","finance","events","schedule","classrooms","evaluation","remedial"] as (keyof typeof SUB)[]).map(tile)}</View>
+      {tab==="more"?<>        <SCard style={[styles.row,{borderRadius:28,gap:14}]}><View style={{width:64,height:64,borderRadius:22,backgroundColor:G.primary,alignItems:"center",justifyContent:"center"}}><Users size={28} color={G.onPrimary}/></View><View style={styles.flex}><AppText weight="extrabold" color={G.ink} style={{fontSize:17,lineHeight:24}}>{`أبناؤك في ${active?.schoolName||"المدرسة"}`}</AppText><AppText variant="caption" color={G.text2}>{here.map(k=>{const gs=[k.grade,k.section].filter(Boolean).join("/");return `${k.student??""}${gs?` (${gs})`:""}`;}).join(" · ")}</AppText></View></SCard>
+        <SSection title="جميع الخدمات"/><View style={styles.grid}>{(["attendance","evaluation","homework","requests","visits","pickup","finance","circulars"] as (keyof typeof SUB)[]).map((k)=>k==="circulars"?tile(k,circBadge||undefined):k==="homework"?tile(k,openHw||undefined):k==="finance"?tile(k,finBadge||undefined):tile(k))}</View>
+        <SSection title="خدمات أخرى"/><View style={styles.grid}>{(["schedule","classrooms","events","remedial"] as (keyof typeof SUB)[]).map((k)=>tile(k))}</View>
       </>:null}
       {tab==="account"?<GuardianAccount name={name} schoolName={active?.schoolName??""} schoolId={active?.schoolId} kids={here} profile={profile} kidsLoading={loading}/>:null}
     </SScreen>)}</View><BottomBar items={TABS} value={tab} onChange={setTab} palette={BAR}/>
@@ -183,7 +192,7 @@ const styles=StyleSheet.create({
  flex:{flex:1,},row:{flexDirection:"row",alignItems:"center",gap:SPACING.md},
  hero:{backgroundColor:G.primary,borderRadius:GR.card,padding:SPACING.xl,gap:SPACING.lg,...GSHADOW.l2},
  avatar:{width:68,height:68,borderRadius:34,backgroundColor:G.mintStrong,alignItems:"center",justifyContent:"center"},initial:{fontSize:30,lineHeight:44},
- grid:{flexDirection:"row",flexWrap:"wrap",gap:SPACING.md},tileWrap:{flexBasis:"46%",flexGrow:1},tile:{minHeight:156,gap:SPACING.sm},disabled:{opacity:0.5},
+ grid:{flexDirection:"row",flexWrap:"wrap",gap:SPACING.md},tileWrap:{flexBasis:"46%",flexGrow:1},tileBadge:{position:"absolute",top:12,end:12,minWidth:26,height:26,borderRadius:13,backgroundColor:G.primary,alignItems:"center",justifyContent:"center",paddingHorizontal:6},tile:{minHeight:156,gap:SPACING.sm},disabled:{opacity:0.5},
  listGroup:{backgroundColor:G.surface,paddingHorizontal:SPACING.lg,borderRadius:GR.tile},group:{gap:SPACING.md},
  profileHero:{alignItems:"center"},circA:{position:"absolute",top:-50,start:-40,width:150,height:150,borderRadius:75,backgroundColor:"#DDF0E8",opacity:0.8},circB:{position:"absolute",bottom:-60,end:60,width:130,height:130,borderRadius:65,backgroundColor:"#DDF0E8",opacity:0.6},heroLight:{backgroundColor:"#EAF6F1",borderWidth:1,borderColor:"#D6ECE3",borderRadius:28,overflow:"hidden",...GSHADOW.l1},ltr:{writingDirection:"ltr",textAlign:"right",flexShrink:1},empty:{paddingVertical:SPACING.lg},academicHeader:{padding:SPACING.lg,gap:SPACING.md,backgroundColor:G.canvas}
 });
