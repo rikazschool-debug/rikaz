@@ -547,7 +547,7 @@ const styles = StyleSheet.create({
   slotsWrap: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
   slot: { width: "30%", flexGrow: 1, minHeight: 54, borderRadius: 16, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center" },
   slotOff: { backgroundColor: "#EDF2F0" },
-  finHero: { backgroundColor: "#FFFFFF", borderRadius: 24, padding: 18, gap: 8 },
+  finHero: { backgroundColor: "#EDF6F1", borderRadius: 24, padding: 18, gap: 8, borderWidth: 1, borderColor: "#DEEDE5" },
   track: { height: 8, borderRadius: 4, backgroundColor: "#E3EEE9", overflow: "hidden", marginVertical: 6 },
   fill: { height: 8, borderRadius: 4, backgroundColor: G.primary },
 });
