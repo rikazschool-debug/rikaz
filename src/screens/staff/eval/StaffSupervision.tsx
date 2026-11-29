@@ -26,11 +26,11 @@ type Pool = { supervisors: Named[]; teachers: (Named & { specialization?: string
 type Staff = { user_id: string; school_id: string; role: string; name: string };
 const ROLE: Record<string, string> = { principal: "مدير", vice_principal: "وكيل", supervisor: "مشرف", dept_head: "رئيس قسم", org_owner: "مالك" };
 
-export const StaffSupervision: React.FC<{ onBack: () => void }> = ({ onBack }) => {
+export const StaffSupervision: React.FC<{ onBack: () => void; initialTab?: Tab }> = ({ onBack, initialTab }) => {
   const { active } = useAuth();
   const org = active?.orgId ?? "";
   const me = useLoad(() => (org ? rpc<SvMe>("sv_me", { _org: org }) : Promise.resolve(null)), [org]);
-  const [tab, setTab] = useState<Tab>("records");
+  const [tab, setTab] = useState<Tab>(initialTab ?? "records");
   const [use, setUse] = useState<string | undefined>();
   const m = me.data;
   const tabs = useMemo(() => {
