@@ -21,6 +21,7 @@ import { TeacherNewChat, Thread } from "../shared/Conversations";
 import { Events } from "../shared/Events";
 import { Collaboration } from "./Collaboration";
 import { TeacherAccount } from "./TeacherAccount";
+import { TeacherHr } from "./hr/TeacherHr";
 import { TeacherComm, type TeacherCommTab } from "./TeacherComm";
 import { TeacherTimetable } from "./TeacherTimetable";
 import { EduRecords, LessonAttendance, TeacherDuties, TeacherHomework, TeacherMeetings, TeacherTasks, TeacherVisits, TodayLessons } from "./TeacherSections";
@@ -95,19 +96,20 @@ export function TeacherShell({ onSwitch }: { onSwitch: () => void }) {
   const [commTab, setCommTab] = useState<TeacherCommTab>("chats");
   const [rev, setRev] = useState(0);
   const [newChat, setNewChat] = useState(false);
+  const [hr, setHr] = useState(false);
   const [search, setSearch] = useState("");
-  const setTab = (t: TeacherTab) => { setNewChat(false); setSec(null); setLesson(null); setConv(null); setTabRaw(t); };
-  const back = () => { if (lesson) { setLesson(null); setRev((v) => v + 1); } else if (newChat) setNewChat(false); else { setSec(null); setConv(null); } };
+  const setTab = (t: TeacherTab) => { setNewChat(false); setSec(null); setLesson(null); setConv(null); setHr(false); setTabRaw(t); };
+  const back = () => { if (hr) setHr(false); else if (lesson) { setLesson(null); setRev((v) => v + 1); } else if (newChat) setNewChat(false); else { setSec(null); setConv(null); } };
   const showComm = (t: TeacherCommTab) => { setCommTab(t); setTab("comm"); };
 
   useEffect(() => {
     const h = BackHandler.addEventListener("hardwareBackPress", () => {
-      if (lesson || sec || conv || newChat) { back(); return true; }
+      if (lesson || sec || conv || newChat || hr) { back(); return true; }
       if (tab !== "home") { setTabRaw("home"); return true; }
       return false;
     });
     return () => h.remove();
-  }, [tab, sec, lesson, conv, newChat]);
+  }, [tab, sec, lesson, conv, newChat, hr]);
 
   let screen: React.ReactNode = null;
   if (lesson) screen = <LessonAttendance lesson={lesson} onBack={back} />;
@@ -118,6 +120,7 @@ export function TeacherShell({ onSwitch }: { onSwitch: () => void }) {
     const c = rows.find((x) => x.id === id);
     if (c) setConv(c);
   }} />;
+  else if (hr) screen = <TeacherHr onBack={() => setHr(false)} />;
   else if (sec === "lessons") screen = <TodayLessons key={rev} onBack={back} onOpen={setLesson} />;
   else if (sec === "homework") screen = <TeacherHomework onBack={back} />;
   else if (sec === "classrooms") screen = <Classrooms onBack={back} canComment={false} grid />;
@@ -134,7 +137,7 @@ export function TeacherShell({ onSwitch }: { onSwitch: () => void }) {
   let body: React.ReactNode;
   if (tab === "home") body = <SScreen><TodayLessons key={rev} embedded onOpen={setLesson} /></SScreen>;
   else if (tab === "schedule") body = <TeacherTimetable key={rev} onLesson={setLesson} onDuties={() => setSec("duties")} />;
-  else if (tab === "account") body = <TeacherAccount onSwitch={onSwitch} onNotifications={() => showComm("notifications")} />;
+  else if (tab === "account") body = <TeacherAccount onSwitch={onSwitch} onNotifications={() => showComm("notifications")} onHr={() => setHr(true)} />;
   else if (tab === "comm") body = <SScreen><TeacherComm tab={commTab} onTab={setCommTab} onOpen={setConv} onNew={() => setNewChat(true)} /></SScreen>;
   else body = <TeacherServices onSec={setSec} onComm={() => setTab("comm")} onSchedule={() => setTab("schedule")} />;
 

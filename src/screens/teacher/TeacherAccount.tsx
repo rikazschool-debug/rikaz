@@ -1,11 +1,12 @@
 import React, { useState } from "react";
 import { Alert, Linking, Platform, RefreshControl, StyleSheet, View } from "react-native";
-import { BellRing, BookOpenCheck, ExternalLink, IdCard, LifeBuoy, LogOut, Mail, Repeat, School, ShieldCheck, Smartphone, UsersRound } from "lucide-react-native";
+import { BellRing, BookOpenCheck, Briefcase, ExternalLink, IdCard, LifeBuoy, LogOut, Mail, Repeat, School, ShieldCheck, Smartphone, UsersRound } from "lucide-react-native";
 import { AppText, Button, Notice } from "../../components/ui";
 import { openSection } from "../../components/StudentKit";
 import { SBadge, SScreen, SSection } from "../../components/student/SKit";
 import { GRow, LogoutButton, PrivacyRows, ProfileHero, VersionLine } from "../../components/guardian/GKit";
 import { tStyles, useCompact } from "../../components/teacher/TKit";
+import { fetchMyEmployment } from "../../api/hr";
 import { fetchMyProfile } from "../../api/profile";
 import { fetchMyTimetable } from "../../api/teacher";
 import { CONFIG } from "../../config";
@@ -20,9 +21,10 @@ import { T, TR } from "../../theme/teacher";
 import { SPACING } from "../../theme/tokens";
 
 /** «حسابي» للمعلم: بيانات my_profile مقنّعة، والنصاب والشعب من الجدول المنشور؛ لا تعديل للبيانات من التطبيق. */
-export function TeacherAccount({ onSwitch, onNotifications }: { onSwitch: () => void; onNotifications: () => void }) {
+export function TeacherAccount({ onSwitch, onNotifications, onHr }: { onSwitch: () => void; onNotifications: () => void; onHr?: () => void }) {
   const { active, contexts, fullName, session, signOut } = useAuth();
   const p = useLoad(() => fetchMyProfile(active?.schoolId), [active?.schoolId]);
+  const hr = useLoad(() => (active?.schoolId ? fetchMyEmployment(active.schoolId) : Promise.resolve(null)), [active?.schoolId]);
   const tt = useLoad(() => fetchMyTimetable(active?.schoolId ?? "", riyadhToday()), [active?.schoolId]);
   const [confirm, setConfirm] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -53,6 +55,10 @@ export function TeacherAccount({ onSwitch, onNotifications }: { onSwitch: () => 
         {email ? <GRow icon={Mail} title="البريد الإلكتروني">{value(email)}</GRow> : null}
         {p.data?.phone ? <GRow icon={Smartphone} title="رقم الجوال المسجل">{value(maskPhone(p.data?.phone))}</GRow> : null}
       </View>
+
+      {hr.data && onHr ? (
+        <View style={tStyles.list}><GRow first tone="mint" icon={Briefcase} title="ملفي الوظيفي" subtitle="الحضور والإجازات والراتب والعقد" onPress={onHr} /></View>
+      ) : null}
 
       {contexts.length > 1 ? (
         <View style={tStyles.list}><GRow first icon={Repeat} title="تبديل الصفة" subtitle={`${contexts.length} صفات مرتبطة بحسابك`} onPress={onSwitch} /></View>
