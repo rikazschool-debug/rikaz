@@ -89,6 +89,6 @@ const st = StyleSheet.create({
   list: { gap: 10 },
   breakRow: { flexDirection: "row", alignItems: "center", gap: 10, marginVertical: 2 },
   line: { flex: 1, height: 1, backgroundColor: "#D7E6DF" },
-  breakPill: { flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: "#FBEFC4", borderRadius: 16, height: 32, paddingHorizontal: 14 },
-  breakText: { fontSize: 12, lineHeight: 18 },
+  breakPill: { flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: "#FBEFC4", borderRadius: 16, height: 30, paddingHorizontal: 10 },
+  breakText: { fontSize: 11, lineHeight: 16 },
 });
