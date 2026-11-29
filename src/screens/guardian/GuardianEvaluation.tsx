@@ -181,21 +181,17 @@ export const GuardianGrades: React.FC<{
             const [Icon, color] = subjectStyle(r.subject_name, i) as [React.ComponentType<{ size?: number; color?: string }>, string];
             const pct = Math.min(100, (100 * r.total) / r.max_total);
             return (
-              <View key={r.id} style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 16, borderTopWidth: i ? 1 : 0, borderTopColor: G.border }}>
-                <View style={{ width: 56, gap: 2 }}>
-                  <AppText weight="extrabold" style={{ fontSize: 17, lineHeight: 24, color }}>{`${r.total}`}<AppText variant="caption" weight="bold" color={G.text2}>{`/${r.max_total}`}</AppText></AppText>
-                </View>
-                <View style={{ flex: 1, gap: 8 }}>
-                  <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-                    <View style={{ flex: 1 }}>
-                      <AppText weight="extrabold" color={G.ink} style={{ fontSize: 16, lineHeight: 24 }}>{r.subject_name}</AppText>
-                      {r.section_name ? <AppText variant="caption" color={G.text2}>{r.section_name}</AppText> : null}
-                    </View>
-                    <View style={{ width: 52, height: 52, borderRadius: 16, backgroundColor: `${color}1A`, alignItems: "center", justifyContent: "center" }}><Icon size={24} color={color} /></View>
-                  </View>
+              <View key={r.id} style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 18, borderTopWidth: i ? 1 : 0, borderTopColor: G.border }}>
+                <View style={{ width: 52, height: 52, borderRadius: 16, backgroundColor: `${color}1A`, alignItems: "center", justifyContent: "center" }}><Icon size={24} color={color} /></View>
+                <View style={{ flex: 1, gap: 6 }}>
+                  <AppText weight="extrabold" color={G.ink} style={{ fontSize: 16, lineHeight: 24 }}>{r.subject_name}</AppText>
+                  {r.section_name ? <AppText variant="caption" color={G.text2}>{r.section_name}</AppText> : null}
                   <View style={{ height: 6, borderRadius: 3, backgroundColor: "#E2EEE9", overflow: "hidden" }}>
                     <View style={{ height: 6, borderRadius: 3, backgroundColor: color, width: `${pct}%` }} />
                   </View>
+                </View>
+                <View style={{ gap: 2 }}>
+                  <AppText weight="extrabold" style={{ fontSize: 17, lineHeight: 24, color }}>{`${r.total}`}<AppText variant="caption" weight="bold" color={G.text2}>{`/${r.max_total}`}</AppText></AppText>
                 </View>
               </View>
             );
