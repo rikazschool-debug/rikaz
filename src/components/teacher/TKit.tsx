@@ -53,9 +53,9 @@ export const TTile: React.FC<{ icon: LucideIcon; title: string; hint?: string; o
   return (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={title}
       style={({ pressed }) => [s.tile, compact ? s.tileCompact : s.tileWide, pressed && s.pressed, { transform: [{ scale: pressScale(pressed, reduced) }] }]}>
-      <SWell icon={icon} tone={tone} round size={compact ? 52 : 50} />
-      <AppText variant={compact ? "label" : "bodyStrong"} weight="bold" color={T.ink} align={compact ? "center" : undefined} numberOfLines={2}>{title}</AppText>
-      {hint ? <AppText variant="micro" color={T.text2} align={compact ? "center" : undefined} numberOfLines={2}>{hint}</AppText> : null}
+      <SWell icon={icon} tone={tone} round size={compact ? 56 : 50} />
+      <AppText variant={compact ? "label" : "bodyStrong"} weight="bold" color={T.ink} align={compact ? "center" : undefined} numberOfLines={2} style={compact ? { fontSize: 13, lineHeight: 19 } : undefined}>{title}</AppText>
+      {hint ? <AppText variant="micro" color={T.text2} style={compact ? { fontSize: 10, lineHeight: 15 } : undefined} align={compact ? "center" : undefined} numberOfLines={2}>{hint}</AppText> : null}
     </Pressable>
   );
 };
@@ -103,7 +103,7 @@ const s = StyleSheet.create({
   bell: { width: 48, height: 48, borderRadius: 18, borderWidth: 1, borderColor: T.border, backgroundColor: T.surface, alignItems: "center", justifyContent: "center", ...TSHADOW.l1 },
   tile: { backgroundColor: T.surface, borderRadius: TR.tile + 4, borderWidth: 1, borderColor: T.hairline, padding: SPACING.lg, gap: SPACING.xs, ...TSHADOW.l1 },
   tileWide: { flexBasis: "46%", flexGrow: 1, minHeight: 148 },
-  tileCompact: { flexBasis: "30%", flexGrow: 1, minHeight: 132, alignItems: "center", paddingHorizontal: SPACING.sm },
+  tileCompact: { flexBasis: "30%", flexGrow: 1, minHeight: 140, alignItems: "center", paddingHorizontal: SPACING.sm },
   pressed: { backgroundColor: T.mint, borderColor: T.mintStrong },
   track: { height: 14, borderRadius: 7, backgroundColor: T.well, overflow: "hidden" },
   trackDark: { backgroundColor: T.onPrimarySubtle },

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { Pressable, RefreshControl, StyleSheet, View } from "react-native";
-import { BookOpen, CalendarDays, ChevronLeft, Clock3, Coffee, GraduationCap, Megaphone, UserCheck } from "lucide-react-native";
+import { BookOpen, CalendarDays, CalendarPlus, ChevronLeft, ClipboardCheck, Clock3, Coffee, GraduationCap, Megaphone, UserCheck } from "lucide-react-native";
 import { AppText, Button } from "../../components/ui";
 import { DataState } from "../../components/StudentKit";
 import { SBadge, SCard, SScreen, SSection, SWell } from "../../components/student/SKit";
@@ -36,13 +36,15 @@ export function TeacherHome({ name, revision, onLesson, onSec, onAll, onSchedule
   const next = upcoming(lessons, now);
   const duty = (d.data ?? []).find((x) => x.status !== "cancelled");
   const compact = useCompact();
+  const wk = new Date(`${today}T12:00:00+03:00`).toLocaleDateString("ar-SA-u-ca-gregory-nu-latn", { weekday: "long", timeZone: "Asia/Riyadh" });
+  const chip = new Date(`${today}T12:00:00+03:00`).toLocaleDateString("ar-SA-u-ca-gregory-nu-latn", { weekday: "long", day: "numeric", month: "long", timeZone: "Asia/Riyadh" }).replace(" ", "، ");
   const first = name.split(/\s+/)[0] ?? name;
 
   return (
     <SScreen refresh={<RefreshControl refreshing={q.loading} onRefresh={() => { q.reload(); d.reload(); }} tintColor={T.primary} />}>
       <View style={tStyles.heroLight}>
         <View pointerEvents="none" style={tStyles.heroCircleA} /><View pointerEvents="none" style={tStyles.heroCircleB} />
-        <View style={st.dateRow}><SBadge label={schoolDate(today)} icon={CalendarDays} tone="primary" /></View>
+        <View style={st.dateRow}><SBadge label={`${wk} ${schoolDate(today)}`} icon={CalendarDays} tone="primary" /></View>
         <View style={tStyles.row}>
           <View style={tStyles.flex}>
             <AppText variant="title" weight="bold" color={T.ink}>{`أهلاً بك، ${first}`}</AppText>
@@ -52,8 +54,8 @@ export function TeacherHome({ name, revision, onLesson, onSec, onAll, onSchedule
         </View>
         <View style={tStyles.heroDivider} />
         <View style={[tStyles.row, tStyles.between, st.progRow]}>
-          <AppText variant="caption" color={T.text2} numberOfLines={1} style={st.shrink}>{compact ? "تحضير اليوم" : "إنجاز تحضير حصص اليوم"}</AppText>
-          <AppText variant="label" weight="bold" color={T.ink}>{q.loading ? "…" : `${prog.done} من ${prog.total} حصص`}</AppText>
+          <View style={[tStyles.row, st.shrink]}><ClipboardCheck size={18} color={T.primary} /><AppText variant="label" weight="bold" color={T.primary} numberOfLines={1}>تحضير اليوم</AppText></View>
+          <AppText variant="caption" color={T.text2}>{q.loading ? "…" : <><AppText variant="label" weight="bold" color={T.ink}>{prog.done}</AppText>{` من `}<AppText variant="label" weight="bold" color={T.ink}>{prog.total}</AppText>{` حصص`}</>}</AppText>
         </View>
         <TProgress ratio={prog.ratio} label="إنجاز تحضير حصص اليوم" />
       </View>
@@ -89,8 +91,17 @@ export function TeacherHome({ name, revision, onLesson, onSec, onAll, onSchedule
       <SSection title="وصول سريع" end={<Pressable onPress={onAll} accessibilityRole="button" hitSlop={8}><AppText variant="caption" weight="semibold" color={T.secondary}>جميع الخدمات</AppText></Pressable>} />
       <View style={tStyles.grid}>{QUICK.map((k) => <TTile key={k} compact icon={SEC[k].icon} tone={TONES[k]} title={SEC[k].label} hint={SEC[k].hint} onPress={() => onSec(k)} />)}</View>
 
-      <SSection title={lessons.length ? `حصص اليوم · ${lessons.length}` : "حصص اليوم"} end={<Pressable onPress={onSchedule} accessibilityRole="button" hitSlop={8}><AppText variant="caption" weight="semibold" color={T.secondary}>الجدول الكامل</AppText></Pressable>} />
-      <DataState loading={q.loading && !q.data} error={q.error} empty={!lessons.length} emptyTitle="لا توجد حصص لك اليوم" onRetry={q.reload}>
+      <SSection title={lessons.length ? `حصص اليوم · ${lessons.length}` : "حصص اليوم"} end={<Pressable onPress={onSchedule} accessibilityRole="button" hitSlop={8} style={st.chip}><AppText variant="caption" weight="semibold" color={T.text2}>{chip}</AppText></Pressable>} />
+      {!q.loading && !q.error && !lessons.length ? (
+        <Pressable onPress={onSchedule} accessibilityRole="button" style={st.empty}>
+          <SWell icon={CalendarPlus} round size={64} />
+          <View style={tStyles.flex}>
+            <AppText variant="headline" weight="bold" color={T.ink}>لا توجد حصص مجدولة اليوم</AppText>
+            <AppText variant="caption" color={T.text2}>استعرض جدولك الأسبوعي من تبويب «جدولي»</AppText>
+          </View>
+        </Pressable>
+      ) : null}
+      <DataState loading={q.loading && !q.data} error={q.error} empty={false} onRetry={q.reload}>
         <View style={st.list}>
           {withBreaks(lessons).map((it) => it.kind === "break" ? (
             <View key={`b${it.start}`} style={st.break}><Coffee size={15} color={T.text2} /><AppText variant="caption" color={T.text2}>{`فسحة · ${hm(it.start)} – ${hm(it.end)}`}</AppText></View>
@@ -112,20 +123,17 @@ export function TeacherHome({ name, revision, onLesson, onSec, onAll, onSchedule
           })())}
         </View>
       </DataState>
-      <SCard onPress={() => onSec("lessons")} label="تحضير الحصص" style={tStyles.row}>
-        <SWell icon={BookOpen} round size={44} />
-        <View style={tStyles.flex}><AppText variant="bodyStrong" weight="bold" color={T.ink}>تحضير الحصص</AppText><AppText variant="caption" color={T.text2}>رصد واعتماد حضور جميع حصص اليوم</AppText></View>
-        <ChevronLeft size={20} color={T.primary} />
-      </SCard>
     </SScreen>
   );
 }
 
 const st = StyleSheet.create({
+  chip: { backgroundColor: T.surface, borderWidth: 1, borderColor: T.border, borderRadius: 20, paddingHorizontal: SPACING.lg, paddingVertical: SPACING.sm },
+  empty: { flexDirection: "row", alignItems: "center", gap: SPACING.lg, borderWidth: 1.5, borderStyle: "dashed", borderColor: "#BFD9CF", borderRadius: 28, padding: SPACING.lg },
   progRow: { flexWrap: "nowrap" },
   shrink: { flexShrink: 1 },
-  dateRow: { flexDirection: "row", justifyContent: "flex-end" },
-  heroIcon: { width: 56, height: 56, borderRadius: TR.tile, backgroundColor: T.primary, alignItems: "center", justifyContent: "center" },
+  dateRow: { flexDirection: "row", justifyContent: "flex-start" },
+  heroIcon: { width: 64, height: 64, borderRadius: 24, backgroundColor: T.primary, alignItems: "center", justifyContent: "center" },
   duty: { flexDirection: "row", alignItems: "center", gap: SPACING.md, backgroundColor: T.amberWash, borderRadius: TR.tile + 4, padding: SPACING.lg },
   dutyIcon: { width: 44, height: 44, borderRadius: 22, backgroundColor: T.amberText, alignItems: "center", justifyContent: "center" },
   next: { gap: SPACING.lg, borderStartWidth: 5, borderStartColor: T.primary },
