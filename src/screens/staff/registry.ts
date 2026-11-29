@@ -23,6 +23,8 @@ import { StaffHub } from "./comm/StaffHub";
 import { OpsMaintenance, OpsBusMaintenance } from "./ops/OpsMaintenance";
 import { OpsSupportPage, OpsCallsPage, OpsAutomationPage } from "./ops/OpsPage";
 import { OpsTransport } from "./ops/OpsTransport";
+import { StaffClassrooms } from "./learning/StaffClassrooms";
+import { StaffHomework, StaffTests } from "./learning/StaffHomework";
 import { HR_B_SCREENS } from "./hr-b";
 import { HR_A_SCREENS } from "./hr-a";
 import { ProcurementScreen, StudentFinanceScreen } from "./finance";
@@ -64,6 +66,9 @@ export const NATIVE_SCREENS: Partial<Record<StaffKey, React.ComponentType<{ onBa
   comm_manage: StaffGroupsManage,
   chat_settings: StaffChatSettings,
   comm_hub: StaffHub,
+  classrooms: StaffClassrooms,
+  homework: StaffHomework,
+  tests: StaffTests,
   maintenance: OpsMaintenance,
   bus_maintenance: OpsBusMaintenance,
   transport: OpsTransport,
