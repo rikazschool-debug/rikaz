@@ -189,3 +189,7 @@ export type HrIdReady = { id: string; full_name: string; employee_no: string; jo
 export const hrIdReadiness = (org: string, school: string | null) => rpc<HrIdReady[]>("hr_id_readiness", { _org: org, _school: school || null });
 export type HrBulkRes = { id: string; name: string; ok: boolean; error: string | null }[];
 export const hrBulk = (org: string, ids: string[], action: string, p: { school_id: string | null; date: string | null }, reason: string) => rpc<HrBulkRes>("hr_employee_bulk", { _org: org, _ids: ids, _action: action, _p: p, _reason: reason });
+
+/* ---------- طباعة بيانات الموظف (hr_employee_print: يتحقق الخادم من العرض + الطباعة + نطاق الفرع لكل موظف ويسجل) ---------- */
+export type HrPrintItem = { employee: HrEmp; assignments?: HrAssign[]; profile?: HrProfile | null; account?: HrAccount | null };
+export const hrPrint = (org: string, ids: string[]) => rpc<{ items: HrPrintItem[]; refused: number }>("hr_employee_print", { _org: org, _ids: ids });

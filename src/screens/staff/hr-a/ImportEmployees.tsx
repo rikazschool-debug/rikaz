@@ -64,6 +64,7 @@ export function ImportEmployees({ org, m, onClose, onDone, initial }: { org: str
   const [plan, setPlan] = useState<Record<string, Plan>>({});
   const [allowed, setAllowed] = useState<Record<string, string[]>>({});
   const [mgrPick, setMgrPick] = useState<Record<number, string>>({});
+  const [mgrQ, setMgrQ] = useState<Record<number, string>>({});
   const owners = useLoad(() => hrOwners(org).catch(() => []), [org]).data ?? [];
   const titles = useLoad(() => (withLogin ? rpc<{ title: string; norm: string; base: string }[]>("hr_title_role_list", { _org: org }).catch(() => []) : Promise.resolve([])), [org, withLogin]);
   const tmap = useMemo(() => new Map((titles.data ?? []).map((t) => [t.norm, t.base])), [titles.data]);
@@ -180,6 +181,12 @@ export function ImportEmployees({ org, m, onClose, onDone, initial }: { org: str
     ];
   }, [owners, existing, base]); // eslint-disable-line react-hooks/exhaustive-deps
   const optFor = (r: Row) => mgrOpts.filter((o) => o.batch !== r.i && (!r.match || o.emp !== r.match));
+  // بحث المسؤول (ويب manager-pick): بالاسم أو الرقم الوظيفي أو المسمى، مع إبقاء الاختيار الحالي ظاهرًا وسقف 60 نتيجة.
+  const optShown = (r: Row, cur: string) => {
+    const all = optFor(r), q = norm(mgrQ[r.i] ?? "");
+    if (!q) return all.length > 60 ? all.filter((o, k) => k < 60 || o.v === cur) : all;
+    return all.filter((o) => o.v === cur || norm(o.name).includes(q) || norm(o.no).includes(q) || norm(o.role).includes(q)).slice(0, 60);
+  };
   const withMgr = (r: Row): Row => {
     if (r.state !== "new" && r.state !== "bad" && !(r.state === "dup" && mode === "fill")) return r;
     const chosen = mgrPick[r.i];
@@ -365,7 +372,8 @@ export function ImportEmployees({ org, m, onClose, onDone, initial }: { org: str
                 {canMgr ? (
                   <>
                     {r.p["manager_no"] ? <Hint>من الملف: {ltr(r.p["manager_no"])}{r.p["manager_name"] ? ` — ${r.p["manager_name"]}` : ""}</Hint> : null}
-                    <PickField label="المسؤول المباشر" value={mv ?? ""} onChange={(v) => setMgrPick((x) => ({ ...x, [r.i]: v }))} placeholder="اختر المسؤول المباشر" options={[{ value: "hr", label: "الموارد البشرية (افتراضي)" }, ...optFor(r).slice(0, 300).map((o) => ({ value: o.v, label: mgrLabel(o) }))]} />
+                    {optFor(r).length > 8 ? <TextField label="بحث عن المسؤول" value={mgrQ[r.i] ?? ""} onChangeText={(v) => setMgrQ((x) => ({ ...x, [r.i]: v }))} placeholder="ابحث بالاسم أو الرقم الوظيفي" /> : null}
+                    <PickField label="المسؤول المباشر" value={mv ?? ""} onChange={(v) => setMgrPick((x) => ({ ...x, [r.i]: v }))} placeholder="اختر المسؤول المباشر" options={[{ value: "hr", label: "الموارد البشرية (افتراضي)" }, ...optShown(r, mv ?? "").map((o) => ({ value: o.v, label: mgrLabel(o) }))]} />
                     {res && r.mgrFail ? <StaffActions><Button title="حفظ المسؤول" variant="secondary" disabled={!mv || mv === "hr" || (mv.startsWith("b:") && !res.some((x) => x.i === +mv.slice(2) && x.match))} onPress={() => fixMgr(r)} /></StaffActions> : null}
                   </>
                 ) : <Hint>المسؤول المباشر: {mv && mv !== "hr" ? mgrOpts.find((o) => o.v === mv)?.name ?? "—" : r.p["manager_no"] ? ltr(r.p["manager_no"]) : "الموارد البشرية (افتراضي)"}</Hint>}
