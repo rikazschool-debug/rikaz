@@ -62,7 +62,7 @@ export const Circulars: React.FC<{ onOpen?: (c: Circular, me: string | null) => 
           const need = needsAck(c, me);
           return (
             <Pressable key={c.id} accessibilityRole="button" accessibilityLabel={c.title} onPress={() => show(c)}>
-            <Panel style={[styles.card, { borderRadius: 24, gap: SPACING.sm }]}>
+            <Panel style={[styles.card, { borderRadius: 24, gap: SPACING.sm, paddingVertical: SPACING.lg }]}>
               <View style={styles.row}>
                 <SWell icon={Megaphone} tone={need ? "amber" : "mint"} size={52} />
                 <View style={[styles.flex, { gap: 2 }]}>
