@@ -203,6 +203,7 @@ export const TeacherSchedule: React.FC<{ onBack?: () => void }> = ({ onBack }) =
 };
 
 /* ---------- الواجبات والاختبارات ---------- */
+const dueLabel = (v: string) => { try { return new Intl.DateTimeFormat("ar-SA-u-ca-gregory-nu-latn", { timeZone: "Asia/Riyadh", weekday: "long", day: "numeric", month: "long" }).format(new Date(v)); } catch { return ""; } };
 export const TeacherHomework: React.FC<{ onBack: () => void }> = ({ onBack }) => {
   const { active } = useAuth();
   const [filter, setFilter] = useState<"all" | "homework" | "test">("all");
@@ -252,7 +253,7 @@ export const TeacherHomework: React.FC<{ onBack: () => void }> = ({ onBack }) =>
                   <View style={[styles.sicon, { backgroundColor: isTest ? "#EFE7FD" : "#FFEBD3", width: 52, height: 52, borderRadius: 18 }]}>{isTest ? <FileText size={24} color="#6D3FD1" /> : <ClipboardList size={24} color="#B45309" />}</View>
                   <View style={styles.flex}>
                     <AppText weight="extrabold" color="#0F2A25" numberOfLines={2} style={{ fontSize: 17, lineHeight: 24 }}>{h.title}</AppText>
-                    <AppText color="#6B7F79" numberOfLines={2} style={{ fontSize: 13, lineHeight: 19 }}>{[h.section, h.due_at ? `التسليم ${schoolTime(h.due_at)}` : null].filter(Boolean).join(" · ")}</AppText>
+                    <AppText color="#6B7F79" numberOfLines={2} style={{ fontSize: 13, lineHeight: 19 }}>{[h.section ? `الصف ${h.section}` : null, h.due_at ? `التسليم ${dueLabel(h.due_at)}` : null].filter(Boolean).join(" · ")}</AppText>
                   </View>
                   <View style={[styles.badge, { backgroundColor: badge.bg }]}><AppText weight="bold" color={badge.fg} style={{ fontSize: 12, lineHeight: 18 }}>{badge.t}</AppText></View>
                 </View>
@@ -479,8 +480,8 @@ const styles = StyleSheet.create({
   heroTitle: { flexDirection: "row", alignItems: "center", gap: 8 },
   dateChip: { backgroundColor: "#0F5145", borderRadius: 22, paddingHorizontal: 18, paddingVertical: 8 },
   heroMid: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  hTrack: { height: 14, borderRadius: 7, backgroundColor: "#D7E6DF", overflow: "hidden", flexDirection: "row-reverse" },
-  hFill: { height: 14, borderRadius: 7, backgroundColor: "#0F5145" },
+  hTrack: { height: 10, borderRadius: 5, backgroundColor: "#D7E6DF", overflow: "hidden", flexDirection: "row" },
+  hFill: { height: 10, borderRadius: 5, backgroundColor: "#0F5145" },
   secRow: { flexDirection: "row", alignItems: "center", gap: 10, marginTop: 6 },
   secBar: { width: 4, height: 20, borderRadius: 3, backgroundColor: "#176B5D" },
   lcard: { backgroundColor: "#FFFFFF", borderRadius: 26, padding: 16, gap: 12 },
