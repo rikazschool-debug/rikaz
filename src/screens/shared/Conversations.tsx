@@ -349,10 +349,10 @@ export const TeacherNewChat: React.FC<{ onBack: () => void; onCreated: (id: stri
   return (
     <TSubScreen title="محادثة جديدة" eyebrow="اختر المستلم ثم اكتب رسالتك" onBack={onBack} footer={composer}>
       <View style={{ flexDirection: "row", gap: 12 }}>{([["family", "ولي أمر طالب", "تواصل مع أسرة الطالب", Users, "#FDEFD9", "#C46A0A"], ["staff", "زميل", "معلم أو إداري", Briefcase, "#E6EEFF", "#2F5BD3"]] as const).map(([k, l, h, I, bg, fg]) => { const on = mode === k; return (
-        <Pressable key={k} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={l} onPress={() => { setMode(k); setTo(""); setPicked([]); setSec(""); setSearch(""); }} style={[styles.kidCard, on && { borderColor: "#0F5145", backgroundColor: "#EAF6F0" }]}>
+        <Pressable key={k} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={l} onPress={() => { setMode(k); setTo(""); setPicked([]); setSec(""); setSearch(""); }} style={[styles.kidCard, on && { borderColor: "#0F5145" }]}>
           <View style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: bg, alignItems: "center", justifyContent: "center" }}><I size={24} color={fg} /></View>
-          <AppText weight="extrabold" color="#0F2A25" style={{ fontSize: 17, lineHeight: 24 }}>{l}</AppText>
-          <AppText variant="caption" color="#6B7F79" align="center">{h}</AppText>
+          <AppText weight="extrabold" color="#0F2A25" numberOfLines={1} style={{ fontSize: 15, lineHeight: 22 }}>{l}</AppText>
+          <AppText variant="caption" color="#6B7F79" align="center" numberOfLines={1}>{h}</AppText>
           {on ? <View style={[styles.gCheck, styles.gCheckOn, { position: "absolute", top: 12, end: 12 }]}><Check size={16} color="#FFFFFF" strokeWidth={3} /></View> : null}
         </Pressable>); })}</View>
       <SSearch value={search} onChange={setSearch} placeholder="ابحث بالاسم أو اسم الطالب" label="بحث بالاسم" />
@@ -371,11 +371,11 @@ export const TeacherNewChat: React.FC<{ onBack: () => void; onCreated: (id: stri
             <Panel>
               {shownGuardians.slice(0, 80).map((r, i) => {
                 const on = picked.includes(r.guardian_id);
-                const tint = CT[[...r.full_name].reduce((x, c) => (x + c.charCodeAt(0)) % 997, 0) % CT.length]!;
+                const tint = GT[i % GT.length]!;
                 return (
                   <Pressable key={`${r.guardian_id}:${r.student_id}`} onPress={() => setPicked(on ? picked.filter((y) => y !== r.guardian_id) : [...picked, r.guardian_id])} accessibilityRole="checkbox" accessibilityState={{ checked: on }} style={[styles.conv, i > 0 && styles.border]}>
                     <View style={[styles.gAvatar, { backgroundColor: tint.bg }]}><AppText weight="extrabold" color={tint.fg} style={{ fontSize: 18, lineHeight: 26 }}>{r.full_name.trim().charAt(0)}</AppText></View>
-                    <View style={styles.flex}><AppText variant="bodyStrong">{r.full_name}</AppText><AppText variant="micro" color={COLORS.mutedForeground}>{[`${r.relationship === "أم" ? "ولية أمر" : "ولي أمر"} ${r.student}`, r.section].filter(Boolean).join(" · ")}</AppText></View>
+                    <View style={styles.flex}><AppText variant="bodyStrong">{r.full_name}</AppText><AppText variant="micro" color={COLORS.mutedForeground} numberOfLines={1}>{[`${r.relationship === "أم" ? "ولية أمر" : "ولي أمر"} ${r.student}`, r.section].filter(Boolean).join(" · ")}</AppText></View>
                     {check(on)}
                   </Pressable>
                 );
@@ -416,6 +416,7 @@ export const TeacherNewChat: React.FC<{ onBack: () => void; onCreated: (id: stri
 export const unreadTotal = (rows: Conversation[]) => rows.reduce((s, c) => s + (c.unread ?? 0), 0);
 export { Pill };
 
+const GT = [{ bg: "#DDF1EB", fg: "#0F7A6A" }, { bg: "#EDE4FB", fg: "#7A3FD6" }, { bg: "#FDEFD9", fg: "#C46A0A" }, { bg: "#EDE4FB", fg: "#7A3FD6" }, { bg: "#FCE4EE", fg: "#C0306C" }];
 const CT = [{ bg: "#EDE4FB", fg: "#7A3FD6" }, { bg: "#E6EEFF", fg: "#2F5BD3" }, { bg: "#FDEFD9", fg: "#C46A0A" }, { bg: "#FCE4EE", fg: "#C0306C" }, { bg: "#DDF1EB", fg: "#0F7A6A" }, { bg: "#FAF1D2", fg: "#A67C00" }];
 const styles = StyleSheet.create({
   step: { width: 36, height: 36, borderRadius: 18, backgroundColor: "#0F5145", alignItems: "center", justifyContent: "center" },
