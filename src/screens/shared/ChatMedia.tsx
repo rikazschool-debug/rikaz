@@ -54,11 +54,13 @@ export const MessageFiles: React.FC<{ files: ChatFile[]; mine: boolean }> = ({ f
         if (k === "voice") return <VoicePlayer key={f.id} path={f.storage_path} seconds={f.duration} tint={tint} />;
         if (k === "image") return <ImageThumb key={f.id} f={f} />;
         return (
-          <Pressable key={f.id} accessibilityRole="button" accessibilityLabel={`فتح الملف ${f.name}`} style={[styles.chip, mine && styles.chipMine]}
+          <Pressable key={f.id} accessibilityRole="button" accessibilityLabel={`فتح الملف ${f.name}`} style={styles.fileCard}
             onPress={async () => { const u = f.storage_path ? await signedFileUrl(f.storage_path, f.name) : null; if (u) void Linking.openURL(u); }}>
-            <Paperclip size={14} color={tint} />
-            <AppText variant="micro" weight="bold" color={tint} numberOfLines={1} style={styles.flex}>{f.name}</AppText>
-            <AppText variant="micro" color={tint}>{kb(f.size_bytes)}</AppText>
+            <View style={styles.fileIcon}><FileText size={22} color="#D6453D" /></View>
+            <View style={styles.flex}>
+              <AppText weight="extrabold" color="#0F2A25" numberOfLines={1} style={{ fontSize: 15, lineHeight: 22 }}>{f.name}</AppText>
+              <AppText color="#6B7F79" style={{ fontSize: 12, lineHeight: 18 }}>{kb(f.size_bytes)}</AppText>
+            </View>
           </Pressable>
         );
       })}
@@ -169,13 +171,15 @@ const styles = StyleSheet.create({
   files: { gap: SPACING.xs, marginTop: SPACING.xs },
   img: { width: 200, height: 150, borderRadius: 12 },
   ph: { backgroundColor: COLORS.muted, alignItems: "center", justifyContent: "center" },
+  fileCard: { flexDirection: "row", alignItems: "center", gap: 12, borderRadius: 22, backgroundColor: "#FFFFFF", padding: 10, minWidth: 220 },
+  fileIcon: { width: 48, height: 48, borderRadius: 16, backgroundColor: "#FBE4E2", alignItems: "center", justifyContent: "center" },
   chip: { flexDirection: "row", alignItems: "center", gap: 6, borderRadius: 999, borderWidth: 1, borderColor: COLORS.border, backgroundColor: COLORS.card, paddingHorizontal: SPACING.md, minHeight: 36, maxWidth: 240 },
   chipMine: { backgroundColor: "rgba(255,255,255,0.15)", borderColor: "rgba(255,255,255,0.35)" },
   voice: { flexDirection: "row", alignItems: "center", gap: SPACING.sm, minHeight: 40, minWidth: 180 },
   track: { flex: 1, height: 4, borderRadius: 2, backgroundColor: "rgba(127,127,127,0.3)", overflow: "hidden" },
   prog: { height: 4 },
   bar: { flexDirection: "row", gap: SPACING.xs },
-  iconBtn: { width: 40, height: 40, alignItems: "center", justifyContent: "center", borderRadius: 20 },
+  iconBtn: { width: 44, height: 44, alignItems: "center", justifyContent: "center", borderRadius: 16, backgroundColor: "#E8F3EE" },
   pending: { gap: SPACING.xs },
   pend: { flexDirection: "row", alignItems: "center", gap: SPACING.sm, backgroundColor: COLORS.card, borderWidth: 1, borderColor: COLORS.border, borderRadius: 12, padding: SPACING.sm },
   pendImg: { width: 32, height: 32, borderRadius: 6 },

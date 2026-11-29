@@ -1,9 +1,10 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Alert, Pressable, StyleSheet, TextInput, View } from "react-native";
-import { Plus, Send } from "lucide-react-native";
+import { Check, Plus, Send } from "lucide-react-native";
 import { AppText, Button, Notice, TextField } from "../../components/ui";
 import { Chips, DataState, Panel, Pill, SubScreen } from "../../components/StudentKit";
-import { SSearch } from "../../components/student/SKit";
+import { GradButton } from "../../components/entry/EntryKit";
+import { SSection, SSearch } from "../../components/student/SKit";
 import {
   fetchConversations, fetchGuardianContacts, fetchGuardianLinks, fetchMessages, fetchStudentContacts, inbox, KIND_LABEL,
   markConversationRead, newKey, sendMessage, fetchChatLimits, uploadChatFile, uploadVoice, type ChatLimits, startFamilyConversation, startStudentConversation, fetchTeacherStudents, fetchFamilyContacts, fetchStaffDirectory, startDirectConversation, myUserId, type Contact, type Conversation, type Message,
@@ -12,7 +13,7 @@ import { reportMessage } from "../../api/family";
 import { AttachBar, MessageFiles, PendingList, VoiceRecorder, type PickedFile, type VoiceClip } from "./ChatMedia";
 import { useAuth } from "../../hooks/useAuth";
 import { errorText, useLoad } from "../../hooks/useLoad";
-import { schoolTime } from "../../lib/studentData";
+import { schoolClock, schoolTime } from "../../lib/studentData";
 import { COLORS, FONTS, SPACING } from "../../theme/tokens";
 
 type Role = "student" | "guardian";
@@ -88,22 +89,22 @@ function askReport(messageId: string) {
   ]);
 }
 
-export const Thread: React.FC<{ conv: Conversation; onBack: () => void }> = ({ conv, onBack }) => {
-  const [rows, setRows] = useState<Message[] | null>(null);
+export const Thread: React.FC<{ conv: Conversation; onBack: () => void; preview?: Message[] }> = ({ conv, onBack, preview }) => {
+  const [rows, setRows] = useState<Message[] | null>(preview ?? null);
   const [error, setError] = useState(false);
-  const [more, setMore] = useState(true);
+  const [more, setMore] = useState(!preview);
   const [body, setBody] = useState("");
   const [busy, setBusy] = useState(false);
   const [sendErr, setSendErr] = useState<string | null>(null);
   const key = useRef(newKey());
   const [limits, setLimits] = useState<ChatLimits | null>(null);
   const [pending, setPending] = useState<PickedFile[]>([]);
-  useEffect(() => { void fetchChatLimits(conv.id).then(setLimits).catch(() => setLimits(null)); }, [conv.id]);
+  useEffect(() => { if (preview) return; void fetchChatLimits(conv.id).then(setLimits).catch(() => setLimits(null)); }, [conv.id]);
   const load = () => {
     setError(false);
     fetchMessages(conv.id).then((r) => { setRows(r); setMore(r.length >= 30); const last = r[r.length - 1]; if (last) void markConversationRead(conv.id, last.seq).catch(() => undefined); }).catch(() => setError(true));
   };
-  useEffect(load, [conv.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (!preview) load(); }, [conv.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const older = async () => {
     const first = rows?.[0];
     if (!first) return;
@@ -139,11 +140,13 @@ export const Thread: React.FC<{ conv: Conversation; onBack: () => void }> = ({ c
             <React.Fragment key={m.id}>
             {newDay ? <View style={styles.dayChip}><AppText variant="micro" weight="bold" color={COLORS.primary}>{day}</AppText></View> : null}
             <View style={[styles.bubble, m.mine ? styles.mine : styles.theirs]}>
-              {!m.mine ? <AppText variant="micro" weight="bold" color={COLORS.primary}>{`${m.sender_name ?? ""}${m.sender_label ? ` · ${m.sender_label}` : ""}`}</AppText> : null}
+              {!m.mine && (conv.kind === "group" || conv.kind === "family") ? <AppText variant="micro" weight="bold" color={COLORS.primary}>{`${m.sender_name ?? ""}${m.sender_label ? ` · ${m.sender_label}` : ""}`}</AppText> : null}
               <AppText variant="body" color={m.mine ? COLORS.primaryForeground : COLORS.foreground}>{m.deleted_at ? "حُذفت هذه الرسالة" : m.body ?? ""}</AppText>
               {m.files?.length && !m.deleted_at ? <MessageFiles files={m.files} mine={m.mine} /> : null}
-              {m.created_at ? <AppText variant="micro" color={m.mine ? COLORS.onPrimaryMuted : COLORS.mutedForeground}>{schoolTime(m.created_at)}</AppText> : null}
-              {!m.mine && !m.deleted_at ? <Pressable onPress={() => askReport(m.id)} accessibilityRole="button" accessibilityLabel="إبلاغ عن الرسالة" hitSlop={8}><AppText variant="micro" weight="bold" color={COLORS.mutedForeground}>إبلاغ</AppText></Pressable> : null}
+              <View style={styles.meta}>
+                {m.created_at ? <AppText color={m.mine ? "#BFD8CF" : "#6B7F79"} style={styles.time}>{schoolClock(m.created_at)}</AppText> : null}
+                {!m.mine && !m.deleted_at ? <Pressable onPress={() => askReport(m.id)} accessibilityRole="button" accessibilityLabel="إبلاغ عن الرسالة" hitSlop={8}><AppText weight="bold" color="#6B7F79" style={styles.time}>· إبلاغ</AppText></Pressable> : null}
+              </View>
             </View>
             </React.Fragment>
             );
@@ -154,13 +157,13 @@ export const Thread: React.FC<{ conv: Conversation; onBack: () => void }> = ({ c
         <View style={styles.gap}>
         {pending.length ? <PendingList items={pending} onRemove={(k) => setPending((x) => x.filter((p) => p.key !== k))} /> : null}
         <View style={styles.composerCard}>
-        <View style={styles.tools}>
-          {allowFiles ? <AttachBar disabled={busy} onPick={(f) => setPending((x) => [...x, ...f])} onError={setSendErr} /> : null}
-          {limits?.voice ? <VoiceRecorder limits={limits} disabled={busy} onSend={sendVoice} onError={setSendErr} /> : null}
-        </View>
         <View style={styles.composer}>
-          <TextInput value={body} onChangeText={setBody} placeholder="اكتب رسالتك…" placeholderTextColor={COLORS.mutedForeground} multiline maxLength={4000} accessibilityLabel="نص الرسالة" style={styles.input} />
-          <Pressable onPress={() => void send()} disabled={busy || (!body.trim() && !pending.length)} accessibilityRole="button" accessibilityLabel="إرسال" style={[styles.plus, (busy || (!body.trim() && !pending.length)) && { opacity: 0.5 }]}><Send size={18} color={COLORS.primaryForeground} /></Pressable>
+          <Pressable onPress={() => void send()} disabled={busy || (!body.trim() && !pending.length)} accessibilityRole="button" accessibilityLabel="إرسال" style={[styles.plus, (busy || (!body.trim() && !pending.length)) && { opacity: 0.5 }]}><Send size={22} color={COLORS.primaryForeground} /></Pressable>
+          <TextInput value={body} onChangeText={setBody} placeholder="اكتب رسالة…" placeholderTextColor="#8A9C96" multiline maxLength={4000} accessibilityLabel="نص الرسالة" style={styles.input} />
+          <View style={styles.tools}>
+            {allowFiles ? <AttachBar disabled={busy} onPick={(f) => setPending((x) => [...x, ...f])} onError={setSendErr} /> : null}
+            {limits?.voice ? <VoiceRecorder limits={limits} disabled={busy} onSend={sendVoice} onError={setSendErr} /> : null}
+          </View>
         </View>
         </View>
         </View>
@@ -171,12 +174,13 @@ export const Thread: React.FC<{ conv: Conversation; onBack: () => void }> = ({ c
 };
 
 /** محادثة جديدة مع إدارة المدرسة؛ ولي الأمر يختار الابن أولًا. الجهات المسموحة يحددها الخادم. */
-export const NewChat: React.FC<{ role: Role; onBack: () => void; onCreated: (id: string) => void }> = ({ role, onBack, onCreated }) => {
+export const NewChat: React.FC<{ role: Role; onBack: () => void; onCreated: (id: string) => void; previewContacts?: Contact[] }> = ({ role, onBack, onCreated, previewContacts }) => {
   const { active } = useAuth();
   const kids = useLoad(() => (role === "guardian" ? fetchGuardianLinks(active?.schoolId ?? "") : Promise.resolve([])), [role, active?.schoolId]);
   const [kid, setKid] = useState("");
   useEffect(() => { if (!kid && kids.data?.length) setKid(kids.data[0]!.student_id); }, [kids.data, kid]);
-  const contacts = useLoad<Contact[]>(() => (role === "student" ? fetchStudentContacts() : kid ? fetchGuardianContacts(kid) : Promise.resolve([])), [role, kid]);
+  const loaded = useLoad<Contact[]>(() => (role === "student" ? fetchStudentContacts() : kid ? fetchGuardianContacts(kid) : Promise.resolve([])), [role, kid]);
+  const contacts = previewContacts ? { data: previewContacts, loading: false, error: false, reload: () => undefined } : loaded;
   const [to, setTo] = useState("");
   const [body, setBody] = useState("");
   const [busy, setBusy] = useState(false);
@@ -192,7 +196,7 @@ export const NewChat: React.FC<{ role: Role; onBack: () => void; onCreated: (id:
     } catch (e) { setErr(errorText(e)); } finally { setBusy(false); }
   };
   return (
-    <SubScreen title="محادثة جديدة" eyebrow="إدارة المدرسة" onBack={onBack}>
+    <SubScreen title="محادثة جديدة" eyebrow="اختر جهة من الإدارة" onBack={onBack}>
       {role === "guardian" ? (
         <DataState loading={kids.loading} error={kids.error} empty={!kids.data?.length} emptyTitle="لا يوجد أبناء موثّقون في هذه المدرسة" onRetry={kids.reload}>
           <AppText variant="label" weight="bold">الابن / الابنة</AppText>
@@ -201,20 +205,22 @@ export const NewChat: React.FC<{ role: Role; onBack: () => void; onCreated: (id:
       ) : null}
       {role === "student" || kid ? (
         <DataState loading={contacts.loading} error={contacts.error} empty={!contacts.data?.length} emptyTitle="لا توجد جهة إدارية متاحة حاليًا" onRetry={contacts.reload}>
-          <AppText variant="label" weight="bold">إلى</AppText>
+          <SSection title="جهات الإدارة" end={<AppText weight="bold" color="#6B7F79" style={{ fontSize: 13 }}>{`${(contacts.data ?? []).length} جهات`}</AppText>} />
           <Panel>
             {(contacts.data ?? []).map((c, i) => (
-              <Pressable key={c.user_id} onPress={() => setTo(c.user_id)} accessibilityRole="radio" accessibilityState={{ checked: to === c.user_id }} style={[styles.conv, i > 0 && styles.border]}>
-                <View style={[styles.radio, to === c.user_id && styles.radioOn]} />
-                <View style={styles.flex}><AppText variant="bodyStrong">{c.full_name}</AppText>{c.label ? <AppText variant="micro" color={COLORS.mutedForeground}>{c.label}</AppText> : null}</View>
+              <Pressable key={c.user_id} onPress={() => setTo(c.user_id)} accessibilityRole="radio" accessibilityState={{ checked: to === c.user_id }} style={[styles.conv, i > 0 && styles.border, to === c.user_id && styles.rowOn]}>
+                <View style={[styles.cAvatar, { backgroundColor: CT[i % CT.length]!.bg }]}><AppText weight="extrabold" color={CT[i % CT.length]!.fg} style={styles.hInitial}>{(c.label ?? c.full_name).replace(/^أ\.\s*/, "").replace(/^ال/, "").trim().charAt(0)}</AppText></View>
+                <View style={styles.flex}><AppText weight="extrabold" color="#0F2A25" style={{ fontSize: 16 }}>{c.label ?? c.full_name}</AppText>{c.label ? <AppText color="#6B7F79" style={{ fontSize: 14 }}>{c.full_name}</AppText> : null}</View>
+                <View style={[styles.radio, to === c.user_id && styles.radioOn]}>{to === c.user_id ? <Check size={14} color="#fff" strokeWidth={3} /> : null}</View>
               </Pressable>
             ))}
           </Panel>
         </DataState>
       ) : null}
-      <TextField label="الرسالة الأولى (اختياري)" value={body} onChangeText={setBody} multiline maxLength={4000} />
+      <SSection title="رسالتك" />
+      <TextInput value={body} onChangeText={setBody} multiline maxLength={4000} placeholder="اكتب رسالتك…" placeholderTextColor="#8A9C96" accessibilityLabel="الرسالة الأولى (اختياري)" style={styles.area} />
       {err ? <Notice tone="error">{err}</Notice> : null}
-      <Button title="بدء المحادثة" onPress={() => void start()} loading={busy} disabled={!to || (role === "guardian" && !link)} />
+      <GradButton title="بدء المحادثة" icon={Send} onPress={() => void start()} loading={busy} disabled={!to || (role === "guardian" && !link)} />
     </SubScreen>
   );
 };
@@ -315,25 +321,31 @@ export const TeacherNewChat: React.FC<{ onBack: () => void; onCreated: (id: stri
 export const unreadTotal = (rows: Conversation[]) => rows.reduce((s, c) => s + (c.unread ?? 0), 0);
 export { Pill };
 
+const CT = [{ bg: "#EDE4FB", fg: "#7A3FD6" }, { bg: "#E6EEFF", fg: "#2F5BD3" }, { bg: "#FDEFD9", fg: "#C46A0A" }, { bg: "#FCE4EE", fg: "#C0306C" }, { bg: "#DDF1EB", fg: "#0F7A6A" }, { bg: "#FAF1D2", fg: "#A67C00" }];
 const styles = StyleSheet.create({
+  meta: { flexDirection: "row", alignItems: "center", gap: 6 },
+  time: { fontSize: 12, lineHeight: 18 },
+  cAvatar: { width: 54, height: 54, borderRadius: 27, alignItems: "center", justifyContent: "center" },
+  rowOn: { backgroundColor: "#E9F5F0", borderRadius: 18 },
+  area: { minHeight: 90, borderWidth: 1.5, borderColor: "#DCE8E3", borderRadius: 24, backgroundColor: "#fff", padding: 16, fontFamily: FONTS.regular, fontSize: 15, textAlign: "right", textAlignVertical: "top", color: COLORS.foreground },
   hAvatar: { width: 46, height: 46, borderRadius: 23, alignItems: "center", justifyContent: "center" },
   hInitial: { fontSize: 20, lineHeight: 28 },
   tools: { flexDirection: "row", alignItems: "center", gap: SPACING.xs, flexWrap: "wrap" },
   flex: { flex: 1 },
   gap: { gap: SPACING.md },
   row: { flexDirection: "row", alignItems: "center", gap: SPACING.sm },
-  plus: { width: 52, height: 52, borderRadius: 26, backgroundColor: COLORS.primary, alignItems: "center", justifyContent: "center" },
+  plus: { width: 54, height: 54, borderRadius: 27, backgroundColor: "#11524A", alignItems: "center", justifyContent: "center" },
   conv: { flexDirection: "row", alignItems: "center", gap: SPACING.md, paddingVertical: SPACING.md, minHeight: 56 },
   border: { borderTopWidth: 1, borderTopColor: COLORS.border },
   avatar: { width: 42, height: 42, borderRadius: 21, backgroundColor: COLORS.primaryTint, alignItems: "center", justifyContent: "center" },
   badge: { minWidth: 20, height: 20, borderRadius: 10, backgroundColor: COLORS.primary, alignItems: "center", justifyContent: "center", paddingHorizontal: 5 },
-  bubble: { maxWidth: "86%", borderRadius: 24, paddingHorizontal: SPACING.lg, paddingVertical: SPACING.md, gap: 4 },
+  bubble: { maxWidth: "86%", borderRadius: 28, paddingHorizontal: 20, paddingVertical: 14, gap: 6 },
   dayChip: { alignSelf: "center", backgroundColor: "#E3F2EC", borderRadius: 16, paddingHorizontal: SPACING.lg, paddingVertical: 6 },
-  mine: { alignSelf: "flex-end", backgroundColor: COLORS.primary, borderBottomEndRadius: 8 },
-  theirs: { alignSelf: "flex-start", backgroundColor: COLORS.card, borderTopStartRadius: 8, shadowColor: "#0F172A", shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.05, shadowRadius: 8, elevation: 1 },
-  composerCard: { backgroundColor: COLORS.card, borderRadius: 32, padding: SPACING.sm, gap: SPACING.xs, shadowColor: "#0F172A", shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.1, shadowRadius: 18, elevation: 8 },
-  composer: { flexDirection: "row", alignItems: "flex-end", gap: SPACING.sm },
-  input: { flex: 1, minHeight: 52, maxHeight: 140, borderWidth: 0, borderRadius: 26, backgroundColor: "transparent", paddingHorizontal: SPACING.lg, paddingVertical: SPACING.sm, fontFamily: FONTS.regular, fontSize: 15, textAlign: "right", color: COLORS.foreground },
-  radio: { width: 20, height: 20, borderRadius: 10, borderWidth: 2, borderColor: COLORS.border },
-  radioOn: { borderColor: COLORS.primary, backgroundColor: COLORS.primary },
+  mine: { alignSelf: "flex-end", backgroundColor: "#11524A", borderBottomEndRadius: 28 },
+  theirs: { alignSelf: "flex-start", backgroundColor: COLORS.card, borderTopStartRadius: 28, shadowColor: "#0F172A", shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.05, shadowRadius: 8, elevation: 1 },
+  composerCard: { backgroundColor: COLORS.card, borderRadius: 40, padding: 8, gap: SPACING.xs, shadowColor: "#0F172A", shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.1, shadowRadius: 18, elevation: 8 },
+  composer: { flexDirection: "row", alignItems: "center", gap: SPACING.sm },
+  input: { flex: 1, minHeight: 46, maxHeight: 140, borderWidth: 0, borderRadius: 26, backgroundColor: "transparent", paddingHorizontal: SPACING.lg, paddingVertical: SPACING.sm, fontFamily: FONTS.regular, fontSize: 15, textAlign: "right", color: COLORS.foreground },
+  radio: { width: 30, height: 30, borderRadius: 15, borderWidth: 2, borderColor: "#D3E0DB", alignItems: "center", justifyContent: "center" },
+  radioOn: { borderColor: "#11524A", backgroundColor: "#11524A" },
 });

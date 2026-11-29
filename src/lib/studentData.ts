@@ -86,6 +86,14 @@ export function schoolTime(v: string | null | undefined): string {
   if (!v) return "—";
   return fmt ? fmt.format(new Date(v)) : v;
 }
+const clockFmt = (() => {
+  try { return new Intl.DateTimeFormat("ar-SA-u-ca-gregory-nu-latn", { timeZone: "Asia/Riyadh", timeStyle: "short" }); } catch { return null; }
+})();
+/** الساعة فقط بتوقيت المدرسة (للفقاعات تحت شارة اليوم). */
+export function schoolClock(v: string | null | undefined): string {
+  if (!v) return "";
+  return clockFmt ? clockFmt.format(new Date(v)) : v;
+}
 export function schoolDate(v: string): string {
   try {
     return new Date(v).toLocaleDateString("ar-SA-u-ca-gregory-nu-latn", { timeZone: "Asia/Riyadh" });
