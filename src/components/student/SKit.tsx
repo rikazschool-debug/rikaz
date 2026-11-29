@@ -206,7 +206,7 @@ export const SSubBar: React.FC<{ title: string; subtitle?: string; onBack: () =>
         <ChevronRight size={24} color="#0F2A25" />
       </Pressable>
       <View style={s.topTitles}>
-        <AppText weight="extrabold" color="#0F2A25" numberOfLines={1} accessibilityRole="header" style={[s.topTitle, card && s.topTitleCard]}>{title}</AppText>
+        <AppText weight="extrabold" color="#0F2A25" numberOfLines={1} accessibilityRole="header" style={[s.subBarTitle, card && s.topTitleCard]}>{title}</AppText>
         {subtitle ? <AppText color="#6B7F79" numberOfLines={1} style={s.topSub}>{subtitle}</AppText> : null}
       </View>
       {end ? end : onBell ? (
@@ -249,7 +249,8 @@ const s = StyleSheet.create({
   bell: { width: 52, height: 52, borderRadius: 19, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center", shadowColor: "#0F5145", shadowOpacity: 0.1, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 3 },
   bellDot: { position: "absolute", top: 12, end: 14, width: 9, height: 9, borderRadius: 5, backgroundColor: "#E5483E", borderWidth: 1.5, borderColor: "#FFFFFF" },
   topTitles: { flex: 1, alignItems: "flex-start" },
-  topTitle: { fontSize: 24, lineHeight: 34 },
+  topTitle: { fontSize: 32, lineHeight: 44 },
+  subBarTitle: { fontSize: 24, lineHeight: 34 },
   topTitleCard: { fontSize: 20, lineHeight: 28 },
   topSub: { fontSize: 12.5, lineHeight: 18 },
   me: { width: 54, height: 54, borderRadius: 27, alignItems: "center", justifyContent: "center" },
