@@ -34,7 +34,7 @@ export const STopBar: React.FC<{ title: string; subtitle?: string; unread?: bool
         </LinearGradient>
       </Pressable>}
       <View style={s.topTitles}>
-        <AppText weight="extrabold" color="#0F2A25" numberOfLines={1} accessibilityRole="header" style={s.topTitle}>{title}</AppText>
+        <AppText weight="extrabold" color="#0F2A25" numberOfLines={1} accessibilityRole="header" style={s.topTitle} adjustsFontSizeToFit minimumFontScale={0.7}>{title}</AppText>
         {subtitle ? <AppText color="#6B7F79" numberOfLines={1} style={s.topSub}>{subtitle}</AppText> : null}
       </View>
       {action ?? (
