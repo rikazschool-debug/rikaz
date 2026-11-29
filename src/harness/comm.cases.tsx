@@ -50,6 +50,8 @@ const D: Record<string, { rpc?: Record<string, unknown>; tbl?: Record<string, un
 };
 D["c-circ-view"] = D["c-circ"]!; for (const k of ["c-circ-d", "c-circ-mgr", "c-circ-ed"]) D[k] = D["c-circ"]!; for (const k of ["c-wiz2", "c-wiz3", "c-wiz4", "c-wiz5"]) D[k] = D["c-wizard"]!;
 D["c-rep"] = { ...D["c-manage"]!, rpc: { report_detail: [{ sender: "فيصل الحربي", conversation_title: "لجنة الاختبارات", sent_at: "2026-11-29T04:00:00Z", deleted: false, body: "نص الرسالة المُبلَّغ عنها للمراجعة" }] } }; D["c-rep2"] = D["c-rep"]!;
+for (const k of ["c-pub", "c-rev"]) D[k] = { ...D["c-circ"]!, rpc: { circular_draft_preview: { fp: "fp1", rows: [{ user_id: "a", full_name: "نورة العتيبي", school_name: "مدرسة الاختبار", role: "teacher", included: true, reason: null }, { user_id: "b", full_name: "فيصل الحربي", school_name: "مدرسة الاختبار", role: "guardian", included: true, reason: null }, { user_id: "c", full_name: "سلمان الدوسري", school_name: "مدرسة الاختبار", role: "teacher", included: false, reason: "مجاز" }] } } };
+D["c-comp2"] = { rpc: { bc_scope: SCOPE, bc_people: BC_PEOPLE, bc_preview: { count: 120, fingerprint: "f", by_school: { "مدرسة الاختبار": 120 }, by_category: { "أولياء الأمور": 120 }, people: [{ user_id: "p1", name: "نورة العتيبي", category_label: "ولي أمر", school: "مدرسة الاختبار" }], dropped: [{ user_id: "p9", name: "سلمان الدوسري" }] } } };
 D["c-hub-d"] = { rpc: { bc_scope: SCOPE, bc_list: BC_ITEMS, bc_get: { id: "n1", ref: "BC-0012", title: "تنبيه: تعديل مواعيد الباصات", body: "تم تعديل مواعيد الخطوط اعتبارًا من الأحد.", status: "sent", rev: 2, target: { schools: ["1"], categories: ["guardian"], departments: [], mode: "all", users: [] }, sent_at: "2026-11-28T08:00:00Z", sender: "عبدالله الراشد", copied_from: null, can: { edit: false, send: false, copy: true }, recipients: [{ name: "نورة العتيبي", school: "مدرسة الاختبار", category_label: "ولي أمر", notified: true, read_at: "2026-11-28T09:00:00Z" }, { name: "فيصل الحربي", school: "مدرسة الاختبار", category_label: "ولي أمر", notified: true, read_at: null }], log: [{ action: "draft", at: "2026-11-28T07:00:00Z", by: "عبدالله الراشد" }, { action: "send", at: "2026-11-28T08:00:00Z", by: "عبدالله الراشد" }] }, bc_files: [] } }; D["c-cs-view"] = { rpc: { cs_admin: { ...CS, caps: { replies: false, autoreply: false, media: false } } } }; D["c-hub-forbid"] = { rpc: { bc_scope: { ...SCOPE, any: false, draft: [] } } };
 const J = (v: unknown) => new Response(JSON.stringify(v ?? null), { status: 200, headers: { "content-type": "application/json" } });
 const realFetch = globalThis.fetch;
@@ -77,7 +79,7 @@ const WZ: Record<string, { step?: number; title?: string; members?: string[]; mo
 const Screen: React.FC<{ name: string }> = ({ name }) => {
   CASE = name;
   switch (name) {
-    case "c-circ": case "c-circ-d": case "c-circ-mgr": case "c-circ-ed": return auth(<StaffCirculars onBack={noop} />);
+    case "c-circ": case "c-pub": case "c-rev": case "c-circ-d": case "c-circ-mgr": case "c-circ-ed": return auth(<StaffCirculars onBack={noop} />);
     case "c-circ-view": return auth(<StaffCirculars onBack={noop} />, { "circulars.publish": false }, "vice_principal");
     case "c-groups": return auth(<StaffGroups onBack={noop} />);
     case "c-manage": case "c-rep": case "c-rep2": return auth(<StaffGroupsManage onBack={noop} />);
@@ -88,7 +90,7 @@ const Screen: React.FC<{ name: string }> = ({ name }) => {
     case "c-cs-view": return auth(<StaffChatSettings onBack={noop} />);
     case "c-hub": case "c-hub-d": return auth(<StaffHub onBack={noop} />);
     case "c-hub-forbid": return auth(<StaffHub onBack={noop} />);
-    case "c-comp": return auth(<Composer org="o" k={SCOPE} id={null} onBack={noop} onClose={noop} />);
+    case "c-comp": case "c-comp2": return auth(<Composer org="o" k={SCOPE} id={null} onBack={noop} onClose={noop} init={name === "c-comp2" ? { title: "دعوة لحضور لقاء الأولياء", body: "ندعوكم لحضور اللقاء يوم الخميس.", t: { schools: ["1"], categories: ["guardian"], departments: [], mode: "all", users: [] } } : undefined} />);
     case "c-notice": return auth(<StaffNotice id="n1" onBack={noop} />);
     default: return <View />;
   }
