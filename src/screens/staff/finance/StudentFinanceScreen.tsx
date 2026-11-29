@@ -12,10 +12,12 @@ import { yearLabel } from "./sfLabels";
 import { StatementView } from "./StatementView";
 import { BulkSetup, PendingCreation } from "./SfOwnerTools";
 import { SfCarry } from "./SfCarry";
+import { SfFeeSetup } from "./SfFeeSetup";
+import { SfPaySettings } from "./SfPaySettings";
 import { ReportsCatalog } from "./SfReports";
 import { Accounts, AppliedList, Arrears, Buses, Dashboard, Receipts, SchoolProvider, StudentFile } from "./StudentFinanceViews";
 
-type V = "dashboard" | "accounts" | "collect" | "receipts" | "arrears" | "discounts" | "transport" | "adjustments" | "buses" | "reports" | "statements" | "carry" | "bulk" | "pending";
+type V = "dashboard" | "accounts" | "collect" | "receipts" | "arrears" | "discounts" | "transport" | "adjustments" | "buses" | "reports" | "statements" | "carry" | "bulk" | "pending" | "fees" | "pay";
 const VIEWS: { key: V; label: string }[] = [
   { key: "dashboard", label: "المؤشرات" }, { key: "accounts", label: "الحسابات" }, { key: "collect", label: "التحصيل" }, { key: "statements", label: "كشوف الحسابات" }, { key: "receipts", label: "سندات القبض" }, { key: "arrears", label: "المتأخرات" },
   { key: "discounts", label: "الخصومات" }, { key: "transport", label: "النقل" }, { key: "adjustments", label: "التسويات" }, { key: "buses", label: "الباصات" }, { key: "reports", label: "التقارير" },
@@ -43,7 +45,7 @@ export const StudentFinanceScreen: React.FC<{ onBack: () => void; initialView?: 
   const yearName = years.find((y) => y.id === year)?.name ?? "";
   const shell = (body: React.ReactNode) => <SSubPage title="الرسوم الطلابية" subtitle="المالية والمحاسبة" onBack={student ? () => setStudent(null) : statement ? () => setStatement("") : onBack} refreshing={yq.loading} onRefresh={yq.reload}>{body}</SSubPage>;
   if (!school) return shell(<Notice tone="warning">اختر مدرسة أولًا.</Notice>);
-  if (!allowed || canQ.data === false) return shell(<Callout>ليست لديك صلاحية عرض الرسوم الطلابية لهذا الفرع. تُمنح من مدير المنصة.</Callout>);
+  if ((!allowed && !setupQ.data) || (canQ.data === false && !setupQ.data)) return shell(<Callout>ليست لديك صلاحية عرض الرسوم الطلابية لهذا الفرع. تُمنح من مدير المنصة.</Callout>);
   if (yq.loading && !years.length) return shell(<AppText color="#6B7F79">جارٍ التحميل…</AppText>);
   if (statement) return shell(<StatementView id={statement} year={year} canExport={!!exportQ.data} back={() => setStatement("")} />);
   if (student) return shell(<StudentFile id={student.id} yearInit={year} startCollect={student.collect} school={school} back={() => setStudent(null)} />);
@@ -51,8 +53,8 @@ export const StudentFinanceScreen: React.FC<{ onBack: () => void; initialView?: 
   return shell(
     <SchoolProvider value={{ school }}>
       <SelectField label="العام الدراسي" value={year} onChange={setYear} options={years.map((y) => ({ value: y.id, label: `${yearLabel(y.name)}${y.is_current ? " (الحالي)" : ""}` }))} />
-      <SChips items={setupQ.data ? [...VIEWS, { key: "carry" as V, label: "الأرصدة المرحّلة (مالك)" }, { key: "bulk" as V, label: "تهيئة المستحقات (مالك)" }, { key: "pending" as V, label: "لم تُنشأ مستحقاتهم (مالك)" }] : VIEWS} value={view} onChange={(v) => setView(v as V)} label="أقسام الرسوم" />
-      {view === "dashboard" ? <Dashboard {...p} /> : view === "accounts" ? <Accounts {...p} mode="accounts" /> : view === "collect" ? <Accounts {...p} mode="collect" /> : view === "bulk" && setupQ.data ? <BulkSetup school={school} year={year} /> : view === "pending" && setupQ.data ? <PendingCreation school={school} year={year} /> : view === "carry" && setupQ.data ? <SfCarry org={active?.orgId ?? ""} /> : view === "statements" ? <Accounts {...p} mode="statements" openStatement={setStatement} />
+      <SChips items={setupQ.data ? [...VIEWS, { key: "carry" as V, label: "الأرصدة المرحّلة (مالك)" }, { key: "bulk" as V, label: "تهيئة المستحقات (مالك)" }, { key: "pending" as V, label: "لم تُنشأ مستحقاتهم (مالك)" }, { key: "fees" as V, label: "تهيئة الرسوم (مالك)" }, { key: "pay" as V, label: "روابط السداد (مالك)" }] : VIEWS} value={view} onChange={(v) => setView(v as V)} label="أقسام الرسوم" />
+      {view === "dashboard" ? <Dashboard {...p} /> : view === "accounts" ? <Accounts {...p} mode="accounts" /> : view === "collect" ? <Accounts {...p} mode="collect" /> : view === "pay" && setupQ.data ? <SfPaySettings org={active?.orgId ?? ""} /> : view === "fees" && setupQ.data ? <SfFeeSetup school={school} /> : view === "bulk" && setupQ.data ? <BulkSetup school={school} year={year} /> : view === "pending" && setupQ.data ? <PendingCreation school={school} year={year} /> : view === "carry" && setupQ.data ? <SfCarry org={active?.orgId ?? ""} /> : view === "statements" ? <Accounts {...p} mode="statements" openStatement={setStatement} />
         : view === "receipts" ? <Receipts {...p} /> : view === "arrears" ? <Arrears {...p} canRemind={!!remindQ.data} /> : view === "discounts" ? <AppliedList {...p} kind="sf_discount_list" />
         : view === "transport" ? <AppliedList {...p} kind="sf_transport_accounts" /> : view === "adjustments" ? <AppliedList {...p} kind="sf_adjustments" /> : view === "reports" ? <ReportsCatalog school={school} year={year} openStudent={p.openStudent} canExport={!!exportQ.data} /> : <Buses {...p} />}
     </SchoolProvider>,

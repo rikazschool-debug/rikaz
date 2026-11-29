@@ -178,3 +178,24 @@ export const sfGrades = async (school: string): Promise<Row[]> => {
   if (error) throw error;
   return (data ?? []) as Row[];
 };
+
+// ── تهيئة الرسوم (مالك المنصة فقط؛ الخادم يرفض غيره) ──
+export const sfSetup = (school: string) => rpc<Row>("sf_setup", { _school: school });
+export const sfSetupSave = (school: string, kind: "price" | "discount", p: Row) => rpc<unknown>("sf_setup_save", { _school: school, _kind: kind, _p: p });
+export const sfCopyPrices = (school: string, from: string, to: string) => rpc<number>("sf_copy_prices", { _school: school, _from: from, _to: to });
+export const sfPriceDueSave = (price: string, due1: string | null, due2: string | null) => rpc<unknown>("sf_price_due_save", { _price: price, _due1: due1, _due2: due2 });
+export const sfDueApply = (price: string, reason: string) => rpc<number>("sf_due_apply", { _price: price, _reason: reason });
+export const sfRepricePreview = (price: string, mode: "unpaid" | "selected", students: string[] | null) => rpc<Row>("sf_reprice_preview", { _price: price, _mode: mode, _students: mode === "selected" ? students : null });
+export const sfRepriceApply = (price: string, mode: "unpaid" | "selected", students: string[] | null, reason: string) => rpc<Row>("sf_reprice_apply", { _price: price, _mode: mode, _students: mode === "selected" ? students : null, _reason: reason });
+export const sfActiveStudents = async (school: string): Promise<Row[]> => {
+  const { data, error } = await supabase.from("students" as never).select("id,full_name").eq("school_id", school).eq("status", "active").order("full_name").limit(1000);
+  if (error) throw error;
+  return (data ?? []) as Row[];
+};
+
+// ── الحسابات البنكية وروابط السداد (مالك المنصة؛ fin_pay_save يتحقق ويسجّل) ──
+export type PayBank = { bank: string; holder: string; iban: string };
+export type PayLink = { label: string; url: string };
+export type PaySettings = { banks: PayBank[]; links: PayLink[]; note: string | null; updated_at: string | null };
+export const finPayGet = (school: string) => rpc<PaySettings>("fin_pay_get", { _school: school });
+export const finPaySave = (school: string, p: { banks: PayBank[]; links: PayLink[]; note: string }) => rpc<unknown>("fin_pay_save", { _school: school, _p: p });
