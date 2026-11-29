@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Alert, Pressable, StyleSheet, TextInput, View } from "react-native";
-import { Check, Plus, Send } from "lucide-react-native";
+import { Briefcase, Check, Plus, Send, Users } from "lucide-react-native";
 import { AppText, Button, Notice, TextField } from "../../components/ui";
 import { Chips, DataState, Panel, Pill, SubScreen } from "../../components/StudentKit";
 import { GradButton } from "../../components/entry/EntryKit";
@@ -273,8 +273,14 @@ export const TeacherNewChat: React.FC<{ onBack: () => void; onCreated: (id: stri
   const radio = (on: boolean) => <View style={[styles.radio, on && styles.radioOn]} />;
   return (
     <SubScreen title="محادثة جديدة" eyebrow={mode === "family" ? "ولي أمر طالب" : "زميل في المدرسة"} onBack={onBack}>
-      <Chips label="نوع المحادثة" value={mode} onChange={(v) => { setMode(v); setTo(""); setPicked([]); setStudent(""); setSearch(""); }} items={[{ key: "family", label: "ولي أمر طالب" }, { key: "staff", label: "زميل" }]} />
-      <TextField label="بحث بالاسم" value={search} onChangeText={setSearch} />
+      <View style={{ flexDirection: "row", gap: 12 }}>{([["family", "ولي أمر طالب", "تواصل مع أسرة الطالب", Users, "#FDEFD9", "#C46A0A"], ["staff", "زميل", "معلم أو إداري", Briefcase, "#E6EEFF", "#2F5BD3"]] as const).map(([k, l, h, I, bg, fg]) => { const on = mode === k; return (
+        <Pressable key={k} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={l} onPress={() => { setMode(k); setTo(""); setPicked([]); setStudent(""); setSearch(""); }} style={[styles.kidCard, { alignItems: "flex-start", paddingHorizontal: 16 }, on && { borderColor: "#0F5145", backgroundColor: "#EAF6F0" }]}>
+          <View style={{ width: 52, height: 52, borderRadius: 16, backgroundColor: bg, alignItems: "center", justifyContent: "center" }}><I size={24} color={fg} /></View>
+          <AppText weight="extrabold" color="#0F2A25" style={{ fontSize: 17, lineHeight: 24 }}>{l}</AppText>
+          <AppText variant="caption" color="#6B7F79">{h}</AppText>
+          {on ? <View style={[styles.radio, styles.radioOn, { position: "absolute", top: 12, start: 12 }]}><Check size={14} color="#fff" strokeWidth={3} /></View> : null}
+        </Pressable>); })}</View>
+      <SSearch value={search} onChange={setSearch} placeholder="ابحث بالاسم أو اسم الطالب" label="بحث بالاسم" />
       {mode === "family" ? (
         <>
           <AppText variant="label" weight="bold">الطالب (من طلاب تكليفك الساري)</AppText>
