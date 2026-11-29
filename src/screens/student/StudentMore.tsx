@@ -20,7 +20,6 @@ const GROUPS: { id: string; title: string; items: Item[] }[] = [
     { id: "events", label: "الفعاليات", hint: "الأحداث القادمة", icon: PartyPopper, bg: "#FCE4F0", fg: "#BE185D", go: { sub: "events" } },
   ] },
   { id: "support", title: "الدعم والخدمات", items: [
-    { id: "pickup", label: "الاستئذان", hint: "طلب خروج", icon: DoorOpen, bg: "#FBF1CC", fg: "#A16207", go: { sub: "pickup" } },
     { id: "settings", label: "الإعدادات", hint: "الحساب والإشعارات", icon: SlidersHorizontal, bg: "#EEF1F0", fg: "#5B6B66", go: { tab: "account" } },
   ] },
 ];
