@@ -12,6 +12,8 @@ import { useAuth } from "../../../hooks/useAuth";
 import { useLoad } from "../../../hooks/useLoad";
 import { canEditPeople } from "../../../lib/staffCaps.students";
 import { BulkBar } from "./BulkBar";
+import { ContractMatch } from "./ContractMatch";
+import { fetchCtCan } from "../../../api/staff-students-r5";
 import { useDebounced, usePeopleAccess, usePersonTools } from "./hooks";
 import { MultiPick, Pager, TagRow, Toggle, ltr } from "./kit";
 import { PersonCardSheet } from "./PersonCardSheet";
@@ -24,6 +26,8 @@ export const StaffStudents: React.FC<{ onBack: () => void }> = ({ onBack }) => {
   const w = canEditPeople(perms);
   const tools = usePersonTools(school, "student", true);
   const placeCan = useLoad(() => (school ? fetchCanPlace(school).catch(() => false) : Promise.resolve(false)), [school]);
+  const ctCan = useLoad(() => (school ? fetchCtCan(school).catch(() => false) : Promise.resolve(false)), [school]);
+  const [matching, setMatching] = useState(false);
   const [input, setInput] = useState("");
   const search = useDebounced(input);
   const [f, setF] = useState<StudentFilters>(emptyFilters);
@@ -74,11 +78,12 @@ export const StaffStudents: React.FC<{ onBack: () => void }> = ({ onBack }) => {
 
   if (acc.loading) return <SSubPage title="الطلاب والتسكين" subtitle={subtitle} onBack={onBack}><StaffList loading error={false} rows={[]} emptyTitle="" onRetry={() => undefined} render={() => null} /></SSubPage>;
   if (!active || !acc.allowed) return <SSubPage title="الطلاب والتسكين" onBack={onBack}><Notice tone="warning">لا تملك صلاحية الاطلاع على هذا القسم.</Notice></SSubPage>;
+  if (matching) return <ContractMatch school={school} onClose={() => setMatching(false)} onDone={refresh} />;
   return (
     <SSubPage title="الطلاب والتسكين" subtitle={subtitle} onBack={onBack} refreshing={list.loading} onRefresh={refresh}>
       {node}
       {!w ? <Notice tone="info">عرض فقط. التعديل والحذف وربط أولياء الأمور لمن يملك صلاحية «تعديل بيانات الأسرة».</Notice> : null}
-      <SSection title={`الطلاب (${total.data ?? "…"})`} />
+      <SSection title={`الطلاب (${total.data ?? "…"})`} end={ctCan.data === true ? <StaffBtn title="مطابقة العقود" variant="secondary" onPress={() => setMatching(true)} /> : undefined} />
       <SSearch value={input} onChange={(v) => { setInput(v); reset(); }} placeholder="اسم الطالب أو رقم هويته" label="بحث في الطلاب" />
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
         <MultiPick label="المرحلة" options={stages.data ?? []} value={f.stage} onChange={(v) => setFilter("stage", v)} />
