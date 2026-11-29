@@ -17,7 +17,7 @@ import {
   markConversationRead, newKey, sendMessage, fetchChatLimits, uploadChatFile, uploadVoice, type ChatLimits, startFamilyConversation, startStudentConversation, fetchTeacherStudents, fetchFamilyContacts, fetchStaffDirectory, startDirectConversation, myUserId, type Contact, type Conversation, type Message,
 } from "../../api/family";
 import { reportMessage } from "../../api/family";
-import { coSenderLabels, deleteMessage, editMessage, pinMessage, setMemberPrefs, csCommMe, csStartConversation, startXbranchConversation, xbGet, peoplePick, peoplePickByIds, type Row } from "../../api/staff-comm";
+import { classGroupSuccessor, coSenderLabels, deleteMessage, editMessage, pinMessage, setMemberPrefs, csCommMe, csStartConversation, startXbranchConversation, xbGet, peoplePick, peoplePickByIds, type Row } from "../../api/staff-comm";
 import { AttachBar, MessageFiles, PendingList, VoiceRecorder, type PickedFile, type VoiceClip } from "./ChatMedia";
 import { useAuth } from "../../hooks/useAuth";
 import { errorText, useLoad } from "../../hooks/useLoad";
@@ -90,6 +90,18 @@ const ROLE_LABEL: Record<string, string> = {
   teacher: "معلم", student: "طالب", guardian: "ولي أمر", counselor: "مرشد", nurse: "التوجيه الصحي", security: "الأمن",
 };
 
+/** مجموعة مادة مؤرشفة: فتح فصل الشعبة النشط على تبويب مجموعة الفصل (الويب: /app/classrooms/section/:id?tab=group). */
+const SuccessorRoom: React.FC<{ id: string; onBack: () => void }> = ({ id, onBack }) => {
+  const { active } = useAuth();
+  const role = active?.role ?? "";
+  // استيراد متأخر لتفادي دورة استيراد مع شاشات الفصول
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  if (role === "teacher" || role === "student" || role === "guardian") { const { Room } = require("./Classrooms") as typeof import("./Classrooms"); return <Room id={id} canComment={role !== "guardian"} initialTab="group" onBack={onBack} />; }
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { Room } = require("../staff/learning/StaffClassrooms") as typeof import("../staff/learning/StaffClassrooms");
+  return <Room id={id} initialTab="group" onBack={onBack} />;
+};
+
 export const Thread: React.FC<{ conv: Conversation; onBack: () => void; preview?: Message[]; eyebrow?: string; peerOnline?: boolean; topSlot?: React.ReactNode; extraActions?: { label: string; run: () => void }[]; onChanged?: () => void }> = ({ conv, onBack, preview, eyebrow, peerOnline, topSlot, extraActions, onChanged }) => {
   const ask = useStaffAsk();
   const [rows, setRows] = useState<Message[] | null>(preview ?? null);
@@ -110,6 +122,10 @@ export const Thread: React.FC<{ conv: Conversation; onBack: () => void; preview?
   const [muted, setMuted] = useState(!!conv.muted);
   const [mineArchived, setMineArchived] = useState(!!conv.archived);
   const [editing, setEditing] = useState<{ id: string } | null>(null);
+  const [replyTo, setReplyTo] = useState<Message | null>(null);
+  const [succ, setSucc] = useState<string | null>(null);
+  const [succOpen, setSuccOpen] = useState(false);
+  useEffect(() => { if (preview || conv.status !== "archived" || conv.group_type !== "course") return; void classGroupSuccessor(conv.id).then(setSucc).catch(() => setSucc(null)); }, [conv.id, conv.status, conv.group_type]); // eslint-disable-line react-hooks/exhaustive-deps
   const [labels, setLabels] = useState<Row[]>([]);
   const canAct = !conv.send_block;
   const isGroup = conv.kind === "group";
@@ -120,10 +136,12 @@ export const Thread: React.FC<{ conv: Conversation; onBack: () => void; preview?
     return l?.["name"] ? [l["name"], ROLE_LABEL[l["role"]] ?? l["role"], l["branch"]].filter(Boolean).join(" · ") : `${m.sender_name ?? ""}${m.sender_label ? ` · ${m.sender_label}` : ""}`;
   };
   const failMsg = (e: unknown) => setSendErr(errorText(e, "تعذّر تنفيذ العملية. حاول مرة أخرى."));
+  const canReply = conv.allow_replies !== false || isMod;
   const messageMenu = async (m: Message) => {
     const acts: { label: string; run: () => Promise<void> | void }[] = [];
+    if (canReply && !readOnly) acts.push({ label: "رد", run: () => { setEditing(null); setReplyTo(m); } });
     if (isMod) acts.push({ label: m.pinned_at ? "إلغاء التثبيت" : "تثبيت", run: async () => { try { await pinMessage(m.id, !m.pinned_at); load(); } catch (e) { failMsg(e); } } });
-    if (m.mine) acts.push({ label: "تعديل", run: () => { setEditing({ id: m.id }); setBody(m.body ?? ""); } });
+    if (m.mine) acts.push({ label: "تعديل", run: () => { setReplyTo(null); setEditing({ id: m.id }); setBody(m.body ?? ""); } });
     if (m.mine || isGroup) acts.push({ label: "حذف", run: async () => { if (!(await ask.confirm("حذف الرسالة؟", "يبقى أثرها «حُذفت هذه الرسالة».", "حذف"))) return; try { await deleteMessage(m.id); load(); } catch (e) { failMsg(e); } } });
     if (!m.mine) acts.push({ label: "إبلاغ", run: () => askReport(ask, m.id) });
     if (!acts.length) return;
@@ -155,7 +173,7 @@ export const Thread: React.FC<{ conv: Conversation; onBack: () => void; preview?
     try {
       const ids: string[] = [];
       for (const f of pending) ids.push(await uploadChatFile(conv.id, f));
-      await sendMessage(conv.id, body.trim(), key.current, ids); key.current = newKey(); setBody(""); setPending([]); setSentTick((n) => n + 1); load();
+      await sendMessage(conv.id, body.trim(), key.current, ids, replyTo?.id ?? null); key.current = newKey(); setBody(""); setPending([]); setReplyTo(null); setSentTick((n) => n + 1); load();
     } catch (e) { setSendErr(errorText(e, "تعذّر إرسال الرسالة. حاول مرة أخرى.")); } finally { setBusy(false); }
   };
   const sendVoice = async (c: VoiceClip) => {
@@ -165,6 +183,12 @@ export const Thread: React.FC<{ conv: Conversation; onBack: () => void; preview?
   };
   const composerFooter = readOnly ? <Notice tone="info">هذه المحادثة للقراءة فقط.</Notice> : (
     <View style={styles.gap}>
+    {replyTo && !editing ? (
+      <View style={styles.editBar}>
+        <AppText weight="bold" color="#0F5145" numberOfLines={1} style={{ flex: 1, fontSize: 12.5 }}>{`رد على ${replyTo.mine ? "رسالتك" : (replyTo.sender_label ? `${replyTo.sender_name} · ${replyTo.sender_label}` : replyTo.sender_name) ?? ""}: ${replyTo.body ?? "مرفق"}`}</AppText>
+        <Pressable onPress={() => setReplyTo(null)} accessibilityRole="button" accessibilityLabel="إلغاء الرد" hitSlop={8}><X size={16} color="#0F5145" /></Pressable>
+      </View>
+    ) : null}
     {editing ? (
       <View style={styles.editBar}>
         <Pencil size={14} color="#0F5145" />
@@ -186,6 +210,7 @@ export const Thread: React.FC<{ conv: Conversation; onBack: () => void; preview?
     </View>
   );
 
+  if (succOpen && succ) return <SuccessorRoom id={succ} onBack={() => setSuccOpen(false)} />;
   if (showFiles) return <ConvAttachments convId={conv.id} title={conv.title ?? "محادثة"} onBack={() => setShowFiles(false)} />;
   return (
     <SubScreen title={conv.title ?? "محادثة"} eyebrow={<View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>{peerOnline || peer?.online ? <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: "#18A058" }} /> : null}<AppText color={peer?.online ? "#18A058" : "#6B7F79"} numberOfLines={1} style={{ fontSize: 13, lineHeight: 19 }}>{peer ? (peer.online ? "متصل" : lastSeenText(peer.last_seen)) : eyebrow ?? `${KIND_LABEL[conv.kind] ?? "محادثة"}${conv.student_name ? ` · ${conv.student_name}` : ""}`}</AppText></View>} onBack={onBack} footer={composerFooter} stickBottom scrollToken={sentTick}
@@ -205,6 +230,7 @@ export const Thread: React.FC<{ conv: Conversation; onBack: () => void; preview?
       <DataState loading={!rows && !error} error={error} empty={!!rows && !rows.length} emptyTitle="لا رسائل بعد" emptyHint={readOnly ? undefined : "اكتب رسالتك الأولى بالأسفل."} onRetry={load}>
         <View style={styles.gap}>
           {topSlot}
+          {succ ? <Pressable onPress={() => setSuccOpen(true)} accessibilityRole="link" style={styles.pinBox}><AppText weight="bold" color="#0F5145" style={{ fontSize: 13 }}>انتقلت المحادثة إلى مجموعة الشعبة — افتح مجموعة الشعبة النشطة</AppText></Pressable> : null}
           {conv.status === "archived" ? <Notice tone="info">🔒 هذه المجموعة مؤرشفة: الرسائل السابقة للقراءة فقط، ولا يمكن الإرسال.</Notice> : null}
           {mineArchived && conv.status !== "archived" ? <Notice tone="info">هذه المحادثة في أرشيفك أنت فقط؛ ما زالت نشطة للآخرين ويمكنك الإرسال فيها.</Notice> : null}
           {muted ? <Notice tone="info">الإشعارات مكتومة لهذه المحادثة.</Notice> : null}
@@ -223,6 +249,7 @@ export const Thread: React.FC<{ conv: Conversation; onBack: () => void; preview?
             {newDay ? <View style={styles.dayChip}><AppText variant="micro" weight="bold" color={COLORS.primary}>{day}</AppText></View> : null}
             <Pressable onLongPress={canAct && !m.deleted_at ? () => void messageMenu(m) : undefined} accessibilityLabel={canAct && !m.deleted_at ? "خيارات الرسالة (ضغطة مطولة)" : undefined} style={[styles.bubble, m.mine ? styles.mine : styles.theirs]}>
               {!m.mine && (conv.kind === "group" || conv.kind === "family") ? <AppText variant="micro" weight="bold" color={COLORS.primary}>{nameOf(m)}</AppText> : null}
+              {m.reply_to ? (() => { const par = all.find((x) => x.id === m.reply_to); return <View style={styles.quote}><AppText numberOfLines={1} color={m.mine ? "#BFD8CF" : "#6B7F79"} style={{ fontSize: 12, lineHeight: 18 }}>{par ? `رد على ${par.mine ? "أنت" : par.sender_name ?? ""}: ${par.deleted_at ? "رسالة محذوفة" : par.body || "مرفق"}` : "رد على رسالة أقدم"}</AppText></View>; })() : null}
               {m.files?.length && !m.deleted_at ? <MessageFiles files={m.files} mine={m.mine} /> : null}
               {m.body || m.deleted_at ? <AppText variant="body" style={{ fontSize: 16, lineHeight: 27 }} color={m.mine ? COLORS.primaryForeground : COLORS.foreground}>{m.deleted_at ? "حُذفت هذه الرسالة" : m.body ?? ""}</AppText> : null}
               <View style={styles.meta}>
@@ -531,6 +558,7 @@ const GT = [{ bg: "#DDF1EB", fg: "#0F7A6A" }, { bg: "#EDE4FB", fg: "#7A3FD6" }, 
 const CT = [{ bg: "#EDE4FB", fg: "#7A3FD6" }, { bg: "#E6EEFF", fg: "#2F5BD3" }, { bg: "#FDEFD9", fg: "#C46A0A" }, { bg: "#FCE4EE", fg: "#C0306C" }, { bg: "#DDF1EB", fg: "#0F7A6A" }, { bg: "#FAF1D2", fg: "#A67C00" }];
 const styles = StyleSheet.create({
   editBar: { flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: "#E3F2EC", borderRadius: 14, paddingHorizontal: 12, paddingVertical: 8 },
+  quote: { borderStartWidth: 2, borderStartColor: "#7FB5A5", paddingStart: 8 },
   pinBox: { backgroundColor: "#EAF4F0", borderRadius: 14, padding: 10, gap: 6 },
   step: { width: 36, height: 36, borderRadius: 18, backgroundColor: "#0F5145", alignItems: "center", justifyContent: "center" },
   gCheck: { width: 26, height: 26, borderRadius: 13, borderWidth: 2, borderColor: "#C9D6D1", alignItems: "center", justifyContent: "center" },

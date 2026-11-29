@@ -176,12 +176,12 @@ const Rooms: React.FC<{ onBack: () => void; onOpen: (id: string) => void; grid?:
   );
 };
 
-type RoomTab = "subjects" | "students" | "group";
+export type RoomTab = "subjects" | "students" | "group";
 const ROOM_TAB_LABEL: Record<RoomTab, string> = { subjects: "المقررات والمعلمون", students: "الطلاب", group: "مجموعة الفصل" };
 /** نفس ترتيب أقسام المنصة: المقررات والمعلمون، الطلاب (إن أعادها الخادم)، مجموعة الفصل (إن وُجدت). */
-const Room: React.FC<{ id: string; canComment: boolean; onHomework?: () => void; onBack: () => void }> = ({ id, canComment, onHomework, onBack }) => {
+export const Room: React.FC<{ id: string; canComment: boolean; onHomework?: () => void; onBack: () => void; initialTab?: RoomTab }> = ({ id, canComment, onHomework, onBack, initialTab }) => {
   const q = useLoad(() => fetchRoom(id), [id]);
-  const [tab, setTab] = useState<RoomTab>("subjects");
+  const [tab, setTab] = useState<RoomTab>(initialTab ?? "subjects");
   const [cls, setCls] = useState<string | null>(null);
   const [group, setGroup] = useState(false);
   const r = q.data;

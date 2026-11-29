@@ -55,6 +55,7 @@ export const StaffCirculars: React.FC<{ onBack: () => void }> = ({ onBack }) => 
   const [focus, setFocus] = useState<string | null>(null);
   const [editing, setEditing] = useState<Row | null>(null);
   const [f, setF] = useState({ q: "", status: "", scope: "", branch: "", from: "", to: "" });
+  const { exportTable, node: exportNode } = useExport();
   const list = useLoad(() => fetchCirculars(school), [school]);
   const me = useLoad(() => myId(), []);
   const schools = useLoad(() => (active?.orgId ? fetchSchoolsOf(active.orgId) : Promise.resolve([])), [active?.orgId]);
@@ -78,6 +79,8 @@ export const StaffCirculars: React.FC<{ onBack: () => void }> = ({ onBack }) => 
       </View>
       {(f.q || f.status || f.scope || f.branch || f.from || f.to) ? <StaffActions><StaffBtn title="مسح التصفية" variant="ghost" onPress={() => setF({ q: "", status: "", scope: "", branch: "", from: "", to: "" })} /></StaffActions> : null}
       {rows.length > 0 ? <Hint>{`${ltr(rows.length)} تعميم`}</Hint> : null}
+      {rows.length > 0 ? <StaffActions><StaffBtn title="تصدير" variant="secondary" onPress={() => void exportTable("التعاميم", ["العنوان", "الجهة", "الحالة", "النطاق", "تاريخ النشر", "المستهدفون", "فتحوا"], rows.map((c) => { const r = (c["circular_recipients"] ?? []) as Row[]; return [String(c["title"] ?? ""), String(c["publisher_label"] ?? ""), STATUS[c["status"]] ?? c["status"], SCOPE[c["scope"]] ?? c["scope"], String(c["published_at"] ?? "").slice(0, 10), r.length, r.filter((x) => x["opened_at"]).length]; }))} /></StaffActions> : null}
+      {exportNode}
       <StaffList loading={list.loading} error={list.error} rows={rows} emptyTitle={(list.data ?? []).length ? "لا توجد تعاميم مطابقة للتصفية" : "لا توجد تعاميم"} onRetry={list.reload} render={(c) => {
         const mine = ((c["circular_recipients"] ?? []) as Row[]).find((r) => r["user_id"] === me.data);
         const needAck = mine?.["ack_required_version"] && !((c["circular_acks"] ?? []) as Row[]).some((a) => a["user_id"] === me.data && a["version"] >= mine["ack_required_version"]);
