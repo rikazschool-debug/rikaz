@@ -139,3 +139,15 @@ export const orgSchools = async (org: string) => {
   if (error) throw error;
   return (data ?? []) as unknown as Row[];
 };
+
+/* ------------------------------------------------------------------ إجراءات ملف الطالب (يتحقق منها الخادم عبر caps/sf_can) */
+export const sfOverride = (student: string, action: "discount_edit" | "discount_remove" | "exception_clear", id: string, amount: number | null, reason: string) =>
+  rpc("sf_override", { _student: student, _action: action, _id: id, _amount: amount, _reason: reason });
+export const sfDiscountPreview = (student: string, discount: string, obligations: string[]) => rpc<Row[]>("sf_discount_preview", { _student: student, _discount: discount, _obligations: obligations });
+export const sfDiscountApply = (student: string, discount: string, obligations: string[]) => rpc("sf_discount_apply", { _student: student, _discount: discount, _obligations: obligations });
+export const sfTransportSave = (student: string, year: string, term: number, p: Row) => rpc("sf_transport_save", { _student: student, _year: year, _term: term, _p: p });
+export const sfCreateTuition = (student: string, year: string) => rpc("sf_create_tuition", { _student: student, _year: year });
+export const sfCreditUse = (student: string, key: string, source: string, target: string, amount: number, reason: string) => rpc("sf_credit_use", { _student: student, _request_key: key, _source: source, _target: target, _amount: amount, _reason: reason });
+export const sfCreditRefund = (student: string, key: string, source: string, amount: number, method: string, reason: string) => rpc("sf_credit_refund", { _student: student, _request_key: key, _source: source, _amount: amount, _method: method, _reason: reason });
+/** مصادر التقارير المالية: نفس خطوط sf_* في الويب. */
+export const sfReportSource = (name: string, args: Row) => rpc<Row[]>(name, args);

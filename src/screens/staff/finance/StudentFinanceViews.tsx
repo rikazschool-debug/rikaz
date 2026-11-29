@@ -8,9 +8,10 @@ import { SelectField } from "../../../components/SelectField";
 import { DateField } from "../../../components/DateField";
 import { StaffBtn as Button, StaffActions, StaffList, StaffRow, useRunner, useStaffAsk } from "../../../components/staff/StaffKit";
 import { useLoad } from "../../../hooks/useLoad";
-import { sfArrears, sfBusOccupancy, sfBusRoster, sfCollect, sfDashboard, sfFileUrl, sfGet, sfList, sfPendingCount, sfReceipts, sfRemind, sfReport, sfReverse, sfSearchIndex, sfStudentReceipts, sfTransferFiles, sfUploadTransfer, newKey, type Row } from "../../../api/staff-finance";
+import { sfArrears, sfBusOccupancy, sfBusRoster, sfCollect, sfDashboard, sfFileUrl, sfGet, sfList, sfPendingCount, sfReceipts, sfRemind, sfReport, sfCreateTuition, sfOverride, sfReverse, sfSearchIndex, sfStudentReceipts, sfTransferFiles, sfUploadTransfer, newKey, type Row } from "../../../api/staff-finance";
 import { ARREAR_STATE, ADJ_LABEL, COLLECTION_STATUS, EVENT_LABEL, KIND_LABEL, METHODS, METHOD_LABEL, TERM_LABEL, TRANSPORT_LABEL, clsText, cnt, gradeKey, money, norm, num, paymentState, validAllocation, yearLabel, type Balance, type Obligation } from "./sfLabels";
 import { Callout, Facts } from "./ui";
+import { CreditSheet, DiscountSheet, TransportSheet } from "./StudentFileActions";
 import { Linking } from "react-native";
 import { todayRiyadh } from "./shared";
 
@@ -272,6 +273,7 @@ export const StudentFile: React.FC<{ id: string; yearInit: string; startCollect:
   const tf = useLoad(() => sfTransferFiles(id), [id]);
   const rc = useLoad(() => sfStudentReceipts(id), [id]);
   const [collecting, setCollecting] = useState(startCollect);
+  const [dlg, setDlg] = useState<"" | "discount" | "transport" | { credit: Row; refund: boolean }>("");
   const ask = useStaffAsk(); const { busy, run, node } = useRunner();
   const f = q.data;
   if (q.loading && !f) return <AppText color="#6B7F79">جارٍ التحميل…</AppText>;
@@ -283,6 +285,9 @@ export const StudentFile: React.FC<{ id: string; yearInit: string; startCollect:
   const prevCredit = prev.reduce((s: number, p: Row) => s + num((p["obligation"] as Row)["balance"]["credit"]), 0);
   const yid = year ?? (f.years.find((y) => y["is_current"]) ?? f.years[0])?.["id"] as string | undefined;
   const cell = (kind: string, term: number) => f.obligations.find((o) => o.kind === kind && o.term === term && (!yid || o.year_id === yid));
+  if (dlg === "discount" && f.caps["discount"]) return <DiscountSheet f={f} id={id} done={() => { setDlg(""); refresh(); }} cancel={() => setDlg("")} />;
+  if (dlg === "transport" && f.caps["transport"] && yid) return <TransportSheet f={f} id={id} yearId={yid} done={() => { setDlg(""); refresh(); }} cancel={() => setDlg("")} />;
+  if (typeof dlg === "object" && f.caps["setup"]) return <CreditSheet f={f} id={id} p={dlg.credit} refund={dlg.refund} done={() => { setDlg(""); refresh(); }} cancel={() => setDlg("")} />;
   if (collecting && f.caps["collect"]) return <CollectForm f={f} id={id} done={() => { setCollecting(false); refresh(); }} cancel={() => setCollecting(false)} />;
   return (
     <>
@@ -299,10 +304,19 @@ export const StudentFile: React.FC<{ id: string; yearInit: string; startCollect:
       ))}
       {f.caps["collect"] ? <StaffActions><Button title="سداد الرسوم" disabled={!f.obligations.some((o) => num(o.balance.remaining) > 0) && prevRem <= 0} onPress={() => setCollecting(true)} /></StaffActions>
         : <Callout>عرض فقط — لا تملك صلاحية التحصيل.</Callout>}
+      {f.caps["setup"] || f.caps["transport"] || f.caps["discount"] ? (
+        <StaffActions>
+          {f.caps["setup"] && yid ? <Button title="إنشاء مستحقات الرسوم الدراسية" variant="secondary" disabled={busy} onPress={async () => { if (await ask.confirm("إنشاء المستحقات", "إنشاء مستحقات الرسوم الدراسية للعام المحدد؟")) await run(() => sfCreateTuition(id, yid), "أُنشئت مستحقات الرسوم الدراسية", refresh); }} /> : null}
+          {f.caps["transport"] && yid ? <Button title="اشتراك النقل" variant="secondary" onPress={() => setDlg("transport")} /> : null}
+          {f.caps["discount"] ? <Button title="تطبيق خصم" variant="secondary" disabled={!f.obligations.length} onPress={() => setDlg("discount")} /> : null}
+        </StaffActions>
+      ) : null}
       {prev.length > 0 && year ? <>
         <SSection title="الأرصدة السابقة" />
         {prev.map((p: Row) => { const o = p["obligation"] as Obligation; const b = o.balance; return <StaffRow key={String(p["carry_id"])} icon={Banknote} tone={num(b.remaining) > 0 ? "danger" : "muted"} title={`${obLabel(o)} · ${yearLabel(p["year"])}`}
-          lines={[String(p["school"] ?? ""), `صافي ${money(b.net)} · المسدد ${money(b.recorded)} · المتبقي ${money(b.remaining)}`, p["days_late"] ? `متأخر ${cnt(p["days_late"])} يومًا` : num(b.remaining) > 0 ? "غير متأخر" : num(b.credit) > 0 ? "رصيد دائن" : "مسدد"]} />; })}
+          lines={[String(p["school"] ?? ""), `صافي ${money(b.net)} · المسدد ${money(b.recorded)} · المتبقي ${money(b.remaining)}`, p["days_late"] ? `متأخر ${cnt(p["days_late"])} يومًا` : num(b.remaining) > 0 ? "غير متأخر" : num(b.credit) > 0 ? "رصيد دائن" : "مسدد"]}>
+          {f.caps["setup"] && num(b.credit) > 0 ? <StaffActions><Button title="استخدام الرصيد" variant="secondary" onPress={() => setDlg({ credit: p, refund: false })} /><Button title="استرداد" variant="ghost" onPress={() => setDlg({ credit: p, refund: true })} /></StaffActions> : null}
+        </StaffRow>; })}
       </> : null}
       <SSection title={`النقل المدرسي · ${cnt(f.transport.length)}`} />
       {f.transport.length === 0 ? <AppText color="#6B7F79" style={{ fontSize: 13 }}>لا اشتراكات.</AppText> : f.transport.map((t: Row) => (
@@ -310,7 +324,13 @@ export const StudentFile: React.FC<{ id: string; yearInit: string; startCollect:
       ))}
       <SSection title={`الخصومات المطبقة · ${cnt(f.discounts.length)}`} />
       {f.discounts.length === 0 ? <AppText color="#6B7F79" style={{ fontSize: 13 }}>لا توجد خصومات.</AppText> : f.discounts.map((d: Row) => (
-        <StaffRow key={String(d["id"])} icon={Receipt} tone={d["active"] ? "mint" : "muted"} title={String(d["name"])} chips={d["active"] ? [] : [{ label: `غير فعال${d["manual_override"] ? " (مستثنى يدويًا)" : ""}` }]} lines={[`${KIND_LABEL[String(d["kind"])] ?? ""} — ${TERM_LABEL(Number(d["term"]))}`, money(d["amount"])]} />
+        <StaffRow key={String(d["id"])} icon={Receipt} tone={d["active"] ? "mint" : "muted"} title={String(d["name"])} chips={d["active"] ? [] : [{ label: `غير فعال${d["manual_override"] ? " (مستثنى يدويًا)" : ""}` }]} lines={[`${KIND_LABEL[String(d["kind"])] ?? ""} — ${TERM_LABEL(Number(d["term"]))}`, money(d["amount"])]}>
+          {f.caps["setup"] ? <StaffActions>
+            {d["active"] ? <Button title="تعديل" variant="secondary" disabled={busy} onPress={async () => { const amt = await ask.askText({ title: "القيمة الجديدة للخصم (ر.س)", message: `الحالية: ${money(d["amount"])}`, label: "القيمة", numeric: true, required: true }); if (amt === null) return; const r = await ask.askText({ title: "سبب التعديل", label: "السبب", required: true }); if (r) await run(() => sfOverride(id, "discount_edit", String(d["id"]), Number(amt), r), "عُدّل الخصم", refresh); }} /> : null}
+            {d["active"] ? <Button title="حذف" variant="ghost" disabled={busy} onPress={async () => { const r = await ask.askText({ title: "سبب حذف الخصم (يبقى في السجل ولا يُعاد تطبيقه تلقائيًا)", label: "السبب", required: true }); if (r) await run(() => sfOverride(id, "discount_remove", String(d["id"]), null, r), "حُذف الخصم", refresh); }} /> : null}
+            {d["manual_override"] && !d["active"] ? <Button title="إعادة التقييم" variant="secondary" disabled={busy} onPress={async () => { const r = await ask.askText({ title: "سبب إعادة تقييم الخصم", label: "السبب", required: true }); if (r) await run(() => sfOverride(id, "exception_clear", String(d["id"]), null, r), "أُعيد التقييم", refresh); }} /> : null}
+          </StaffActions> : null}
+        </StaffRow>
       ))}
       <SSection title={`سجل السداد · ${cnt(f.collections.length)}`} />
       {f.collections.length === 0 ? <AppText color="#6B7F79" style={{ fontSize: 13 }}>لا توجد عمليات سداد.</AppText> : f.collections.map((c: Row) => {

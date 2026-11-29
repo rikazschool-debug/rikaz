@@ -9,12 +9,13 @@ import { academicYears, sfCan } from "../../../api/staff-finance";
 import { Callout } from "./ui";
 import { SF_KEY } from "./shared";
 import { yearLabel } from "./sfLabels";
+import { ReportsCatalog } from "./SfReports";
 import { Accounts, AppliedList, Arrears, Buses, Dashboard, Receipts, SchoolProvider, StudentFile } from "./StudentFinanceViews";
 
-type V = "dashboard" | "accounts" | "collect" | "receipts" | "arrears" | "discounts" | "transport" | "adjustments" | "buses";
+type V = "dashboard" | "accounts" | "collect" | "receipts" | "arrears" | "discounts" | "transport" | "adjustments" | "buses" | "reports";
 const VIEWS: { key: V; label: string }[] = [
   { key: "dashboard", label: "المؤشرات" }, { key: "accounts", label: "الحسابات" }, { key: "collect", label: "التحصيل" }, { key: "receipts", label: "سندات القبض" }, { key: "arrears", label: "المتأخرات" },
-  { key: "discounts", label: "الخصومات" }, { key: "transport", label: "النقل" }, { key: "adjustments", label: "التسويات" }, { key: "buses", label: "الباصات" },
+  { key: "discounts", label: "الخصومات" }, { key: "transport", label: "النقل" }, { key: "adjustments", label: "التسويات" }, { key: "buses", label: "الباصات" }, { key: "reports", label: "التقارير" },
 ];
 
 /**
@@ -46,7 +47,7 @@ export const StudentFinanceScreen: React.FC<{ onBack: () => void; initialView?: 
       <SChips items={VIEWS} value={view} onChange={(v) => setView(v as V)} label="أقسام الرسوم" />
       {view === "dashboard" ? <Dashboard {...p} /> : view === "accounts" ? <Accounts {...p} mode="accounts" /> : view === "collect" ? <Accounts {...p} mode="collect" />
         : view === "receipts" ? <Receipts {...p} /> : view === "arrears" ? <Arrears {...p} canRemind={!!remindQ.data} /> : view === "discounts" ? <AppliedList {...p} kind="sf_discount_list" />
-        : view === "transport" ? <AppliedList {...p} kind="sf_transport_accounts" /> : view === "adjustments" ? <AppliedList {...p} kind="sf_adjustments" /> : <Buses {...p} />}
+        : view === "transport" ? <AppliedList {...p} kind="sf_transport_accounts" /> : view === "adjustments" ? <AppliedList {...p} kind="sf_adjustments" /> : view === "reports" ? <ReportsCatalog school={school} year={year} openStudent={p.openStudent} /> : <Buses {...p} />}
     </SchoolProvider>,
   );
 };
