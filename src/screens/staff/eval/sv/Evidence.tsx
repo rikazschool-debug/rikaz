@@ -50,7 +50,7 @@ export function EvidencePanel({ plan, visit, canWork, recommendations = [] }: { 
     const r = await ImagePicker.launchCameraAsync({ mediaTypes: ["images"], quality: 0.7 }); const a = r.assets?.[0]; if (r.canceled || !a) return;
     await send(a.uri, `شاهد-${Date.now()}.jpg`, "image/jpeg", a.fileSize ?? 0);
   }, "حُفظ الشاهد", q.reload);
-  const open = (f: Ev) => run(async () => { const r = await call("read", f.id); if (r["url"]) await Linking.openURL(r["url"]); }, "");
+  const open = (f: Ev) => run(async () => { const r = await call("read", f.id); if (r["url"]) await Linking.openURL(r["url"]); }, "فُتح الملف");
   return (<>
     <SSection title="المرفقات والشواهد" />
     {node}

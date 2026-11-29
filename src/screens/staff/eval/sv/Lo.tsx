@@ -24,8 +24,8 @@ import type { Action, ActionDetail as AD, Indicator } from "./actmodel";
 const today = () => new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10);
 const NOTE = "النتائج من اختبارات ركاز المنشورة أو من ملفات موثقة تُدخل يدويًا (لا ربط رسمي مع نافس أو قياس). الغياب وعدم وجود نتيجة ليسا صفرًا، ولا ترتيب للمعلمين أو المدارس ولا تقييم وظيفي.";
 
-export function LearningOutcomes({ org, me, initialView }: { org: string; me: SvMe; initialView?: L.LoView }) {
-  const [view, setView] = useState<L.LoView>(initialView ?? "measures"); const [id, setId] = useState<string | undefined>();
+export function LearningOutcomes({ org, me, initialView, initialId }: { org: string; me: SvMe; initialView?: L.LoView; initialId?: string }) {
+  const [view, setView] = useState<L.LoView>(initialView ?? "measures"); const [id, setId] = useState<string | undefined>(initialId);
   const list = useLoad(() => rpc<Measure[]>("sv5_measure_list", { _org: org }), [org]);
   const acts = useLoad(() => (view === "actions" ? rpc<Action[]>("sv5_act_list", { _org: org }) : Promise.resolve([] as Action[])), [org, view]);
   const go = (v: L.LoView, i?: string) => { setView(v); setId(i); };
