@@ -35,10 +35,9 @@ export const LeaveSheet: React.FC<{ id: string; onClose: () => void; onDone: () 
   };
   return (
     <>
-      {ask.node}
       <FormSheet open title={`${r.type} — ${r.employee}`} desc={`${r.school ?? ""} · قُدّم ${dtm(r.requested_at)}`} onClose={mode ? () => setMode("") : onClose} onSubmit={mode ? submit : onClose} submitLabel={mode ? "حفظ" : "إغلاق"} busy={busy}
         canSubmit={mode === "edit" ? !!f.from && !!f.to : mode === "change" ? !!f.to && !!f.reason.trim() : mode === "back" ? !!f.from && !!f.reason.trim() : true}>
-        {node}
+        {ask.node}{node}
         {!mode ? (
           <>
             <StaffRow icon={CalendarCheck} title={`${LTR(r.start_date)} ← ${LTR(r.end_date)} (${daysTxt(r.days)})`} chips={[{ label: LV_STATUS[r.status] ?? r.status, tone: toneOf(r.status) }]}
