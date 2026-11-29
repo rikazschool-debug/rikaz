@@ -103,8 +103,7 @@ const HealthDesk: React.FC<{ onBack: () => void; open: (id: string) => void }> =
               {t.recent.map((e) => <StaffRow key={e.id} icon={Thermometer} tone="blue" title={e.student} onPress={() => open(e.student_id)} lines={[EVENT_KINDS[e.kind] ?? e.kind, e.summary]} />)}
             </View>
           )}
-          {t?.can_export && (list.data ?? []).length ? <Button title="مشاركة الكشف الصحي (نص CSV)" variant="secondary" disabled={busy} onPress={() => void run(() => ex.shareTable("الكشف الصحي للطلاب", [active?.schoolName ?? "", FLAGS[flag] ?? "", q], ["الطالب", "الشعبة", "فصيلة الدم", "الحساسية", "الحالات", "عدد الأدوية", "أدوية بالمدرسة"], (list.data ?? []).map((x) => [x.name, x.section, x.blood, x.allergies, x.conditions.map((c) => c.name).join("، "), x.meds, x.school_meds])), "")} /> : null}
-          <Note>التصدير نص CSV عبر المشاركة (الويب يصدّر Excel وPDF).</Note>
+          {t?.can_export && (list.data ?? []).length ? <Button title="تصدير الكشف الصحي" variant="secondary" disabled={busy} onPress={() => void run(() => ex.shareTable("الكشف الصحي للطلاب", [active?.schoolName ?? "", FLAGS[flag] ?? "", q], ["الطالب", "الشعبة", "فصيلة الدم", "الحساسية", "الحالات", "عدد الأدوية", "أدوية بالمدرسة"], (list.data ?? []).map((x) => [x.name, x.section, x.blood, x.allergies, x.conditions.map((c) => c.name).join("، "), x.meds, x.school_meds])), "")} /> : null}
         </>
       )}
     </SSubPage>

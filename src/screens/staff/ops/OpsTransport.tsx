@@ -11,8 +11,8 @@ export const OpsTransport: React.FC<{ onBack: () => void }> = ({ onBack }) => (
   <SSubPage title="النقل المدرسي" onBack={onBack}>
     <View style={{ alignItems: "center", gap: 8, borderWidth: 1, borderStyle: "dashed", borderColor: T.border, borderRadius: 20, backgroundColor: "#FFFFFF", padding: 28 }}>
       <Construction size={26} color={T.muted} />
-      <AppText weight="bold" color={T.ink}>النقل المدرسي — تحت الإنشاء</AppText>
-      <AppText color={T.text2} align="center" style={{ fontSize: 13 }}>لم تُنفّذ وظائف هذا القسم بعد، ولا تُعرض فيه بيانات.</AppText>
+      <AppText weight="bold" color={T.ink}>تشغيل النقل المدرسي (تحت الإنشاء)</AppText>
+      <AppText color={T.text2} align="center" style={{ fontSize: 13 }}>المسارات وتوزيع الطلاب والتتبع وتطبيق السائق مؤجلة. بيانات الباصات وصيانتها متاحة في «الصيانة والطلبات».</AppText>
     </View>
   </SSubPage>
 );
