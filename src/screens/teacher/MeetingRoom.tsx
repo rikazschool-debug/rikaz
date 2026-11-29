@@ -1,9 +1,11 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { Alert, PermissionsAndroid, Platform, StyleSheet, View } from "react-native";
+import { Alert, Modal, PermissionsAndroid, Platform, Pressable, StyleSheet, View } from "react-native";
 import {
-  ChannelProfileType, ClientRoleType, createAgoraRtcEngine, RtcSurfaceView, VideoSourceType,
+  AudioProfileType, AudioScenarioType, ChannelProfileType, ClientRoleType, createAgoraRtcEngine, RenderModeType, RtcSurfaceView, VideoMirrorModeType, VideoSourceType,
   type IRtcEngine,
 } from "react-native-agora";
+import { Maximize2, X } from "lucide-react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AppText, Notice } from "../../components/ui";
 import { Button, DataState, Panel, Pill, SubScreen, TC as COLORS } from "../../components/teacher/TInner";
 import { fetchLiveToken, fetchRoster, liveBeat, liveEnd, liveHost, liveLeave, liveSelf, liveStart, type LiveRoster } from "../../api/meeting";
@@ -12,6 +14,8 @@ import { SPACING } from "../../theme/tokens";
 
 /** المشاركة عبر الشاشة تبث بمعرّف المستخدم + 100000 (انظر منصة الويب). */
 const SCREEN_OFFSET = 100000;
+/** تعزيز صوت الشاشة المشتركة عند الاستقبال: 100 = المستوى الأصلي و400 الحد الأقصى. 200 يرفعه بوضوح دون تشويه. */
+const SHARE_VOLUME_BOOST = 200;
 type Phase = "pre" | "joining" | "in" | "left";
 
 const CONN_LABEL: Record<string, string> = { connected: "متصل", connecting: "جارٍ الاتصال…", reconnecting: "انقطع الاتصال، جارٍ إعادة الاتصال…", failed: "فشل الاتصال", disconnected: "غير متصل" };
@@ -34,6 +38,8 @@ export const MeetingRoom: React.FC<{ meetingId: string; title: string; onBack: (
   const [leftReason, setLeftReason] = useState<string | null>(null);
   const [speaking, setSpeaking] = useState<Set<number>>(new Set());
   const [screenUid, setScreenUid] = useState<number | null>(null);
+  const [shareFull, setShareFull] = useState(false);
+  const insets = useSafeAreaInsets();
   const engine = useRef<IRtcEngine | null>(null);
   const publishing = useRef(false);
   const phaseRef = useRef<Phase>("pre");
@@ -51,7 +57,7 @@ export const MeetingRoom: React.FC<{ meetingId: string; title: string; onBack: (
     publishing.current = false;
     if (e) { try { e.leaveChannel(); } catch { /* already left */ } try { e.unregisterEventHandler({}); } catch { /* ignore */ } try { e.release(); } catch { /* ignore */ } }
     if (tellServer) await liveLeave(meetingId).catch(() => undefined);
-    setMicOn(false); setScreenUid(null); setSpeaking(new Set()); setLeftReason(reason); setPhase("left");
+    setMicOn(false); setScreenUid(null); setShareFull(false); setSpeaking(new Set()); setLeftReason(reason); setPhase("left");
   }, [meetingId]);
 
   // roster polling while the screen is open
@@ -97,6 +103,8 @@ export const MeetingRoom: React.FC<{ meetingId: string; title: string; onBack: (
       const e = createAgoraRtcEngine();
       engine.current = e;
       e.initialize({ appId: t.appId, channelProfile: ChannelProfileType.ChannelProfileCommunication });
+      // وضوح أعلى للصوت (48kHz) لصوت الشاشة المشتركة والميكروفون معًا.
+      e.setAudioProfile(AudioProfileType.AudioProfileMusicHighQuality, AudioScenarioType.AudioScenarioDefault);
       e.registerEventHandler({
         onJoinChannelSuccess: () => setConn("connected"),
         onConnectionStateChanged: (_c, state, reason) => {
@@ -104,7 +112,14 @@ export const MeetingRoom: React.FC<{ meetingId: string; title: string; onBack: (
           if ((reason as number) === 3) { void teardown("أوقف المضيف أو النظام وصولك إلى الاجتماع.", false); return; }
           setConn(({ 1: "disconnected", 2: "connecting", 3: "connected", 4: "reconnecting", 5: "failed" } as Record<number, string>)[state as number] ?? "connecting");
         },
-        onUserJoined: (_c, uid) => { if (uid >= SCREEN_OFFSET) setScreenUid(uid); },
+        onUserJoined: (_c, uid) => {
+          if (uid >= SCREEN_OFFSET) {
+            setScreenUid(uid);
+            // صوت المشاركة يصل منخفضًا أحيانًا: نرفعه محليًا ونضبط العرض ليتسع دون قص.
+            e.adjustUserPlaybackSignalVolume(uid, SHARE_VOLUME_BOOST);
+            e.setRemoteRenderMode(uid, RenderModeType.RenderModeFit, VideoMirrorModeType.VideoMirrorModeDisabled);
+          }
+        },
         onUserOffline: (_c, uid) => { if (uid >= SCREEN_OFFSET) setScreenUid((s) => (s === uid ? null : s)); },
         onAudioVolumeIndication: (_c, speakers) => setSpeaking(new Set(speakers.filter((s) => (s.volume ?? 0) > 20).map((s) => (s.uid === 0 ? t.uid : s.uid ?? -1)))),
         onTokenPrivilegeWillExpire: async () => {
@@ -216,10 +231,27 @@ export const MeetingRoom: React.FC<{ meetingId: string; title: string; onBack: (
           </Panel>
           {screenUid != null ? (
             <Panel style={styles.box}>
-              <AppText variant="label" weight="bold">{`شاشة ${byUid.get(screenUid - SCREEN_OFFSET)?.full_name ?? "مشارك"}`}</AppText>
-              <RtcSurfaceView style={styles.video} canvas={{ uid: screenUid, sourceType: VideoSourceType.VideoSourceRemote }} />
+              <View style={styles.shareHead}>
+                <AppText variant="label" weight="bold" style={styles.flex}>{`شاشة ${byUid.get(screenUid - SCREEN_OFFSET)?.full_name ?? "مشارك"}`}</AppText>
+                <Pressable style={styles.fullBtn} onPress={() => setShareFull(true)} accessibilityRole="button" accessibilityLabel="تكبير شاشة المشاركة">
+                  <Maximize2 size={14} color="#fff" />
+                  <AppText variant="micro" weight="bold" color="#fff">ملء الشاشة</AppText>
+                </Pressable>
+              </View>
+              {!shareFull ? <RtcSurfaceView style={styles.video} canvas={{ uid: screenUid, sourceType: VideoSourceType.VideoSourceRemote, renderMode: RenderModeType.RenderModeFit }} /> : null}
             </Panel>
           ) : null}
+          <Modal visible={shareFull && screenUid != null} animationType="fade" statusBarTranslucent onRequestClose={() => setShareFull(false)}>
+            <View style={styles.fullWrap}>
+              {shareFull && screenUid != null ? (
+                <RtcSurfaceView style={styles.fullVideo} canvas={{ uid: screenUid, sourceType: VideoSourceType.VideoSourceRemote, renderMode: RenderModeType.RenderModeFit }} />
+              ) : null}
+              <Pressable style={[styles.fullClose, { top: insets.top + SPACING.sm }]} onPress={() => setShareFull(false)} accessibilityRole="button" accessibilityLabel="إغلاق ملء الشاشة">
+                <X size={16} color="#fff" />
+                <AppText variant="micro" weight="bold" color="#fff">إغلاق</AppText>
+              </Pressable>
+            </View>
+          </Modal>
           <Panel style={styles.box}>
             <AppText variant="bodyStrong" weight="bold">{`المشاركون (${present} حاضر من ${roster.people.length})`}</AppText>
             {roster.people.map((p) => (
@@ -261,5 +293,10 @@ const styles = StyleSheet.create({
   person: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: SPACING.xs },
   hostRow: { flexDirection: "row", flexWrap: "wrap", gap: SPACING.xs, width: "100%" },
   video: { width: "100%", aspectRatio: 16 / 9, backgroundColor: "#000" },
+  shareHead: { flexDirection: "row", alignItems: "center", gap: SPACING.xs },
+  fullBtn: { flexDirection: "row", alignItems: "center", gap: 4, backgroundColor: COLORS.primary, borderRadius: 999, paddingHorizontal: SPACING.sm, paddingVertical: 6 },
+  fullWrap: { flex: 1, backgroundColor: "#000", justifyContent: "center" },
+  fullVideo: { width: "100%", height: "100%" },
+  fullClose: { position: "absolute", start: SPACING.md, flexDirection: "row", alignItems: "center", gap: 4, backgroundColor: "rgba(0,0,0,0.55)", borderRadius: 999, paddingHorizontal: SPACING.md, paddingVertical: 8 },
 });
 export default MeetingRoom;
