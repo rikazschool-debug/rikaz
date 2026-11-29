@@ -15,6 +15,10 @@ import { StaffFamilyRequests } from "./students/StaffFamilyRequests";
 import { StaffGuardians } from "./students/StaffGuardians";
 import { StaffStudents } from "./students/StaffStudents";
 import { StaffTags } from "./students/StaffTags";
+import { StaffCirculars } from "./comm/StaffCirculars";
+import { StaffGroups } from "./comm/StaffGroups";
+import { StaffGroupsManage } from "./comm/StaffGroupsManage";
+import { StaffChatSettings } from "./comm/StaffChatSettings";
 
 /** سجل الشاشات الأصلية للأقسام الإدارية: المفتاح ← شاشة تأخذ onBack فقط وتقرأ صلاحياتها بنفسها (useStaffCan). ما ليس هنا يفتح صفحته على الويب. */
 export const NATIVE_SCREENS: Partial<Record<StaffKey, React.ComponentType<{ onBack: () => void }>>> = {
@@ -33,4 +37,8 @@ export const NATIVE_SCREENS: Partial<Record<StaffKey, React.ComponentType<{ onBa
   guardians: StaffGuardians,
   tags: StaffTags,
   family_requests: StaffFamilyRequests,
+  circulars: StaffCirculars,
+  comm_groups: StaffGroups,
+  comm_manage: StaffGroupsManage,
+  chat_settings: StaffChatSettings,
 };

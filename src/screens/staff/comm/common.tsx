@@ -1,0 +1,159 @@
+import React, { useCallback, useMemo, useState } from "react";
+import { KeyboardAvoidingView, Linking, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Check, ChevronDown, X } from "../../../lib/icons";
+import { AppText, Notice, TextField } from "../../../components/ui";
+import { StaffBtn } from "../../../components/staff/StaffKit";
+import { errorText } from "../../../hooks/useLoad";
+import { SCard } from "../../../components/student/SKit";
+import { T } from "../../../theme/teacher";
+
+/** تاريخ ووقت بتوقيت الرياض بأرقام لاتينية (نفس ar-SA-u-nu-latn المستعمل في hub.tsx). */
+export const dt = (s: string | null | undefined) => (s ? new Date(s).toLocaleString("ar-SA-u-nu-latn", { timeZone: "Asia/Riyadh", dateStyle: "medium", timeStyle: "short" }) : "—");
+export const dOnly = (s: string | null | undefined) => (s ? new Date(s).toLocaleDateString("ar-SA-u-nu-latn", { timeZone: "Asia/Riyadh" }) : "");
+/** عزل الأرقام داخل النص العربي. */
+export const ltr = (s: string | number | null | undefined) => `\u2066${s ?? ""}\u2069`;
+
+export const VIEW_ONLY = "عرض فقط";
+export const ViewOnly: React.FC<{ text?: string }> = ({ text }) => <Notice tone="info">{text ? `${VIEW_ONLY}: ${text}` : VIEW_ONLY}</Notice>;
+
+/** بطاقة قسم بعنوان (بديل fieldset في الويب). */
+export const Block: React.FC<{ title?: string; hint?: string; children: React.ReactNode }> = ({ title, hint, children }) => (
+  <SCard>
+    <View style={{ gap: 10 }}>
+      {title ? <AppText weight="extrabold" color={T.ink} style={{ fontSize: 14.5, lineHeight: 22 }}>{title}</AppText> : null}
+      {hint ? <AppText color={T.text2} style={{ fontSize: 12, lineHeight: 18 }}>{hint}</AppText> : null}
+      {children}
+    </View>
+  </SCard>
+);
+
+export const Hint: React.FC<{ children: React.ReactNode }> = ({ children }) => <AppText color="#6B7F79" style={{ fontSize: 12, lineHeight: 18 }}>{children}</AppText>;
+
+/** مفتاح تبديل (بديل مربع الاختيار): صف بنص ومربع علامة. */
+export const ToggleRow: React.FC<{ label: string; on: boolean; onChange: (v: boolean) => void; disabled?: boolean; radio?: boolean }> = ({ label, on, onChange, disabled, radio }) => (
+  <Pressable accessibilityRole={radio ? "radio" : "checkbox"} accessibilityState={{ checked: on, disabled: !!disabled }} accessibilityLabel={label} disabled={disabled} onPress={() => onChange(!on)} style={[st.toggle, disabled && { opacity: 0.5 }]}>
+    <View style={[st.box, radio && { borderRadius: 11 }, on && st.boxOn]}>{on ? <Check size={14} color="#FFFFFF" /> : null}</View>
+    <AppText color={T.ink} style={{ flex: 1, fontSize: 13.5, lineHeight: 21, textAlign: "right" }}>{label}</AppText>
+  </Pressable>
+);
+
+/** شارات اختيار متعدد قصيرة (للخيارات القليلة مثل الأدوار). */
+export const CheckChips: React.FC<{ items: { key: string; label: string }[]; value: string[]; onChange: (v: string[]) => void; disabled?: boolean }> = ({ items, value, onChange, disabled }) => (
+  <View style={st.chips}>
+    {items.map((i) => {
+      const on = value.includes(i.key);
+      return (
+        <Pressable key={i.key} accessibilityRole="checkbox" accessibilityState={{ checked: on, disabled: !!disabled }} accessibilityLabel={i.label} disabled={disabled} onPress={() => onChange(on ? value.filter((x) => x !== i.key) : [...value, i.key])} style={[st.chip, on && st.chipOn, disabled && { opacity: 0.5 }]}>
+          <AppText weight={on ? "bold" : "medium"} color={on ? "#FFFFFF" : T.text2} style={{ fontSize: 12.5, lineHeight: 18 }}>{i.label}</AppText>
+        </Pressable>
+      );
+    })}
+  </View>
+);
+
+/** ورقة سفلية عامة بدل النوافذ المنبثقة. */
+export const Sheet: React.FC<{ visible: boolean; title: string; onClose: () => void; children: React.ReactNode; footer?: React.ReactNode }> = ({ visible, title, onClose, children, footer }) => (
+  <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+    <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1 }}>
+      <Pressable style={st.backdrop} onPress={onClose} accessibilityLabel="إغلاق">
+        <Pressable style={st.sheet} onPress={() => undefined}>
+          <View style={st.grab} />
+          <View style={st.sheetHead}>
+            <AppText weight="extrabold" color={T.ink} style={{ fontSize: 16, lineHeight: 24, flex: 1, textAlign: "right" }}>{title}</AppText>
+            <Pressable accessibilityRole="button" accessibilityLabel="إغلاق" onPress={onClose} style={st.x}><X size={18} color={T.text2} /></Pressable>
+          </View>
+          <ScrollView style={{ flexGrow: 0 }} keyboardShouldPersistTaps="handled">{children}</ScrollView>
+          {footer}
+        </Pressable>
+      </Pressable>
+    </KeyboardAvoidingView>
+  </Modal>
+);
+
+export type PickItem = { id: string; label: string; sub?: string };
+/** حقل اختيار متعدد/فردي بورقة سفلية وبحث: يعرض ملخص المحدد. */
+export const MultiPick: React.FC<{ label: string; items: PickItem[]; value: string[]; onChange: (v: string[]) => void; single?: boolean; emptyText?: string; searchable?: boolean; disabled?: boolean; onSearch?: (q: string) => void; loading?: boolean }> = ({ label, items, value, onChange, single, emptyText = "لا توجد خيارات", searchable = true, disabled, onSearch, loading }) => {
+  const [open, setOpen] = useState(false);
+  const [q, setQ] = useState("");
+  const shown = useMemo(() => (onSearch || !q.trim() ? items : items.filter((i) => `${i.label} ${i.sub ?? ""}`.includes(q.trim()))), [items, q, onSearch]);
+  const names = value.map((v) => items.find((i) => i.id === v)?.label).filter(Boolean) as string[];
+  const toggle = (id: string) => { if (single) { onChange([id]); setOpen(false); } else onChange(value.includes(id) ? value.filter((x) => x !== id) : [...value, id]); };
+  const summary = value.length === 0 ? "اختر" : names.length === value.length && names.length <= 2 ? names.join("، ") : `${value.length} محدد`;
+  return (
+    <View style={{ gap: 6 }}>
+      <AppText variant="label">{label}</AppText>
+      <Pressable accessibilityRole="button" accessibilityLabel={`${label}: ${summary}`} disabled={disabled} onPress={() => setOpen(true)} style={[st.field, disabled && { opacity: 0.5 }]}>
+        <AppText weight="semibold" color={value.length ? T.ink : "#8A9697"} style={{ flex: 1, fontSize: 14, textAlign: "right" }} numberOfLines={1}>{summary}</AppText>
+        <ChevronDown size={18} color="#0F5145" />
+      </Pressable>
+      <Sheet visible={open} title={label} onClose={() => setOpen(false)} footer={!single ? (
+        <View style={st.foot}>
+          <StaffBtn title={`تم (${value.length})`} onPress={() => setOpen(false)} />
+          {value.length ? <StaffBtn title="مسح التحديد" variant="ghost" onPress={() => onChange([])} /> : null}
+          {shown.length > 1 && !onSearch ? <StaffBtn title={`تحديد الظاهرين (${shown.length})`} variant="secondary" onPress={() => onChange([...new Set([...value, ...shown.map((i) => i.id)])])} /> : null}
+        </View>
+      ) : undefined}>
+        {searchable ? (
+          <View style={st.search}>
+            <TextField label="بحث" value={q} onChangeText={(t) => { setQ(t); onSearch?.(t); }} placeholder="بحث بالاسم" />
+          </View>
+        ) : null}
+        {loading ? <AppText color={T.text2} style={{ padding: 12, textAlign: "center", fontSize: 13 }}>جارٍ التحميل…</AppText> : !shown.length ? <AppText color={T.text2} style={{ padding: 12, textAlign: "center", fontSize: 13 }}>{emptyText}</AppText> : shown.map((i) => {
+          const on = value.includes(i.id);
+          return (
+            <Pressable key={i.id} accessibilityRole={single ? "radio" : "checkbox"} accessibilityState={{ checked: on }} accessibilityLabel={i.label} onPress={() => toggle(i.id)} style={[st.pickRow, on && { backgroundColor: "#EAF6F1" }]}>
+              <View style={[st.box, single && { borderRadius: 11 }, on && st.boxOn]}>{on ? <Check size={14} color="#FFFFFF" /> : null}</View>
+              <View style={{ flex: 1 }}>
+                <AppText weight={on ? "bold" : "medium"} color={T.ink} style={{ fontSize: 13.5, lineHeight: 21, textAlign: "right" }}>{i.label}</AppText>
+                {i.sub ? <AppText color={T.text2} style={{ fontSize: 11.5, lineHeight: 17, textAlign: "right" }}>{i.sub}</AppText> : null}
+              </View>
+            </Pressable>
+          );
+        })}
+      </Sheet>
+    </View>
+  );
+};
+
+const URL_RE = /(https?:\/\/[^\s<>"']+)/g;
+/** نص المستخدم بأمان: لا يُفسَّر HTML، وروابط http(s) فقط تصير قابلة للضغط (مثل SafeText في الويب). */
+export const SafeText: React.FC<{ text: string }> = ({ text }) => (
+  <AppText color={T.ink} style={{ fontSize: 13.5, lineHeight: 23, textAlign: "right" }} selectable>
+    {text.split(URL_RE).map((p, i) => (i % 2 === 1
+      ? <Text key={i} style={{ color: "#0F5145", textDecorationLine: "underline" }} onPress={() => void Linking.openURL(p)}>{`\u2066${p}\u2069`}</Text>
+      : <Text key={i}>{p}</Text>))}
+  </AppText>
+);
+
+/** منفّذ كتابة مثل useRunner لكن رسالة النجاح قد تُبنى من النتيجة (مثل «نُشر إلى N مستلم»). */
+export function useRun() {
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<{ tone: "success" | "error"; t: string } | null>(null);
+  const run = useCallback(async <R,>(fn: () => Promise<R>, ok: string | ((r: R) => string), after?: (r: R) => void) => {
+    setBusy(true); setMsg(null);
+    try { const r = await fn(); setMsg({ tone: "success", t: typeof ok === "function" ? ok(r) : ok }); after?.(r); return true; } catch (e) { setMsg({ tone: "error", t: errorText(e) }); return false; } finally { setBusy(false); }
+  }, []);
+  const node = msg ? <Notice tone={msg.tone}>{msg.t}</Notice> : null;
+  return { busy, run, msg, setMsg, node };
+}
+
+/** رقم من نص مع إبقاء النص الأصلي (حقل رقمي). */
+export const numField = (s: string) => s.replace(/[٠-٩]/g, (c) => String("٠١٢٣٤٥٦٧٨٩".indexOf(c))).replace(/[^0-9.]/g, "");
+
+const st = StyleSheet.create({
+  toggle: { flexDirection: "row", alignItems: "center", gap: 10, minHeight: 36 },
+  box: { width: 22, height: 22, borderRadius: 7, borderWidth: 1.5, borderColor: "#B7C9C2", alignItems: "center", justifyContent: "center", backgroundColor: "#FFFFFF" },
+  boxOn: { backgroundColor: "#0F5145", borderColor: "#0F5145" },
+  chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  chip: { minHeight: 34, paddingHorizontal: 14, borderRadius: 999, backgroundColor: "#EEF4F1", alignItems: "center", justifyContent: "center" },
+  chipOn: { backgroundColor: "#0F5145" },
+  backdrop: { flex: 1, backgroundColor: "rgba(15,42,37,0.45)", justifyContent: "flex-end" },
+  sheet: { backgroundColor: "#FFFFFF", borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingHorizontal: 18, paddingTop: 10, paddingBottom: 22, gap: 10, maxHeight: "86%" },
+  grab: { alignSelf: "center", width: 44, height: 5, borderRadius: 3, backgroundColor: "#D6E3DD" },
+  sheetHead: { flexDirection: "row", alignItems: "center", gap: 8 },
+  x: { width: 34, height: 34, borderRadius: 17, backgroundColor: "#F1F5F9", alignItems: "center", justifyContent: "center" },
+  field: { flexDirection: "row", alignItems: "center", gap: 8, minHeight: 44, borderRadius: 14, borderWidth: 1, borderColor: "#E2E8F0", backgroundColor: "#FFFFFF", paddingHorizontal: 12 },
+  search: { gap: 4 },
+  foot: { flexDirection: "row", flexWrap: "wrap", gap: 8, paddingTop: 6 },
+  pickRow: { flexDirection: "row", alignItems: "center", gap: 10, minHeight: 46, paddingHorizontal: 8, paddingVertical: 6, borderRadius: 12 },
+});
