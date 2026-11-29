@@ -1,3 +1,4 @@
+import { ReportBar } from "../shared/HomeworkExtras";
 import React, { useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { AppText } from "../../components/ui";
@@ -44,6 +45,7 @@ export const GuardianHomework: React.FC<{ onBack: () => void; childName?: string
     <SScreen topInset>
       <SHeader card eyebrow={childName ?? "مذكرة الواجبات"} title="الواجبات" action={<SCircleButton icon={ChevronRight} label="رجوع" onPress={onBack}/>}/>
       {kids && kids.length > 1 && kid != null && onKid ? <GKidChips label="الأبناء" value={kid} onChange={onKid} items={kids.map((k) => ({ key: k.student_id, label: k.student ?? "" }))} /> : null}
+      <ReportBar course={null} kinds={["family"]} note="يشمل أبناءك الموثّقين فقط، والدرجات التي حفظها المعلم فقط." />
       <SPillTabs label="النوع" value={kind} onChange={setKind} items={[{key:"homework",label:"الواجبات"},{key:"test",label:"الاختبارات"}]}/>
       <SChips label="حالة الواجب" value={group} onChange={setGroup} items={GROUPS.map(g=>({key:g,label:G_GROUP_LABEL[g] ?? g,count:g==="all"?groups[g].length:undefined}))}/>
       <SSection title={kind === "test" ? "الاختبارات" : "الواجبات"} />

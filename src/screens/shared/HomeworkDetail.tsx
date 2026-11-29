@@ -19,6 +19,7 @@ import { useStudentQuery } from "../student/useStudentData";
 import { riyadhToday, schoolClock, schoolTime, SUB_STATUS } from "../../lib/studentData";
 import { CHOICE_TYPES, examAnswers, toggleChoice, unanswered, criteriaTotal, filterRows, GRADE_STATUS, readyToPublish, safeLink, scoreError, submitLabel, submitted, type Att, type GradeFilter, type TargetRow } from "../../lib/homeworkRules";
 import { AttachBar } from "./ChatMedia";
+import { CopyTemplate, FeedbackFiles, HwDetails, LateJoiners } from "./HomeworkExtras";
 import { extendHw, publishHw, reviseHw, setHwStatus } from "../../api/teacher";
 import { When } from "../teacher/NewHomework";
 import { riyadhIso } from "../../lib/homeworkRules";
@@ -141,10 +142,17 @@ const HeroSStatus: React.FC<{ h: HwDetail }> = ({ h }) => {
 };
 
 /** صفحة الواجب: الطالب يسلّم، ولي الأمر يطّلع، والمعلم يصحّح — كما في المنصة. */
+/** يفتح المسودة الناتجة عن «نسخ كقالب» داخل نفس الشاشة، والرجوع منها يعود إلى الأصل. */
+const TeacherHost: React.FC<{ id: string; onBack: () => void; previewExpanded?: string }> = ({ id, onBack, previewExpanded }) => {
+  const [cur, setCur] = useState(id);
+  const [note, setNote] = useState<string | null>(null);
+  return <TeacherHw key={cur} id={cur} onBack={() => (cur === id ? onBack() : (setNote(null), setCur(id)))} previewExpanded={cur === id ? previewExpanded : undefined} initialNote={cur === id ? null : note} onOpen={(nid, m) => { setNote(m); setCur(nid); }} />;
+};
+
 export const HomeworkDetail: React.FC<{ id: string; role: "student" | "guardian" | "teacher"; onBack: () => void; previewExpanded?: string; childName?: string; onMessageTeacher?: () => void }> = ({ id, role, onBack, previewExpanded, childName, onMessageTeacher }) => {
   const q = useLoad(() => fetchHomeworkDetail(id), [id]);
   const h = q.data;
-  if (role === "teacher") return <TeacherHw id={id} onBack={onBack} previewExpanded={previewExpanded} />;
+  if (role === "teacher") return <TeacherHost id={id} onBack={onBack} previewExpanded={previewExpanded} />;
   if (role === "guardian") return <GuardianHw id={id} onBack={onBack} childName={childName} onMessageTeacher={onMessageTeacher} />;
   {
     return (
@@ -243,8 +251,8 @@ const GuardianHw: React.FC<{ id: string; onBack: () => void; childName?: string;
 };
 
 /* ---------- إجراءات المعلم: نشر المسودة، التعديل بعد النشر، التمديد، الإغلاق، الأرشفة، الإلغاء ---------- */
-type Mode = null | "revise" | "extend" | "cancel";
-const TeacherActions: React.FC<{ h: HwDetail; onDone: () => void }> = ({ h, onDone }) => {
+type Mode = null | "revise" | "extend" | "cancel" | "copy";
+const TeacherActions: React.FC<{ h: HwDetail; onDone: () => void; onCopied: (id: string, msg: string) => void }> = ({ h, onDone, onCopied }) => {
   const [mode, setMode] = useState<Mode>(null);
   const [instr, setInstr] = useState(h.instructions ?? "");
   const [due, setDue] = useState(toRiyadhPick(h.due_at));
@@ -259,7 +267,7 @@ const TeacherActions: React.FC<{ h: HwDetail; onDone: () => void }> = ({ h, onDo
   };
   const open = (m: Mode) => { setMsg(null); setReason(""); setInstr(h.instructions ?? ""); setDue(toRiyadhPick(h.due_at)); setMode(mode === m ? null : m); };
   const dueIso = riyadhIso(due);
-  if (!["draft", "scheduled", "published", "closed"].includes(s)) return null;
+  if (!["draft", "scheduled", "published", "closed", "archived", "cancelled"].includes(s)) return null;
   return (
     <Panel style={styles.actions}>
       <AppText variant="bodyStrong" weight="extrabold">إدارة {h.kind === "test" ? "الاختبار" : "الواجب"}</AppText>
@@ -270,6 +278,7 @@ const TeacherActions: React.FC<{ h: HwDetail; onDone: () => void }> = ({ h, onDo
         {s === "published" ? <Button title="إغلاق التسليم" variant="secondary" disabled={busy} onPress={() => void run(() => setHwStatus(h.id, "closed", null), "أُغلق التسليم")} /> : null}
         {["published", "closed"].includes(s) ? <Button title="أرشفة" variant="secondary" disabled={busy} onPress={() => void run(() => setHwStatus(h.id, "archived", null), "أُرشف")} /> : null}
         {["draft", "scheduled", "published"].includes(s) ? <Button title="إلغاء" variant="destructive" disabled={busy} onPress={() => open("cancel")} /> : null}
+        <Button title="نسخ كقالب" variant="secondary" disabled={busy} onPress={() => open("copy")} />
       </View>
       {mode === "revise" ? (
         <View style={styles.form}>
@@ -293,6 +302,8 @@ const TeacherActions: React.FC<{ h: HwDetail; onDone: () => void }> = ({ h, onDo
           <Button title="تأكيد الإلغاء" variant="destructive" loading={busy} disabled={busy || !reason.trim()} onPress={() => void run(() => setHwStatus(h.id, "cancelled", reason.trim()), "أُلغي")} />
         </View>
       ) : null}
+      {mode === "copy" ? <CopyTemplate h={h} onCopied={onCopied} /> : null}
+      {["published", "scheduled"].includes(s) ? <LateJoiners h={h} onChanged={onDone} /> : null}
       {msg ? <Notice tone={msg.tone}>{msg.text}</Notice> : null}
     </Panel>
   );
@@ -435,7 +446,7 @@ const ST_BADGE: Record<string, { label: string; bg: string; fg: string }> = {
 const dueShort = (() => { try { return new Intl.DateTimeFormat("ar-SA-u-ca-gregory-nu-latn", { timeZone: "Asia/Riyadh", day: "numeric", month: "long" }); } catch { return null; } })();
 const fmtDue = (v: string) => { const d = new Date(v); return dueShort && !Number.isNaN(d.getTime()) ? dueShort.format(d) : schoolTime(v); };
 
-const TeacherHw: React.FC<{ id: string; onBack: () => void; previewExpanded?: string }> = ({ id, onBack, previewExpanded }) => {
+const TeacherHw: React.FC<{ id: string; onBack: () => void; previewExpanded?: string; initialNote?: string | null; onOpen?: (id: string, msg: string) => void }> = ({ id, onBack, previewExpanded, initialNote, onOpen }) => {
   const q = useLoad(() => fetchHomeworkDetail(id), [id]);
   const subs = useLoad(() => (q.data && q.data.status !== "draft" ? fetchSubmissions(id) : Promise.resolve([])), [id, q.data?.status]);
   const h = q.data;
@@ -443,7 +454,7 @@ const TeacherHw: React.FC<{ id: string; onBack: () => void; previewExpanded?: st
   const [filter, setFilter] = useState<SubFilter>("all");
   const [sel, setSel] = useState<string | null>(previewExpanded ?? null);
   const [manage, setManage] = useState(false);
-  const [msg, setMsg] = useState<{ tone: "success" | "error"; text: string } | null>(null);
+  const [msg, setMsg] = useState<{ tone: "success" | "error"; text: string } | null>(initialNote ? { tone: "success", text: initialNote } : null);
   const [busy, setBusy] = useState(false);
   const rows = useMemo(() => (subs.data ?? []).filter((r) => !r.removed_at), [subs.data]);
   const ranked = useMemo(() => [...rows].sort((a, b) => {
@@ -477,7 +488,7 @@ const TeacherHw: React.FC<{ id: string; onBack: () => void; previewExpanded?: st
         <DataState loading={q.loading && !h} error={q.error} onRetry={q.reload}>
           {h ? (
             <>
-              {manage ? <TeacherActions h={h} onDone={() => { q.reload(); subs.reload(); }} /> : null}
+              {manage ? <TeacherActions h={h} onDone={() => { q.reload(); subs.reload(); }} onCopied={(nid, m) => onOpen?.(nid, m)} /> : null}
               {h.status === "draft" ? <Notice tone="info" title="المسودة غير منشورة">تظهر التسليمات بعد النشر.</Notice> : null}
               <View style={th.hero}>
                 <View style={th.heroTop}>
@@ -500,6 +511,7 @@ const TeacherHw: React.FC<{ id: string; onBack: () => void; previewExpanded?: st
                 </View>
                 <View style={th.track}><View style={[th.fill, { width: `${rows.length ? Math.round((submittedN / rows.length) * 100) : 0}%` }]} /></View>
               </View>
+              <HwDetails h={h} onDone={q.reload} />
               <View style={th.chips}>
                 {([["all", "الكل"], ["submitted", "مسلّم"], ["missing", "لم يسلّم"], ["graded", "مصحح"]] as [SubFilter, string][]).map(([k, l]) => (
                   <Pressable key={k} onPress={() => setFilter(k)} accessibilityRole="button" accessibilityState={{ selected: filter === k }} style={[th.chip, filter === k && th.chipOn]}>
@@ -641,6 +653,7 @@ const Grader: React.FC<{ h: HwDetail; r: GradedRow; onDone: (msg: string) => voi
     <View style={styles.grader}>
       {!r.atts.length ? <AppText variant="caption" color={COLORS.mutedForeground}>لم يسلّم بعد. عدم التسليم لا يتحول إلى صفر تلقائيًا.</AppText> : null}
       {[...r.atts].reverse().map((a) => <AttemptCard key={a.id} a={a} current={a.attempt_no === sub?.attempt_count} files={r.files.filter((f) => f.attempt_no === a.attempt_no).map((f) => f.files)} />)}
+      {g ? <FeedbackFiles grade={{ id: g.id, published_at: g.published_at }} editable /> : null}
       {canGrade ? (
         <View style={styles.gap}>
           {graded ? (crit.length ? (
