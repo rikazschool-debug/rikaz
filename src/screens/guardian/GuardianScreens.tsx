@@ -61,7 +61,8 @@ const SUB: Record<Exclude<Sub, "thread" | "newchat">, { label: string; hint: str
   evaluation: { label: "تقييم المعلمين", hint: "قيّم معلمي ابنك", icon: Award },
   remedial: { label: "الخطط العلاجية", hint: "خطط دعم أبنائك", icon: BookOpen },
 };
-const QUICK: (keyof typeof SUB)[] = ["attendance", "homework", "pickup", "requests", "visits", "schedule"];
+const QUICK: (keyof typeof SUB)[] = ["attendance", "homework", "requests", "visits", "pickup", "schedule"];
+const QUICK_TXT: Partial<Record<keyof typeof SUB, [string, string]>> = { attendance: ["الحضور", "سجل الأيام"], homework: ["الواجبات", "المهام والتسليم"], requests: ["الطلبات", "إجازة واستئذان"], visits: ["الزيارات", "احجز مع المعلم"], pickup: ["الاستلام", "طلب وتتبع"], schedule: ["الجدول", "حصص اليوم"] };
 const MORE: { title: string; keys: (keyof typeof SUB)[] }[] = [
   { title: "اليوم الدراسي", keys: ["attendance", "schedule", "homework", "classrooms", "pickup"] },
   { title: "المتابعة والطلبات", keys: ["visits", "requests", "finance", "events", "evaluation", "remedial"] },
@@ -170,13 +171,13 @@ export function GuardianShell({ onSwitch }: { onSwitch: () => void }) {
           <View style={{height:1,backgroundColor:"#CFE6DC"}}/>
           <View style={[styles.row,{justifyContent:"space-between"}]}><View style={styles.row}><Users size={18} color={G.primary}/><AppText variant="label" weight="bold" color={G.primary}>أبنائي المسجّلون</AppText></View><AppText variant="caption" color={G.text2}>{`${kids.length} ${kids.length===1?"ابن":"أبناء"}`}</AppText></View>
         </View>
-        {childPicker}
         <SSection title="وصول سريع" end={<Pressable onPress={()=>setTab("more")} hitSlop={8}><AppText variant="caption" weight="semibold" color={G.primary}>جميع الخدمات</AppText></Pressable>}/>
-        <View style={styles.grid}>{QUICK.map((k)=>{const item=SUB[k];const off=!!item.child&&!child;return <TTile key={k} compact icon={item.icon} tone={k==="homework"?"amber":k==="pickup"?"danger":k==="visits"?"mint":k==="requests"?"violet":k==="schedule"?"blue":"mint"} title={item.label} hint={item.hint} onPress={off?()=>undefined:()=>go(k)}/>;})}</View>
+        <View style={styles.grid}>{QUICK.map((k)=>{const item=SUB[k];const off=!!item.child&&!child;return <TTile key={k} compact icon={item.icon} tone={k==="homework"?"amber":k==="pickup"?"danger":k==="visits"?"mint":k==="requests"?"violet":k==="schedule"?"blue":"mint"} title={QUICK_TXT[k]?.[0]??item.label} hint={QUICK_TXT[k]?.[1]??item.hint} onPress={off?()=>undefined:()=>go(k)}/>;})}</View>
         {kids.length?<><SSection title="أبنائي"/>{kids.map((k)=>(
           <SCard key={k.student_id} onPress={()=>{setSelected(k.student_id);setAcademic("attendance");setTab("kids");}} label={k.student??""} style={{gap:12,borderRadius:28}}>
-            <View style={styles.row}><View style={{width:56,height:56,borderRadius:28,backgroundColor:"#E0F1EB",alignItems:"center",justifyContent:"center"}}><AppText weight="extrabold" color={G.primary} style={{fontSize:22,lineHeight:30}}>{(k.student??"؟").trim().charAt(0)}</AppText></View><View style={styles.flex}><AppText weight="extrabold" color={G.ink} style={{fontSize:17,lineHeight:24}}>{k.student}</AppText><AppText variant="caption" color={G.text2}>{[k.grade,k.section].filter(Boolean).join(" · ")}</AppText></View><ChevronLeft size={20} color={G.primary}/></View>
+            <View style={styles.row}><View style={{width:56,height:56,borderRadius:28,backgroundColor:"#E0F1EB",alignItems:"center",justifyContent:"center"}}><AppText weight="extrabold" color={G.primary} style={{fontSize:22,lineHeight:30}}>{(k.student??"؟").trim().charAt(0)}</AppText></View><View style={styles.flex}><AppText weight="extrabold" color={G.ink} style={{fontSize:17,lineHeight:24}}>{k.student}</AppText><AppText variant="caption" color={G.text2}>{[k.grade,k.section].filter(Boolean).join(" · ")}</AppText></View></View>
             {child?.student_id===k.student_id&&next?<View style={[styles.row,{gap:6}]}><Clock3 size={16} color={G.text2}/><AppText variant="caption" color={G.text2}>{`الحصة ${next.live?"الحالية":"القادمة"}: ${next.slot.subject}`}</AppText></View>:null}
+            <Pressable onPress={()=>{setSelected(k.student_id);setAcademic("attendance");setTab("kids");}} hitSlop={8} style={[styles.row,{gap:4}]}><AppText variant="label" weight="bold" color={G.primary}>عرض التفاصيل</AppText><ChevronLeft size={18} color={G.primary}/></Pressable>
           </SCard>))}</>:null}
       </>:null}
       {tab==="kids"&&!child?<><SHeader title="أبنائي"/>{pending.map(k=><SCard key={k.student_id}><GRow first icon={Users} title={k.student??"بانتظار توثيق العلاقة"} subtitle="ستظهر البيانات بعد توثيق المدرسة للعلاقة"/></SCard>)}</>:null}
