@@ -46,7 +46,7 @@ const TeacherRooms: React.FC<{ rooms: SectionRoom[]; onOpen: (id: string) => voi
       {rooms.map((r, i) => {
         const { subject: raw, section } = splitRoom(r.title);
         const subject = raw.replace(/^ال/, "");
-        const sty = subjectStyle(subject);
+        const sty = subjectStyle(subject, "homework");
         const Icon = sty.icon;
         const tint = TILE_TINTS[i % TILE_TINTS.length]!;
         return (
@@ -81,7 +81,7 @@ const Rooms: React.FC<{ onBack: () => void; onOpen: (id: string) => void; grid?:
       <DataState loading={q.loading} error={q.error} empty={!q.data?.length} emptyTitle="لا يوجد فصل رقمي لشعبتك بعد" onRetry={q.reload}>
         {grid ? null : <SSearch value={term} onChange={setTerm} placeholder="ابحث في الفصول والمنشورات" label="بحث في الفصول" />}
         <SSection title="فصولي" />
-        {grid ? rooms.map((r) => { const st = subjectStyle(r.title); const Icon = st.icon; return (
+        {grid ? rooms.map((r) => { const st = subjectStyle(r.title, "homework"); const Icon = st.icon; return (
           <SCard key={r.id} onPress={() => onOpen(r.id)} label={r.title} style={styles.sRow}>
             <View style={[styles.sChip, { backgroundColor: st.bg }]}><Icon size={26} color={st.fg} /></View>
             <View style={styles.flex}>
@@ -112,7 +112,7 @@ const Room: React.FC<{ id: string; onBack: () => void; onSubject: (s: RoomDetail
       <DataState loading={q.loading} error={q.error} empty={!q.data?.subjects?.length} emptyTitle="لا توجد مقررات في هذا الفصل بعد" onRetry={q.reload}>
         <SSection title="فصولي" />
         {(q.data?.subjects ?? []).map((sb) => {
-          const sty = subjectStyle(sb.subject); const Icon = sty.icon;
+          const sty = subjectStyle(sb.subject, "homework"); const Icon = sty.icon;
           return (
             <SCard key={sb.classroom_id} onPress={() => onSubject(sb)} label={sb.subject} style={styles.sRow}>
               <View style={[styles.sChip, { backgroundColor: sty.bg }]}><Icon size={26} color={sty.fg} /></View>

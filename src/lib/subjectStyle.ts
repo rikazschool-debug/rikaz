@@ -1,10 +1,18 @@
-import { BookOpen, ChartNoAxesColumnIncreasing, FlaskConical, Globe, Layers, Languages, Palette, Star, type LucideIcon } from "lucide-react-native";
+import { BookOpen, Calculator, ChartNoAxesColumnIncreasing, FlaskConical, Globe, Layers, Languages, Palette, Star, type LucideIcon } from "lucide-react-native";
 
 export type SubjectStyle = { icon: LucideIcon; bg: string; fg: string };
 
 /** أيقونة ولون المادة كما في التصاميم؛ تُستنتج من اسم المادة فقط. */
-export function subjectStyle(name: string): SubjectStyle {
+export type SubjectVariant = "home" | "homework";
+
+/** variant "home": شاشتا الرئيسية والجدول (30/31). "homework": الواجبات والفصول (38/39). */
+export function subjectStyle(name: string, variant: SubjectVariant = "home"): SubjectStyle {
   const n = name || "";
+  if (variant === "homework") {
+    if (/عرب/.test(n)) return { icon: BookOpen, bg: "#EDE4FA", fg: "#6B2FD0" };
+    if (/رياض|math/i.test(n)) return { icon: Calculator, bg: "#E7EEFD", fg: "#2B4FD8" };
+    if (/علوم|فيزياء|كيمياء|أحياء|احياء/.test(n)) return { icon: FlaskConical, bg: "#E3F2E9", fg: "#0F7A5A" };
+  }
   if (/عرب/.test(n)) return { icon: BookOpen, bg: "#FAF2E3", fg: "#D97E0F" };
   if (/إسلام|اسلام|دين|قرآن|قران/.test(n)) return { icon: Star, bg: "#DDF1EF", fg: "#0F8B7A" };
   if (/إنجليز|انجليز|english/i.test(n)) return { icon: Globe, bg: "#EDE4FA", fg: "#6B2FD0" };

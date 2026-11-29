@@ -86,7 +86,7 @@ const kbOf = (n?: number | null) => (n ? n >= 1048576 ? `${(n / 1048576).toFixed
 /** رأس الواجب للطالب وولي الأمر: بطاقة بيضاء بأيقونة المادة وشارات الموعد والدرجة وحالة التسليم. */
 export const HeroS: React.FC<{ h: HwDetail; tiles?: boolean; subStatus?: string }> = ({ h, tiles, subStatus }) => {
   const subj = h.courses?.subjects?.name ?? "";
-  const sty = subjectStyle(subj);
+  const sty = subjectStyle(subj, "homework");
   const Icon = sty.icon;
   const stPill = subStatus == null ? null : subStatus === "none" ? { label: "جديد", bg: "#E6ECFB", fg: "#2F5BD3" } : subStatus === "draft" ? { label: "قيد العمل", bg: "#E6ECFB", fg: "#2F5BD3" } : ["submitted", "resubmitted", "paper"].includes(subStatus) ? { label: SUB_STATUS[subStatus] ?? subStatus, bg: "#D8EBE3", fg: "#0F5145" } : { label: SUB_STATUS[subStatus] ?? subStatus, bg: "#FDEBD3", fg: "#C46A0A" };
   return (

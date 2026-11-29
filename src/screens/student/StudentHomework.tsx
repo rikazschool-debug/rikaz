@@ -47,7 +47,7 @@ export const HomeworkListView: React.FC<{ rows: HomeworkRow[]; tab: Tab; onTab: 
         <View key={g.key} style={st.gap}>
           <SSection title={g.title} />
           {groups[g.key].map((r) => {
-            const sty = subjectStyle(r.subject);
+            const sty = subjectStyle(r.subject, "homework");
             const Icon = r.kind === "test" ? PencilLine : sty.icon;
             const bg = r.kind === "test" ? "#FDEBD3" : sty.bg; const fg = r.kind === "test" ? "#C46A0A" : sty.fg;
             const pillLabel = r.sub_status === "none" ? "جديد" : r.sub_status === "draft" ? "قيد العمل" : SUB_STATUS[r.sub_status] ?? r.sub_status;
