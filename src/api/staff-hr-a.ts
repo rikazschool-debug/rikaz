@@ -183,3 +183,9 @@ export type HrKid = { id: string; name: string; school: string; section: string 
 export const hrChildren = (emp: string) => rpc<HrKid[]>("hr_employee_children", { _emp: emp });
 export type HrOpenAsset = { id: string; asset: string; serial: string | null; school: string; handed_at: string };
 export const hrOpenAssets = (emp: string) => rpc<HrOpenAsset[]>("hr_asset_emp_open", { _emp: emp });
+
+/* ---------- جاهزية الدخول بالهوية + الإجراءات الجماعية (id-readiness.tsx / bulk-actions.tsx) ---------- */
+export type HrIdReady = { id: string; full_name: string; employee_no: string; job_title: string | null; national_id: string | null; has_id: boolean; has_phone: boolean; has_account: boolean; state: "ready" | "missing" | "conflict"; problem: string | null };
+export const hrIdReadiness = (org: string, school: string | null) => rpc<HrIdReady[]>("hr_id_readiness", { _org: org, _school: school || null });
+export type HrBulkRes = { id: string; name: string; ok: boolean; error: string | null }[];
+export const hrBulk = (org: string, ids: string[], action: string, p: { school_id: string | null; date: string | null }, reason: string) => rpc<HrBulkRes>("hr_employee_bulk", { _org: org, _ids: ids, _action: action, _p: p, _reason: reason });

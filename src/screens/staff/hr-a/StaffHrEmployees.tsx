@@ -8,6 +8,8 @@ import { IdCard } from "../../../lib/icons";
 import { SChips, SSearch, SSection, SSubPage } from "../../../components/student/SKit";
 import { TextField } from "../../../components/ui";
 import { DateField } from "../../../components/DateField";
+import { DocDateButton } from "./DocDateField";
+import { BulkActions, IdReadiness } from "./EmployeeTools";
 import { StaffActions, StaffBtn as Button, StaffList, StaffRow, useRunner, useStaffAsk, type StaffTone } from "../../../components/staff/StaffKit";
 import { DataState } from "../../../components/StudentKit";
 import { useAuth } from "../../../hooks/useAuth";
@@ -114,21 +116,35 @@ function Workspace({ org, m, onOpen, onAdd }: { org: string; m: HrMe; onOpen: (i
   useEffect(() => { const t = setTimeout(() => setQd(q.trim()), 350); return () => clearTimeout(t); }, [q]);
   const list = useLoad(() => hrEmployees(org, school || null, qd || null, status || null), [org, school, qd, status]);
   const rows = (list.data ?? []).filter((r) => status || r.status !== "archived");
+  const [sel, setSel] = useState<Set<string>>(new Set());
+  const [tools, setTools] = useState(false);
+  const toggle = (id: string) => setSel((p) => { const n = new Set(p); n.has(id) ? n.delete(id) : n.add(id); return n; });
+  const allSel = rows.length > 0 && rows.every((r) => sel.has(r.id));
   return (
     <>
       {!m.caps.create && !m.caps.edit ? <ViewOnly /> : null}
       <Hint>{m.org_wide ? "نطاقك: المؤسسة كاملة." : "نطاقك: موظفو المدارس المصرح لك بها حسب تعييناتهم الحالية."} {m.caps.sensitive ? "" : "رقم الهوية يظهر مختصرًا لأن البيانات الحساسة صلاحية مستقلة."}</Hint>
       {m.caps.create ? <StaffActions><Button title="إضافة موظف" onPress={onAdd} /></StaffActions> : null}
-      {m.org_wide && m.caps.edit ? <Categories org={org} /> : null}
+      <StaffActions><Button title="أدوات الملفات" variant={tools ? "secondary" : "ghost"} onPress={() => setTools(!tools)} /></StaffActions>
+      {tools ? <>{m.org_wide && m.caps.edit ? <Categories org={org} /> : null}<IdReadiness org={org} school={school} onOpen={onOpen} /></> : null}
       <SSearch value={q} onChange={setQ} placeholder="الاسم أو الرقم الوظيفي أو الوظيفة" label="بحث في الموظفين" />
       <PickField label="المدرسة" value={school} onChange={setSchool} options={[{ value: "", label: "كل المدارس" }, ...m.schools.map((s) => ({ value: s.id, label: s.name }))]} />
       <SChips label="الحالة" value={status} onChange={setStatus} items={[{ key: "", label: "كل الحالات" }, ...Object.entries(STATUS).map(([key, label]) => ({ key, label }))]} />
       <SSection title={`ملفات الموظفين ${list.loading ? "" : rows.length}`} />
       {m.caps.export ? <ShareText title="ملفات الموظفين" header={["الرقم الوظيفي", "الاسم", "المسمى الوظيفي", "الحالة"]} rows={rows.map((r) => [r.employee_no, r.full_name, r.job_title, STATUS[r.status] ?? r.status])} /> : null}
+      {m.caps.edit && rows.length > 0 ? (
+        <StaffActions>
+          <Button title={allSel ? "إلغاء تحديد الكل" : "تحديد الكل"} variant="ghost" onPress={() => setSel(allSel ? new Set() : new Set(rows.map((r) => r.id)))} />
+          {sel.size > 0 ? <Button title={`إلغاء التحديد (${sel.size})`} variant="ghost" onPress={() => setSel(new Set())} /> : null}
+        </StaffActions>
+      ) : null}
+      {m.caps.edit && sel.size > 0 ? <BulkActions org={org} m={m} ids={[...sel]} archived={status === "archived"} onDone={() => { setSel(new Set()); list.reload(); }} /> : null}
       <StaffList loading={list.loading} error={list.error} rows={rows} emptyTitle="لا يوجد موظفون مطابقون" onRetry={list.reload} render={(r) => (
         <StaffRow key={r.id} icon={IdCard} tone={r.status === "active" ? "mint" : "muted"} title={r.full_name} onPress={() => onOpen(r.id)}
           chips={[{ label: STATUS[r.status] ?? r.status, tone: r.status === "active" ? "mint" : "muted" }, ...(r.has_login ? [{ label: "حساب دخول", tone: "blue" as StaffTone }] : []), ...(r.assignments?.some((a) => a.teacher_id) ? [{ label: "سجل معلم", tone: "violet" as StaffTone }] : [])]}
-          lines={[`${ltr(r.employee_no)} · ${r.job_title || "بلا مسمى"}`, r.assignments?.map((a) => a.school).join("، ") || "بلا تعيين حالي"]} />
+          lines={[`${ltr(r.employee_no)} · ${r.job_title || "بلا مسمى"}`, r.assignments?.map((a) => a.school).join("، ") || "بلا تعيين حالي"]}>
+          {m.caps.edit ? <StaffActions><Button title={sel.has(r.id) ? "محدد ✓" : "تحديد"} variant={sel.has(r.id) ? "secondary" : "ghost"} onPress={() => toggle(r.id)} /></StaffActions> : null}
+        </StaffRow>
       )} />
     </>
   );
@@ -329,7 +345,7 @@ function ProfFields({ f, set, sensitive, org, self, only }: { f: Record<string, 
           if (x.kind === "docdate") return (
             <React.Fragment key={x.key}>
               <TextField label={x.label} value={off ? "" : f[x.key] ?? ""} onChangeText={(v) => set(x.key, v)} editable={!off} ltr placeholder={off ? "غير مطلوب" : "1447-05-10 أو 2027-01-31"} />
-              {!off ? <DateField label={`${x.label} (اختيار ميلادي)`} value={/^\d{4}-\d{2}-\d{2}$/.test(f[x.key] ?? "") && (f[`${x.key}_cal`] || "gregorian") === "gregorian" ? f[x.key]! : ""} onChange={(v) => { set(x.key, v); set(`${x.key}_cal`, "gregorian"); }} /> : null}
+              {!off ? <DocDateButton label={x.label} value={f[x.key] ?? ""} cal={f[`${x.key}_cal`] ?? ""} onPick={(v, c) => { set(x.key, v); set(`${x.key}_cal`, c); }} /> : null}
               <PickField label={`تقويم ${x.label}`} value={f[`${x.key}_cal`] ?? ""} onChange={(v) => set(`${x.key}_cal`, v)} options={[{ value: "", label: "تلقائي" }, { value: "hijri", label: "هجري" }, { value: "gregorian", label: "ميلادي" }]} />
               {x.key === "passport_expiry" && passportDateErr(f) ? <Hint tone="danger">{passportDateErr(f)}</Hint> : null}
             </React.Fragment>
