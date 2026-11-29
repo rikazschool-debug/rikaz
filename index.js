@@ -1,4 +1,4 @@
 import { registerRootComponent } from "expo";
-import Preview from "./src/harness/Preview";
+import App from "./src/App";
 
-registerRootComponent(Preview);
+registerRootComponent(App);
