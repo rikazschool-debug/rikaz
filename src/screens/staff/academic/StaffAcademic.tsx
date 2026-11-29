@@ -16,6 +16,7 @@ import { useAuth } from "../../../hooks/useAuth";
 import { useLoad } from "../../../hooks/useLoad";
 import { academicCaps, type AcademicTab } from "../../../lib/staffCaps.academic";
 import { deleteRow, fetchDepartmentOptions, fetchDepartments, fetchGradeOptions, fetchGrades, fetchOrgYears, fetchScopes, fetchSections, fetchStageOptions, fetchStages, fetchSubjects, fetchTermOptions, fetchYearOptions, saveRow, saveScope, type Row, type ScopePerson } from "../../../api/staff-academic";
+import { AcademicAllocation, AcademicCatalogEditor } from "./AcademicAllocation";
 import { CrudSection, SelectChip, type FieldDef } from "./AKit";
 import { formatAcademicYear, ltr } from "./academicData";
 import { SUBJECT_PRESETS, subjectPresets } from "./subjectPresets";
@@ -30,12 +31,14 @@ export const StaffAcademic: React.FC<{ onBack: () => void }> = ({ onBack }) => {
   const role = active?.role ?? "principal";
   const caps = useMemo(() => academicCaps(role, perms), [role, perms]);
   const [tab, setTab] = useState<AcademicTab | null>(null);
+  const isOwner = role === "org_owner" || role === "platform_admin";
   const sub = active?.schoolName ?? "الإعداد الأكاديمي للمدرسة";
   if (!perms) return <SSubPage title="الإعداد الأكاديمي" subtitle={sub} onBack={onBack}><DataState loading /></SSubPage>;
   const cur = tab && caps.tabs.includes(tab) ? tab : caps.tabs[0];
   if (!cur) return <SSubPage title="الإعداد الأكاديمي" subtitle={sub} onBack={onBack}><DataState empty emptyTitle="لا تملك صلاحية لهذا القسم" /></SSubPage>;
   return (
     <SSubPage title="الإعداد الأكاديمي" subtitle={sub} onBack={onBack}>
+      {isOwner && active?.orgId ? <><AcademicCatalogEditor org={active.orgId} /><AcademicAllocation school={school} org={active.orgId} /></> : null}
       {caps.tabs.length > 1 ? <SChips label="أقسام الإعداد الأكاديمي" items={caps.tabs.map((k) => ({ key: k, label: TAB_LABEL[k] }))} value={cur} onChange={setTab} /> : null}
       {cur === "years" ? <YearsTab org={active?.orgId ?? null} /> : null}
       {cur === "structure" ? <StructureTab school={school} caps={caps} /> : null}

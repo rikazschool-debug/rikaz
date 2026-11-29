@@ -3,6 +3,10 @@ import React, { useEffect } from "react";
 import { View } from "react-native";
 import { AuthPreviewContext } from "../hooks/useAuth";
 import { FontSetContext, READEX } from "../theme/fontSet";
+import { GuardianImport } from "../screens/staff/students/GuardianImport";
+import { ContractMatch } from "../screens/staff/students/ContractMatch";
+import { AcademicAllocation, AcademicCatalogEditor } from "../screens/staff/academic/AcademicAllocation";
+import { SSubPage } from "../components/student/SKit";
 import { ImportEmployees } from "../screens/staff/hr-a/ImportEmployees";
 import { StaffHrContracts, StaffHrDocuments, StaffHrEmployees, StaffHrLetters, StaffHrPerformance, StaffHrRecruit, StaffHrTraining } from "../screens/staff/hr-a";
 
@@ -121,3 +125,28 @@ for (const v of ["", "-view"]) {
   CASES[`hr-emp-import${v}`] = () => wrap(<ImportEmployees org="o" m={me(!v) as never} initial={SHEET} onClose={noop} onDone={noop} />, v ? { hr_view: true } : null);
   DATA[`hr-emp-import${v}`] = { MOCKS: { ...mk(!v), hr_login_roles: ["teacher", "supervisor"], hr_employee_list: [...emps, ...Array.from({ length: 8 }, (_, i) => emp(10 + i, `موظف إضافي ${i + 1}`, "إداري"))] } };
 }
+
+/* ---- ws/11 r5: استيراد أولياء الأمور، مطابقة العقود، تخصيص المحددات ---- */
+const GSHEET = { name: "أولياء-الأمور.xlsx", sheets: [{ name: "البيانات", raw: [] as unknown[][], txt: [
+  ["اسم ولي الأمر", "هوية ولي الأمر أو إقامته", "الجوال المعتمد", "صلة القرابة", "هوية الابن", "رقم الابن في C‑Smart"],
+  ["سعد محمد الدوسري", "1098765432", "0555000111", "أب", "1087654321", ""],
+  ["سعد محمد الدوسري", "1098765432", "0555000111", "أب", "", "C-2201"],
+  ["منى علي الشهري", "1087654399", "05550", "أم", "1011111111", ""],
+] }] };
+const ownerCtx = { ...ctx, role: "org_owner" };
+const wrapO = (n: React.ReactNode) => (
+  <FontSetContext.Provider value={READEX}><AuthPreviewContext.Provider value={{ fullName: "عبدالله الراشد", contexts: [ownerCtx], active: ownerCtx, perms: {}, chooseContext: async () => {}, contextsLoading: false, contextsError: false, reloadContexts: async () => {}, signOut: async () => true } as never}>
+    <View style={{ flex: 1, backgroundColor: "#F3F9F6" }}>{n}</View></AuthPreviewContext.Provider></FontSetContext.Provider>
+);
+const CTGRID = [["كشف الطلاب — مدارس", "", "", ""], ["م", "رقم الهوية / الإقامة", "حالة العقد", "نوع العقد"], ["1", "1098765432", "فعال", "جديد"], ["2", "1087654321", "فعال", "مستمر"], ["3", "1011111111", "ملغي", "مستمر"]];
+const side = (s: string | null, t: string | null) => ({ year: "1447/1448", status: s, type: t });
+const plan = { year: "1447/1448", empty: false, year_mismatch: [], no_id_rows: 0, active_without_id: 0, problems: [{ line: "5", nid: "10123", why: "رقم هوية غير صالح" }], unknown: [{ line: "6", nid: "1099999999" }],
+  matched: [{ id: "e1", name: "سعد محمد الدوسري", nid: "1098765432", old: side("يحتاج تحديث", "لا يوجد"), new: side("فعال", "جديد"), changed: true, newer: false }, { id: "e2", name: "هند عبدالله القحطاني", nid: "1087654321", old: side("فعال", "مستمر"), new: side("فعال", "مستمر"), changed: false, newer: false }],
+  missing: [{ id: "e3", name: "خالد أحمد العتيبي", nid: "1011111111", old: side("فعال", "مستمر"), changed: true, newer: false }] };
+CASES["r5-gimp"] = () => wrapO(<GuardianImport school="1" initial={GSHEET} onClose={noop} onDone={noop} />);
+DATA["r5-gimp"] = { MOCKS: { import_guardian_row: { action: "create", reason: "سيُنشأ ولي الأمر ويُربط بالابن (بانتظار التوثيق)" } }, TBL: { schools: { name: "مدرسة الاختبار" }, guardians: [], student_guardians: [] } };
+for (const [k, steps] of Object.entries({ "r5-ct": [], "r5-ct-plan": ["اختر العام", "1447/1448 (الحالي)", "معاينة المطابقة"] } as Record<string, string[]>))
+  CASES[k] = () => wrapO(<AutoTap steps={steps}><ContractMatch school="1" initial={{ name: "كشف-الطلاب.xlsx", grid: CTGRID }} onClose={noop} onDone={noop} /></AutoTap>);
+for (const k of ["r5-ct", "r5-ct-plan"]) DATA[k] = { MOCKS: { ct_preview: plan }, TBL: { schools: { name: "مدرسة الاختبار" }, academic_years: [{ id: "y1", name: "1447/1448", is_current: true, start_date: "2025-08-24" }, { id: "y0", name: "1446/1447", is_current: false, start_date: "2024-08-24" }] } };
+CASES["r5-alloc"] = () => wrapO(<AutoTap steps={["نوع المحدد", "صف", "المرحلة", "الابتدائية"]}><SSubPage title="الإعداد الأكاديمي" subtitle="مدرسة الاختبار" onBack={noop}><AcademicCatalogEditor org="o" /><AcademicAllocation school="1" org="o" /></SSubPage></AutoTap>);
+DATA["r5-alloc"] = { TBL: { academic_catalog: [{ id: "c1", kind: "stage", name: "الابتدائية", stage: null }, { id: "c2", kind: "year", name: "1447/1448", stage: null }, { id: "c3", kind: "grade", name: "الأول", stage: "الابتدائية" }], org_academic_catalog: [{ id: "o1", kind: "year", name: "1448/1449", stage: null }], stages: [{ id: "s1", name: "الابتدائية" }] } };
