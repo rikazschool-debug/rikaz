@@ -249,7 +249,7 @@ export const TeacherSchedule: React.FC<{ onBack?: () => void }> = ({ onBack }) =
 
 /* ---------- الواجبات والاختبارات ---------- */
 const hourLabel = (v: string) => { try { return new Intl.DateTimeFormat("ar-SA-u-ca-gregory-nu-latn", { timeZone: "Asia/Riyadh", hour: "numeric", minute: "2-digit" }).format(new Date(v)); } catch { return ""; } };
-const dueLabel = (v: string) => { try { return new Intl.DateTimeFormat("ar-SA-u-ca-gregory-nu-latn", { timeZone: "Asia/Riyadh", weekday: "long", day: "numeric", month: "long" }).format(new Date(v)); } catch { return ""; } };
+const dueLabel = (v: string) => { try { return new Intl.DateTimeFormat("ar-SA-u-ca-gregory-nu-latn", { timeZone: "Asia/Riyadh", weekday: "long", day: "numeric", month: "long" }).format(new Date(v)).replace(/،/g, " "); } catch { return ""; } };
 export const TeacherHomework: React.FC<{ onBack: () => void }> = ({ onBack }) => {
   const { active } = useAuth();
   const [filter, setFilter] = useState<"all" | "homework" | "test">("all");
@@ -685,7 +685,7 @@ const styles = StyleSheet.create({
   pillSolid: { backgroundColor: "#0F5145", borderColor: "#0F5145" },
   addBtn: { width: 52, height: 52, borderRadius: 18, backgroundColor: "#0F5145", alignItems: "center", justifyContent: "center" },
   hwPage: { flex: 1, backgroundColor: "#F3F9F6" },
-  hwContent: { paddingHorizontal: 16, paddingBottom: 40, gap: 16, width: "100%", maxWidth: 600, alignSelf: "center" },
+  hwContent: { paddingHorizontal: 16, paddingBottom: 110, gap: 16, width: "100%", maxWidth: 600, alignSelf: "center" },
   hwHead: { flexDirection: "row", alignItems: "center", gap: 12, paddingBottom: 4 },
   hero: { backgroundColor: "#EAF6F1", borderWidth: 1, borderColor: "#D6ECE3", borderRadius: 28, padding: 20, gap: 14, overflow: "hidden" },
   heroC1: { position: "absolute", top: -46, end: -34, width: 140, height: 140, borderRadius: 70, backgroundColor: "#DDF0E8", opacity: 0.8 },
