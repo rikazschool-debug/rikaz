@@ -79,6 +79,7 @@ export const LifeBuoy = wrap(L.LifeBuoy as LucideIcon);
 export const Lock = wrap(L.Lock as LucideIcon);
 export const LogOut = wrap(L.LogOut as LucideIcon);
 export const Mail = wrap(L.Mail as LucideIcon);
+export const House = wrap(L.House as LucideIcon);
 export const MapPin = wrap(L.MapPin as LucideIcon);
 export const Maximize2 = wrap(L.Maximize2 as LucideIcon);
 export const Megaphone = wrap(L.Megaphone as LucideIcon);

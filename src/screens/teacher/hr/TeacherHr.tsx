@@ -16,6 +16,7 @@ import { HrBadge, HrCard, HrDivider, HrRow, HrSection, money, monthLabel, t12, t
 import { HrLeaves, HrLeaveNew } from "./HrLeaves";
 import { HrAdvances, HrPayslip, HrSalary } from "./HrMoney";
 import { HrContract, HrCustody, HrPenalties } from "./HrMisc";
+import { HrChips, HrDocs, HrHousing, HrInsurance, HrLetters, HrMe, HrPerformance, HrPermissions } from "./HrExtra";
 import { T, TR, TSHADOW } from "../../../theme/teacher";
 import { SPACING } from "../../../theme/tokens";
 
@@ -28,7 +29,8 @@ import { SPACING } from "../../../theme/tokens";
 export type HrPage =
   | { k: "home" } | { k: "att" } | { k: "leaves" } | { k: "leaveNew" }
   | { k: "salary" } | { k: "payslip"; id: string } | { k: "adv" }
-  | { k: "custody" } | { k: "pen" } | { k: "contract" };
+  | { k: "custody" } | { k: "pen" } | { k: "contract" }
+  | { k: "docs" } | { k: "letters" } | { k: "perms" } | { k: "perf" } | { k: "ins" } | { k: "housing" };
 
 export function TeacherHr({ onBack }: { onBack: () => void }) {
   const { active } = useAuth();
@@ -46,6 +48,13 @@ export function TeacherHr({ onBack }: { onBack: () => void }) {
   if (page.k === "custody") return <HrCustody org={org} onBack={home} />;
   if (page.k === "pen") return <HrPenalties org={org} onBack={home} />;
   if (page.k === "contract") return <HrContract org={org} onBack={home} />;
+
+  if (page.k === "docs") return <HrDocs org={org} onBack={home} />;
+  if (page.k === "letters") return <HrLetters org={org} onBack={home} />;
+  if (page.k === "perms") return <HrPermissions org={org} onBack={home} />;
+  if (page.k === "perf") return <HrPerformance org={org} onBack={home} />;
+  if (page.k === "ins") return <HrInsurance org={org} onBack={home} />;
+  if (page.k === "housing") return <HrHousing org={org} onBack={home} />;
 
   return <HrHome org={org} emp={emp} onBack={onBack} go={setPage} />;
 }
@@ -120,14 +129,12 @@ function HrHome({ org, emp, onBack, go }: { org: string; emp: ReturnType<typeof 
             ) : null}
 
             <HrSection title="الأقسام" />
-            <View style={st.tiles}>
-              {tiles.map((t) => (
-                <Pressable key={t.key} accessibilityRole="button" accessibilityLabel={t.label} onPress={() => go({ k: t.key } as HrPage)} style={({ pressed }) => [st.tile, pressed && { backgroundColor: T.mint, borderColor: T.mintStrong }]}>
-                  <View style={[st.tileWell, { backgroundColor: wellBg(t.tone) }]}><t.icon size={19} color={wellFg(t.tone)} /></View>
-                  <AppText weight="bold" color={T.ink} style={st.tileT}>{t.label}</AppText>
-                </Pressable>
-              ))}
-            </View>
+            <HrChips active="me" onPick={(k) => { if (k !== "me") go({ k } as HrPage); }} items={[
+              { key: "me", label: "بياناتي وتعييناتي" }, { key: "contract", label: "عقودي وإقراراتي" }, { key: "docs", label: "مستنداتي" }, { key: "letters", label: "خطاباتي" },
+              { key: "leaves", label: "إجازاتي" }, { key: "perms", label: "استئذاناتي" }, { key: "att", label: "حضوري" }, { key: "salary", label: "قسائمي" }, { key: "adv", label: "سلفي" },
+              { key: "custody", label: "عهدي" }, { key: "pen", label: "جزاءاتي" }, { key: "perf", label: "أدائي" }, { key: "ins", label: "تأميني" }, { key: "housing", label: "سكني" },
+            ]} />
+            <HrMe emp={e as unknown as Record<string, unknown>} assignments={((data && "assignments" in data ? data.assignments : undefined) ?? []) as unknown as Record<string, unknown>[]} />
           </>
         ) : null}
       </DataState>
