@@ -5,7 +5,9 @@ import { DataState } from "../../components/StudentKit";
 import { SChips, SSection } from "../../components/student/SKit";
 import { SelectField } from "../../components/SelectField";
 import { G, GHeader } from "../../components/guardian/GSub";
-import { StaffBtn as Button, StaffActions, StaffRow } from "../../components/staff/StaffKit";
+import { StaffBtn as Button, StaffActions, StaffRow, useStaffAsk } from "../../components/staff/StaffKit";
+import { useExport } from "../../components/staff/useExport";
+import { sharePdfTable } from "../../lib/exportFile";
 import { ReceiptText as Receipt, Wallet } from "../../lib/icons";
 import { useLoad } from "../../hooks/useLoad";
 import { sfFamily, sfStudentReceipts, type Row } from "../../api/staff-finance";
@@ -17,11 +19,20 @@ import { Callout, Facts } from "../staff/finance/ui";
 type Bal = { gross: number; discount: number; net: number; recorded: number; remaining: number; credit: number };
 type Obl = { id: string; kind: string; term: number; status: string; balance: Bal };
 type Prev = { carry_id: string; year: string; school: string; days_late: number | null; obligation: Obl };
-type Fin = { student: Row; updated_at: string; year_key: string | null; obligations: Obl[]; previous: Prev[]; transport: Row[]; discounts: Row[] };
+export type Fin = { student: Row; updated_at: string; year_key: string | null; obligations: Obl[]; previous: Prev[]; transport: Row[]; discounts: Row[] };
 type Family = { children: Fin[]; years: string[] };
 
 const sumOf = (os: Obl[], k: keyof Bal) => os.reduce((s, o) => s + num(o.balance[k]), 0);
 const prevSum = (f: Fin, k: keyof Bal) => (f.previous ?? []).reduce((s, p) => s + num(p.obligation.balance[k]), 0);
+/** إجمالي المتبقي للسداد: نفس familyDue بالويب (المتبقي للعام المعروض + الأرصدة السابقة، يُحسب مرة واحدة) من sf_family. */
+export const familyDue = (d: Row | null | undefined): number | null => {
+  const kids = ((d as unknown as Family | null)?.children ?? []);
+  if (!kids.length) return null;
+  const lv = kids.flatMap((f) => f.obligations.filter((o) => o.status !== "void"));
+  const prev = kids.reduce((a, f) => a + prevSum(f, "remaining"), 0);
+  if (!lv.length && !kids.some((f) => f.previous?.length)) return null;
+  return sumOf(lv, "remaining") + prev;
+};
 const live = (f: Fin) => f.obligations.filter((o) => o.status !== "void");
 
 /** «الحسابات المالية» + «سندات القبض» لولي الأمر: قراءة فقط من sf_family وsf_student_receipts (الخادم يتحقق من الربط). */
@@ -110,12 +121,16 @@ const ChildTable: React.FC<{ f: Fin; onStatement: () => void }> = ({ f, onStatem
   );
 };
 
-const FamilyReceipts: React.FC<{ kids: Fin[] }> = ({ kids }) => {
+export const FamilyReceipts: React.FC<{ kids: Fin[]; startOpen?: boolean }> = ({ kids, startOpen }) => {
   const ids = kids.map((k) => String(k.student["id"]));
   const q = useLoad(async () => (await Promise.all(ids.map((id) => sfStudentReceipts(id)))).flat(), [ids.join(",")]);
-  const [kid, setKid] = useState(""); const [stt, setStt] = useState(""); const [view, setView] = useState<Row | null>(null);
+  const [kid, setKid] = useState(""); const [stt, setStt] = useState(""); const [viewSel, setViewSel] = useState<Row | null>(null);
+  const ask = useStaffAsk();
+  const pdf = (r: Row) => sharePdfTable(`سند قبض ${String(r["number"])}`, [["البند", "القيمة"], ...ReceiptLines(r)]).catch((e: unknown) => ask.info("تعذّر إنشاء الملف", e instanceof Error ? e.message : "حاول مرة أخرى."));
   const rows = (q.data ?? []).filter((r) => (!kid || r["student_id"] === kid) && (!stt || r["status"] === stt)).sort((a, b) => String(b["issued_at"]).localeCompare(String(a["issued_at"])));
-  if (view) return (<><SSection title={`سند قبض ${String(view["number"])}`} /><Facts items={ReceiptLines(view)} /><StaffActions><Button title="رجوع" variant="ghost" onPress={() => setView(null)} /></StaffActions></>);
+  const [auto, setAuto] = useState(!!startOpen);
+  const view = viewSel ?? (auto ? rows[0] ?? null : null); const setView = (r: Row | null) => { setViewSel(r); if (!r) setAuto(false); };
+  if (view) return (<><SSection title={`سند قبض ${String(view["number"])}`} /><Facts items={ReceiptLines(view)} /><StaffActions><Button title="PDF / طباعة" variant="secondary" onPress={() => void pdf(view)} /><Button title="رجوع" variant="ghost" onPress={() => setView(null)} /></StaffActions>{ask.node}</>);
   return (
     <View style={{ gap: 8 }}>
       <SSection title="سندات القبض" />
@@ -134,11 +149,16 @@ const FamilyReceipts: React.FC<{ kids: Fin[] }> = ({ kids }) => {
   );
 };
 
-const StatementPane: React.FC<{ fins: Fin[]; onBack: () => void }> = ({ fins, onBack }) => {
+export const StatementPane: React.FC<{ fins: Fin[]; onBack: () => void }> = ({ fins, onBack }) => {
   const [term, setTerm] = useState("0"); const [kind, setKind] = useState("");
   const s = statementLines(fins as unknown as Record<string, unknown>[], { ...(Number(term) ? { term: Number(term) } : {}), ...(kind ? { kind } : {}) });
   const debit = s.lines.reduce((a, l) => a + l.debit, 0), credit = s.lines.reduce((a, l) => a + l.credit, 0);
   const title = fins.length > 1 ? "كشف حساب مجمع لجميع الأبناء" : `كشف حساب ${String(fins[0]?.student["name"] ?? "")}`;
+  const { exportTable, node: exportNode } = useExport();
+  const multi = fins.length > 1;
+  const closing = s.lines.at(-1)?.balance ?? s.opening;
+  const head = ["التاريخ", ...(multi ? ["الطالب"] : []), "البيان", "مدين", "دائن", "الرصيد"];
+  const doExport = () => exportTable(title, head, [...s.lines.map((l) => [l.date.slice(0, 10), ...(multi ? [l.student] : []), l.text, l.debit ? money(l.debit) : "", l.credit ? money(l.credit) : "", money(l.balance)]), [...(multi ? ["", "", "الإجمالي"] : ["", "الإجمالي"]), money(debit), money(credit), money(closing)]]);
   return (
     <View style={st.screen}>
       <GHeader title={title} onBack={onBack} />
@@ -146,6 +166,8 @@ const StatementPane: React.FC<{ fins: Fin[]; onBack: () => void }> = ({ fins, on
         <Facts items={[["الرصيد الافتتاحي", money(s.opening)], ["إجمالي المدين", money(debit)], ["إجمالي الدائن", money(credit)], ["الرصيد الختامي", money(s.lines.at(-1)?.balance ?? s.opening)]]} />
         <SelectField label="الفصل" value={term} onChange={setTerm} options={[{ value: "0", label: "الفصلان" }, { value: "1", label: "الفصل الأول" }, { value: "2", label: "الفصل الثاني" }]} />
         <SelectField label="نوع الرسوم" value={kind} onChange={setKind} options={[{ value: "", label: "كل الرسوم" }, { value: "tuition", label: "الرسوم الدراسية" }, { value: "transport", label: "النقل المدرسي" }]} />
+        <StaffActions><Button title="تصدير / طباعة الكشف" variant="secondary" onPress={() => void doExport()} /></StaffActions>
+        {exportNode}
         {!s.lines.length ? <Callout>لا توجد حركات ضمن التصفية.</Callout> : s.lines.map((l, i) => (
           <StaffRow key={i} icon={Receipt} tone={l.credit ? "mint" : "amber"} title={l.text} lines={[l.date.slice(0, 10), `${l.debit ? `مدين ${money(l.debit)}` : ""}${l.debit && l.credit ? " · " : ""}${l.credit ? `دائن ${money(l.credit)}` : ""} · الرصيد ${money(l.balance)}`]} />
         ))}
