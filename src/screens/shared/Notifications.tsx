@@ -1,13 +1,14 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { Linking, Pressable, StyleSheet, View } from "react-native";
+import { Linking, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { Bell, BellOff, CalendarDays, Car, Check, ClipboardCheck, FileText, Flag, Megaphone, MessageCircle, Star, TriangleAlert, Users, Video } from "lucide-react-native";
 import { AppText } from "../../components/ui";
+import { SSubBar } from "../../components/student/SKit";
 import { DataState } from "../../components/StudentKit";
 import { fetchNotifications, markNotificationsRead, type NotificationRow } from "../../api/notifications";
 import { CONFIG } from "../../config";
 
 /** قائمة الإشعارات مع التعليم كمقروء؛ تُعرض داخل تبويب التواصل. */
-export const NotificationsList: React.FC<{ cards?: boolean; onUnread?: (n: number) => void; previewRows?: NotificationRow[] }> = ({ cards, onUnread, previewRows }) => {
+export const NotificationsList: React.FC<{ cards?: boolean; onUnread?: (n: number) => void; previewRows?: NotificationRow[] ; basicFilters?: boolean; onController?: (c: { unread: number; readAll: () => void }) => void }> = ({ cards, onUnread, previewRows , basicFilters, onController }) => {
   const [rows, setRows] = useState<NotificationRow[] | null>(previewRows ?? null);
   const [error, setError] = useState(false);
   const load = useCallback(() => {
@@ -27,20 +28,22 @@ export const NotificationsList: React.FC<{ cards?: boolean; onUnread?: (n: numbe
   };
   const unread = (rows ?? []).filter((n) => !n.read_at);
   useEffect(() => { if (rows) onUnread?.(rows.filter((n) => !n.read_at).length); }, [rows]); // eslint-disable-line react-hooks/exhaustive-deps
-  const [filter, setFilter] = useState<"all" | "homework" | "grades" | "admin">("all");
-  const shown = (rows ?? []).filter((n) => filter === "all" || category(n) === filter);
+  useEffect(() => { onController?.({ unread: unread.length, readAll: () => void mark(unread.map((n) => n.id)) }); }, [rows]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [filter, setFilter] = useState<"all" | "homework" | "grades" | "admin" | "unread" | "alerts">("all");
+  const filters = basicFilters ? BASIC_FILTERS : FILTERS;
+  const shown = (rows ?? []).filter((n) => (filter === "all" ? true : filter === "unread" ? !n.read_at : filter === "alerts" ? ALERT_RE.test(n.title) : category(n) === filter));
   const today = shown.filter((n) => isToday(n.created_at));
   const earlier = shown.filter((n) => !isToday(n.created_at));
   const renderGroup = (title: string, list: NotificationRow[], wash: boolean, first = false) =>
     list.length ? (
-      <View key={title} style={styles.group}>
+      <View key={title} style={[styles.group, !cards && styles.groupP, !cards && !first && { marginTop: 5 }]}>
         <View style={[styles.secRow, cards && { justifyContent: "space-between" }]}>
           <View style={styles.secRow}><View style={styles.secBar} /><AppText weight="extrabold" color="#0F2A25" style={styles.secTitle}>{title}</AppText></View>
           {cards && first && unread.length ? <Pressable onPress={() => void mark(unread.map((n) => n.id))} accessibilityRole="button" accessibilityLabel="قراءة الكل" hitSlop={8}><AppText weight="bold" color="#0F5145" style={styles.fText}>تعيين الكل كمقروء</AppText></Pressable> : null}
         </View>
         <View style={cards ? styles.cardsWrap : [styles.panel, wash && { backgroundColor: "#F1F8F5" }]}>
           {list.map((n, i) => {
-            const k = kindOf(n);
+            const k = kindOf(n, !!cards);
             const Icon = k.icon;
             return (
               <Pressable
@@ -51,9 +54,9 @@ export const NotificationsList: React.FC<{ cards?: boolean; onUnread?: (n: numbe
                   if (!n.read_at) void mark([n.id]);
                   if (n.link) void Linking.openURL(n.link.startsWith("http") ? n.link : `${CONFIG.platformUrl}${n.link}`);
                 }}
-                style={cards ? styles.cardRow : [styles.row, i > 0 && styles.rowLine]}
+                style={cards ? styles.cardRow : [styles.row, styles.rowP, i > 0 && styles.rowLine]}
               >
-                <View style={[styles.chip, { backgroundColor: k.bg }]}><Icon size={24} color={k.fg} strokeWidth={2} /></View>
+                <View style={[styles.chip, !cards && styles.chipP, { backgroundColor: k.bg }]}><Icon size={cards ? 24 : 22} color={k.fg} strokeWidth={2} /></View>
                 <View style={styles.rowBody}>
                   <AppText weight="extrabold" color="#0F2A25" numberOfLines={2} style={styles.rowTitle}>{n.title}</AppText>
                   {n.body ? <AppText color="#6B7F79" numberOfLines={3} style={styles.rowSub}>{n.body}</AppText> : null}
@@ -61,7 +64,7 @@ export const NotificationsList: React.FC<{ cards?: boolean; onUnread?: (n: numbe
                 </View>
                 {cards ? (!n.read_at ? <View style={styles.dotAbs} /> : null) : (
                 <View style={styles.rowSide}>
-                  <AppText color="#6B7F79" style={styles.time}>{wash ? timeOnly(n.created_at) : dayLabel(n.created_at)}</AppText>
+                  <AppText color="#6B7F79" style={[styles.time, styles.timeP]}>{wash ? timeOnly(n.created_at) : dayLabel(n.created_at, true)}</AppText>
                   {!n.read_at ? <View style={styles.dot} /> : null}
                 </View>)}
               </Pressable>
@@ -72,17 +75,17 @@ export const NotificationsList: React.FC<{ cards?: boolean; onUnread?: (n: numbe
     ) : null;
   return (
     <DataState loading={!rows && !error} error={error} empty={!!rows && !rows.length} emptyTitle="لا توجد إشعارات" onRetry={load}>
-      <View style={styles.list}>
-        <View style={styles.filters}>
-          {FILTERS.map((f) => {
+      <View style={[styles.list, !cards && { gap: 24 }]}>
+        <View style={[styles.filters, basicFilters && { gap: 10 }]}>
+          {filters.map((f) => {
             const on = filter === f.key;
             return (
-              <Pressable key={f.key} onPress={() => setFilter(f.key)} accessibilityRole="button" accessibilityState={{ selected: on }} style={[styles.fChip, on && styles.fChipOn]}>
+              <Pressable key={f.key} onPress={() => setFilter(f.key)} accessibilityRole="button" accessibilityState={{ selected: on }} style={[styles.fChip, basicFilters && { paddingHorizontal: 18 }, on && styles.fChipOn]}>
                 <AppText weight="bold" color={on ? "#0F5145" : "#6B7F79"} style={styles.fText}>{f.label}</AppText>
               </Pressable>
             );
           })}
-          {unread.length && !cards ? (
+          {unread.length && !cards && !onController ? (
             <Pressable onPress={() => void mark(unread.map((n) => n.id))} accessibilityRole="button" accessibilityLabel="قراءة الكل" style={styles.readAll}>
               <Check size={18} color="#0F5145" />
               <AppText weight="bold" color="#0F2A25" style={styles.fText}>قراءة الكل</AppText>
@@ -106,6 +109,26 @@ export const NotificationsList: React.FC<{ cards?: boolean; onUnread?: (n: numbe
   );
 };
 
+const BASIC_FILTERS = [{ key: "all", label: "الكل" }, { key: "unread", label: "غير المقروءة" }, { key: "alerts", label: "التنبيهات" }] as const;
+const ALERT_RE = /غياب|تنبيه|تأخر|تحذير/;
+/** صفحة الإشعارات المستقلة (تصميم 06): قراءة الكل في رأس الصفحة. */
+export const NotificationsPage: React.FC<{ onBack: () => void; onUnread?: (n: number) => void; previewRows?: NotificationRow[] }> = ({ onBack, onUnread, previewRows }) => {
+  const [c, setC] = useState<{ unread: number; readAll: () => void }>({ unread: 0, readAll: () => {} });
+  return (
+    <View style={{ flex: 1 }}>
+      <SSubBar title="الإشعارات" onBack={onBack} extraTop={12} extraX={4} end={c.unread ? (
+        <Pressable onPress={c.readAll} accessibilityRole="button" accessibilityLabel="قراءة الكل" style={styles.readAll}>
+          <Check size={18} color="#0F5145" />
+          <AppText weight="bold" color="#0F2A25" style={styles.fText}>قراءة الكل</AppText>
+        </Pressable>
+      ) : null} />
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 2, paddingBottom: 48 }}>
+        <NotificationsList basicFilters onUnread={onUnread} previewRows={previewRows} onController={setC} />
+      </ScrollView>
+    </View>
+  );
+};
+
 const FILTERS = [{ key: "all", label: "الكل" }, { key: "homework", label: "الواجبات" }, { key: "grades", label: "الدرجات" }, { key: "admin", label: "الإدارة" }] as const;
 /** تصنيف الإشعار لشرائح التصفية كما في التصميم؛ غير المصنّف يظهر ضمن الكل فقط. */
 function category(n: NotificationRow): "homework" | "grades" | "admin" | "other" {
@@ -119,12 +142,14 @@ const TZ = "Asia/Riyadh";
 const dayKey = (v: string) => new Date(v).toLocaleDateString("en-CA", { timeZone: TZ });
 const isToday = (v: string) => dayKey(v) === dayKey(new Date().toISOString());
 const timeOnly = (v: string) => new Date(v).toLocaleTimeString("ar-SA-u-nu-latn", { timeZone: TZ, hour: "numeric", minute: "2-digit" });
-const dayLabel = (v: string) => {
+const dayLabel = (v: string, dayOnly = false) => {
   const d = new Date(v);
-  return Date.now() - d.getTime() < 6 * 86400000 ? `${d.toLocaleDateString("ar-SA-u-nu-latn", { timeZone: TZ, weekday: "long" })} ${timeOnly(v)}` : d.toLocaleDateString("ar-SA-u-ca-gregory-nu-latn", { timeZone: TZ, day: "numeric", month: "numeric" });
+  const y = new Date(Date.now() - 86400000);
+  if (dayOnly && dayKey(v) === dayKey(y.toISOString())) return "أمس";
+  return Date.now() - d.getTime() < 6 * 86400000 ? `${d.toLocaleDateString("ar-SA-u-nu-latn", { timeZone: TZ, weekday: "long" })}${dayOnly ? "" : ` ${timeOnly(v)}`}` : d.toLocaleDateString("ar-SA-u-ca-gregory-nu-latn", { timeZone: TZ, day: "numeric", month: "numeric" });
 };
 /** لا يوجد نوع في الصف؛ تُستنتج الأيقونة من نص العنوان فقط. */
-function kindOf(n: NotificationRow) {
+function kindOf(n: NotificationRow, cards = true) {
   const t = `${n.title} ${n.link ?? ""}`;
   if (/غياب|تحذير/.test(t)) return { icon: TriangleAlert, bg: "#FCE3E3", fg: "#C62828" };
   if (/درجة|نتيجة/.test(t)) return { icon: Star, bg: "#DDF3E8", fg: "#17855E" };
@@ -133,7 +158,7 @@ function kindOf(n: NotificationRow) {
   if (/استلام|انصراف/.test(t)) return { icon: Car, bg: "#DDF3E8", fg: "#17855E" };
   if (/تأخر/.test(t)) return { icon: CalendarDays, bg: "#FDEBD3", fg: "#C46A0A" };
   if (/فعالية|معرض|رحلة/.test(t)) return { icon: Flag, bg: "#FCE4EE", fg: "#C0306C" };
-  if (/واجب|اختبار|homework/.test(t)) return { icon: ClipboardCheck, bg: "#FFEBD3", fg: "#C2570C" };
+  if (/واجب|اختبار|homework/.test(t)) return { icon: cards ? ClipboardCheck : FileText, bg: "#FFEBD3", fg: "#C2570C" };
   if (/رسالة|محادثة|chat|messages/.test(t)) return { icon: MessageCircle, bg: "#E6EAFB", fg: "#3447C9" };
   if (/حضور|attendance/.test(t)) return { icon: ClipboardCheck, bg: "#DFF0EA", fg: "#0F5145" };
   if (/اجتماع|أولياء|meeting/.test(t)) return { icon: Users, bg: "#EDE4FA", fg: "#6B2FD0" };
@@ -155,16 +180,20 @@ const styles = StyleSheet.create({
   secRow: { flexDirection: "row", alignItems: "center", gap: 10 },
   secBar: { width: 5, height: 22, borderRadius: 3, backgroundColor: "#176B5D" },
   secTitle: { fontSize: 18, lineHeight: 26 },
-  panel: { backgroundColor: "#FFFFFF", borderRadius: 28, overflow: "hidden", borderWidth: 1, borderColor: "#E6EFEA" },
+  panel: { backgroundColor: "#FFFFFF", borderRadius: 28, overflow: "hidden", shadowColor: "#0F5145", shadowOpacity: 0.08, shadowRadius: 14, shadowOffset: { width: 0, height: 5 }, elevation: 2 },
+  groupP: { gap: 17 },
+  rowP: { paddingTop: 20, paddingBottom: 14 },
+  chipP: { width: 46, height: 46 },
   row: { flexDirection: "row", alignItems: "flex-start", gap: 14, paddingVertical: 16, paddingHorizontal: 14 },
   rowLine: { borderTopWidth: 1, borderTopColor: "#E3EDE8" },
   chip: { width: 44, height: 44, borderRadius: 16, alignItems: "center", justifyContent: "center" },
   rowBody: { flex: 1, gap: 4, alignItems: "flex-start" },
   rowTitle: { fontSize: 16, lineHeight: 24 },
   rowSub: { fontSize: 13.5, lineHeight: 20 },
-  rowSide: { alignItems: "flex-start", gap: 10, minWidth: 44 },
+  rowSide: { alignItems: "flex-end", gap: 10, minWidth: 44 },
   time: { fontSize: 12.5, lineHeight: 18 },
-  dot: { width: 10, height: 10, borderRadius: 5, backgroundColor: "#176B5D" },
+  timeP: { fontSize: 11.5, lineHeight: 16 },
+  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: "#176B5D" },
   empty: { alignItems: "center", gap: 10, paddingVertical: 40, paddingHorizontal: 24, borderRadius: 28, borderWidth: 2, borderStyle: "dashed", borderColor: "#D4E5DE", backgroundColor: "#FAFCFB" },
   emptyIcon: { width: 72, height: 72, borderRadius: 24, backgroundColor: "#E0F1EB", alignItems: "center", justifyContent: "center", marginBottom: 6 },
   emptyTitle: { fontSize: 20, lineHeight: 28 },

@@ -179,11 +179,11 @@ export const SSearch: React.FC<{ value: string; onChange: (v: string) => void; p
 export const SubChromeContext = React.createContext<{ unread?: boolean; onBell?: () => void }>({});
 
 /** رأس الصفحات الفرعية للطالب: زر رجوع أبيض يمينًا، العنوان وسطره، وجرس الإشعارات يسارًا. */
-export const SSubBar: React.FC<{ title: string; subtitle?: string; onBack: () => void }> = ({ title, subtitle, onBack }) => {
+export const SSubBar: React.FC<{ title: string; subtitle?: string; onBack: () => void; end?: React.ReactNode; extraTop?: number; extraX?: number }> = ({ title, subtitle, onBack, end, extraTop = 0, extraX = 0 }) => {
   const insets = useSafeAreaInsets();
   const { unread, onBell } = React.useContext(SubChromeContext);
   return (
-    <View style={[s.topbar, { paddingTop: insets.top + SPACING.sm }]}>
+    <View style={[s.topbar, { paddingTop: insets.top + SPACING.sm + extraTop, paddingHorizontal: 16 + extraX }]}>
       <Pressable onPress={onBack} accessibilityRole="button" accessibilityLabel="رجوع" hitSlop={TOUCH.hitSlop} style={({ pressed }) => [s.bell, pressed && s.pressed]}>
         <ChevronRight size={24} color="#0F2A25" />
       </Pressable>
@@ -191,7 +191,7 @@ export const SSubBar: React.FC<{ title: string; subtitle?: string; onBack: () =>
         <AppText weight="extrabold" color="#0F2A25" numberOfLines={1} accessibilityRole="header" style={s.topTitle}>{title}</AppText>
         {subtitle ? <AppText color="#6B7F79" numberOfLines={1} style={s.topSub}>{subtitle}</AppText> : null}
       </View>
-      {onBell ? (
+      {end ? end : onBell ? (
         <Pressable onPress={onBell} accessibilityRole="button" accessibilityLabel={unread ? "الإشعارات، يوجد غير مقروء" : "الإشعارات"} hitSlop={TOUCH.hitSlop} style={({ pressed }) => [s.bell, pressed && s.pressed]}>
           <Bell size={24} color="#0F5145" />
           {unread ? <View style={s.bellDot} /> : null}

@@ -43,6 +43,8 @@ export interface AppContext {
   departmentId: string | null;
   /** مسمى الصفة من قالب الصلاحيات إن وُجد (my_membership_titles) */
   title?: string;
+  /** اسم الشخص لهذه الصفة إن اختلف (مثل حساب الطالب) */
+  personName?: string;
 }
 
 /** صلاحيات الشخص النهائية في المدرسة النشطة كما يحسبها الخادم (perm_my_school) */

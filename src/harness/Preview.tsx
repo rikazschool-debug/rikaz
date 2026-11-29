@@ -24,7 +24,7 @@ import { SSubBar, SubChromeContext } from "../components/student/SKit";
 import { AttendanceView } from "../screens/student/StudentAttendance";
 import { HomeworkListView } from "../screens/student/StudentHomework";
 import { HeroS } from "../screens/shared/HomeworkDetail";
-import { NotificationsList } from "../screens/shared/Notifications";
+import { NotificationsList, NotificationsPage } from "../screens/shared/Notifications";
 import { SSubPage } from "../components/student/SKit";
 import { StudentAccount } from "../screens/student/StudentAccount";
 import { TeacherHome } from "../screens/teacher/TeacherHome";
@@ -322,7 +322,7 @@ const nrows = [
   { id: "3", title: "تم تسجيل حضور سارة", body: "حضرت الحصة الأولى · رياضيات", created_at: todayAt(7, 55), read_at: null, link: null },
   { id: "4", title: "اجتماع أولياء الأمور", body: "الخميس القادم، الساعة 6:00 م", created_at: ago(27), read_at: nowIso, link: null },
   { id: "5", title: "تم اعتماد جدول الأسبوع", body: "اطلع على الجدول الجديد", created_at: ago(27), read_at: nowIso, link: null },
-  { id: "6", title: "تنبيه غياب", body: "غابت سارة عن الحصة الثالثة", created_at: ago(24 * 5), read_at: nowIso, link: null },
+  { id: "6", title: "تنبيه غياب", body: "غابت سارة عن الحصة الثالثة", created_at: ago(24 * 4), read_at: nowIso, link: null },
 ] as never;
 const dayAt = (back: number, h: number, m: number) => { const d = new Date(); d.setDate(d.getDate() - back); d.setHours(h, m, 0, 0); return d.toISOString(); };
 const srows = [
@@ -349,10 +349,10 @@ const Screen: React.FC<{ name: string }> = ({ name }) => {
   if (name === "choose") {
     const cs = [
       { key: "a", role: "guardian", orgId: "o", orgName: "مدرسة النور الأهلية", schoolId: "s1", schoolName: "مدرسة النور الأهلية", departmentId: null },
-      { key: "b", role: "student", orgId: "o", orgName: "مدرسة النور الأهلية", schoolId: "s1", schoolName: "مدرسة النور الأهلية", departmentId: null },
+      { key: "b", role: "student", personName: "سارة أحمد", title: "طالبة · الصف الثالث", orgId: "o", orgName: "مدرسة النور الأهلية", schoolId: "s1", schoolName: "مدرسة النور الأهلية", departmentId: null },
       { key: "c", role: "teacher", orgId: "o2", orgName: "مدرسة الأفق الدولية", schoolId: "s2", schoolName: "مدرسة الأفق الدولية", departmentId: null },
     ];
-    return <AuthPreviewContext.Provider value={{ fullName: "أحمد السيد", contexts: cs, active: cs[0], chooseContext: async () => {}, contextsLoading: false, contextsError: false, reloadContexts: async () => {}, signOut: async () => true } as never}><ChooseContextScreen onClose={noop} /></AuthPreviewContext.Provider>;
+    return <AuthPreviewContext.Provider value={{ fullName: "أحمد السيد", contexts: cs, active: cs[0], chooseContext: async () => {}, contextsLoading: false, contextsError: false, reloadContexts: async () => {}, signOut: async () => true } as never}><ChooseContextScreen onBack={noop} /></AuthPreviewContext.Provider>;
   }
   if (name === "login") return <LoginScreen />;
   if (name === "s-rooms") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><Classrooms onBack={noop} canComment grid /></View></FontSetContext.Provider>;
@@ -401,7 +401,7 @@ const Screen: React.FC<{ name: string }> = ({ name }) => {
   if (name === "t-home") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><STopBar title="معلم اختبار تجريبي" subtitle="مدرسة الاختبار" unread onBell={noop} onAccount={noop} /><View style={{ flex: 1 }}><TeacherHome name="معلم" revision={0} onLesson={noop} onSec={noop} onAll={noop} onSchedule={noop} /></View><BottomBar items={bar as never} value="home" onChange={noop} palette={BAR} /></View></FontSetContext.Provider>;
   if (name === "account") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><STopBar title="حسابي" subtitle="سارة أحمد السيد" unread onBell={noop} onAccount={noop} accountActive /><View style={{ flex: 1 }}><StudentAccount onSwitch={noop} preview={{ profile: { full_name: "سارة أحمد السيد", national_id: null, section: "الصف 3/أ" }, attendancePct: 95, gpa: 92.4, school: "مدرسة الاختبار" }} /></View><BottomBar items={bar as never} value="account" onChange={noop} palette={BAR} /></View></FontSetContext.Provider>;
   if (name === "notifs") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><SSubPage title="الإشعارات" subtitle="2 غير مقروءة" onBack={noop}><NotificationsList cards previewRows={nrows} /></SSubPage></View></FontSetContext.Provider>;
-  if (name === "notifs2") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><SSubPage title="الإشعارات" onBack={noop}><NotificationsList previewRows={nrows} /></SSubPage></View></FontSetContext.Provider>;
+  if (name === "notifs2") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><NotificationsPage onBack={noop} previewRows={nrows} /></View></FontSetContext.Provider>;
   if (name === "s-notifs") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><SSubPage title="الإشعارات" subtitle="3 غير مقروءة" onBack={noop}><NotificationsList cards previewRows={srows} /></SSubPage><BottomBar items={bar as never} value="more" onChange={noop} palette={BAR} /></View></FontSetContext.Provider>;
   if (name === "g-nchat") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><NewChat role="guardian" onBack={noop} onCreated={noop} previewKids={GKIDS} previewContacts={GCONTACTS} previewTo="t1" /></View></FontSetContext.Provider>;
   if (name === "hwd") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><SSubBar title="تفاصيل الواجب" subtitle="الرياضيات" onBack={noop} /><ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40, gap: 16 }}><HeroS h={hd} /></ScrollView></View></FontSetContext.Provider>;
