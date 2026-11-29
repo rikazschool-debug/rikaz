@@ -249,7 +249,7 @@ const s = StyleSheet.create({
   bell: { width: 52, height: 52, borderRadius: 19, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center", shadowColor: "#0F5145", shadowOpacity: 0.1, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 3 },
   bellDot: { position: "absolute", top: 12, end: 14, width: 9, height: 9, borderRadius: 5, backgroundColor: "#E5483E", borderWidth: 1.5, borderColor: "#FFFFFF" },
   topTitles: { flex: 1, alignItems: "flex-start" },
-  topTitle: { fontSize: 32, lineHeight: 44 },
+  topTitle: { fontSize: 24, lineHeight: 34 },
   topTitleCard: { fontSize: 20, lineHeight: 28 },
   topSub: { fontSize: 12.5, lineHeight: 18 },
   me: { width: 54, height: 54, borderRadius: 27, alignItems: "center", justifyContent: "center" },
