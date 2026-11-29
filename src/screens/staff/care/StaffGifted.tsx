@@ -20,6 +20,7 @@ import {
   type GtMe, type GtStudentRow, type Participant, type Nomination, type Plan, type Program, type ReportId, type Work,
 } from "./model/gifted";
 import { FamilyGifted, FollowupForm, NomEvidenceForm, NominationWizard, ParticipantCard, PlanEditor, ProgramForm, StudentFile, Targeting, WorkAttach, WorkForm } from "./StaffGiftedForms";
+import { LegacyTalent } from "./LegacyTalent";
 import { GiftedFamilyInbox } from "./GiftedFamilyInbox";
 import { calendarItems } from "./model/gifted";
 import { FormBox, Kpi, KpiGrid, Note, Pick, Sub, VIEW_ONLY, fmtDay, ltr, openLink, useCareExport } from "./careKit";
@@ -76,7 +77,7 @@ export const StaffGifted: React.FC<{ onBack: () => void }> = ({ onBack }) => {
           {tabs.length > 1 && !sel ? <SPillTabs label="أقسام رعاية الموهوبين" value={cur ?? tabs[0]!.key} onChange={(k) => go(k)} items={tabs.map((t) => ({ key: t.key, label: t.label }))} /> : null}
           {cur === "board" ? <Board school={school} go={go} /> : null}
           {cur === "nominations" ? <Nominations onForm={onForm} school={school} me={m} openId={sel?.tab === "nominations" ? sel.id : undefined} onSel={(id) => (id ? go("nominations", id) : setSel(null))} /> : null}
-          {cur === "students" ? <Students school={school} onForm={onForm} /> : null}
+          {cur === "students" ? <><Students school={school} onForm={onForm} /><LegacyTalent school={school} /></> : null}
           {cur === "plans" ? <Plans onForm={onForm} school={school} me={m} openId={sel?.tab === "plans" ? sel.id : undefined} onSel={(id) => (id ? go("plans", id) : setSel(null))} /> : null}
           {cur === "programs" ? <Programs onForm={onForm} me={m} school={school} openId={sel?.tab === "programs" ? sel.id : undefined} onSel={(id) => (id ? go("programs", id) : setSel(null))} /> : null}
           {cur === "works" ? <Works onForm={onForm} me={m} school={school} openId={sel?.tab === "works" ? sel.id : undefined} onSel={(id) => (id ? go("works", id) : setSel(null))} /> : null}
