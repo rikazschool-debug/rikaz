@@ -163,7 +163,7 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   row: { flexDirection: "row", alignItems: "center", gap: SPACING.sm },
   list: { gap: SPACING.md },
-  form: { paddingVertical: SPACING.md, gap: SPACING.sm },
+  form: { paddingVertical: SPACING.lg, gap: SPACING.sm, borderRadius: 28 },
   item: { flexDirection: "row", alignItems: "center", gap: SPACING.md, paddingVertical: SPACING.md },
   border: { borderTopWidth: 1, borderTopColor: COLORS.border },
   mark: { width: 10, height: 10, borderRadius: 5 },
