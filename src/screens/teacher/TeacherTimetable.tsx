@@ -110,7 +110,7 @@ export function TeacherTimetable({ onLesson, onDuties }: { onLesson: (l: Lesson)
             </Pressable>
           ); })}
         </View>
-        <View style={tStyles.heroLight}>
+        <View style={[tStyles.heroLight, { padding: SPACING.lg }]}>
           <View pointerEvents="none" style={tStyles.heroCircleA} /><View pointerEvents="none" style={tStyles.heroCircleB} />
           <View style={tStyles.row}>
             <View style={tStyles.flex}>
@@ -152,7 +152,7 @@ const st = StyleSheet.create({
   breakIcon: { width: 40, height: 40, borderRadius: 14, backgroundColor: T.mint, alignItems: "center", justifyContent: "center" },
   list: { gap: 14 },
   stats: { gap: SPACING.md },
-  days: { flexDirection: "row", gap: SPACING.sm, marginTop: 10 },
+  days: { flexDirection: "row", gap: SPACING.sm },
   daysFill: { flexGrow: 1 },
   dayFixed: { flexGrow: 0, flexShrink: 0, flexBasis: "auto", width: 58 },
   shrink: { flexShrink: 1 },
@@ -167,7 +167,7 @@ const st = StyleSheet.create({
   wrap: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: SPACING.xs + 2 },
   end: { alignItems: "flex-end", gap: SPACING.xs, flexShrink: 0 },
   footer: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", borderTopWidth: 1, borderTopColor: T.hairline, paddingTop: SPACING.sm, minHeight: 40 },
-  break: { flexDirection: "row", alignItems: "center", gap: SPACING.md, borderWidth: 1.5, borderStyle: "dashed", borderColor: "#BFD9CF", borderRadius: 22, paddingHorizontal: SPACING.md, paddingVertical: 10 },
+  break: { flexDirection: "row", alignItems: "center", gap: SPACING.md, borderWidth: 1.5, borderStyle: "dashed", borderColor: "#BFD9CF", borderRadius: 22, paddingHorizontal: SPACING.md, paddingVertical: 12 },
   weekRow: { flexDirection: "row", alignItems: "center", gap: SPACING.md, paddingVertical: SPACING.md, minHeight: 60 },
   border: { borderTopWidth: 1, borderTopColor: T.hairline },
   time: { width: 52 },
