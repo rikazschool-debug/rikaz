@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Alert, BackHandler, Pressable, Platform, RefreshControl, StyleSheet, View } from "react-native";
 import {
-  Award, Bell, BookOpen, CalendarCheck, CalendarDays, ClipboardList, DoorOpen, IdCard, LayoutGrid, LifeBuoy, LogOut, MessageCircle, MessagesSquare,
+  Award, Bell, HeartHandshake, BookOpen, CalendarCheck, CalendarDays, ClipboardList, DoorOpen, IdCard, LayoutGrid, LifeBuoy, LogOut, MessageCircle, MessagesSquare,
   Car, Megaphone, PartyPopper, GraduationCap, Mail, Phone, Repeat, School, ShieldCheck, Users, Wallet, ChevronLeft, Clock3, UserRound, type LucideIcon,
 } from "../../lib/icons";
 import { BottomBar, type BottomItem } from "../../components/BottomBar";
@@ -22,7 +22,9 @@ import { Events } from "../shared/Events";
 import { GuardianPickupHub } from "../shared/Pickup";
 import { GuardianGrades } from "./GuardianEvaluation";
 import { EduRecords } from "../teacher/TeacherSections";
-import { ChildFinance, ChildGifted, Circulars, FamilyRequests, Visits } from "./GuardianExtras";
+import { GuardianFamilyFinance } from "./GuardianFamilyFinance";
+import { GuardianGuidance } from "./GuardianGuidance";
+import { ChildGifted, Circulars, FamilyRequests, Visits } from "./GuardianExtras";
 import { SPACING } from "../../theme/tokens";
 import { G, GR, GSHADOW } from "../../theme/guardian";
 import { FontSetContext, READEX } from "../../theme/fontSet";
@@ -52,7 +54,7 @@ export const GUARDIAN_TABS = TABS;
 export const GUARDIAN_BAR = BAR;
 
 /** أقسام داخل التطبيق؛ «ابن» = تخص الابن المختار. */
-type Sub = "evaluation" | "remedial" | "gifted" | "attendance" | "schedule" | "homework" | "classrooms" | "finance" | "pickup" | "visits" | "requests" | "events" | "circulars" | "thread" | "newchat";
+type Sub = "evaluation" | "remedial" | "gifted" | "attendance" | "schedule" | "homework" | "classrooms" | "finance" | "pickup" | "visits" | "requests" | "events" | "circulars" | "guidance" | "thread" | "newchat";
 const SUB: Record<Exclude<Sub, "thread" | "newchat">, { label: string; hint: string; icon: LucideIcon; child?: boolean }> = {
   attendance: { label: "الحضور والغياب", hint: "سجل أيام الحضور", icon: CalendarCheck, child: true },
   schedule: { label: "الجدول", hint: "حصص اليوم والأسبوع", icon: CalendarDays, child: true },
@@ -66,13 +68,14 @@ const SUB: Record<Exclude<Sub, "thread" | "newchat">, { label: string; hint: str
   circulars: { label: "التعاميم", hint: "إعلانات المدرسة", icon: Megaphone },
   evaluation: { label: "الدرجات والتقييم", hint: "نتائج الأبناء", icon: Award, child: true },
   remedial: { label: "الخطط العلاجية", hint: "خطط دعم أبنائك", icon: BookOpen },
+  guidance: { label: "رسائل المتابعة", hint: "ملخصات يشاركها المرشد", icon: HeartHandshake, child: true },
   gifted: { label: "رعاية الموهبة", hint: "خطط وبرامج وموافقات", icon: Award, child: true },
 };
 const QUICK: (keyof typeof SUB)[] = ["attendance", "evaluation", "homework", "pickup", "visits", "requests"];
 const QUICK_TXT: Partial<Record<keyof typeof SUB, [string, string]>> = { attendance: ["الحضور والغياب", "سجل الأيام"], evaluation: ["الدرجات", "التقييم والنتائج"], homework: ["الواجبات", "المهام والتسليم"], requests: ["الطلبات", "إجازة واستئذان"], visits: ["الزيارات", "احجز مع المعلم"], pickup: ["الاستلام والاستئذان", "استلام وانصراف"] };
 const MORE: { title: string; keys: (keyof typeof SUB)[] }[] = [
   { title: "اليوم الدراسي", keys: ["attendance", "schedule", "homework", "classrooms", "pickup"] },
-  { title: "المتابعة والطلبات", keys: ["visits", "requests", "finance", "events", "evaluation", "remedial", "gifted"] },
+  { title: "المتابعة والطلبات", keys: ["visits", "requests", "finance", "events", "evaluation", "remedial", "guidance", "gifted"] },
 ];
 
 /** ولي الأمر: أبناؤه الموثّقون في المدرسة النشطة كما تعيدهم المنصة؛ لا أسماء أو أرقام مصطنعة. */
@@ -144,7 +147,8 @@ export function GuardianShell({ onSwitch, initialTab, previewName, previewSchool
   else if (sub === "attendance") screen = scoped(<GuardianAttendance onBack={back} childName={child ? [child.student, child.grade].filter(Boolean).join(" · ") : undefined} kids={kids} kid={selected} onKid={setSelected} />);
   else if (sub === "schedule") screen = scoped(<StudentSchedule onBack={back} />);
   else if (sub === "homework") screen = scoped(<GuardianHomework onBack={back} onMessageTeacher={() => { setTab("comm"); setSub("newchat"); }} />);
-  else if (sub === "finance" && child) screen = <ChildFinance studentId={child.student_id} name={child.student ?? ""} onBack={back} kids={kids.map((k) => ({ id: k.student_id, name: k.student ?? "" }))} onSwitch={setSelected} />;
+  else if (sub === "finance" && child) screen = <GuardianFamilyFinance studentId={child.student_id} onBack={back} />;
+  else if (sub === "guidance" && child) screen = <GuardianGuidance studentId={child.student_id} name={child.student ?? ""} onBack={back} kids={kids.map((k) => ({ id: k.student_id, name: k.student ?? "" }))} onSwitch={setSelected} />;
   else if (sub === "gifted" && child) screen = <ChildGifted studentId={child.student_id} name={child.student ?? ""} onBack={back} kids={kids.map((k) => ({ id: k.student_id, name: k.student ?? "" }))} onSwitch={setSelected} />;
   else if (sub === "classrooms") screen = <Classrooms onBack={back} canComment={false} />;
   else if (sub === "pickup") screen = <GuardianPickupHub onBack={back} initialChild={child?.student_id} />;
