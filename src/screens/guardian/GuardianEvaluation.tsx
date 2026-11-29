@@ -160,7 +160,7 @@ export const GuardianGrades: React.FC<{
       <SSubBar title="التقييم والدرجات" subtitle={[childName, period].filter(Boolean).join(" · ")} onBack={onBack} />
       {kids && kids.length > 1 && kid != null && onKid ? <GKidChips label="الأبناء" value={kid} onChange={onKid} items={kids.map((k) => ({ key: k.student_id, label: k.student ?? "" }))} /> : null}
       <DataState loading={q.loading && !previewRows} error={q.error} missing={q.missing} empty={!rows.length} emptyTitle="لا توجد درجات منشورة بعد" onRetry={q.reload}>
-        <View style={{ backgroundColor: "#EAF6F1", borderWidth: 1, borderColor: "#D6ECE3", borderRadius: 28, padding: 20, overflow: "hidden", gap: 6 }}>
+        <View style={{ backgroundColor: "#EAF6F1", borderWidth: 1, borderColor: "#D6ECE3", borderRadius: 28, paddingHorizontal: 20, paddingVertical: 24, overflow: "hidden", gap: 6 }}>
           <View pointerEvents="none" style={{ position: "absolute", top: -60, start: -50, width: 170, height: 170, borderRadius: 85, backgroundColor: "#DDF0E8", opacity: 0.7 }} />
           <View pointerEvents="none" style={{ position: "absolute", bottom: -70, end: 40, width: 150, height: 150, borderRadius: 75, backgroundColor: "#DDF0E8", opacity: 0.5 }} />
           <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
@@ -175,7 +175,7 @@ export const GuardianGrades: React.FC<{
             </View>
           </View>
         </View>
-        <SSection title="درجات المواد" />
+        <View style={{ marginTop: 10 }}><SSection title="درجات المواد" /></View>
         <SCard style={{ borderRadius: 28, padding: 0, overflow: "hidden" }}>
           {rows.map((r, i) => {
             const [Icon, color] = subjectStyle(r.subject_name, i) as [React.ComponentType<{ size?: number; color?: string }>, string];
