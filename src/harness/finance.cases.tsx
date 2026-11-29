@@ -1,4 +1,5 @@
 /** حالات harness لمسار ws/13 (مالية/مشتريات). لا يعدّل Preview.tsx: يلتف على fetch قبله ويعرض حالاته فقط. */
+import { ExpenseForm } from "../screens/staff/finance/ProcurementForms";
 import { StatementView } from "../screens/staff/finance/StatementView";
 import "../theme/installScale";
 import React from "react";
@@ -37,7 +38,7 @@ const RPC: Record<string, Record<string, unknown>> = {
     sf_student_receipts: [], sf_transfer_files: [], sf_discount_list: [], sf_transport_accounts: [], sf_adjustments: [] },
 };
 for (const k of ["accounts", "collect", "receipts", "arrears", "buses", "file", "pay"]) RPC[`f-sf-${k}`] = RPC["f-sf"]!;
-const FORM = (edit: boolean) => ({ can_edit: edit, default_core: [{ key: "description", label: "البيان", protected: true }, { key: "supplier", label: "المورد", protected: true }, { key: "invoice_no", label: "رقم الفاتورة", required: true }, { key: "notes", label: "ملاحظات", hidden: true }], versions: [{ id: "v1", version: 1, status: "published", published_by: "مدير النظام", core: [{ key: "description", label: "البيان", protected: true }, { key: "supplier", label: "المورد", protected: true }, { key: "invoice_no", label: "رقم الفاتورة", required: true }, { key: "notes", label: "ملاحظات", hidden: true }], fields: [{ key: "f1", label: "رقم أمر الشراء", type: "text", required: true }, { key: "f2", label: "طريقة الدفع", type: "choice", options: ["نقدًا", "تحويل"] }] }] });
+const FORM = (edit: boolean) => ({ can_edit: edit, default_core: [{ key: "description", label: "البيان", protected: true }, { key: "supplier", label: "المورد", protected: true }, { key: "invoice_no", label: "رقم الفاتورة", required: true }, { key: "notes", label: "ملاحظات", hidden: true }], versions: [{ id: "v1", version: 1, status: "published", published_by: "مدير النظام", core: [{ key: "description", label: "البيان", protected: true }, { key: "supplier", label: "المورد", protected: true }, { key: "invoice_no", label: "رقم الفاتورة", required: true }, { key: "notes", label: "ملاحظات", hidden: true }], fields: [{ key: "f1", label: "رقم أمر الشراء", type: "text", required: true }, { key: "f2", label: "طريقة الدفع", type: "choice", options: ["نقدًا", "تحويل"] }, { key: "f3", label: "صورة أمر الشراء", type: "file", required: false }] }] });
 RPC["f-pc-batch"] = { ...RPC["f-pc"]!, pc_form_get: FORM(false), pc_custody_list: CUST };
 RPC["f-pc-form"] = { ...RPC["f-pc"]!, pc_form_get: FORM(true), pc_settings_log: [] }; RPC["f-pc-form"]!["pc_me"] = ME({ view: "branch", settings: "org" });
 RPC["f-pc-form-ro"] = { ...RPC["f-pc-form"]!, pc_form_get: FORM(false) };
@@ -54,7 +55,9 @@ RPC["f-pc-ops"]!["pc_me"] = ME({ view: "branch", approve: "branch", export: "bra
 const SFF = RPC["f-sf"]!["sf_get"] as Record<string, unknown>;
 const SFALL = { ...SFF, caps: { collect: true, setup: true, transport: true, discount: true }, available_discounts: [{ id: "d1", name: "خصم موظفي المدرسة", kind: "both", terms: [1, 2], value_type: "percent", value: 10 }], buses: [{ id: "b1", code: "باص 1", plate: "أ ب ج 1234", capacity: 40, op_status: "available" }], previous: [{ carry_id: "p1", year: "1447/1448", school: "مدرسة الاختبار", days_late: 0, obligation: { ...ob("op", "tuition", 2, { ...bal(9000, 0, 9500), remaining: 0, credit: 500 }) } }], discounts: [{ id: "x1", name: "خصم الإخوة", kind: "tuition", term: 1, amount: 900, active: true, manual_override: false }] };
 RPC["f-sf-all"] = { ...RPC["f-sf"]!, sf_get: SFALL };
-RPC["f-sf-stmt"] = RPC["f-sf-all"]!; RPC["f-sf-stmt-off"] = { ...RPC["f-sf-all"]!, sf_can: false };
+const STM = { ...SFALL, obligations: OBS.map((o) => ({ ...o, created_at: "2026-09-01" })), previous: (SFALL.previous as object[]).map((p) => ({ ...p, direction: "credit", carried_at: "2026-09-01", carried_amount: 500 })), collections: [{ id: "k1", amount: 4000, method: "bank", ref: "TR-8841", status: "active", paid_at: "2026-09-10", created_at: "2026-09-10T08:00:00Z", allocations: [{ obligation_id: "o1", amount: 4000 }] }] };
+RPC["f-sf-stmt"] = { ...RPC["f-sf-all"]!, sf_get: STM }; RPC["f-sf-stmt-off"] = { ...RPC["f-sf-all"]!, sf_get: STM, sf_can: false };
+RPC["f-pc-exp"] = { ...RPC["f-pc-batch"]!, pc_my_needs: [] };
 RPC["f-sf-disc"] = RPC["f-sf-all"]!; RPC["f-sf-trans"] = RPC["f-sf-all"]!; RPC["f-sf-credit"] = RPC["f-sf-all"]!; RPC["f-sf-cat"] = RPC["f-sf"]!;
 RPC["f-sf-rep"] = { ...RPC["f-sf"]!, sf_obligation_lines: [{ student_id: "s1", name: "منى العتيبي", cls: { stage: "الابتدائية", grade: "الثالث", section: "أ" }, year: "1448/1449", term: 1, kind: "tuition", status: "pending", balance: bal(9000, 900, 4000), previous: false, overdue: true, days_late: 59 }] };
 const NAME = typeof window !== "undefined" ? window.location.hash.replace("#", "").split(":")[0] ?? "" : "";
@@ -78,6 +81,7 @@ export default function Entry() {
   const sf = SFALL as never;
   const sheet = (n: React.ReactNode) => <SafeAreaProvider><View style={{ flex: 1, padding: 16, gap: 10 }} {...({ dir: "rtl" } as object)}><FontSetContext.Provider value={READEX}><AuthPreviewContext.Provider value={{ status: "signedIn", active: { ...ctx, role: "principal" }, perms: { "student_finance.view": true }, can: () => true, contexts: [], session: null } as never}>{ok || err ? n : null}</AuthPreviewContext.Provider></FontSetContext.Provider></View></SafeAreaProvider>;
   if (NAME === "f-sf-stmt" || NAME === "f-sf-stmt-off") return sheet(<StatementView id="s1" year="y1" canExport={NAME === "f-sf-stmt"} back={noopf} />);
+  if (NAME === "f-pc-exp") return sheet(<ExpenseForm org="1" me={ME({ view: "branch", create: "own", edit: "own" }) as never} initial={{ id: "e1", ref: "م-0007", rev: 1, own_funds: true, custody_id: null, school_id: "s1", description: "أدوات مختبر", supplier: "مكتبة الرياض", files: [{ id: "fl1", name: "فاتورة.pdf" }], custom: { f1: "PO-77", f3: "fl1" }, lines: [{ description: "أنابيب", amount: 300, taxable: true }] }} onDone={noopf} onCancel={noopf} />);
   if (NAME === "f-sf-disc") return sheet(<DiscountSheet f={sf} id="s1" done={noopf} cancel={noopf} />);
   if (NAME === "f-sf-trans") return sheet(<TransportSheet f={sf} id="s1" yearId="y1" done={noopf} cancel={noopf} />);
   if (NAME === "f-sf-credit") return sheet(<CreditSheet f={sf} id="s1" p={(SFALL.previous as never[])[0]} refund={false} done={noopf} cancel={noopf} />);
