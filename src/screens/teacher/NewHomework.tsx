@@ -64,9 +64,9 @@ export const Select: React.FC<{ label: string; value: string; options: { key: st
     <View style={styles.selWrap}>
       <AppText weight="bold" color="#0F2A25" style={{ fontSize: 13, lineHeight: 20 }}>{label}</AppText>
       <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={() => setOpen(!open)} style={styles.sel}>
-        {icon}
         <AppText weight="semibold" color="#0F2A25" style={[styles.flex, { fontSize: 15 }]} numberOfLines={1}>{cur?.label ?? "اختر"}</AppText>
-        <ChevronDown size={18} color="#6B7F79" />
+        {icon}
+        {icon ? null : <ChevronDown size={18} color="#6B7F79" />}
       </Pressable>
       {open ? <View style={styles.menu}>{options.map((o) => (
         <Pressable key={o.key} accessibilityRole="button" onPress={() => { onChange(o.key); setOpen(false); }} style={styles.menuItem}><AppText weight={o.key === value ? "extrabold" : "regular"} color="#0F2A25">{o.label}</AppText></Pressable>

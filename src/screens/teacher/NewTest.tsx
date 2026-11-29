@@ -7,7 +7,10 @@ import { useAuth } from "../../hooks/useAuth";
 import { errorText, useLoad } from "../../hooks/useLoad";
 import { riyadhIso } from "../../lib/homeworkRules";
 import { blankQuestion, CHOICE_Q, EXAM_DELIVERY, examArgs, examFormError, examTotal, QUESTION_TYPES, withType, type ExamDelivery, type ExamForm, type ExamQuestion } from "../../lib/examRules";
-import { AudiencePicker, When } from "./NewHomework";
+import { Select } from "./NewHomework";
+import { CalendarCheck, CalendarDays, Clock } from "lucide-react-native";
+import { nextDays } from "../../lib/homeworkRules";
+import { riyadhToday } from "../../lib/studentData";
 import { SPACING } from "../../theme/tokens";
 
 /** محرر سؤال واحد: النوع، النص، الدرجة، ثم البدائل والإجابة الصحيحة أو الإجابة النموذجية. */
@@ -51,12 +54,18 @@ const QuestionEditor: React.FC<{ q: ExamQuestion; i: number; delivery: ExamDeliv
 export const NewTest: React.FC<{ onBack: () => void; onCreated: (id: string, msg: string) => void }> = ({ onBack, onCreated }) => {
   const { active } = useAuth();
   const courses = useLoad(() => fetchMyCourses(active?.schoolId ?? ""), [active?.schoolId]);
-  const [f, setF] = useState<ExamForm>({ course_id: "", title: "", instructions: "", delivery: "online", from: null, due: null, duration: "45", count: "1", audience: "all", students: [] });
+  const [f, setF] = useState<ExamForm>({ course_id: "", title: "", instructions: "", delivery: "online", from: { d: nextDays(riyadhToday(), 21)[1] ?? riyadhToday(), t: "08:00" }, due: { d: nextDays(riyadhToday(), 21)[1] ?? riyadhToday(), t: "23:59" }, duration: "45", count: "1", audience: "all", students: [] });
   const [qs, setQs] = useState<ExamQuestion[]>([blankQuestion()]);
   const [busy, setBusy] = useState<"draft" | "pub" | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const set = <K extends keyof ExamForm>(k: K, v: ExamForm[K]) => setF((p) => ({ ...p, [k]: v }));
-  const course = courses.data?.find((c) => c.id === f.course_id);
+  const days = React.useMemo(() => nextDays(riyadhToday(), 21), []);
+  const [subject, setSubject] = useState("");
+  const list = courses.data ?? [];
+  const subjects = [...new Set(list.map((c) => c.subject))];
+  const subj = subject || subjects[0] || "";
+  const sections = list.filter((c) => c.subject === subj);
+  React.useEffect(() => { if (!f.course_id && sections[0]) setF((p) => ({ ...p, course_id: sections[0]!.id })); }, [sections.length, subj]); // eslint-disable-line react-hooks/exhaustive-deps
   const scheduled = !!f.from && (riyadhIso(f.from) ?? "") > new Date().toISOString();
   const move = (i: number, d: -1 | 1) => setQs((p) => { const j = i + d; if (j < 0 || j >= p.length) return p; const n = [...p]; [n[i], n[j]] = [n[j]!, n[i]!]; return n; });
   const save = async (publish: boolean) => {
@@ -73,42 +82,35 @@ export const NewTest: React.FC<{ onBack: () => void; onCreated: (id: string, msg
     } finally { setBusy(null); }
   };
   return (
-    <SubScreen title="اختبار جديد" eyebrow="إعداد الاختبار ونشره" onBack={onBack}>
+    <SubScreen title="اختبار جديد" eyebrow="جدولة اختبار لطلاب شعبتك" onBack={onBack}>
       <DataState loading={courses.loading} error={courses.error} empty={!courses.data?.length} emptyTitle="لا توجد مقررات بتكليف ساري لك" emptyHint="يُنشأ الاختبار فقط على مقرر اعتُمد تكليفك به." onRetry={courses.reload}>
-        <Panel style={styles.card}>
-          <AppText variant="bodyStrong" weight="extrabold">1. بيانات الاختبار</AppText>
-          <TextField label="اسم الاختبار" value={f.title} onChangeText={(v) => set("title", v)} maxLength={200} />
-          <AppText variant="label" weight="bold">طريقة التقديم</AppText>
-          <Chips label="طريقة التقديم" value={f.delivery} onChange={(v) => { set("delivery", v); if (v === "bubble") setQs((p) => p.map((q) => (["single", "truefalse"].includes(q.type) ? q : withType(q, "single")))); }}
-            items={(Object.keys(EXAM_DELIVERY) as ExamDelivery[]).map((key) => ({ key, label: EXAM_DELIVERY[key] }))} />
-          {f.delivery !== "online" ? <AppText variant="micro" color={COLORS.mutedForeground}>طباعة الأوراق ورصد التظليل من منصة ركاز.</AppText> : null}
-          <TextField label="التعليمات" value={f.instructions} onChangeText={(v) => set("instructions", v)} multiline maxLength={8000} />
-          <When label="البداية" value={f.from} onChange={(v) => set("from", v)} allowNone="فور النشر" />
-          <When label="النهاية" value={f.due} onChange={(v) => set("due", v)} />
-          <TextField label="المدة بالدقائق" value={f.duration} onChangeText={(v) => set("duration", v)} keyboardType="number-pad" ltr />
-        </Panel>
-        <Panel style={styles.card}>
-          <AppText variant="bodyStrong" weight="extrabold">2. الاستهداف</AppText>
-          <AppText variant="label" weight="bold">المقرر والشعبة</AppText>
-          <Chips label="المقرر" value={f.course_id} onChange={(v) => setF((p) => ({ ...p, course_id: v, students: [] }))} items={(courses.data ?? []).map((c) => ({ key: c.id, label: `${c.subject} — ${c.section}` }))} />
-          <AudiencePicker course={course} audience={f.audience} students={f.students} onChange={(a, st) => setF((p) => ({ ...p, audience: a, students: st }))} />
-        </Panel>
+        <TextField label="عنوان الاختبار" value={f.title} onChangeText={(v) => set("title", v)} maxLength={200} />
+        <View style={styles.pair}>
+          <View style={styles.flex}><Select label="المادة" value={subj} options={subjects.map((x) => ({ key: x, label: x }))} onChange={(k) => { setSubject(k); setF((p) => ({ ...p, course_id: list.find((c) => c.subject === k)?.id ?? "", students: [] })); }} /></View>
+          <View style={styles.flex}><Select label="الشعبة" value={f.course_id} options={sections.map((c) => ({ key: c.id, label: c.section }))} onChange={(k) => setF((p) => ({ ...p, course_id: k, students: [] }))} /></View>
+        </View>
+        <View style={styles.pair}>
+          <View style={styles.flex}><Select label="التاريخ" value={f.from?.d ?? ""} icon={<CalendarDays size={18} color="#0F5145" />} options={days.map((d) => ({ key: d, label: d.replace(/-/g, "/") }))} onChange={(k) => setF((p) => ({ ...p, from: { d: k, t: p.from?.t ?? "08:00" }, due: { d: k, t: "23:59" } }))} /></View>
+          <View style={styles.flex}><Select label="وقت البدء" value={f.from?.t ?? ""} icon={<Clock size={18} color="#0F5145" />} options={["07:00", "08:00", "09:00", "10:00", "11:00", "12:00"].map((t) => ({ key: t, label: t }))} onChange={(k) => setF((p) => ({ ...p, from: { d: p.from?.d ?? days[1] ?? days[0]!, t: k } }))} /></View>
+        </View>
+        <View style={styles.pair}>
+          <View style={styles.flex}><TextField label="المدة (دقيقة)" value={f.duration} onChangeText={(v) => set("duration", v)} keyboardType="number-pad" ltr /></View>
+          <View style={styles.flex}><TextField label="الدرجة العظمى" value={String(examTotal(qs))} editable={false} ltr /></View>
+        </View>
+        <TextField label="تعليمات الاختبار" value={f.instructions} onChangeText={(v) => set("instructions", v)} multiline maxLength={8000} />
         <View style={styles.head}>
-          <AppText variant="bodyStrong" weight="extrabold" style={styles.flex}>{`3. الأسئلة · ${qs.length} · ${examTotal(qs)} درجة`}</AppText>
+          <AppText variant="bodyStrong" weight="extrabold" style={styles.flex}>{`الأسئلة · ${qs.length} · ${examTotal(qs)} درجة`}</AppText>
         </View>
         {qs.map((q, i) => (
           <QuestionEditor key={i} q={q} i={i} delivery={f.delivery} onChange={(n) => setQs((p) => p.map((x, j) => (j === i ? n : x)))}
             onRemove={qs.length > 1 ? () => setQs((p) => p.filter((_, j) => j !== i)) : undefined} onMove={qs.length > 1 ? (d) => move(i, d) : undefined} />
         ))}
         <Button title="إضافة سؤال" variant="secondary" onPress={() => setQs((p) => [...p, blankQuestion()])} />
-        <Panel style={styles.card}>
-          <AppText variant="bodyStrong" weight="extrabold">4. النماذج</AppText>
-          <Chips label="عدد النماذج" value={f.count} onChange={(v) => set("count", v)} items={["1", "2", "3", "4"].map((k) => ({ key: k, label: k === "1" ? "نموذج واحد" : `${k} نماذج` }))} />
-          <AppText variant="micro" color={COLORS.mutedForeground}>تُولَّد النماذج بتدوير ترتيب الأسئلة والبدائل، والدرجة الكاملة مجموع درجات الأسئلة، ومحاولة واحدة لكل طالب.</AppText>
-        </Panel>
         {err ? <Notice tone="error">{err}</Notice> : null}
-        <Button title={scheduled ? "جدولة النشر" : "نشر الآن"} loading={busy === "pub"} disabled={!!busy} onPress={() => void save(true)} />
-        <Button title="حفظ مسودة" variant="secondary" loading={busy === "draft"} disabled={!!busy} onPress={() => void save(false)} />
+        <View style={styles.pair}>
+          <View style={styles.flex}><Button title="جدولة الاختبار" icon={CalendarCheck} loading={busy === "pub"} disabled={!!busy || !f.course_id} onPress={() => void save(true)} /></View>
+          <Button title="حفظ مسودة" variant="secondary" loading={busy === "draft"} disabled={!!busy} onPress={() => void save(false)} />
+        </View>
       </DataState>
     </SubScreen>
   );
@@ -117,6 +119,7 @@ export const NewTest: React.FC<{ onBack: () => void; onCreated: (id: string, msg
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   gapSm: { gap: SPACING.sm },
+  pair: { flexDirection: "row", gap: SPACING.md, alignItems: "flex-end" },
   card: { paddingVertical: SPACING.md, gap: SPACING.sm },
   head: { flexDirection: "row", alignItems: "center", gap: SPACING.xs },
   optRow: { flexDirection: "row", alignItems: "center", gap: SPACING.sm },
