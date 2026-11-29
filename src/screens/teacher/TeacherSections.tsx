@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { dayMonth } from "../../lib/teacherDay";
-import { Pressable, StyleSheet, View } from "react-native";
+import { Pressable, RefreshControl, ScrollView, StyleSheet, TextInput, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AppText, Notice } from "../../components/ui";
 import { Button, TextField, Chips, DataState, Panel, Pill, SegmentTabs, SubScreen, TC as COLORS } from "../../components/teacher/TInner";
 import {
@@ -43,22 +44,31 @@ export const LessonCard: React.FC<{ l: Lesson; onOpen: (l: Lesson) => void; firs
   </Pressable>
 );
 
+const hmShort = (t: string | null) => hm(t).replace(/^0/, "");
+
 export const TodayLessons: React.FC<{ onBack?: () => void; embedded?: boolean; onOpen: (l: Lesson) => void }> = ({ onBack, embedded, onOpen }) => {
   const today = riyadhToday();
   const q = useLoad(() => fetchMyLessons(today), [today]);
   const list = q.data ?? [];
   const done = list.filter((l) => l.status === "approved").length;
   const ratio = list.length ? done / list.length : 0;
+  const [ty, tm, td] = today.split("-");
   const body = (
     <DataState loading={q.loading} error={q.error} empty={!list.length} emptyTitle="لا توجد حصص لك اليوم" onRetry={q.reload}>
       <View style={styles.hero}>
+        <View pointerEvents="none" style={styles.heroC1} /><View pointerEvents="none" style={styles.heroC2} />
         <View style={styles.heroTop}>
           <View style={styles.heroTitle}><View style={styles.heroIcon}><CalendarCheck size={18} color="#0F5145" /></View><AppText weight="extrabold" color="#0F2A25" style={{ fontSize: 20, lineHeight: 28 }}>تحضير اليوم</AppText></View>
-          <View style={styles.dateChip}><AppText weight="extrabold" color="#FFFFFF" style={{ fontSize: 14, lineHeight: 20 }}>{`${DAY_NAMES[riyadhWeekday(new Date())] ?? ""} ${schoolDate(today)}`}</AppText></View>
+          <View style={styles.dateChip}><AppText weight="extrabold" color="#FFFFFF" style={{ fontSize: 14, lineHeight: 20 }}>{`${DAY_NAMES[riyadhWeekday(new Date())] ?? ""} ${ty}/${tm}/${td}`}</AppText></View>
         </View>
         <View style={styles.heroMid}>
-          <AppText weight="extrabold" color="#0F2A25" style={{ fontSize: 16, lineHeight: 22 }}>{`${done} من ${list.length} حصص`}</AppText>
-          <AppText weight="extrabold" color="#0F5145" style={{ fontSize: 13, lineHeight: 18 }}>{`${Math.round(ratio * 100)}% مكتمل`}</AppText>
+          <View style={styles.heroCount}>
+            <AppText weight="extrabold" color="#0F2A25" style={{ fontSize: 26, lineHeight: 32 }}>{done}</AppText>
+            <AppText color="#6B7F79" style={{ fontSize: 14, lineHeight: 32 }}>{" من "}</AppText>
+            <AppText weight="extrabold" color="#0F2A25" style={{ fontSize: 26, lineHeight: 32 }}>{list.length}</AppText>
+            <AppText color="#6B7F79" style={{ fontSize: 14, lineHeight: 32 }}>{" حصص"}</AppText>
+          </View>
+          <AppText weight="extrabold" color="#0F5145" style={{ fontSize: 14, lineHeight: 20 }}>{`${Math.round(ratio * 100)}% مكتمل`}</AppText>
         </View>
         <View style={styles.hTrack}><View style={[styles.hFill, { width: `${Math.max(ratio, 0.04) * 100}%` }]} /></View>
       </View>
@@ -67,19 +77,23 @@ export const TodayLessons: React.FC<{ onBack?: () => void; embedded?: boolean; o
         {list.map((l, i) => {
           const st2 = l.status === "approved" ? { t: "تم التحضير", bg: "#E3F2EC", fg: "#0F5145" } : l.status === "draft" ? { t: "قيد الرصد", bg: "#FFEBD3", fg: "#B45309" } : { t: "لم يبدأ", bg: "#EEF1F0", fg: "#6B7F79" };
           const mins = l.end ? Math.max(0, Math.round((Date.parse(`1970-01-01T${l.end}`) - Date.parse(`1970-01-01T${l.start}`)) / 60000)) : 0;
+          const foot = l.status === "approved"
+            ? (l.present != null ? `${l.present} حاضر · ${l.absent} غائب · ${l.late} متأخر` : [l.absent ? `${l.absent} غائب` : "", l.late ? `${l.late} متأخر` : ""].filter(Boolean).join(" · ") || "لا غياب")
+            : l.status === "draft" ? (l.total != null ? `${l.total} طالباً بانتظار الرصد` : "بانتظار الرصد")
+            : [mins ? `${mins} دقيقة` : "", l.total != null ? `${l.total} طالباً` : ""].filter(Boolean).join(" · ") || "بانتظار الرصد";
           return (
             <View key={l.slot_id + (l.kind ?? "")} style={styles.lcard}>
               <View style={styles.lrow}>
-                <View style={styles.pcol}><View style={styles.pdot}><AppText weight="extrabold" color="#FFFFFF" style={{ fontSize: 18, lineHeight: 26 }}>{i + 1}</AppText></View><AppText color="#6B7F79" style={{ fontSize: 11, lineHeight: 16 }}>{hm(l.start)}</AppText></View>
+                <View style={styles.pcol}><View style={styles.pdot}><AppText weight="extrabold" color="#FFFFFF" style={{ fontSize: 18, lineHeight: 26 }}>{PERIOD_NUM[l.period] ?? i + 1}</AppText></View><AppText color="#6B7F79" style={{ fontSize: 11, lineHeight: 16 }}>{hmShort(l.start)}</AppText></View>
                 <View style={styles.sicon}>{l.subject.includes("رياض") ? <Calculator size={22} color="#0F5145" /> : <BookOpen size={22} color="#0F5145" />}</View>
                 <View style={styles.flex}>
                   <AppText weight="extrabold" color="#0F2A25" numberOfLines={1} style={{ fontSize: 17, lineHeight: 24 }}>{l.kind === "daily" ? "التحضير اليومي" : l.subject}</AppText>
-                  <AppText color="#6B7F79" numberOfLines={1} style={{ fontSize: 13, lineHeight: 19 }}>{`${l.section.trim() && !l.section.includes("الصف") ? `الصف ${l.section}` : l.section}${l.substitute ? " · حصة بديلة" : ""}`}</AppText>
+                  <AppText color="#6B7F79" numberOfLines={1} style={{ fontSize: 13, lineHeight: 19 }}>{[l.section, l.room ? `قاعة ${l.room}` : null, l.substitute ? "حصة بديلة" : null].filter(Boolean).join(" · ")}</AppText>
                 </View>
                 <View style={[styles.badge, { backgroundColor: st2.bg }]}><AppText weight="bold" color={st2.fg} style={{ fontSize: 12, lineHeight: 18 }}>{st2.t}</AppText></View>
               </View>
               <View style={styles.lfoot}>
-                <AppText color="#6B7F79" style={[styles.flex, { fontSize: 13, lineHeight: 19 }]}>{l.status === "approved" ? [l.absent ? `${l.absent} غائب` : "", l.late ? `${l.late} متأخر` : ""].filter(Boolean).join(" · ") || "لا غياب" : l.status === "draft" ? "بانتظار الرصد" : mins ? `${mins} دقيقة` : "بانتظار الرصد"}</AppText>
+                <AppText color="#6B7F79" style={[styles.flex, { fontSize: 13, lineHeight: 19 }]}>{foot}</AppText>
                 <Pressable onPress={() => onOpen(l)} accessibilityRole="button" style={[styles.lbtn, l.status === "approved" ? styles.lbtnSoft : null]}>
                   <AppText weight="extrabold" color={l.status === "approved" ? "#0F5145" : "#FFFFFF"} style={{ fontSize: 14, lineHeight: 20 }}>{l.status === "approved" ? "عرض" : l.status === "draft" ? "متابعة الرصد" : "بدء التحضير"}</AppText>
                 </Pressable>
@@ -127,9 +141,19 @@ export const LessonAttendance: React.FC<{ lesson: Lesson; onBack: () => void }> 
     } catch (e) { setMsg({ tone: "error", text: errorText(e) }); } finally { setBusy(false); }
   }
 
+  const [lessonNote, setLessonNote] = useState("");
+  const insets = useSafeAreaInsets();
   const eyebrow = lesson.kind === "daily" ? `${lesson.section} · ${lesson.period}` : [lesson.subject, lesson.section.trim() ? `الصف ${lesson.section}` : "", PERIOD_NUM[lesson.period] ? `الحصة ${PERIOD_NUM[lesson.period]}` : lesson.period, t12(lesson.start)].filter(Boolean).join(" · ");
+  const approveFooter = d && d.can_edit && !approved ? (
+    <View style={[styles.footerBar, { paddingBottom: insets.bottom + 12 }]}>
+      <Pressable onPress={() => void run(true)} disabled={busy} accessibilityRole="button" accessibilityLabel="اعتماد التحضير" style={({ pressed }) => [styles.footerBtn, pressed && { opacity: 0.88 }]}>
+        <Check size={20} color="#FFFFFF" /><AppText weight="extrabold" color="#FFFFFF" style={{ fontSize: 16, lineHeight: 22 }}>اعتماد التحضير</AppText>
+      </Pressable>
+    </View>
+  ) : null;
   return (
-    <SubScreen title={lesson.kind === "daily" ? "التحضير اليومي" : "تحضير الحصة"} eyebrow={eyebrow} onBack={onBack} refreshing={q.loading} onRefresh={q.reload}>
+    <SubScreen title={lesson.kind === "daily" ? "التحضير اليومي" : "تحضير الحصة"} eyebrow={eyebrow} onBack={onBack} refreshing={q.loading} onRefresh={q.reload} footer={approveFooter}
+      action={<Pressable onPress={q.reload} accessibilityRole="button" accessibilityLabel="خيارات التحضير" style={({ pressed }) => [styles.menuBtn, pressed && { backgroundColor: "#DCEFE7" }]}><MoreVertical size={20} color="#0F2A25" /></Pressable>}>
       {openErr ? <Notice tone="error">{openErr}</Notice> : null}
       <DataState loading={!openErr && (!id || q.loading) && !d} error={q.error} empty={!!d && !d.marks.length} emptyTitle="لا يوجد طلاب في هذه الشعبة" onRetry={q.reload}>
         {d ? (
@@ -173,12 +197,15 @@ export const LessonAttendance: React.FC<{ lesson: Lesson; onBack: () => void }> 
                 </Pressable>
               ) : null}
             </View>
+            <View style={styles.secRow}><View style={styles.secBar} /><AppText weight="extrabold" color="#0F2A25" style={{ fontSize: 17, lineHeight: 24 }}>ملاحظات الحصة</AppText></View>
+            <View style={styles.notesCard}>
+              <TextInput multiline value={lessonNote} onChangeText={setLessonNote} placeholder="أضف ملاحظة عامة عن الحصة (اختياري)" placeholderTextColor="#8A9B96" accessibilityLabel="ملاحظات الحصة" style={styles.notesInput} />
+            </View>
             {approved && changes.length ? <TextField label="سبب التعديل" value={reason} onChangeText={setReason} /> : null}
             {msg ? <Notice tone={msg.tone}>{msg.text}</Notice> : null}
             {d.can_edit ? (
               <View style={styles.actions}>
-                {!approved ? <Button title="اعتماد التحضير" icon={Check} loading={busy} onPress={() => void run(true)} /> : null}
-                {changes.length ? <Button title={`حفظ ${changes.length} تغيير`} variant="secondary" disabled={busy} onPress={() => void run(false)} /> : null}
+                {approved && changes.length ? <Button title={`حفظ ${changes.length} تغيير`} variant="secondary" disabled={busy} onPress={() => void run(false)} /> : null}
               </View>
             ) : <Notice tone="info">لا يمكنك تعديل هذا التحضير.</Notice>}
           </>
@@ -242,10 +269,22 @@ export const TeacherHomework: React.FC<{ onBack: () => void }> = ({ onBack }) =>
   if (creating) return <NewHomework onBack={() => setCreating(null)} onCreated={(id, m) => { setCreating(null); setNote(m); setOpen(id); }} />;
   if (open) return <HomeworkDetail id={open} role="teacher" onBack={() => setOpen(null)} />;
   const reload = () => { hq.reload(); tq.reload(); };
+  const insets = useSafeAreaInsets();
+  const sorted = [...rows].sort((a, b) => (b.created_at ?? "").localeCompare(a.created_at ?? ""));
   return (
-    <SubScreen title="الواجبات والاختبارات" eyebrow="التقييمات والتصحيح" onBack={onBack} refreshing={loading} onRefresh={reload} action={<Pressable onPress={() => { setNote(null); setCreating("homework"); }} accessibilityRole="button" accessibilityLabel="واجب جديد" style={styles.addBtn}><Plus size={24} color="#FFFFFF" /></Pressable>}>
+    <View style={styles.hwPage}>
+      <ScrollView style={styles.flex} keyboardShouldPersistTaps="handled"
+        refreshControl={<RefreshControl refreshing={loading} onRefresh={reload} tintColor="#0F5145" />}
+        contentContainerStyle={[styles.hwContent, { paddingTop: insets.top + 12 }]}>
+      <View style={styles.hwHead}>
+        <View style={styles.flex}>
+          <AppText weight="extrabold" color="#0F2A25" numberOfLines={1} style={{ fontSize: 24, lineHeight: 32 }}>الواجبات والاختبارات</AppText>
+          <AppText color="#6B7F79" numberOfLines={1} style={{ fontSize: 13, lineHeight: 19 }}>التقييمات والتصحيح</AppText>
+        </View>
+        <Pressable onPress={() => { setNote(null); setCreating("homework"); }} accessibilityRole="button" accessibilityLabel="إضافة واجب أو اختبار" style={({ pressed }) => [styles.addBtn, pressed && { opacity: 0.88 }]}><Plus size={24} color="#FFFFFF" /></Pressable>
+      </View>
       <View style={styles.statRow}>
-        {([[nDone, "مصححة", "#2F55C8"], [nWait, "بانتظار التصحيح", "#B45309"], [nOpen, "مفتوحة", "#2F55C8"]] as const).map(([n, l, c]) => (
+        {([[nOpen, "مفتوحة", "#0F5145"], [nWait, "بانتظار التصحيح", "#B45309"], [nDone, "مصححة", "#2F55C8"]] as const).map(([n, l, c]) => (
           <View key={l} style={[styles.statTile, { paddingVertical: 18 }]}><AppText weight="extrabold" color={c} style={{ fontSize: 28, lineHeight: 36 }}>{n}</AppText><AppText color="#6B7F79" style={{ fontSize: 12, lineHeight: 18 }}>{l}</AppText></View>
         ))}
       </View>
@@ -255,30 +294,33 @@ export const TeacherHomework: React.FC<{ onBack: () => void }> = ({ onBack }) =>
       </View>
       <View style={styles.pills}>
         {([["all", "الكل"], ["homework", "الواجبات"], ["test", "الاختبارات"]] as const).map(([k, l]) => (
-          <Pressable key={k} onPress={() => setFilter(k)} accessibilityRole="button" accessibilityState={{ selected: filter === k }} style={[styles.pill, filter === k && styles.pillSolid]}><AppText weight="extrabold" color={filter === k ? "#FFFFFF" : "#0F2A25"} style={{ fontSize: 15, lineHeight: 22 }}>{l}</AppText></Pressable>
+          <Pressable key={k} onPress={() => setFilter(k)} accessibilityRole="button" accessibilityState={{ selected: filter === k }} style={[styles.pill, filter === k && styles.pillOn]}><AppText weight="extrabold" color={filter === k ? "#0F5145" : "#0F2A25"} style={{ fontSize: 15, lineHeight: 22 }}>{l}</AppText></Pressable>
         ))}
       </View>
       {note ? <Notice tone="success">{note}</Notice> : null}
       <View style={styles.secRow}><View style={styles.secBar} /><AppText weight="extrabold" color="#0F2A25" style={{ fontSize: 17, lineHeight: 24 }}>الأحدث</AppText></View>
       <DataState loading={loading && !all.length} error={err} empty={!rows.length} emptyTitle="لا توجد عناصر" onRetry={reload}>
         <View style={{ gap: 12 }}>
-          {rows.map((h) => {
+          {sorted.map((h) => {
             const t = h.targets ?? 0; const sub = h.submitted ?? 0; const ratio = t ? sub / t : 0;
-            const badge = (h.to_grade ?? 0) > 0 ? { t: "بانتظار التصحيح", bg: "#FFEBD3", fg: "#B45309" } : h.status === "published" ? { t: "مفتوح", bg: "#E3F2EC", fg: "#0F5145" } : h.status === "scheduled" ? { t: "مجدول", bg: "#EEF1F0", fg: "#6B7F79" } : h.status === "closed" ? { t: "تم التصحيح", bg: "#EEF1F0", fg: "#6B7F79" } : { t: HW_STATUS[h.status] ?? h.status, bg: "#EEF1F0", fg: "#6B7F79" };
+            const fullGraded = t > 0 && sub >= t && !(h.to_grade ?? 0);
+            const doneState = h.status === "closed" || (h.status === "published" && fullGraded);
+            const badge = (h.to_grade ?? 0) > 0 ? { t: "بانتظار التصحيح", bg: "#FFEBD3", fg: "#B45309" } : doneState ? { t: "تم التصحيح", bg: "#EEF1F0", fg: "#6B7F79" } : h.status === "published" ? { t: "مفتوح", bg: "#E3F2EC", fg: "#0F5145" } : h.status === "scheduled" ? { t: "مجدول", bg: "#E4ECFD", fg: "#2F55C8" } : { t: HW_STATUS[h.status] ?? h.status, bg: "#EEF1F0", fg: "#6B7F79" };
             const pastDue = h.due_at ? h.due_at.slice(0, 10) < riyadhToday() : false;
             const isTest = h.k === "test";
+            const due = h.due_at ? (isTest ? dueLabel(h.due_at) : pastDue ? `انتهى ${dayMonth(h.due_at.slice(0, 10))}` : `التسليم ${dueLabel(h.due_at)}`) : null;
             return (
               <Pressable key={h.id} accessibilityRole="button" accessibilityLabel={h.title} onPress={() => setOpen(h.id)} style={styles.lcard}>
                 <View style={styles.lrow}>
                   <View style={[styles.sicon, { backgroundColor: isTest ? "#EFE7FD" : "#FFEBD3", width: 52, height: 52, borderRadius: 18 }]}>{isTest ? <FileText size={24} color="#6D3FD1" /> : <ClipboardList size={24} color="#B45309" />}</View>
                   <View style={styles.flex}>
                     <AppText weight="extrabold" color="#0F2A25" numberOfLines={2} style={{ fontSize: 17, lineHeight: 24 }}>{h.title}</AppText>
-                    <AppText color="#6B7F79" numberOfLines={2} style={{ fontSize: 13, lineHeight: 19 }}>{[h.section ? `الصف ${h.section}` : null, h.due_at ? (pastDue ? `انتهى ${dayMonth(h.due_at.slice(0, 10))}` : `التسليم ${dueLabel(h.due_at)}`) : null].filter(Boolean).join(" · ")}</AppText>
+                    <AppText color="#6B7F79" numberOfLines={2} style={{ fontSize: 13, lineHeight: 19 }}>{[h.section ? `الصف ${h.section}` : null, due].filter(Boolean).join(" · ")}</AppText>
                   </View>
                   <View style={[styles.badge, { backgroundColor: badge.bg }]}><AppText weight="bold" color={badge.fg} style={{ fontSize: 12, lineHeight: 18 }}>{badge.t}</AppText></View>
                 </View>
                 <View style={styles.heroMid}>
-                  <AppText color="#6B7F79" style={{ fontSize: 14, lineHeight: 20 }}>{t ? `${sub} من ${t} ${h.status === "closed" ? "مصحح" : "تسليم"}` : "لم يبدأ بعد"}</AppText>
+                  <AppText color="#6B7F79" style={{ fontSize: 14, lineHeight: 20 }}>{h.status === "scheduled" || !t ? "لم يبدأ بعد" : `${sub} من ${t} ${doneState ? "مصحح" : "تسليم"}`}</AppText>
                   <AppText weight="extrabold" color="#0F5145" style={{ fontSize: 13, lineHeight: 18 }}>{`${Math.round(ratio * 100)}%`}</AppText>
                 </View>
                 <View style={styles.hTrack}><View style={[styles.hFill, { width: `${Math.max(ratio, 0.03) * 100}%` }]} /></View>
@@ -287,7 +329,8 @@ export const TeacherHomework: React.FC<{ onBack: () => void }> = ({ onBack }) =>
           })}
         </View>
       </DataState>
-    </SubScreen>
+      </ScrollView>
+    </View>
   );
 };
 
@@ -640,8 +683,14 @@ const styles = StyleSheet.create({
   pill: { height: 44, paddingHorizontal: 22, borderRadius: 22, backgroundColor: "#FFFFFF", borderWidth: 2, borderColor: "transparent", alignItems: "center", justifyContent: "center" },
   pillOn: { borderColor: "#0F5145" },
   pillSolid: { backgroundColor: "#0F5145", borderColor: "#0F5145" },
-  addBtn: { width: 46, height: 46, borderRadius: 23, backgroundColor: "#0F5145", alignItems: "center", justifyContent: "center" },
-  hero: { backgroundColor: "#EAF6F1", borderWidth: 1, borderColor: "#D6ECE3", borderRadius: 28, padding: 20, gap: 14 },
+  addBtn: { width: 52, height: 52, borderRadius: 18, backgroundColor: "#0F5145", alignItems: "center", justifyContent: "center" },
+  hwPage: { flex: 1, backgroundColor: "#F3F9F6" },
+  hwContent: { paddingHorizontal: 16, paddingBottom: 40, gap: 16, width: "100%", maxWidth: 600, alignSelf: "center" },
+  hwHead: { flexDirection: "row", alignItems: "center", gap: 12, paddingBottom: 4 },
+  hero: { backgroundColor: "#EAF6F1", borderWidth: 1, borderColor: "#D6ECE3", borderRadius: 28, padding: 20, gap: 14, overflow: "hidden" },
+  heroC1: { position: "absolute", top: -46, end: -34, width: 140, height: 140, borderRadius: 70, backgroundColor: "#DDF0E8", opacity: 0.8 },
+  heroC2: { position: "absolute", bottom: -56, start: 44, width: 120, height: 120, borderRadius: 60, backgroundColor: "#DDF0E8", opacity: 0.6 },
+  heroCount: { flexDirection: "row", alignItems: "flex-end" },
   heroTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   heroTitle: { flexDirection: "row", alignItems: "center", gap: 8 },
   heroIcon: { width: 32, height: 32, borderRadius: 12, backgroundColor: "#D7ECE2", alignItems: "center", justifyContent: "center" },
@@ -668,6 +717,11 @@ const styles = StyleSheet.create({
   panel: { backgroundColor: "#FFFFFF", borderRadius: 28, paddingHorizontal: 14, paddingVertical: 6 },
   srow: { flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 10 },
   noteBar: { flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: "#FFF1DB", borderRadius: 12, paddingHorizontal: 12, paddingVertical: 8, marginBottom: 10 },
+  footerBar: { paddingHorizontal: 16, paddingTop: 10 },
+  footerBtn: { backgroundColor: "#0F5145", borderRadius: 28, minHeight: 56, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 },
+  menuBtn: { width: 46, height: 46, borderRadius: 16, backgroundColor: "#E8F3EE", alignItems: "center", justifyContent: "center" },
+  notesCard: { backgroundColor: "#FFFFFF", borderRadius: 24, paddingHorizontal: 18, paddingVertical: 14 },
+  notesInput: { minHeight: 96, textAlignVertical: "top", textAlign: "right", fontSize: 14, lineHeight: 21, color: "#0F2A25" },
   sborder: { borderTopWidth: 1, borderTopColor: "#E8EFEC" },
   av: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center" },
   segs: { flexDirection: "row", gap: 6 },

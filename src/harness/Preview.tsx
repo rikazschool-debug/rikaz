@@ -31,6 +31,7 @@ import { NotificationsList, NotificationsPage } from "../screens/shared/Notifica
 import { SSubPage } from "../components/student/SKit";
 import { StudentAccount } from "../screens/student/StudentAccount";
 import { TeacherHome } from "../screens/teacher/TeacherHome";
+import { TeacherServices } from "../screens/teacher/TeacherShell";
 import { TeacherComm } from "../screens/teacher/TeacherComm";
 import { TeacherAccount } from "../screens/teacher/TeacherAccount";
 import { TeacherTimetable } from "../screens/teacher/TeacherTimetable";
@@ -99,17 +100,19 @@ const CASE_DATA: Record<string, { NOW?: number | null; MOCKS?: Record<string, un
     },
   },
   "t-lessons": {
+    NOW: Date.parse("2026-11-29T06:41:00.000Z"),
     MOCKS: {
       la_my_lessons: [
-        { slot_id: "s1", start: "07:30:00", end: "08:15:00", period: "الأولى", subject: "رياضيات", section: "3/أ", session_id: "x", status: "approved", absent: 2, late: 1 },
-        { slot_id: "s2", start: "08:20:00", end: "09:05:00", period: "الثانية", subject: "رياضيات", section: "3/ب", session_id: "y", status: "draft", absent: 0, late: 0 },
-        { slot_id: "s3", start: "09:25:00", end: "10:10:00", period: "الثالثة", subject: "رياضيات", section: "2/ج", session_id: null, status: "none", absent: 0, late: 0 },
-        { slot_id: "s4", start: "10:15:00", end: "11:00:00", period: "الرابعة", subject: "رياضيات", section: "1/ج", session_id: null, status: "none", absent: 0, late: 0 },
-        { slot_id: "s5", start: "11:10:00", end: "11:55:00", period: "الخامسة", subject: "رياضيات", section: "1/د", session_id: null, status: "none", absent: 0, late: 0 },
+        { slot_id: "s1", start: "07:30:00", end: "08:15:00", period: "الأولى", subject: "رياضيات", section: "3/أ", room: "12", session_id: "x", status: "approved", present: 24, absent: 2, late: 1, total: 27 },
+        { slot_id: "s2", start: "08:20:00", end: "09:05:00", period: "الثانية", subject: "رياضيات", section: "3/ب", room: "14", session_id: "y", status: "draft", absent: 0, late: 0, total: 27 },
+        { slot_id: "s3", start: "09:25:00", end: "10:10:00", period: "الثالثة", subject: "رياضيات", section: "2/ج", room: "9", session_id: null, status: "none", absent: 0, late: 0, total: 27 },
+        { slot_id: "s4", start: "11:10:00", end: "11:55:00", period: "الخامسة", subject: "رياضيات", section: "1/د", room: "3", session_id: null, status: "none", absent: 0, late: 0, total: 27 },
+        { slot_id: "s5", start: "12:00:00", end: "12:45:00", period: "السادسة", subject: "رياضيات", section: "3/أ", room: "12", session_id: "z", status: "approved", present: 27, absent: 0, late: 0, total: 27 },
       ],
     },
   },
   "t-att": {
+    NOW: Date.parse("2026-11-29T06:41:00.000Z"),
     MOCKS: {
       la_get: { id: "x", date: "2026-11-29", status: "draft", rev: 1, can_edit: true, subject: "رياضيات", section: "3/أ", period: "الأولى", teacher: "م", approved_at: null, marks: [
         { student_id: "1", name: "سارة أحمد", status: "present", note: null }, { student_id: "2", name: "خالد المطيري", status: "present", note: null },
@@ -121,6 +124,7 @@ const CASE_DATA: Record<string, { NOW?: number | null; MOCKS?: Record<string, un
     },
   },
   "t-hw": {
+    NOW: Date.parse("2026-11-29T06:41:00.000Z"),
     MOCKS: {
       student_homework: [
     { id: "h1", title: "حل تمارين صفحة 45", kind: "homework", subject: "الرياضيات", sub_status: "none", due_at: "2026-11-30T20:00:00Z", effective_due: "2026-11-30T20:00:00Z" },
@@ -129,27 +133,27 @@ const CASE_DATA: Record<string, { NOW?: number | null; MOCKS?: Record<string, un
     { id: "h4", title: "بحث عن دورة الماء", kind: "homework", subject: "العلوم", sub_status: "submitted", due_at: "2026-11-26T20:00:00Z", effective_due: "2026-11-26T20:00:00Z" },
     { id: "h5", title: "قراءة قصة مصوّرة", kind: "homework", subject: "اللغة الإنجليزية", sub_status: "returned", due_at: "2026-11-24T20:00:00Z", effective_due: "2026-11-24T20:00:00Z" },
   ],
-  homework_list: [
-        { id: "h1", title: "حل تمارين الفصل الثالث", kind: "homework", subject: "الرياضيات", section: "3/أ", status: "published", due_at: "2026-12-01T20:00:00Z", targets: 27, submitted: 18, late: 0, to_grade: 0 },
-        { id: "h2", title: "ورقة عمل الدوال", kind: "homework", subject: "الرياضيات", section: "2/ج", status: "published", due_at: "2026-11-26T20:00:00Z", targets: 26, submitted: 25, late: 0, to_grade: 4 },
-        { id: "h3", title: "قراءة درس الفصل الرابع", kind: "homework", subject: "الرياضيات", section: "3/أ", status: "published", due_at: "2026-12-03T20:00:00Z", targets: 25, submitted: 6, late: 0, to_grade: 0 },
-        { id: "h4", title: "تدريبات المعادلات", kind: "homework", subject: "الرياضيات", section: "3/ب", status: "published", due_at: "2026-11-27T20:00:00Z", targets: 24, submitted: 24, late: 1, to_grade: 5 },
-        { id: "h5", title: "حل مسائل الجمع", kind: "homework", subject: "الرياضيات", section: "1/د", status: "published", due_at: "2026-11-25T20:00:00Z", targets: 22, submitted: 22, late: 0, to_grade: 3 },
-        { id: "h6", title: "مراجعة الجداول", kind: "homework", subject: "الرياضيات", section: "2/ج", status: "closed", due_at: "2026-11-20T20:00:00Z", targets: 26, submitted: 26, late: 0, to_grade: 0 },
-        { id: "h7", title: "واجب الكسور", kind: "homework", subject: "الرياضيات", section: "3/أ", status: "closed", due_at: "2026-11-18T20:00:00Z", targets: 27, submitted: 26, late: 0, to_grade: 0 },
-        { id: "h8", title: "تمارين القسمة", kind: "homework", subject: "الرياضيات", section: "3/ب", status: "closed", due_at: "2026-11-16T20:00:00Z", targets: 24, submitted: 24, late: 0, to_grade: 0 },
-        { id: "t1", title: "اختبار قصير: المعادلات", kind: "test", subject: "الرياضيات", section: "3/ب", status: "scheduled", due_at: "2026-12-06T07:30:00Z", targets: null, submitted: null, late: null, to_grade: null },
-        { id: "t2", title: "اختبار الوحدة الثانية", kind: "test", subject: "الرياضيات", section: "1/أ", status: "closed", due_at: "2026-11-25T08:00:00Z", targets: 27, submitted: 27, late: 0, to_grade: 0 },
-        { id: "t3", title: "اختبار قصير: الجمع", kind: "test", subject: "الرياضيات", section: "1/د", status: "published", due_at: "2026-12-02T08:00:00Z", targets: 22, submitted: 0, late: 0, to_grade: 0 },
-        { id: "t4", title: "اختبار الفصل الأول", kind: "test", subject: "الرياضيات", section: "3/أ", status: "published", due_at: "2026-11-24T08:00:00Z", targets: 27, submitted: 27, late: 0, to_grade: 6 },
-        { id: "t5", title: "اختبار قصير: القياس", kind: "test", subject: "الرياضيات", section: "2/ج", status: "published", due_at: "2026-11-23T08:00:00Z", targets: 26, submitted: 25, late: 0, to_grade: 4 },
-        { id: "t6", title: "اختبار الوحدة الأولى", kind: "test", subject: "الرياضيات", section: "3/أ", status: "closed", due_at: "2026-11-10T08:00:00Z", targets: 27, submitted: 27, late: 0, to_grade: 0 },
-        { id: "t7", title: "اختبار قصير: الأشكال", kind: "test", subject: "الرياضيات", section: "3/ب", status: "closed", due_at: "2026-11-09T08:00:00Z", targets: 24, submitted: 24, late: 0, to_grade: 0 },
-        { id: "t8", title: "اختبار قصير: الأعداد", kind: "test", subject: "الرياضيات", section: "1/أ", status: "closed", due_at: "2026-11-05T08:00:00Z", targets: 22, submitted: 22, late: 0, to_grade: 0 },
-        { id: "t9", title: "اختبار قصير: الطرح", kind: "test", subject: "الرياضيات", section: "1/د", status: "closed", due_at: "2026-11-04T08:00:00Z", targets: 21, submitted: 21, late: 0, to_grade: 0 },
-        { id: "t10", title: "اختبار قصير: الضرب", kind: "test", subject: "الرياضيات", section: "2/ج", status: "closed", due_at: "2026-11-03T08:00:00Z", targets: 26, submitted: 26, late: 0, to_grade: 0 },
-        { id: "t11", title: "اختبار قصير: الكسور", kind: "test", subject: "الرياضيات", section: "3/أ", status: "closed", due_at: "2026-11-02T08:00:00Z", targets: 27, submitted: 27, late: 0, to_grade: 0 },
-        { id: "t12", title: "اختبار تجريبي", kind: "test", subject: "الرياضيات", section: "3/ب", status: "closed", due_at: "2026-10-29T08:00:00Z", targets: 24, submitted: 24, late: 0, to_grade: 0 },
+      homework_list: [
+        { id: "h1", title: "حل تمارين الفصل الثالث", kind: "homework", subject: "الرياضيات", section: "3/أ", status: "published", due_at: "2026-12-01T20:00:00Z", targets: 27, submitted: 18, late: 0, to_grade: 0, created_at: "2026-11-29T06:00:00Z" },
+        { id: "t1", title: "اختبار قصير: المعادلات", kind: "test", subject: "الرياضيات", section: "3/ب", status: "scheduled", due_at: "2026-12-06T07:30:00Z", targets: null, submitted: null, late: null, to_grade: null, created_at: "2026-11-28T09:00:00Z" },
+        { id: "h2", title: "ورقة عمل الدوال", kind: "homework", subject: "الرياضيات", section: "2/ج", status: "published", due_at: "2026-11-26T20:00:00Z", targets: 26, submitted: 25, late: 0, to_grade: 4, created_at: "2026-11-27T10:00:00Z" },
+        { id: "t2", title: "اختبار الوحدة الثانية", kind: "test", subject: "الرياضيات", section: "3/أ", status: "closed", due_at: "2026-11-25T08:00:00Z", targets: 27, submitted: 27, late: 0, to_grade: 0, created_at: "2026-11-26T08:00:00Z" },
+        { id: "h3", title: "قراءة درس الفصل الرابع", kind: "homework", subject: "الرياضيات", section: "3/أ", status: "published", due_at: "2026-12-03T20:00:00Z", targets: 25, submitted: 6, late: 0, to_grade: 0, created_at: "2026-11-25T09:00:00Z" },
+        { id: "t3", title: "اختبار قصير: الجمع", kind: "test", subject: "الرياضيات", section: "1/د", status: "published", due_at: "2026-12-02T08:00:00Z", targets: 22, submitted: 0, late: 0, to_grade: 0, created_at: "2026-11-24T09:00:00Z" },
+        { id: "h4", title: "تدريبات المعادلات", kind: "homework", subject: "الرياضيات", section: "3/ب", status: "published", due_at: "2026-11-27T20:00:00Z", targets: 24, submitted: 24, late: 1, to_grade: 5, created_at: "2026-11-23T09:00:00Z" },
+        { id: "t4", title: "اختبار الفصل الأول", kind: "test", subject: "الرياضيات", section: "3/أ", status: "published", due_at: "2026-11-24T08:00:00Z", targets: 27, submitted: 27, late: 0, to_grade: 6, created_at: "2026-11-22T09:00:00Z" },
+        { id: "h5", title: "حل مسائل الجمع", kind: "homework", subject: "الرياضيات", section: "1/د", status: "published", due_at: "2026-11-25T20:00:00Z", targets: 22, submitted: 22, late: 0, to_grade: 3, created_at: "2026-11-21T09:00:00Z" },
+        { id: "t5", title: "اختبار قصير: القياس", kind: "test", subject: "الرياضيات", section: "2/ج", status: "published", due_at: "2026-11-23T08:00:00Z", targets: 26, submitted: 25, late: 0, to_grade: 4, created_at: "2026-11-20T09:00:00Z" },
+        { id: "h6", title: "مراجعة الجداول", kind: "homework", subject: "الرياضيات", section: "2/ج", status: "closed", due_at: "2026-11-20T20:00:00Z", targets: 26, submitted: 26, late: 0, to_grade: 0, created_at: "2026-11-19T09:00:00Z" },
+        { id: "t6", title: "اختبار الوحدة الأولى", kind: "test", subject: "الرياضيات", section: "3/أ", status: "closed", due_at: "2026-11-10T08:00:00Z", targets: 27, submitted: 27, late: 0, to_grade: 0, created_at: "2026-11-18T09:00:00Z" },
+        { id: "h7", title: "واجب الكسور", kind: "homework", subject: "الرياضيات", section: "3/أ", status: "closed", due_at: "2026-11-18T20:00:00Z", targets: 27, submitted: 26, late: 0, to_grade: 0, created_at: "2026-11-17T09:00:00Z" },
+        { id: "t7", title: "اختبار قصير: الأشكال", kind: "test", subject: "الرياضيات", section: "3/ب", status: "closed", due_at: "2026-11-09T08:00:00Z", targets: 24, submitted: 24, late: 0, to_grade: 0, created_at: "2026-11-16T09:00:00Z" },
+        { id: "h8", title: "تمارين القسمة", kind: "homework", subject: "الرياضيات", section: "3/ب", status: "closed", due_at: "2026-11-16T20:00:00Z", targets: 24, submitted: 24, late: 0, to_grade: 0, created_at: "2026-11-15T09:00:00Z" },
+        { id: "t8", title: "اختبار قصير: الأعداد", kind: "test", subject: "الرياضيات", section: "1/أ", status: "closed", due_at: "2026-11-05T08:00:00Z", targets: 22, submitted: 22, late: 0, to_grade: 0, created_at: "2026-11-14T09:00:00Z" },
+        { id: "t9", title: "اختبار قصير: الطرح", kind: "test", subject: "الرياضيات", section: "1/د", status: "closed", due_at: "2026-11-04T08:00:00Z", targets: 21, submitted: 21, late: 0, to_grade: 0, created_at: "2026-11-13T09:00:00Z" },
+        { id: "t10", title: "اختبار قصير: الضرب", kind: "test", subject: "الرياضيات", section: "2/ج", status: "closed", due_at: "2026-11-03T08:00:00Z", targets: 26, submitted: 26, late: 0, to_grade: 0, created_at: "2026-11-12T09:00:00Z" },
+        { id: "t11", title: "اختبار قصير: الكسور", kind: "test", subject: "الرياضيات", section: "3/أ", status: "closed", due_at: "2026-11-02T08:00:00Z", targets: 27, submitted: 27, late: 0, to_grade: 0, created_at: "2026-11-11T09:00:00Z" },
+        { id: "t12", title: "اختبار تجريبي", kind: "test", subject: "الرياضيات", section: "3/ب", status: "closed", due_at: "2026-10-29T08:00:00Z", targets: 24, submitted: 24, late: 0, to_grade: 0, created_at: "2026-11-10T09:00:00Z" },
       ],
     },
   },
@@ -375,7 +379,8 @@ const Screen: React.FC<{ name: string }> = ({ name }) => {
   if (name === "g-att") return <FontSetContext.Provider value={READEX}><SubChromeContext.Provider value={{ unread: true, onBell: noop }}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><StudentScope studentId="1" schoolId="1"><GuardianAttendance onBack={noop} childName="سارة · الثالث أ" kids={KIDS} kid="k1" onKid={noop} /></StudentScope></View></SubChromeContext.Provider></FontSetContext.Provider>;
   if (name === "g-fin") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><ChildFinance studentId="1" name="سارة" onBack={noop} /></View></FontSetContext.Provider>;
   if (name === "t-tt") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><View style={{ paddingTop: 10 }}><STopBar hideAvatar title="جدولي" subtitle="29 نوفمبر - 3 ديسمبر" unread onBell={noop} onAccount={noop} /></View><View style={{ flex: 1 }}><TeacherTimetable onLesson={noop} onDuties={noop} /></View><BottomBar items={bar as never} value="schedule" onChange={noop} palette={BAR} /></View></FontSetContext.Provider>;
-  if (name === "t-hw") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><TeacherHomework onBack={noop} /></View></FontSetContext.Provider>;
+  if (name === "t-hw") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><View style={{ flex: 1 }}><TeacherHomework onBack={noop} /></View><BottomBar items={bar as never} value="more" onChange={noop} palette={BAR} /></View></FontSetContext.Provider>;
+  if (name === "t-svc") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><STopBar hideAvatar title="الخدمات" subtitle="كل ما تحتاجه في مكان واحد" unread onBell={noop} onAccount={noop} /><View style={{ flex: 1 }}><TeacherServices onSec={noop} onComm={noop} onSchedule={noop} /></View><BottomBar items={bar as never} value="more" onChange={noop} palette={BAR} /></View></FontSetContext.Provider>;
   if (name === "t-tasks") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><TeacherTasks onBack={noop} /></View></FontSetContext.Provider>;
   if (name === "t-meet") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><TeacherMeetings onBack={noop} /></View></FontSetContext.Provider>;
   if (name === "t-edu") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><EduRecords kind={"talent" as never} onBack={noop} /></View></FontSetContext.Provider>;
@@ -425,7 +430,7 @@ const Screen: React.FC<{ name: string }> = ({ name }) => {
   if (name === "g-hwd") return <FontSetContext.Provider value={READEX}><SubChromeContext.Provider value={{ unread: true, onBell: noop }}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><HomeworkDetail id="h1" role="guardian" onBack={noop} /></View></SubChromeContext.Provider></FontSetContext.Provider>;
   if (name.startsWith("g-home")) return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><GuardianShell onSwitch={noop} /></View></FontSetContext.Provider>;
   if (name === "t-lessons") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><STopBar hideAvatar title="تحضير الحصص" subtitle="رصد حضور حصص اليوم" unread onBell={noop} onAccount={noop} /><View style={{ flex: 1 }}><SScreen><TodayLessons embedded onOpen={noop} /></SScreen></View><BottomBar items={bar as never} value="home" onChange={noop} palette={BAR} /></View></FontSetContext.Provider>;
-  if (name === "t-att") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><LessonAttendance lesson={{ slot_id: "s1", start: "07:30:00", end: "08:15:00", period: "الأولى", subject: "رياضيات", section: "3/أ", session_id: "x", status: "draft", absent: 2, late: 1 }} onBack={noop} /></View></FontSetContext.Provider>;
+  if (name === "t-att") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><LessonAttendance lesson={{ slot_id: "s1", start: "07:30:00", end: "08:15:00", period: "الأولى", subject: "رياضيات", section: "3/أ", room: "12", session_id: "x", status: "draft", present: 24, absent: 2, late: 1, total: 27 }} onBack={noop} /></View></FontSetContext.Provider>;
   if (name === "t-comm") {
     const rows = [
       { id: "1", title: "أحمد السيد (ولي أمر)", kind: "guardian", last_body: "شكراً أستاذ، سأتابع الواجب مع سارة", last_at: new Date(Date.now() - 3600_000).toISOString(), unread: 2 },

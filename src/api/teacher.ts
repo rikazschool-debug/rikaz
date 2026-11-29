@@ -35,7 +35,7 @@ export async function fetchMyTimetable(schoolId: string, date: string): Promise<
 }
 
 /* ---------- تحضير الحصص ---------- */
-export type Lesson = { slot_id: string; start: string; end?: string; period: string; subject: string; section: string; substitute?: boolean; session_id: string | null; status: "draft" | "approved" | "none" | null; absent: number; late: number; kind?: "daily" | "lesson" };
+export type Lesson = { slot_id: string; start: string; end?: string; period: string; subject: string; section: string; substitute?: boolean; session_id: string | null; status: "draft" | "approved" | "none" | null; absent: number; late: number; kind?: "daily" | "lesson"; present?: number; total?: number; room?: string };
 export type LessonMark = { student_id: string; name: string; status: MarkStatus; note: string | null };
 export type LessonDetail = { id: string; date: string; status: "draft" | "approved"; rev: number; can_edit: boolean; subject: string; section: string; period: string; teacher: string; approved_at: string | null; marks: LessonMark[] };
 export const fetchMyLessons = (date: string) => rpc<Lesson[]>("la_my_lessons", { _date: date }).then((r) => r ?? []);
@@ -45,7 +45,7 @@ export const saveLesson = (id: string, rev: number, marks: { student_id: string;
 export const approveLesson = (id: string, rev: number) => rpc<unknown>("la_approve", { _id: id, _rev: rev });
 
 /* ---------- الواجبات والاختبارات ---------- */
-export type TeacherHomework = { id: string; title: string; kind: string | null; subject: string | null; section: string | null; status: string; due_at: string | null; targets: number | null; submitted: number | null; late: number | null; to_grade: number | null; total?: number };
+export type TeacherHomework = { id: string; title: string; kind: string | null; subject: string | null; section: string | null; status: string; due_at: string | null; targets: number | null; submitted: number | null; late: number | null; to_grade: number | null; total?: number; created_at?: string | null };
 export const fetchTeacherHomework = (schoolId: string, kind: "homework" | "test") =>
   rpc<TeacherHomework[]>("homework_list", { _school: schoolId, _course: null, _status: null, _q: null, _limit: 50, _offset: 0, _kind: kind }).then((r) => r ?? []);
 

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { BackHandler, Linking, Pressable, StyleSheet, View } from "react-native";
-import { BarChart3, CalendarDays, ExternalLink, Globe, GraduationCap, Headphones, LayoutGrid, MessagesSquare, UserRound } from "lucide-react-native";
+import { BarChart3, CalendarDays, ExternalLink, Globe, GraduationCap, LayoutGrid, LifeBuoy, MessageCircle, MessagesSquare, UserRound } from "lucide-react-native";
 import { BottomBar, type BottomItem } from "../../components/BottomBar";
 import { AppText, Notice } from "../../components/ui";
 import { openSection } from "../../components/StudentKit";
@@ -35,12 +35,10 @@ export const TeacherServices: React.FC<{ onSec: (s: Sec) => void; onComm: () => 
     { title: "التدريس والحصص", keys: ["classrooms", "lessons", "homework"] as Sec[] },
     { title: "المهام المدرسية", keys: ["duties", "meetings", "tasks"] as Sec[] },
     { title: "المتابعة والتواصل", keys: [] as Sec[], extra: [
-      { key: "reports", icon: BarChart3, tone: "amber" as const, title: "التقارير", hint: "ملخص الأداء والحضور", onPress: () => void Linking.openURL(CONFIG.platformUrl) },
-      { key: "comm", icon: MessagesSquare, tone: "violet" as const, title: "التواصل", hint: "أولياء الأمور والزملاء", onPress: onComm },
       { key: "schedule", icon: CalendarDays, tone: "mint" as const, title: "جدولي", hint: "الجدول الأسبوعي", onPress: onSchedule },
+      { key: "comm", icon: MessageCircle, tone: "blue" as const, title: "التواصل", hint: "أولياء الأمور والزملاء", onPress: onComm },
+      { key: "reports", icon: BarChart3, tone: "amber" as const, title: "التقارير", hint: "ملخص الأداء والحضور", onPress: () => void Linking.openURL(CONFIG.platformUrl) },
     ] },
-    { title: "الأنشطة والمجتمع", keys: ["visits", "events", "collab"] as Sec[] },
-    { title: "المتابعة والرعاية الطلابية", keys: ["referral", "talent", "student_plan", "supervision"] as Sec[] },
   ].map((g) => {
     const items = [...g.keys.map(tile), ...(g.extra ?? [])].filter((it) => !term || it.title.includes(term) || it.hint.includes(term));
     return { title: g.title, items };
@@ -58,18 +56,18 @@ export const TeacherServices: React.FC<{ onSec: (s: Sec) => void; onComm: () => 
       <View style={tStyles.heroLight}>
         <View pointerEvents="none" style={tStyles.heroCircleA} /><View pointerEvents="none" style={tStyles.heroCircleB} />
         <View style={tStyles.row}>
-          <View style={st.webIcon}><Globe size={26} color={T.onPrimary} /></View>
           <View style={tStyles.flex}>
             <AppText variant="title" weight="bold" color={T.ink}>بوابة الويب</AppText>
             <AppText variant="caption" color={T.text2}>أدر الجداول والتقارير والدرجات من الحاسوب بشاشة أوسع</AppText>
           </View>
+          <View style={st.webIcon}><Globe size={26} color={T.onPrimary} /></View>
         </View>
         <Pressable onPress={() => void Linking.openURL(CONFIG.platformUrl)} accessibilityRole="link" accessibilityLabel="فتح بوابة الويب" style={({ pressed }) => [st.webBtn, pressed && { opacity: 0.85 }]}>
           <AppText variant="label" weight="bold" color={T.onPrimary}>فتح البوابة</AppText><ExternalLink size={16} color={T.onPrimary} />
         </Pressable>
       </View>
       <SCard onPress={() => openSection("support")} label="الدعم والمساعدة" style={tStyles.row}>
-        <SWell icon={Headphones} tone="blue" round size={44} />
+        <SWell icon={LifeBuoy} tone="blue" round size={44} />
         <View style={tStyles.flex}><AppText variant="bodyStrong" weight="bold" color={T.ink}>الدعم والمساعدة</AppText><AppText variant="caption" color={T.text2}>فريق ركاز يرد خلال ساعات العمل</AppText></View>
         <View style={st.supportPill}><AppText variant="label" weight="bold" color={T.primary}>تواصل معنا</AppText></View>
       </SCard>
