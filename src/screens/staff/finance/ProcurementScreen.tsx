@@ -69,9 +69,9 @@ export const ProcurementScreen: React.FC<{ onBack: () => void; initialTab?: stri
       {tab === "needs" ? <NeedList key={tick} org={org} open={open} add={add} /> : null}
       {tab === "custodies" ? <CustodyList key={tick} org={org} me={me} canCreate={canCreate} open={open} add={add} /> : null}
       {tab === "expenses" ? (canCreate && !me.is_owner
-        ? <><StaffActions><Button title="تسجيل فاتورة" onPress={() => add("expense")} /><Button title="كشف إدخال (عدة فواتير)" variant="secondary" onPress={() => setBatch(true)} /></StaffActions><ExpenseList key={tick} org={org} canCreate={false} open={open} add={add} categories={me.categories} /></>
-        : <ExpenseList key={tick} org={org} canCreate={false} open={open} add={add} categories={me.categories} />) : null}
-      {tab === "invoices" ? <ExpenseList key={tick} org={org} canCreate={false} open={open} add={add} categories={me.categories} /> : null}
+        ? <><StaffActions><Button title="تسجيل فاتورة" onPress={() => add("expense")} /><Button title="كشف إدخال (عدة فواتير)" variant="secondary" onPress={() => setBatch(true)} /></StaffActions><ExpenseList key={tick} org={org} canCreate={false} open={open} add={add} categories={me.categories} canExport={!!me.caps.export} /></>
+        : <ExpenseList key={tick} org={org} canCreate={false} open={open} add={add} categories={me.categories} canExport={!!me.caps.export} />) : null}
+      {tab === "invoices" ? <ExpenseList key={tick} org={org} canCreate={false} open={open} add={add} categories={me.categories} canExport={!!me.caps.export} /> : null}
       {tab === "requests" ? <RequestList key={tick} org={org} canCreate={canCreate} open={open} add={add} /> : null}
       {tab === "reports" ? <ReportsBlock org={org} me={me} /> : null}
       {tab === "archive" ? <CustodyList key={tick} org={org} me={me} canCreate={false} open={open} add={add} closed /> : null}
