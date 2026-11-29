@@ -143,5 +143,5 @@ const st = StyleSheet.create({
 /** تصدير جدول عبر ورقة اختيار الصيغة (Excel / PDF / CSV)؛ نفس الأعمدة والصفوف كالويب. */
 export function useCareExport(): { shareTable: (title: string, filters: string[], headers: string[], rows: (string | number | null | undefined)[][], note?: string) => Promise<void>; node: React.ReactNode } {
   const { exportTable, node } = useExport();
-  return { node, shareTable: (title, _filters, headers, rows) => exportTable(title, headers, rows.map((r) => r.map((c) => c ?? ""))) };
+  return { node, shareTable: (title, filters, headers, rows, note) => exportTable(title, headers, rows.map((r) => r.map((c) => c ?? "")), [filters.filter(Boolean).join(" · "), note ?? ""]) };
 }
