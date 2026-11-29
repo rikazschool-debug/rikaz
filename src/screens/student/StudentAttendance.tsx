@@ -1,100 +1,168 @@
 import React, { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { StatusBar } from "expo-status-bar";
-import { ChevronLeft, ChevronRight } from "lucide-react-native";
+import { Check, ChevronLeft, ChevronRight, Clock, ShieldCheck, X, type LucideIcon } from "lucide-react-native";
 import { AppText } from "../../components/ui";
-import { BackHeader, DataState, Panel, Pill, studentStyles } from "../../components/StudentKit";
+import { DataState } from "../../components/StudentKit";
+import { SCard, SSection, SSubBar } from "../../components/student/SKit";
 import { fetchAttendance } from "../../api/student";
-import { ATT_LABEL, ATT_STATUSES, countBy, isWeekend, monthGrid, monthRange, MONTHS, shiftMonth } from "../../lib/studentData";
+import { ATT_LABEL, countBy, DAY_NAMES, isWeekend, monthGrid, monthRange, MONTHS, shiftMonth, type AttRow } from "../../lib/studentData";
 import { useStudentQuery } from "./useStudentData";
-import { COLORS, SPACING } from "../../theme/tokens";
 
-const WEEK = ["أحد", "اثنين", "ثلاثاء", "أربعاء", "خميس", "جمعة", "سبت"];
-const TONE: Record<string, { bg: string; fg: string; pill: "success" | "accent" | "primary" | "danger" | "muted" }> = {
-  present: { bg: COLORS.successTint, fg: COLORS.success, pill: "success" },
-  late: { bg: COLORS.warningTint, fg: "#B45309", pill: "accent" },
-  excused: { bg: COLORS.primaryTint, fg: COLORS.primary, pill: "primary" },
-  absent: { bg: COLORS.destructiveTint, fg: COLORS.destructive, pill: "danger" },
-  in_school_absent: { bg: COLORS.destructiveTint, fg: COLORS.destructive, pill: "danger" },
-  pending_review: { bg: COLORS.muted, fg: COLORS.mutedForeground, pill: "muted" },
+const WEEK = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
+type Tone = { bg: string; fg: string; icon: LucideIcon };
+const GREEN: Tone = { bg: "#DDF3E8", fg: "#17855E", icon: Check };
+const AMBER: Tone = { bg: "#FDEBD3", fg: "#C46A0A", icon: Clock };
+const RED: Tone = { bg: "#FBE0E0", fg: "#D43D3D", icon: X };
+const BLUE: Tone = { bg: "#E3ECFF", fg: "#2F5BD3", icon: ShieldCheck };
+const GREY: Tone = { bg: "#EEF3F1", fg: "#6B7F79", icon: Clock };
+const TONE: Record<string, Tone> = { present: GREEN, late: AMBER, excused: BLUE, absent: RED, in_school_absent: RED, pending_review: GREY };
+
+const dayLabel = (d: string) => {
+  const dt = new Date(d + "T12:00:00Z");
+  return `${DAY_NAMES[dt.getUTCDay()]} ${dt.getUTCDate()} ${MONTHS[dt.getUTCMonth()]}`;
 };
 
-/** تقويم الحضور الشهري؛ اليوم غير المرصود لا يُحسب غيابًا. */
+/** عرض الحضور (بلا بيانات)؛ يُستعمل أيضًا للمعاينة. اليوم غير المرصود لا يُحسب غيابًا. */
+export const AttendanceView: React.FC<{ ym: { y: number; m: number }; rows: AttRow[]; today?: string; pick: string | null; onPick: (d: string) => void; onMove: (by: number) => void }> = ({ ym, rows, today, pick, onPick, onMove }) => {
+  const byDate = new Map(rows.map((r) => [r.date, r]));
+  const c = countBy(rows);
+  const counted = rows.filter((r) => r.status !== "pending_review").length;
+  const attended = (c.present ?? 0) + (c.late ?? 0);
+  const percent = counted ? Math.round((attended / counted) * 100) : null;
+  const absent = (c.absent ?? 0) + (c.in_school_absent ?? 0);
+  const recent = [...rows].sort((a, b) => (a.date < b.date ? 1 : -1)).slice(0, 5);
+  const tiles: { n: number; label: string; tone: Tone }[] = [
+    { n: c.present ?? 0, label: "حضور", tone: GREEN }, { n: c.late ?? 0, label: "تأخر", tone: AMBER }, { n: absent, label: "غياب", tone: RED },
+    ...(c.excused ? [{ n: c.excused, label: "بعذر", tone: BLUE }] : []),
+  ];
+  return (
+    <>
+      {rows.length ? (
+        <View style={st.hero}>
+          <View style={st.top}>
+            <View style={st.ring}>
+              <AppText weight="extrabold" color="#0F5145" style={st.ringNum}>{percent != null ? `${percent}%` : "—"}</AppText>
+              <AppText color="#4B635C" style={st.ringLbl}>الحضور</AppText>
+            </View>
+            <View style={st.flex}>
+              <AppText color="#4B635C" style={{ fontSize: 14, lineHeight: 20 }}>نسبة الحضور هذا الشهر</AppText>
+              <AppText color="#6B7F79" style={{ fontSize: 13, lineHeight: 20 }}>{`${counted} يوماً مرصوداً`}</AppText>
+            </View>
+          </View>
+          <View style={st.tiles}>
+            {tiles.map((t) => { const I = t.tone.icon; return (
+              <View key={t.label} style={st.tile}>
+                <View style={[st.tileIcon, { backgroundColor: t.tone.bg }]}><I size={18} color={t.tone.fg} strokeWidth={2.6} /></View>
+                <AppText weight="extrabold" color="#0F2A25" style={st.tileNum}>{String(t.n)}</AppText>
+                <AppText color="#6B7F79" style={{ fontSize: 13, lineHeight: 18 }}>{t.label}</AppText>
+              </View>
+            ); })}
+          </View>
+        </View>
+      ) : null}
+      <SSection title="التقويم" />
+      <SCard style={st.cal}>
+        <View style={st.monthRow}>
+          <Pressable onPress={() => onMove(-1)} accessibilityRole="button" accessibilityLabel="الشهر السابق" style={st.nav}><ChevronRight size={20} color="#0F2A25" /></Pressable>
+          <AppText weight="extrabold" color="#0F2A25" accessibilityRole="header" style={{ fontSize: 17, lineHeight: 24 }}>{`${MONTHS[ym.m]} ${ym.y}`}</AppText>
+          <Pressable onPress={() => onMove(1)} accessibilityRole="button" accessibilityLabel="الشهر التالي" style={st.nav}><ChevronLeft size={20} color="#0F2A25" /></Pressable>
+        </View>
+        <View style={st.grid}>
+          {WEEK.map((w) => <View key={w} style={st.cell}><AppText weight="bold" color="#8A9C96" align="center" style={{ fontSize: 10.5, lineHeight: 16 }}>{w}</AppText></View>)}
+          {monthGrid(ym.y, ym.m).map((d, i) => {
+            if (!d) return <View key={`b${i}`} style={st.cell} />;
+            const r = byDate.get(d);
+            const t = r ? TONE[r.status] : null;
+            const off = !r && isWeekend(d);
+            const label = r ? ATT_LABEL[r.status] ?? r.status : off ? "عطلة" : "لم يُرصد";
+            const isToday = d === today;
+            return (
+              <View key={d} style={st.cell}>
+                <Pressable onPress={() => onPick(d)} accessibilityRole="button" accessibilityLabel={`${Number(d.slice(8))}، ${label}`}
+                  style={[st.day, { backgroundColor: isToday ? "#0F5145" : t?.bg ?? "transparent" }, pick === d && st.picked]}>
+                  <AppText weight="extrabold" color={isToday ? "#FFFFFF" : t?.fg ?? "#A9B8B3"} align="center" style={{ fontSize: 15, lineHeight: 22 }}>{String(Number(d.slice(8)))}</AppText>
+                </Pressable>
+              </View>
+            );
+          })}
+        </View>
+        <View style={st.legend}>
+          {([["حاضر", GREEN.bg], ["متأخر", AMBER.bg], ["غائب", RED.bg], ["عطلة", "#E6ECEA"]] as const).map(([l, bg]) => (
+            <View key={l} style={st.legItem}><View style={[st.dot, { backgroundColor: bg }]} /><AppText weight="bold" color="#4B635C" style={{ fontSize: 12.5, lineHeight: 18 }}>{l}</AppText></View>
+          ))}
+        </View>
+        {pick ? (
+          <View style={st.detail}>
+            <AppText weight="bold" color="#0F2A25" style={{ fontSize: 14 }}>{dayLabel(pick)}</AppText>
+            <AppText color="#6B7F79" style={{ fontSize: 13 }}>{byDate.get(pick) ? `${ATT_LABEL[byDate.get(pick)!.status] ?? byDate.get(pick)!.status}${byDate.get(pick)!.note ? ` · ${byDate.get(pick)!.note}` : ""}` : isWeekend(pick) ? "عطلة نهاية الأسبوع" : "لم يُرصد حضور لهذا اليوم"}</AppText>
+          </View>
+        ) : null}
+      </SCard>
+      {recent.length ? (
+        <>
+          <SSection title="آخر السجلات" />
+          {recent.map((r) => {
+            const t = TONE[r.status] ?? GREY; const I = t.icon;
+            return (
+              <SCard key={r.date} style={st.rec}>
+                <View style={[st.recIcon, { backgroundColor: t.bg }]}><I size={24} color={t.fg} /></View>
+                <View style={st.flex}>
+                  <AppText weight="extrabold" color="#0F2A25" style={{ fontSize: 16, lineHeight: 24 }}>{dayLabel(r.date)}</AppText>
+                  {r.note ? <AppText color="#6B7F79" style={{ fontSize: 13, lineHeight: 20 }}>{r.note}</AppText> : null}
+                </View>
+                <View style={[st.badge, { backgroundColor: t.bg }]}><AppText weight="bold" color={t.fg} style={{ fontSize: 13, lineHeight: 20 }}>{ATT_LABEL[r.status] ?? r.status}</AppText></View>
+              </SCard>
+            );
+          })}
+        </>
+      ) : null}
+    </>
+  );
+};
+
 export const StudentAttendance: React.FC<{ onBack: () => void }> = ({ onBack }) => {
-  const insets = useSafeAreaInsets();
   const now = new Date();
   const [ym, setYm] = useState({ y: now.getFullYear(), m: now.getMonth() });
   const [pick, setPick] = useState<string | null>(null);
   const { from, to } = monthRange(ym.y, ym.m);
   const q = useStudentQuery((_, id) => fetchAttendance(id, from, to), [from]);
   const rows = q.data?.rows ?? [];
-  const byDate = new Map(rows.map((r) => [r.date, r]));
-  const c = countBy(rows);
-  const sel = pick ? byDate.get(pick) : null;
-  const move = (by: number) => { setPick(null); setYm(shiftMonth(ym.y, ym.m, by)); };
   return (
-    <ScrollView style={studentStyles.screen} contentContainerStyle={[studentStyles.content, { paddingTop: insets.top + SPACING.md, paddingBottom: SPACING.xxxl }]}>
-      <StatusBar style="dark" />
-      <BackHeader eyebrow="المواظبة" title="الحضور والغياب" onBack={onBack} />
-      <Panel style={styles.panel}>
-        <View style={styles.monthRow}>
-          <Pressable onPress={() => move(-1)} accessibilityRole="button" accessibilityLabel="الشهر السابق" style={styles.nav}><ChevronRight size={18} color={COLORS.foreground} /></Pressable>
-          <AppText variant="bodyStrong" weight="extrabold" accessibilityRole="header">{`${MONTHS[ym.m]} ${ym.y}`}</AppText>
-          <Pressable onPress={() => move(1)} accessibilityRole="button" accessibilityLabel="الشهر التالي" style={styles.nav}><ChevronLeft size={18} color={COLORS.foreground} /></Pressable>
-        </View>
+    <View style={st.flex}>
+      <SSubBar title="الحضور والغياب" subtitle={`${MONTHS[ym.m]} ${ym.y}`} onBack={onBack} />
+      <ScrollView style={st.flex} contentContainerStyle={st.content}>
         <DataState loading={q.loading} error={q.error} missing={q.missing} onRetry={q.reload}>
-          <View style={styles.grid}>
-            {WEEK.map((w) => <AppText key={w} variant="micro" weight="bold" color={COLORS.mutedForeground} align="center" style={styles.cell}>{w}</AppText>)}
-            {monthGrid(ym.y, ym.m).map((d, i) => {
-              if (!d) return <View key={`b${i}`} style={styles.cell} />;
-              const r = byDate.get(d);
-              const t = r ? TONE[r.status] : null;
-              const off = !r && isWeekend(d);
-              const label = r ? ATT_LABEL[r.status] ?? r.status : off ? "عطلة" : "لم يُرصد";
-              return (
-                <View key={d} style={styles.cell}>
-                  <Pressable onPress={() => setPick(d)} accessibilityRole="button" accessibilityLabel={`${Number(d.slice(8))}، ${label}`}
-                    style={[styles.dayBox, { backgroundColor: t?.bg ?? (off ? COLORS.muted : COLORS.card) }, d === q.data?.today && styles.today, pick === d && styles.picked]}>
-                    <AppText variant="label" weight="bold" color={t?.fg ?? (off ? COLORS.mutedForeground : COLORS.foreground)} align="center">{String(Number(d.slice(8)))}</AppText>
-                  </Pressable>
-                </View>
-              );
-            })}
-          </View>
+          <AttendanceView ym={ym} rows={rows} today={q.data?.today} pick={pick} onPick={setPick} onMove={(by) => { setPick(null); setYm(shiftMonth(ym.y, ym.m, by)); }} />
         </DataState>
-      </Panel>
-      {pick ? (
-        <Panel style={styles.detail}>
-          <AppText variant="micro" color={COLORS.mutedForeground}>{pick}</AppText>
-          {sel ? <Pill label={ATT_LABEL[sel.status] ?? sel.status} tone={TONE[sel.status]?.pill ?? "muted"} /> : <AppText variant="caption" color={COLORS.mutedForeground}>{isWeekend(pick) ? "عطلة نهاية الأسبوع" : "لم يُرصد حضور لهذا اليوم"}</AppText>}
-          {sel?.note ? <AppText variant="caption">{sel.note}</AppText> : null}
-        </Panel>
-      ) : null}
-      {rows.length ? (
-        <View style={styles.summary}>
-          {ATT_STATUSES.filter((s) => c[s]).map((s) => (
-            <View key={s} style={[styles.stat, { backgroundColor: TONE[s].bg }]}>
-              <AppText variant="headline" weight="extrabold" color={TONE[s].fg} align="center">{String(c[s])}</AppText>
-              <AppText variant="micro" color={TONE[s].fg} align="center" numberOfLines={2}>{ATT_LABEL[s]}</AppText>
-            </View>
-          ))}
-        </View>
-      ) : null}
-    </ScrollView>
+      </ScrollView>
+    </View>
   );
 };
 
-const styles = StyleSheet.create({
-  panel: { paddingVertical: SPACING.md, gap: SPACING.md },
+const st = StyleSheet.create({
+  flex: { flex: 1 },
+  content: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 40, gap: 16, width: "100%", maxWidth: 600, alignSelf: "center" },
+  hero: { backgroundColor: "#E9F4EF", borderRadius: 30, padding: 16, borderWidth: 1, borderColor: "#D5E8E0", gap: 14 },
+  top: { flexDirection: "row", alignItems: "center", gap: 16, paddingHorizontal: 6, paddingTop: 6 },
+  ring: { width: 108, height: 108, borderRadius: 54, borderWidth: 11, borderColor: "#D3E5DD", backgroundColor: "#F6FBF9", alignItems: "center", justifyContent: "center" },
+  ringNum: { fontSize: 22, lineHeight: 28 },
+  ringLbl: { fontSize: 12, lineHeight: 16 },
+  tiles: { flexDirection: "row", gap: 10 },
+  tile: { flex: 1, alignItems: "center", gap: 2, backgroundColor: "rgba(255,255,255,0.7)", borderRadius: 22, paddingVertical: 14 },
+  tileIcon: { width: 36, height: 36, borderRadius: 12, alignItems: "center", justifyContent: "center", marginBottom: 4 },
+  tileNum: { fontSize: 24, lineHeight: 30 },
+  cal: { gap: 14, borderRadius: 28, padding: 16 },
   monthRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  nav: { width: 44, height: 44, borderRadius: 12, borderWidth: 1, borderColor: COLORS.border, alignItems: "center", justifyContent: "center" },
+  nav: { width: 46, height: 46, borderRadius: 16, backgroundColor: "#E8F3EE", alignItems: "center", justifyContent: "center" },
   grid: { flexDirection: "row", flexWrap: "wrap" },
-  cell: { width: `${100 / 7}%`, padding: 2 },
-  dayBox: { aspectRatio: 1, borderRadius: 10, borderWidth: 1, borderColor: COLORS.border, alignItems: "center", justifyContent: "center" },
-  today: { borderColor: COLORS.primary, borderWidth: 2 },
-  picked: { borderColor: COLORS.foreground, borderWidth: 2 },
-  detail: { paddingVertical: SPACING.md, gap: SPACING.xs },
-  summary: { flexDirection: "row", flexWrap: "wrap", gap: SPACING.sm },
-  stat: { flexBasis: "30%", flexGrow: 1, borderRadius: 14, padding: SPACING.sm, gap: 2 },
+  cell: { width: `${100 / 7}%`, padding: 3 },
+  day: { height: 40, borderRadius: 14, alignItems: "center", justifyContent: "center" },
+  picked: { borderWidth: 2, borderColor: "#0F2A25" },
+  legend: { flexDirection: "row", justifyContent: "center", gap: 18, paddingTop: 4 },
+  legItem: { flexDirection: "row", alignItems: "center", gap: 6 },
+  dot: { width: 12, height: 12, borderRadius: 6 },
+  detail: { backgroundColor: "#F1F7F4", borderRadius: 16, padding: 12, gap: 2 },
+  rec: { flexDirection: "row", alignItems: "center", gap: 14, borderRadius: 28, padding: 14 },
+  recIcon: { width: 56, height: 56, borderRadius: 20, alignItems: "center", justifyContent: "center" },
+  badge: { borderRadius: 999, paddingHorizontal: 14, paddingVertical: 4 },
 });
