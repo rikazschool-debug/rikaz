@@ -201,7 +201,7 @@ const Screen: React.FC<{ name: string }> = ({ name }) => {
       { key: "b", role: "student", orgId: "o", orgName: "مدرسة النور الأهلية", schoolId: "s1", schoolName: "مدرسة النور الأهلية", departmentId: null },
       { key: "c", role: "teacher", orgId: "o2", orgName: "مدرسة الأفق الدولية", schoolId: "s2", schoolName: "مدرسة الأفق الدولية", departmentId: null },
     ];
-    return <AuthPreviewContext.Provider value={{ fullName: "أحمد السيد", contexts: cs, active: cs[0], chooseContext: async () => {}, contextsLoading: false, contextsError: false, reloadContexts: async () => {}, signOut: async () => true } as never}><ChooseContextScreen /></AuthPreviewContext.Provider>;
+    return <AuthPreviewContext.Provider value={{ fullName: "أحمد السيد", contexts: cs, active: cs[0], chooseContext: async () => {}, contextsLoading: false, contextsError: false, reloadContexts: async () => {}, signOut: async () => true } as never}><ChooseContextScreen onClose={noop} /></AuthPreviewContext.Provider>;
   }
   if (name === "login") return <LoginScreen />;
   if (name === "s-rooms") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><Classrooms onBack={noop} canComment grid /></View></FontSetContext.Provider>;

@@ -123,7 +123,7 @@ export const ChooseContextScreen: React.FC<{ onClose?: () => void }> = ({ onClos
                   <View style={styles.cardBody}>
                     <AppText weight="extrabold" color={E.ink} numberOfLines={1} style={styles.name}>{nm}</AppText>
                     <View style={styles.pills}>
-                      <View style={[styles.pill, { backgroundColor: tone.bg }]}><AppText weight="bold" color={tone.fg} style={styles.pillText}>{kind === "staff" ? contextLabel(c) : ACCOUNT_KIND_LABEL[kind]}</AppText></View>
+                      <View style={[styles.pill, { backgroundColor: kind === "staff" ? "#FFEBD3" : tone.bg }]}><AppText weight="bold" color={kind === "staff" ? "#C2570C" : tone.fg} style={styles.pillText}>{kind === "staff" ? contextLabel(c) : ACCOUNT_KIND_LABEL[kind]}</AppText></View>
                       {current ? <View style={[styles.pill, { backgroundColor: "#EEF1F0" }]}><AppText weight="bold" color={E.text2} style={styles.pillText}>الحالي</AppText></View> : null}
                     </View>
                     <View style={styles.schoolRow}>
