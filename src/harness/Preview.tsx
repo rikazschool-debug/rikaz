@@ -6,7 +6,10 @@ import { Events, EventsManage } from "../screens/shared/Events";
 import { CircularDetail, Circulars } from "../screens/guardian/GuardianExtras";
 import { ChooseContextScreen } from "../screens/ChooseContextScreen";
 import { LoginScreen, OtpStep } from "../screens/LoginScreen";
-import { GuardianAccount, GuardianShell } from "../screens/guardian/GuardianScreens";
+import { GuardianAccount, GuardianShell, GUARDIAN_TABS, GUARDIAN_BAR } from "../screens/guardian/GuardianScreens";
+import { GuardianScheduleView } from "../screens/guardian/GuardianSchedule";
+import { GuardianComm } from "../screens/guardian/GuardianComm";
+import { planDay } from "../lib/studentDay";
 import { ChildFinance } from "../screens/guardian/GuardianExtras";
 import { StudentScope } from "../screens/student/useStudentData";
 import { GuardianAttendance } from "../screens/guardian/GuardianAttendance";
@@ -487,6 +490,52 @@ const Screen: React.FC<{ name: string }> = ({ name }) => {
         <View style={{ flex: 1, backgroundColor: "#F3F9F6" }}>
           <View style={{ flex: 1 }}><StudentComm onOpen={noop} onNew={noop} onAccount={noop} previewRows={rows} /></View>
           <BottomBar items={bar as never} value="comm" onChange={noop} palette={BAR} />
+        </View>
+      </FontSetContext.Provider>
+    );
+  }
+
+  if (name === "g-sched") {
+    const gslots = [
+      { day: 0, period: "الأولى", sort: 1, start: "07:30:00", end: "08:15:00", subject: "الرياضيات", teacher: "نورة العتيبي", room: "قاعة 3" },
+      { day: 0, period: "الثانية", sort: 2, start: "08:15:00", end: "09:00:00", subject: "اللغة العربية", teacher: "ريم القحطاني", room: "قاعة 3" },
+      { day: 0, period: "الثالثة", sort: 3, start: "09:00:00", end: "09:45:00", subject: "العلوم", teacher: "فيصل الحربي", room: "المعمل" },
+      { day: 0, period: "الرابعة", sort: 4, start: "10:15:00", end: "11:00:00", subject: "اللغة الإنجليزية", teacher: "هند الشهري", room: "قاعة 5" },
+      { day: 0, period: "الخامسة", sort: 5, start: "11:00:00", end: "11:45:00", subject: "التربية الإسلامية", teacher: "خالد المطيري", room: "قاعة 3" },
+      { day: 0, period: "السادسة", sort: 6, start: "11:45:00", end: "12:30:00", subject: "الاجتماعيات", teacher: "سلمان الدوسري", room: "قاعة 2" },
+    ];
+    const gkids = [{ student_id: "1", student: "سارة أحمد" }, { student_id: "2", student: "يوسف أحمد" }];
+    const gweek = [{ label: "الأحد", day: 29 }, { label: "الإثنين", day: 30 }, { label: "الثلاثاء", day: 1 }, { label: "الأربعاء", day: 2 }, { label: "الخميس", day: 3 }];
+    return (
+      <FontSetContext.Provider value={READEX}>
+        <View style={{ flex: 1, backgroundColor: "#F3F9F6" }}>
+          <STopBar hideAvatar title="الجدول" subtitle="الأسبوع الدراسي · 29 نوفمبر" unread onBell={noop} onAccount={noop} />
+          <View style={{ flex: 1 }}>
+            <GuardianScheduleView kids={gkids} selected="1" onSelect={noop} week={gweek} day={0} today={0} onDay={noop} items={planDay(gslots, 9 * 60 + 41)} />
+          </View>
+          <BottomBar items={GUARDIAN_TABS as never} value="kids" onChange={noop} palette={GUARDIAN_BAR} />
+        </View>
+      </FontSetContext.Provider>
+    );
+  }
+  if (name === "g-comm") {
+    const gnow = Date.parse("2026-11-29T09:41:00+03:00");
+    const gconvs = [
+      { id: "1", title: "نورة العتيبي · الرياضيات", kind: "family", last_body: "تم استلام الواجب، جزاك الله خيراً", last_at: "2026-11-29T09:12:00+03:00", unread: 2 },
+      { id: "2", title: "إدارة المدرسة", kind: "direct", last_body: "تم اعتماد جدول الأسبوع القادم", last_at: "2026-11-29T08:40:00+03:00", unread: 1 },
+      { id: "3", title: "فيصل الحربي · العلوم", kind: "family", last_body: "سأرسل ملخص الدرس مساءً بإذن الله", last_at: "2026-11-28T18:30:00+03:00", unread: 0 },
+      { id: "4", title: "ريم القحطاني · اللغة العربية", kind: "family", last_body: "تم استلام الواجب، جزاك الله خيراً", last_at: "2026-11-25T19:00:00+03:00", unread: 0 },
+    ] as never;
+    const gnotifs = [
+      { id: "n1", title: "تنبيه الحضور · سارة", body: "تم تسجيل حضور سارة الساعة 6:52 ص", created_at: "2026-11-29T06:52:00+03:00", read_at: "2026-11-29T07:00:00+03:00", link: null },
+      { id: "n2", title: "تذكير الرسوم الدراسية", body: "موعد القسط الثالث 15 ديسمبر", created_at: "2026-11-26T08:00:00+03:00", read_at: null, link: null },
+      { id: "n3", title: "تنبيه تأخر · يوسف", body: "وصل يوسف متأخراً 12 دقيقة", created_at: "2026-11-24T07:30:00+03:00", read_at: "2026-11-24T08:00:00+03:00", link: null },
+    ] as never;
+    return (
+      <FontSetContext.Provider value={READEX}>
+        <View style={{ flex: 1, backgroundColor: "#F3F9F6" }}>
+          <View style={{ flex: 1 }}><SScreen><GuardianComm tab="feed" onTab={noop} onOpen={noop} onNew={noop} previewConvs={gconvs} previewNotifs={gnotifs} previewCirculars={2} nowMs={gnow} /></SScreen></View>
+          <BottomBar items={GUARDIAN_TABS as never} value="comm" onChange={noop} palette={GUARDIAN_BAR} />
         </View>
       </FontSetContext.Provider>
     );
