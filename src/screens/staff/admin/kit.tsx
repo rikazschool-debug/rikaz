@@ -170,12 +170,32 @@ export const PeoplePick: React.FC<{
               </View>
             </View>
             {roles.length ? (
-              <SelectField label="الفئة" value={role} onChange={setRole} placeholder="كل الفئات"
-                options={[{ value: "", label: "كل الفئات" }, ...roles.map((r) => ({ value: r.id, label: PERSON_ROLE[r.id] ?? r.label }))]} />
+              <View style={{ gap: 6 }}>
+                <AppText variant="label" color={T.ink}>الفئة</AppText>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} keyboardShouldPersistTaps="handled">
+                  <View style={st.facetRow}>
+                    {[{ id: "", label: "كل الفئات" }, ...roles.map((r) => ({ id: r.id, label: PERSON_ROLE[r.id] ?? r.label }))].map((o) => (
+                      <Pressable key={o.id || "all-r"} accessibilityRole="button" accessibilityState={{ checked: role === o.id }} onPress={() => setRole(o.id)} style={[st.facetChip, role === o.id && st.facetChipOn]}>
+                        <AppText weight="semibold" color={role === o.id ? "#FFFFFF" : "#34544C"} style={{ fontSize: 12 }}>{o.label}</AppText>
+                      </Pressable>
+                    ))}
+                  </View>
+                </ScrollView>
+              </View>
             ) : null}
             {depts.length ? (
-              <SelectField label={task ? "القسم التعليمي" : "القسم"} value={dept} onChange={setDept} placeholder="كل الأقسام"
-                options={[{ value: "", label: "كل الأقسام" }, ...depts.map((d) => ({ value: d.id, label: d.label }))]} />
+              <View style={{ gap: 6 }}>
+                <AppText variant="label" color={T.ink}>{task ? "القسم التعليمي" : "القسم"}</AppText>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} keyboardShouldPersistTaps="handled">
+                  <View style={st.facetRow}>
+                    {[{ id: "", label: "كل الأقسام" }, ...depts.map((d) => ({ id: d.id, label: d.label }))].map((o) => (
+                      <Pressable key={o.id || "all-d"} accessibilityRole="button" accessibilityState={{ checked: dept === o.id }} onPress={() => setDept(o.id)} style={[st.facetChip, dept === o.id && st.facetChipOn]}>
+                        <AppText weight="semibold" color={dept === o.id ? "#FFFFFF" : "#34544C"} style={{ fontSize: 12 }}>{o.label}</AppText>
+                      </Pressable>
+                    ))}
+                  </View>
+                </ScrollView>
+              </View>
             ) : null}
             <ScrollView style={{ flexGrow: 0, maxHeight: 320 }} keyboardShouldPersistTaps="handled">
               {list.loading ? <ActivityIndicator color="#0F5145" style={{ marginVertical: 12 }} /> : null}
@@ -228,6 +248,9 @@ export const st = StyleSheet.create({
   panel: { backgroundColor: "#FFFFFF", borderRadius: 16, padding: 12, gap: 8, borderWidth: 1, borderColor: "#E3EFE9" },
   fileRow: { flexDirection: "row", alignItems: "center", gap: 8 },
   chosen: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
+  facetRow: { flexDirection: "row", gap: 6, paddingEnd: 4 },
+  facetChip: { minHeight: 34, paddingHorizontal: 12, borderRadius: 10, backgroundColor: "#E8F3EE", justifyContent: "center", borderWidth: 1, borderColor: "#D5E8E0" },
+  facetChipOn: { backgroundColor: "#0F5145", borderColor: "#0F5145" },
   chip: { flexDirection: "row", alignItems: "center", gap: 5, backgroundColor: "#EAF6F1", borderRadius: 10, paddingHorizontal: 8, paddingVertical: 4, borderWidth: 1, borderColor: "#CBE5DC" },
   backdrop: { flex: 1, backgroundColor: "rgba(15,42,37,0.45)", justifyContent: "flex-end" },
   sheet: { backgroundColor: "#FFFFFF", borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingHorizontal: 18, paddingTop: 10, paddingBottom: 22, gap: 10 },
