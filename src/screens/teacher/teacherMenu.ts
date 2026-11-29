@@ -5,7 +5,7 @@ import {
 import type { EduKind } from "../../lib/teacherData";
 
 /** أقسام المعلم كما في قائمة المنصة (NAV_BY_ROLE.teacher + الأقسام الإضافية للمعلم). */
-export type Sec = "lessons" | "homework" | "classrooms" | "tasks" | "duties" | "meetings" | "events" | "visits" | "collab" | EduKind;
+export type Sec = "lessons" | "homework" | "classrooms" | "tasks" | "duties" | "meetings" | "calendar" | "events" | "visits" | "collab" | EduKind;
 export const SEC: Record<Sec, { label: string; hint: string; icon: LucideIcon }> = {
   lessons: { label: "تحضير الحصص", hint: "رصد حضور الطلاب", icon: ClipboardCheck },
   homework: { label: "الواجبات والاختبارات", hint: "التقييمات والتصحيح", icon: ClipboardList },
@@ -13,6 +13,7 @@ export const SEC: Record<Sec, { label: string; hint: string; icon: LucideIcon }>
   tasks: { label: "التكليفات", hint: "مهام ولجان مدرسية", icon: Briefcase },
   duties: { label: "المناوبات", hint: "جدول المناوبة والتوثيق", icon: ShieldCheck },
   meetings: { label: "الاجتماعات", hint: "مجالس القسم والإدارة", icon: UsersRound },
+  calendar: { label: "تقويم الأنشطة", hint: "تكليفاتي ومناوباتي واجتماعاتي", icon: CalendarDays },
   events: { label: "الأنشطة والفعاليات", hint: "المعارض والمسابقات", icon: PartyPopper },
   visits: { label: "الزيارات العائلية", hint: "مواعيد أولياء الأمور", icon: CalendarDays },
   collab: { label: "مجتمعات التعلم", hint: "التعاون وتبادل الخبرات", icon: Library },
@@ -25,6 +26,6 @@ export const QUICK: Sec[] = ["classrooms", "lessons", "homework", "duties", "mee
 export const GROUPS: { title: string; keys: Sec[] }[] = [
   { title: "التدريس والحصص", keys: ["classrooms", "lessons", "homework"] },
   { title: "المهام المدرسية", keys: ["duties", "meetings", "tasks"] },
-  { title: "الأنشطة والمجتمع", keys: ["visits", "events", "collab"] },
+  { title: "الأنشطة والمجتمع", keys: ["calendar", "visits", "events", "collab"] },
   { title: "المتابعة والرعاية الطلابية", keys: ["referral", "talent", "student_plan", "supervision"] },
 ];

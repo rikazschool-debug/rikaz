@@ -16,6 +16,7 @@ import { useAuth } from "../../hooks/useAuth";
 import { FontSetContext, READEX } from "../../theme/fontSet";
 import { T, TR } from "../../theme/teacher";
 import { SPACING } from "../../theme/tokens";
+import { TeacherCalendar } from "./TeacherCalendar";
 import { Classrooms } from "../shared/Classrooms";
 import { TeacherNewChat, Thread } from "../shared/Conversations";
 import { Events } from "../shared/Events";
@@ -34,7 +35,7 @@ export const TeacherServices: React.FC<{ onSec: (s: Sec) => void; onComm: () => 
   const tile = (k: Sec) => ({ key: k as string, icon: SEC[k].icon, tone: TONES[k], title: SEC[k].label, hint: SEC[k].hint, onPress: () => onSec(k) });
   const groups = [
     { title: "التدريس والحصص", keys: ["classrooms", "lessons", "homework"] as Sec[] },
-    { title: "المهام المدرسية", keys: ["duties", "meetings", "tasks"] as Sec[] },
+    { title: "المهام المدرسية", keys: ["calendar", "duties", "meetings", "tasks"] as Sec[] },
     { title: "المتابعة والتواصل", keys: [] as Sec[], extra: [
       { key: "schedule", icon: CalendarDays, tone: "mint" as const, title: "جدولي", hint: "الجدول الأسبوعي", onPress: onSchedule },
       { key: "comm", icon: MessageCircle, tone: "blue" as const, title: "التواصل", hint: "أولياء الأمور والزملاء", onPress: onComm },
@@ -123,6 +124,7 @@ export function TeacherShell({ onSwitch }: { onSwitch: () => void }) {
   else if (sec === "lessons") screen = <TodayLessons key={rev} onBack={back} onOpen={setLesson} />;
   else if (sec === "homework") screen = <TeacherHomework onBack={back} />;
   else if (sec === "classrooms") screen = <Classrooms onBack={back} canComment={false} grid onHomework={() => setSec("homework")} />;
+  else if (sec === "calendar") screen = <TeacherCalendar onBack={back} />;
   else if (sec === "tasks") screen = <TeacherTasks onBack={back} />;
   else if (sec === "duties") screen = <TeacherDuties onBack={back} />;
   else if (sec === "meetings") screen = <TeacherMeetings onBack={back} />;
