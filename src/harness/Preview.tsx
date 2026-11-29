@@ -157,6 +157,10 @@ const CASE_DATA: Record<string, { NOW?: number | null; MOCKS?: Record<string, un
       ],
     },
   },
+  "t-account": {
+    MOCKS: { my_profile: { full_name: "معلم اختبار تجريبي", national_id: null, email: null, phone: null } },
+    TBL: { timetable_slots: [] },
+  },
   "t-nchat": {
     MOCKS: {
       teacher_students: [
@@ -332,6 +336,8 @@ const bar = [
   { key: "more", label: "الخدمات", icon: LayoutGrid }, { key: "account", label: "حسابي", icon: UserRound },
 ];
 const BAR = { active: "#0F5145", inactive: "#7C908A", surface: "#FFFFFF" };
+const TCTX = { key: "t1", role: "teacher", orgId: null, orgName: "", schoolId: "s", schoolName: "مدرسة الاختبار", departmentId: null } as never;
+const TA_AUTH = { status: "signedIn", session: { user: { id: "u1" } }, fullName: "معلم اختبار تجريبي", contexts: [TCTX], active: TCTX, mustChoose: false, contextsLoading: false, contextsError: false, contextFailure: null, perms: null, switching: false, can: () => false, chooseContext: async () => undefined, reloadContexts: async () => undefined, signOut: async () => true } as never;
 
 const todayAt = (h: number, m: number) => { const d = new Date(); d.setUTCHours(h - 3, m, 0, 0); return d.toISOString(); };
 const msgs = [
@@ -355,6 +361,15 @@ const hw = [
 const hd = { id: "a", title: "واجب: الكسور العشرية", kind: "homework", status: "published", due_at: "2026-11-29T20:00:00Z", max_score: 10, max_attempts: 2, submission_types: ["text", "file"], instructions: "حل التمارين من 1 إلى 8 في صفحة 54 من كتاب الطالب، مع كتابة خطوات الحل كاملة. راجع ملخص الدرس قبل البدء، ويمكنك إرفاق صورة واضحة للحل.", courses: { subjects: { name: "الرياضيات" } }, sections: null, files: [{ id: "f", name: "ملخص الدرس.pdf", size_bytes: 245760 }] } as never;
 const nowIso = new Date().toISOString();
 const ago = (h: number) => new Date(Date.now() - h * 3600000).toISOString();
+const tconv = { id: "c", kind: "family", title: "أحمد السيد", student_name: "سارة", status: "active" } as never;
+const tmsgs = [
+  { id: "1", seq: 1, body: "السلام عليكم أستاذ، كيف مستوى سارة في الرياضيات هذا الأسبوع؟", mine: false, created_at: todayAt(9, 2) },
+  { id: "2", seq: 2, body: "وعليكم السلام ورحمة الله، مستواها ممتاز، وحلّت واجب الأمس بالكامل.", mine: true, created_at: todayAt(9, 5) },
+  { id: "3", seq: 3, body: "هذا ملخص الدرس للمراجعة في البيت.", mine: true, created_at: todayAt(9, 6), files: [{ id: "f1", name: "ملخص الدرس.pdf", mime: "application/pdf", size_bytes: 245760 }] },
+  { id: "4", seq: 4, body: "جزاك الله خيراً. هل يوجد اختبار قريب؟", mine: false, created_at: todayAt(9, 10) },
+  { id: "5", seq: 5, body: "شكراً أستاذ، سأتابع الواجب مع سارة", mine: false, created_at: todayAt(9, 12) },
+  { id: "6", seq: 6, body: "نعم، اختبار قصير يوم الأحد القادم بإذن الله.", mine: true, created_at: todayAt(9, 14) },
+];
 const nrows = [
   { id: "1", title: "واجب جديد في الرياضيات", body: "أضاف الأستاذ واجب الوحدة الرابعة", created_at: todayAt(9, 12), read_at: null, link: null },
   { id: "2", title: "رسالة من نورة العتيبي", body: "هل يمكن تأجيل اختبار الغد؟", created_at: todayAt(8, 40), read_at: null, link: null },
@@ -434,13 +449,16 @@ const Screen: React.FC<{ name: string }> = ({ name }) => {
   if (name === "t-att") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><LessonAttendance lesson={{ slot_id: "s1", start: "07:30:00", end: "08:15:00", period: "الأولى", subject: "رياضيات", section: "3/أ", room: "12", session_id: "x", status: "draft", present: 24, absent: 2, late: 1, total: 27 }} onBack={noop} /></View></FontSetContext.Provider>;
   if (name === "t-comm") {
     const rows = [
-      { id: "1", title: "أحمد السيد (ولي أمر)", kind: "guardian", last_body: "شكراً أستاذ، سأتابع الواجب مع سارة", last_at: new Date(Date.now() - 3600_000).toISOString(), unread: 2 },
-      { id: "2", title: "نورة العتيبي", kind: "student", last_body: "هل يمكن تأجيل اختبار الغد؟", last_at: new Date(Date.now() - 4000_000).toISOString(), unread: 1 },
-      { id: "3", title: "إدارة المدرسة", kind: "group", last_body: "تم اعتماد جدول الأسبوع القادم", last_at: new Date(Date.now() - 86400_000).toISOString(), unread: 0 },
+      { id: "1", title: "أحمد السيد (ولي أمر)", kind: "family", last_body: "شكراً أستاذ، سأتابع الواجب مع سارة", last_at: todayAt(9, 12), unread: 2 },
+      { id: "2", title: "نورة العتيبي", kind: "student", last_body: "هل يمكن تأجيل اختبار الغد؟", last_at: todayAt(8, 40), unread: 1 },
+      { id: "3", title: "إدارة المدرسة", kind: "group", last_body: "تم اعتماد جدول الأسبوع القادم", last_at: ago(27), unread: 0 },
+      { id: "4", title: "فيصل الحربي (ولي أمر)", kind: "family", last_body: "تمام، بإذن الله سأحضر الاجتماع", last_at: ago(30), unread: 0 },
+      { id: "5", title: "شعبة ٣/أ · مجموعة الصف", kind: "group", last_body: "تذكير: تسليم البحث يوم الأحد", last_at: ago(74), unread: 1 },
+      { id: "6", title: "ريم القحطاني", kind: "student", last_body: "تم استلام الواجب، جزاك الله خيراً", last_at: ago(98), unread: 0 },
     ] as never;
     return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><View style={{ flex: 1 }}><ScrollView contentContainerStyle={{ padding: 16, gap: 14 }}><TeacherComm tab="chats" onTab={noop} onOpen={noop} onNew={noop} previewRows={rows} /></ScrollView></View><BottomBar items={bar as never} value="comm" onChange={noop} palette={BAR} /></View></FontSetContext.Provider>;
   }
-  if (name === "t-account") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><STopBar title="حسابي" subtitle="معلم اختبار تجريبي" unread onBell={noop} onAccount={noop} accountActive /><View style={{ flex: 1 }}><TeacherAccount onSwitch={noop} onNotifications={noop} /></View><BottomBar items={bar as never} value="account" onChange={noop} palette={BAR} /></View></FontSetContext.Provider>;
+  if (name === "t-account") return <FontSetContext.Provider value={READEX}><AuthPreviewContext.Provider value={TA_AUTH}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><STopBar title="حسابي" subtitle="معلم اختبار تجريبي" unread onBell={noop} onAccount={noop} accountActive /><View style={{ flex: 1 }}><TeacherAccount onSwitch={noop} onNotifications={noop} /></View><BottomBar items={bar as never} value="account" onChange={noop} palette={BAR} /></View></AuthPreviewContext.Provider></FontSetContext.Provider>;
   if (name === "t-home") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><STopBar title="معلم اختبار تجريبي" subtitle="مدرسة الاختبار" unread onBell={noop} onAccount={noop} /><View style={{ flex: 1 }}><TeacherHome name="معلم" revision={0} onLesson={noop} onSec={noop} onAll={noop} onSchedule={noop} /></View><BottomBar items={bar as never} value="home" onChange={noop} palette={BAR} /></View></FontSetContext.Provider>;
   if (name === "account") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><STopBar title="حسابي" subtitle="سارة أحمد السيد" unread onBell={noop} onAccount={noop} accountActive /><View style={{ flex: 1 }}><StudentAccount onSwitch={noop} preview={{ profile: { full_name: "سارة أحمد السيد", national_id: null, section: "الصف 3/أ" }, attendancePct: 95, gpa: 92.4, school: "مدرسة الاختبار" }} /></View><BottomBar items={bar as never} value="account" onChange={noop} palette={BAR} /></View></FontSetContext.Provider>;
   if (name === "notifs") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><SSubPage title="الإشعارات" subtitle="2 غير مقروءة" onBack={noop}><NotificationsList cards previewRows={nrows} /></SSubPage></View></FontSetContext.Provider>;
@@ -453,7 +471,7 @@ const Screen: React.FC<{ name: string }> = ({ name }) => {
   if (name === "homework") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><SSubBar title="الواجبات والاختبارات" subtitle="4 مطلوبة" onBack={noop} /><ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40, gap: 16 }}><HomeworkListView rows={hw} tab="all" onTab={noop} now={new Date("2026-11-28T09:00:00Z").getTime()} onOpen={noop} /></ScrollView></View></FontSetContext.Provider>;
   if (name === "attendance") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><SSubBar title="الحضور والغياب" subtitle="نوفمبر 2026" onBack={noop} /><ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40, gap: 16 }}><AttendanceView ym={{ y: 2026, m: 10 }} rows={attRows} today="2026-11-28" pick={null} onPick={noop} onMove={noop} /></ScrollView></View></FontSetContext.Provider>;
   if (name === "results") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><SSubBar title="الدرجات والنتائج" subtitle="الفصل الأول · المنشورة فقط" onBack={noop} /><ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40 }}><ResultsView rows={res} periods={["الفصل الأول", "الفصل الثاني"]} period="الفصل الأول" onPeriod={noop} /></ScrollView></View></FontSetContext.Provider>;
-  if (name === "thread") return <FontSetContext.Provider value={READEX}><Thread conv={conv} onBack={noop} preview={msgs as never} /></FontSetContext.Provider>;
+  if (name === "thread") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><Thread conv={tconv} onBack={noop} preview={tmsgs as never} eyebrow="ولي أمر سارة" /></View></FontSetContext.Provider>;
   if (name === "newchat") return <FontSetContext.Provider value={READEX}><NewChat role="student" onBack={noop} onCreated={noop} previewContacts={contacts} /></FontSetContext.Provider>;
   if (name === "welcome") return <WelcomeView first="أحمد" school="مدرسة النور الأهلية" roleName="ولي أمر" guardian kidNames={["سارة", "يوسف"]} onStart={noop} onSwitch={noop} />;
   if (name === "student-home")

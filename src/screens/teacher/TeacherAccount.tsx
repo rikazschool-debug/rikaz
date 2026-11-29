@@ -42,7 +42,7 @@ export function TeacherAccount({ onSwitch, onNotifications }: { onSwitch: () => 
   return (
     <SScreen refresh={<RefreshControl refreshing={p.loading} onRefresh={() => { p.reload(); tt.reload(); }} tintColor={T.primary} />}>
       <ProfileHero name={name} subtitle={`معلم · ${active?.schoolName ?? ""}`} badge={active ? <SBadge label={contextLabel(active)} icon={ShieldCheck} /> : undefined}
-        stats={[{ icon: UsersRound, label: "الشعب المسندة", value: tt.loading ? "…" : `${load.sections.length} شعب` }, { icon: BookOpenCheck, label: "النصاب التدريسي", value: tt.loading ? "…" : `${load.weekly} حصة / أسبوع` }]} />
+        stats={[{ icon: BookOpenCheck, label: "النصاب الدراسي", value: tt.loading ? "…" : `${load.weekly} حصة / أسبوع` }, { icon: UsersRound, label: "الشعب المسندة", value: tt.loading ? "…" : `${load.sections.length} شعب` }]} />
 
       {p.error ? <Notice tone="warning">تعذر تحميل بياناتك الآن. اسحب للتحديث.</Notice> : null}
       <SSection title="البيانات المهنية والوظيفية" end={<AppText variant="micro" color={T.text2}>من منصة</AppText>} />

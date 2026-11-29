@@ -56,7 +56,7 @@ export const MessageFiles: React.FC<{ files: ChatFile[]; mine: boolean }> = ({ f
         return (
           <Pressable key={f.id} accessibilityRole="button" accessibilityLabel={`فتح الملف ${f.name}`} style={[styles.fileCard, { backgroundColor: mine ? "#FFFFFF" : "#F4F9F6" }]}
             onPress={async () => { const u = f.storage_path ? await signedFileUrl(f.storage_path, f.name) : null; if (u) void Linking.openURL(u); }}>
-            <View style={styles.fileIcon}><FileText size={22} color="#D6453D" /></View>
+            <View style={styles.fileIcon}><FileText size={20} color="#D6453D" /></View>
             <View style={styles.flex}>
               <AppText weight="extrabold" color="#0F2A25" numberOfLines={1} style={{ fontSize: 15, lineHeight: 22 }}>{f.name}</AppText>
               <AppText color="#6B7F79" style={{ fontSize: 12, lineHeight: 18 }}>{kb(f.size_bytes)}</AppText>
@@ -184,8 +184,9 @@ const styles = StyleSheet.create({
   files: { gap: SPACING.xs, marginTop: SPACING.xs },
   img: { width: 200, height: 150, borderRadius: 12 },
   ph: { backgroundColor: COLORS.muted, alignItems: "center", justifyContent: "center" },
-  fileCard: { flexDirection: "row", alignItems: "center", gap: 12, borderRadius: 18, backgroundColor: "#F4F9F6", padding: 12, minWidth: 220 },
-  fileIcon: { width: 48, height: 48, borderRadius: 24, backgroundColor: "#FCE4E6", alignItems: "center", justifyContent: "center" },
+  fileCard: { flexDirection: "row", alignItems: "center", gap: 10, borderRadius: 18, backgroundColor: "#F4F9F6", paddingHorizontal: 14, paddingVertical: 10, minWidth: 220 },
+  fileIcon: { width: 40, height: 40, borderRadius: 13, backgroundColor: "#FCE4E6", alignItems: "center", justifyContent: "center" },
+  fileText: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "flex-end", gap: 6 },
   chip: { flexDirection: "row", alignItems: "center", gap: 6, borderRadius: 999, borderWidth: 1, borderColor: COLORS.border, backgroundColor: COLORS.card, paddingHorizontal: SPACING.md, minHeight: 36, maxWidth: 240 },
   chipMine: { backgroundColor: "rgba(255,255,255,0.15)", borderColor: "rgba(255,255,255,0.35)" },
   voice: { flexDirection: "row", alignItems: "center", gap: SPACING.sm, minHeight: 40, minWidth: 180 },
