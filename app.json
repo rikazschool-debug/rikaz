@@ -2,7 +2,7 @@
   "expo": {
     "name": "ركاز",
     "slug": "rikazschool",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
@@ -67,7 +67,15 @@
           "isAndroidBackgroundLocationEnabled": false,
           "isIosBackgroundLocationEnabled": false
         }
-      ]
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "يستخدم ركاز الكاميرا لمسح رموز QR الخاصة بالطلاب والبوابة.",
+          "recordAudioAndroid": false
+        }
+      ],
+      "expo-sharing"
     ],
     "owner": "rikazschools-team",
     "runtimeVersion": {
