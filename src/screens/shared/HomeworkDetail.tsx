@@ -1,6 +1,8 @@
 import React, { useMemo, useState } from "react";
-import { Linking, Pressable, StyleSheet, View } from "react-native";
-import { Paperclip } from "lucide-react-native";
+import { Linking, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { CalendarDays, Download, FileText, Paperclip } from "lucide-react-native";
+import { SSection, SSubBar } from "../../components/student/SKit";
+import { subjectStyle } from "../../lib/subjectStyle";
 import { AppText, Button, Notice, TextField } from "../../components/ui";
 import { Chips, DataState, Panel, Pill, SubScreen } from "../../components/StudentKit";
 import { fileUrl, newKey } from "../../api/family";
@@ -62,10 +64,64 @@ const Hero: React.FC<{ h: HwDetail }> = ({ h }) => (
   </Panel>
 );
 
+const kbOf = (n?: number | null) => (n ? `${Math.max(1, Math.ceil(n / 1024))} ك.ب` : "");
+/** رأس الواجب للطالب وولي الأمر: بطاقة نعناعية بأيقونة المادة وشارات الموعد والدرجة. */
+export const HeroS: React.FC<{ h: HwDetail }> = ({ h }) => {
+  const subj = h.courses?.subjects?.name ?? "";
+  const sty = subjectStyle(subj);
+  const Icon = sty.icon;
+  return (
+    <>
+      <View style={styles.sHero}>
+        <View style={styles.sHeroTop}>
+          <View style={[styles.sChip, { backgroundColor: sty.bg }]}><Icon size={28} color={sty.fg} /></View>
+          <View style={styles.flex}>
+            <AppText weight="extrabold" color="#0F2A25" style={{ fontSize: 19, lineHeight: 28 }}>{h.title}</AppText>
+            <AppText color="#6B7F79" style={{ fontSize: 13, lineHeight: 20 }}>{[subj, h.sections?.name && `شعبة ${h.sections.name}`].filter(Boolean).join(" · ")}</AppText>
+          </View>
+        </View>
+        <View style={styles.sPills}>
+          <View style={[styles.sPill, { backgroundColor: "#FDEBD3" }]}><CalendarDays size={16} color="#C46A0A" /><AppText weight="bold" color="#C46A0A" style={{ fontSize: 13, lineHeight: 20 }}>{`التسليم: ${schoolTime(h.due_at)}`}</AppText></View>
+          <View style={[styles.sPill, { backgroundColor: "#D8EBE3" }]}><AppText weight="bold" color="#0F2A25" style={{ fontSize: 13, lineHeight: 20 }}>{h.max_score == null ? "دون درجة" : `${h.max_score} درجات`}</AppText></View>
+          <View style={[styles.sPill, { backgroundColor: "#E6ECFB" }]}><AppText weight="bold" color="#2F5BD3" style={{ fontSize: 13, lineHeight: 20 }}>{`${h.submission_types.map((t) => TYPE_LABEL[t] ?? t).join("، ")} · ${h.max_attempts} محاولة`}</AppText></View>
+        </View>
+      </View>
+      {h.instructions ? (
+        <>
+          <SSection title={h.kind === "test" ? "وصف الاختبار" : "وصف الواجب"} />
+          <View style={styles.sCard}><AppText color="#1E3A33" style={{ fontSize: 15, lineHeight: 28 }}>{h.instructions}</AppText></View>
+        </>
+      ) : null}
+      {h.files.map((f) => (
+        <Pressable key={f.id} accessibilityRole="link" accessibilityLabel={`فتح ${f.name}`} onPress={async () => { const u = await fileUrl(f); if (u) void Linking.openURL(u); }} style={[styles.sCard, styles.sFile]}>
+          <View style={styles.sFileIcon}><FileText size={24} color="#D6453D" /></View>
+          <View style={styles.flex}>
+            <AppText weight="extrabold" color="#0F2A25" numberOfLines={1} style={{ fontSize: 15, lineHeight: 22 }}>{f.name}</AppText>
+            {kbOf((f as { size_bytes?: number | null }).size_bytes) ? <AppText color="#6B7F79" style={{ fontSize: 12.5, lineHeight: 18 }}>{kbOf((f as { size_bytes?: number | null }).size_bytes)}</AppText> : null}
+          </View>
+          <View style={styles.sDl}><Download size={20} color="#0F5145" /></View>
+        </Pressable>
+      ))}
+    </>
+  );
+};
+
 /** صفحة الواجب: الطالب يسلّم، ولي الأمر يطّلع، والمعلم يصحّح — كما في المنصة. */
 export const HomeworkDetail: React.FC<{ id: string; role: "student" | "guardian" | "teacher"; onBack: () => void }> = ({ id, role, onBack }) => {
   const q = useLoad(() => fetchHomeworkDetail(id), [id]);
   const h = q.data;
+  if (role !== "teacher") {
+    return (
+      <View style={styles.flex}>
+        <SSubBar title={h?.kind === "test" ? "تفاصيل الاختبار" : "تفاصيل الواجب"} subtitle={h?.courses?.subjects?.name ?? undefined} onBack={onBack} />
+        <ScrollView style={styles.flex} contentContainerStyle={styles.sContent} keyboardShouldPersistTaps="handled">
+          <DataState loading={q.loading && !h} error={q.error} onRetry={q.reload}>
+            {h ? (<><HeroS h={h} /><MinePanel h={h} readOnly={role === "guardian"} flat /></>) : null}
+          </DataState>
+        </ScrollView>
+      </View>
+    );
+  }
   return (
     <SubScreen title={h?.title ?? "الواجب"} eyebrow={h?.kind === "test" ? "اختبار" : "واجب"} onBack={onBack} refreshing={q.loading} onRefresh={q.reload}>
       <DataState loading={q.loading && !h} error={q.error} onRetry={q.reload}>
@@ -138,7 +194,7 @@ const TeacherActions: React.FC<{ h: HwDetail; onDone: () => void }> = ({ h, onDo
 };
 
 /* ---------- الطالب / ولي الأمر ---------- */
-const MinePanel: React.FC<{ h: HwDetail; readOnly: boolean }> = ({ h, readOnly }) => {
+const MinePanel: React.FC<{ h: HwDetail; readOnly: boolean; flat?: boolean }> = ({ h, readOnly, flat }) => {
   const [n, setN] = useState(0);
   const d = useStudentQuery((_, sid) => fetchMySubmission(h.id, sid), [h.id, n]);
   const refresh = () => setN((x) => x + 1);
@@ -159,12 +215,14 @@ const MinePanel: React.FC<{ h: HwDetail; readOnly: boolean }> = ({ h, readOnly }
     try { await fn(); setMsg({ tone: "success", text: ok }); refresh(); } catch (e) { setMsg({ tone: "error", text: errorText(e) }); } finally { setBusy(null); }
   };
   const canEdit = !readOnly && h.kind !== "test" && x.state.can_submit;
+  const Wrap: React.FC<{ children: React.ReactNode }> = ({ children }) => (flat ? <View style={styles.gap}>{children}</View> : <Panel style={styles.card}>{children}</Panel>);
   return (
-    <Panel style={styles.card}>
+    <Wrap>
+      {flat ? <SSection title={readOnly ? "تسليم الابن" : "تسليم الواجب"} end={<Pill label={SUB_STATUS[st] ?? st} tone={subTone(st)} />} /> : (
       <View style={styles.head}>
         <AppText variant="bodyStrong" weight="extrabold" style={styles.flex}>{readOnly ? "تسليم الابن" : "تسليمي"}</AppText>
         <Pill label={SUB_STATUS[st] ?? st} tone={subTone(st)} />
-      </View>
+      </View>)}
       <AppText variant="caption">{`الموعد: ${schoolTime(x.state.effective_due)}${x.state.effective_due !== h.due_at ? " (ممدد)" : ""} · المحاولات ${x.state.attempts} من ${x.state.max_attempts}`}</AppText>
       {st === "returned" ? <Notice tone="error" title="أعاده المعلم للاستكمال">{x.sub?.returned_reason ?? ""}</Notice> : null}
       {x.grade ? (
@@ -201,7 +259,7 @@ const MinePanel: React.FC<{ h: HwDetail; readOnly: boolean }> = ({ h, readOnly }
       {msg ? <Notice tone={msg.tone}>{msg.text}</Notice> : null}
       {x.attempts.length ? <AppText variant="label" weight="bold">سجل المحاولات</AppText> : null}
       {x.attempts.map((a) => <AttemptCard key={a.id} a={a} files={x.files.filter((f) => f.attempt_no === a.attempt_no).map((f) => f.files)} />)}
-    </Panel>
+    </Wrap>
   );
 };
 
@@ -356,6 +414,16 @@ const Grader: React.FC<{ h: HwDetail; r: GradedRow; onDone: (msg: string) => voi
 };
 
 const styles = StyleSheet.create({
+  sContent: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 40, gap: 16, width: "100%", maxWidth: 600, alignSelf: "center" },
+  sHero: { backgroundColor: "#E9F4EF", borderRadius: 30, padding: 18, borderWidth: 1, borderColor: "#D5E8E0", gap: 14 },
+  sHeroTop: { flexDirection: "row", alignItems: "center", gap: 14 },
+  sChip: { width: 60, height: 60, borderRadius: 20, alignItems: "center", justifyContent: "center" },
+  sPills: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  sPill: { flexDirection: "row", alignItems: "center", gap: 6, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 5 },
+  sCard: { backgroundColor: "#FFFFFF", borderRadius: 26, padding: 18, shadowColor: "#0F5145", shadowOpacity: 0.07, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 2 },
+  sFile: { flexDirection: "row", alignItems: "center", gap: 14, padding: 12 },
+  sFileIcon: { width: 54, height: 54, borderRadius: 18, backgroundColor: "#FBE4E2", alignItems: "center", justifyContent: "center" },
+  sDl: { width: 46, height: 46, borderRadius: 16, backgroundColor: "#E8F3EE", alignItems: "center", justifyContent: "center" },
   actions: { paddingVertical: SPACING.md, gap: SPACING.sm },
   actRow: { flexDirection: "row", flexWrap: "wrap", gap: SPACING.sm },
   form: { gap: SPACING.sm },
