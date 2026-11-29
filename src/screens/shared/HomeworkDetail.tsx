@@ -505,7 +505,7 @@ const QuickGrader: React.FC<{ h: HwDetail; r: TargetRow & { files: { submission_
           <AppText weight="bold" color="#0F2A25" style={th.fieldLbl}>الدرجة</AppText>
           <View style={th.scoreBox}>
             <TextInput value={score} onChangeText={setScore} keyboardType="decimal-pad" accessibilityLabel="الدرجة" style={th.scoreIn} />
-            <AppText weight="extrabold" color="#0F2A25" style={{ fontSize: 13.5, lineHeight: 20 }}>{`\u200E / ${h.max_score ?? "—"}`}</AppText>
+            <AppText weight="extrabold" color="#0F2A25" numberOfLines={1} style={{ fontSize: 13.5, lineHeight: 20, flexShrink: 0 }}>{`\u200E / ${h.max_score ?? "—"}`}</AppText>
           </View>
         </View>
         <View style={[th.field, { flex: 1.6 }]}>
@@ -625,10 +625,10 @@ const th = StyleSheet.create({
   head: { flexDirection: "row", alignItems: "center", gap: 12, padding: 12, borderRadius: 36, backgroundColor: "#FFFFFF", shadowColor: "#0F5145", shadowOpacity: 0.1, shadowRadius: 14, shadowOffset: { width: 0, height: 5 }, elevation: 4 },
   headBtn: { width: 52, height: 52, borderRadius: 18, backgroundColor: "#E8F3EE", alignItems: "center", justifyContent: "center" },
   content: { paddingHorizontal: 16, paddingTop: 18, paddingBottom: 24, gap: 16, width: "100%", maxWidth: 600, alignSelf: "center" },
-  hero: { backgroundColor: "#E9F4EF", borderRadius: 28, padding: 20, borderWidth: 1, borderColor: "#D5E8E0", gap: 14 },
+  hero: { backgroundColor: "#E9F4EF", borderRadius: 28, padding: 22, borderWidth: 1, borderColor: "#D5E8E0", gap: 18 },
   heroTop: { flexDirection: "row", alignItems: "center", gap: 12 },
   heroChip: { width: 68, height: 68, borderRadius: 22, backgroundColor: "#FBEBD3", alignItems: "center", justifyContent: "center" },
-  stats: { flexDirection: "row", alignItems: "center", backgroundColor: "#FFFFFF", borderRadius: 18, paddingVertical: 12, paddingHorizontal: 8 },
+  stats: { flexDirection: "row", alignItems: "center", backgroundColor: "#FFFFFF", borderRadius: 18, paddingVertical: 16, paddingHorizontal: 8 },
   stat: { flex: 1, alignItems: "center", gap: 2 },
   statNum: { fontSize: 20, lineHeight: 27 },
   statLbl: { fontSize: 12.5, lineHeight: 18 },
@@ -636,13 +636,13 @@ const th = StyleSheet.create({
   progRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   track: { height: 8, borderRadius: 999, backgroundColor: "#D8E8E1", overflow: "hidden" },
   fill: { height: 8, borderRadius: 999, backgroundColor: "#0F5145" },
-  chips: { flexDirection: "row", gap: 8 },
-  chip: { backgroundColor: "#FFFFFF", borderRadius: 999, paddingHorizontal: 18, paddingVertical: 9, borderWidth: 1.5, borderColor: "transparent" },
+  chips: { flexDirection: "row", gap: 12 },
+  chip: { backgroundColor: "#FFFFFF", borderRadius: 999, paddingHorizontal: 20, paddingVertical: 10, borderWidth: 1.5, borderColor: "transparent" },
   chipOn: { borderColor: "#0F2A25" },
   secRow: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 4 },
   secBar: { width: 4, height: 20, borderRadius: 2, backgroundColor: T.primary },
   list: { backgroundColor: "#FFFFFF", borderRadius: 24, paddingHorizontal: 14, paddingVertical: 4, shadowColor: "#0F5145", shadowOpacity: 0.07, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 2 },
-  row: { flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 14 },
+  row: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 16 },
   rowBorder: { borderBottomWidth: 1, borderBottomColor: "#F1F5F3" },
   rowOpen: { backgroundColor: "#E9F4EF", borderRadius: 20, paddingHorizontal: 10, marginVertical: 6, borderWidth: 1, borderColor: "#D5E8E0" },
   chev: { width: 26, height: 26, borderRadius: 13, backgroundColor: "#D9EDE4", alignItems: "center", justifyContent: "center" },
@@ -657,8 +657,8 @@ const th = StyleSheet.create({
   fields: { flexDirection: "row", gap: 10 },
   field: { flex: 1, gap: 6 },
   fieldLbl: { fontSize: 12.5, lineHeight: 18, textAlign: "right" },
-  scoreBox: { flexDirection: "row", alignItems: "center", justifyContent: "center", backgroundColor: "#FFFFFF", borderWidth: 1.5, borderColor: "#C9DAD3", borderRadius: 16, paddingHorizontal: 10, minHeight: 48, minWidth: 88 },
-  scoreIn: { fontSize: 14, color: "#0F2A25", fontWeight: "700", textAlign: "center", minWidth: 26, padding: 0 },
+  scoreBox: { flexDirection: "row", alignItems: "center", justifyContent: "center", backgroundColor: "#FFFFFF", borderWidth: 1.5, borderColor: "#C9DAD3", borderRadius: 16, paddingHorizontal: 10, minHeight: 48, width: "100%" },
+  scoreIn: { fontSize: 14, color: "#0F2A25", fontWeight: "700", textAlign: "center", width: 34, padding: 0 },
   noteIn: { backgroundColor: "#FFFFFF", borderWidth: 1.5, borderColor: "#E2EDE8", borderRadius: 16, paddingHorizontal: 14, minHeight: 48, fontSize: 13.5, color: "#0F2A25", textAlign: "right" },
   saveBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, backgroundColor: "#0F5145", borderRadius: 18, minHeight: 50 },
   moreBtn: { alignSelf: "center", paddingVertical: 4 },
