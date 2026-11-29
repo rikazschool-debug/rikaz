@@ -1,6 +1,6 @@
 // الموارد والتقارير + الملف المهني + لوحة المؤشرات. مصدر الويب: src/components/supervision/{res,res-model,pf,pf-model,dash,dash-model}.tsx
 // الصلاحيات: كلها من الخادم: sv5_res_* (can_edit/can_publish/can_version/can_retire + sv5_res_scopes)، sv5_pf_* (can_edit/can_review/can_open + sv_me.schools[].teacher)، sv5_dash (نطاق المستخدم).
-// فروقات: فتح مصدر عنصر في الملف المهني أو سجل مؤشر ينقل إلى تبويبه دون فتح السجل نفسه؛ تصدير الجداول عبر مشاركة النظام (نص) بدل Excel/PDF؛ لا طباعة.
+// فروقات: تصدير الجداول عبر مشاركة النظام (نص) بدل Excel/PDF؛ لا طباعة.
 import React, { useState } from "react";
 import { Linking, View } from "react-native";
 import * as DocumentPicker from "expo-document-picker";
@@ -21,7 +21,7 @@ import * as R from "./resmodel";
 import * as P from "./pfmodel";
 import * as D from "./dashmodel";
 
-type Go = (tab: string) => void;
+type Go = (l: P.SvSearch) => void;
 const uniq = (xs: string[]) => [...new Set(xs)].filter(Boolean).sort((a, b) => a.localeCompare(b, "ar"));
 const mp = (m: Record<string, string>) => Object.entries(m).map(([value, label]) => ({ value, label }));
 const dayStr = (d: Date) => new Date(d.getTime() + 3 * 3600e3).toISOString().slice(0, 10);
@@ -242,7 +242,7 @@ function ItemCard({ x, go, showTeacher, reload }: { x: P.PfItem; go: Go; showTea
           ...(x.status === "verified" ? [`تحقق منه ${x.verifier} — ${riyadhText(x.verified_at)}${x.review_note ? ` · ${x.review_note}` : ""}`] : []), ...(x.status === "returned" && x.review_note ? [`سبب الإعادة: ${x.review_note}`] : [])]} />
       {edit ? <ProposeForm item={x} onDone={(s) => { setEdit(false); if (s) reload(); }} /> : (
         <StaffActions>
-          {link ? <Button title="فتح المصدر" variant="ghost" onPress={() => go(link.tab)} /> : null}
+          {link ? <Button title="فتح المصدر" variant="ghost" onPress={() => go(link)} /> : null}
           {x.can_edit ? <Button title="تعديل" variant="secondary" disabled={busy} onPress={() => setEdit(true)} /> : null}
           {x.can_edit ? <Button title="سحب" variant="ghost" disabled={busy} onPress={async () => { if (await ask.confirm("سحب العنصر من ملفك المهني؟", "", "سحب")) await act("sv5_pf_withdraw", {}, "سُحب العنصر"); }} /> : null}
           {x.can_review ? <Button title="تحقق" disabled={busy} onPress={async () => { const n = await ask.askText({ title: "ملاحظة التحقق (اختيارية)", label: "الملاحظة", text: true, confirm: "تحقق" }); if (n !== null) await act("sv5_pf_review", { _decision: "verify", _note: n }, "تم التحقق"); }} /> : null}
@@ -282,7 +282,7 @@ function Dashboard({ org, go }: { org: string; go: Go }) {
         <SSection title={`سجلات «${open.label}» (${open.count})`} />
         <StaffActions><Button title="تصدير السجلات (مشاركة)" variant="secondary" onPress={() => void shareTable(`مؤشر: ${open.label}`, [...filt(), `القيمة: ${D.indValue(open)}`, `التعريف: ${open.definition}`], D.ROW_HEADERS, D.detailRows(open, dst))} /></StaffActions>
         {open.truncated ? <Notice tone="error">تُعرض أحدث 300 سجل فقط؛ ضيّق الفترة لرؤية البقية. الأرقام أعلاه محسوبة على الكل.</Notice> : null}
-        {open.rows.map((r) => { const l = D.rowLink(open.key, r); return <StaffRow key={r.id} icon={FileText} title={r.title} lines={[`${r.school} · ${r.date ?? "—"}`, `${dst(r.status)} · ${open.unit === "hours" ? `${r.hours ?? 0} ساعة` : r.hit ? "محتسب في البسط" : "غير محتسب"}`]} onPress={l ? () => go(l.tab) : undefined} />; })}
+        {open.rows.map((r) => { const l = D.rowLink(open.key, r); return <StaffRow key={r.id} icon={FileText} title={r.title} lines={[`${r.school} · ${r.date ?? "—"}`, `${dst(r.status)} · ${open.unit === "hours" ? `${r.hours ?? 0} ساعة` : r.hit ? "محتسب في البسط" : "غير محتسب"}`]} onPress={l ? () => go(l) : undefined} />; })}
       </>) : null}
     </>) : null}
   </>);

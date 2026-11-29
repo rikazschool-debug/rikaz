@@ -10,6 +10,7 @@ import { DateField } from "../../../../components/DateField";
 import { TimeField } from "../../../../components/TimeField";
 import { SelectField } from "../../../../components/SelectField";
 import { StaffBtn as Button, StaffActions, StaffList, StaffRow, useRunner, useStaffAsk, type StaffTone } from "../../../../components/staff/StaffKit";
+import { openEvidence, pickAndUploadEvidence } from "./Evidence";
 import { rpc } from "../../../../api/staff-eval";
 import { useLoad } from "../../../../hooks/useLoad";
 import { T } from "../../../../theme/teacher";
@@ -268,7 +269,6 @@ function Activities({ plan, reload }: { plan: DevPlan; reload: () => void }) {
     <View style={{ gap: 8 }}>
       <SSection title="تنفيذ الأنشطة والشواهد" />
       <AppText color={T.text2} style={{ fontSize: 12 }}>يحدّث المعلم أو مسؤول النشاط التقدم؛ يتحقق المخوّل، ولا يتحقق مسؤول النشاط من نشاطه.</AppText>
-      <Notice tone="info">رفع وتنزيل ملفات الشواهد غير متاح في التطبيق بعد؛ يتم من الويب. تُعرض أسماء الملفات المرفوعة فقط.</Notice>
       {node}
       {(plan.data.activities ?? []).map((a, i) => {
         const last = M.lastState(plan.progress, i); const mine = a.owner === uid || plan.is_teacher;
@@ -276,13 +276,14 @@ function Activities({ plan, reload }: { plan: DevPlan; reload: () => void }) {
         return (
           <StaffRow key={i} icon={BookOpenCheck} tone={last ? ptone(last.state) : "muted"} title={`${ltr(i + 1)}. ${M.ACT_TYPE[a.type] ?? a.type}: ${a.title}`}
             lines={[a.due, last ? M.ACT_STATE[last.state] : "لا تحديث بعد", last?.note ? `${last.note} — ${last.actor}` : null, ...(files.data ?? []).filter((f) => f.activity_idx === i).map((f) => `ملف: ${f.name} — ${f.uploader}`)]}>
+            {(files.data ?? []).filter((f) => f.activity_idx === i).map((f) => <StaffActions key={f.id}><Button title={`تنزيل ${f.name}`} variant="ghost" disabled={busy} onPress={() => run(() => openEvidence(f.id), "فُتح الملف")} /></StaffActions>)}
             {edit?.idx === i ? (
               <View style={{ gap: 8 }}>
                 <SelectField label="الحالة" value={edit.state} options={states.map((s) => ({ value: s, label: M.ACT_STATE[s]! }))} onChange={(v) => setEdit({ ...edit, state: v })} />
                 <TextField label="شاهد أو سبب" value={edit.note} onChangeText={(v) => setEdit({ ...edit, note: v })} multiline />
                 <StaffActions><Button title="حفظ" disabled={busy} onPress={() => run(() => rpc("sv4_activity_update", { _plan: plan.id, _idx: i, _state: edit.state, _note: edit.note }), "سُجل التحديث دون تغيير الخطة المعتمدة", () => { setEdit(null); reload(); })} /><Button title="إلغاء" variant="ghost" onPress={() => setEdit(null)} /></StaffActions>
               </View>
-            ) : states.length ? <StaffActions><Button title="تحديث النشاط" variant="secondary" onPress={() => setEdit({ idx: i, state: states[0]!, note: "" })} /></StaffActions> : null}
+            ) : states.length ? <StaffActions><Button title="تحديث النشاط" variant="secondary" onPress={() => setEdit({ idx: i, state: states[0]!, note: "" })} />{mine || plan.can_work ? <Button title="رفع شاهد" variant="secondary" disabled={busy} onPress={() => run(() => pickAndUploadEvidence((f) => rpc<{ id: string }>("sv4_file_create", { _p: { dev_plan_id: plan.id, activity_idx: i, name: f.name, mime: f.mime, size: f.size } })), "حُفظ الشاهد", files.reload)} /> : null}</StaffActions> : null}
           </StaffRow>
         );
       })}
