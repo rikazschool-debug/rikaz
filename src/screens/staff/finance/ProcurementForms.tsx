@@ -144,7 +144,7 @@ export const ExpenseForm: React.FC<FormProps & { initial?: Row; custodyId?: stri
     const body = { ...d, own_funds: own, custody_id: own ? null : custody, school_id: own ? school : null, benefit_school_id: null, corrects_id: corrects?.id ?? initial?.corrects_id ?? null, tax_invoice: tax, vat_inclusive: incl,
       category_id: d.category_id || null, custom, purchase_request_id: pr || null,
       lines: lines.map((l) => ({ description: l.description, amount: Number(l.amount), taxable: l.taxable, need_line_id: need ? l.need_line_id || null : null, qty: need && l.qty ? Number(l.qty) : null })) };
-    const miss = cfields.find((f) => f["required"] && f["type"] !== "file" && !String(custom[String(f["key"])] ?? "").trim());
+    const miss = cfields.find((f) => f["required"] && (f["type"] !== "file" || !!initial) && !String(custom[String(f["key"])] ?? "").trim());
     if (miss) { await run(async () => { throw new Error(`الحقل «${miss["label"]}» مطلوب`); }, ""); return; }
     await run(async () => {
       const id = await expenseSave(org, initial?.id ?? null, body, initial?.rev ?? 0, initial ? null : key);
@@ -187,7 +187,8 @@ export const ExpenseForm: React.FC<FormProps & { initial?: Row; custodyId?: stri
       ))}
       <StaffActions><Button title="إضافة بند" variant="secondary" onPress={() => setLines([...lines, { description: "", amount: "", taxable: true }])} /></StaffActions>
       <Callout>قبل الضريبة {sar(tot.net)} · الضريبة {sar(tot.vat)} · الإجمالي {sar(tot.total)} (معاينة فقط؛ القيم المعتمدة يحسبها الخادم).</Callout>
-      {cfields.filter((f) => f["type"] !== "file").map((f) => { const k = String(f["key"]); const lab = `${f["label"]}${f["required"] ? " *" : ""}`; const sc = (v: string) => setCustom({ ...custom, [k]: v });
+      {cfields.map((f) => { const k = String(f["key"]); const lab = `${f["label"]}${f["required"] ? " *" : ""}`; const sc = (v: string) => setCustom({ ...custom, [k]: v });
+        if (f["type"] === "file") return initial ? <Attachments key={k} entity="expense" id={initial.id} files={initial.files ?? []} editable select={custom[k] ?? ""} onSelect={sc} onChange={() => undefined} label={lab} /> : <Callout key={k}>{`${lab}: احفظ الفاتورة كمسودة أولًا، ثم ارفع الملف واخترْه لهذا الحقل.`}</Callout>;
         return f["type"] === "choice" ? <SelectField key={k} label={lab} value={custom[k] || null} onChange={sc} placeholder="—" options={((f["options"] ?? []) as string[]).map((o) => ({ value: o, label: o }))} />
           : f["type"] === "date" ? <DateField key={k} label={lab} value={custom[k] ?? ""} onChange={sc} />
           : <TextField key={k} label={lab} value={custom[k] ?? ""} onChangeText={(v) => sc(f["type"] === "number" ? money(v) : v)} {...(f["type"] === "longtext" ? { multiline: true } : {})} {...(f["type"] === "number" ? { keyboardType: "decimal-pad" as const, ltr: true } : {})} />; })}
