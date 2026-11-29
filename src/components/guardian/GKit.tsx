@@ -64,7 +64,7 @@ export const LogoutButton: React.FC<{ onPress: () => void; busy?: boolean }> = (
 
 /** سطر الإصدار أسفل «حسابي». */
 export const VersionLine: React.FC = () => (
-  <AppText variant="caption" color={G.muted} align="center">{`ركاز · الإصدار ${Constants.expoConfig?.version ?? "1.0"}`}</AppText>
+  <AppText variant="caption" color={G.muted} align="center">{`ركاز · الإصدار ${(Constants.expoConfig?.version ?? "1.0").replace(/\.0$/, "")}`}</AppText>
 );
 
 const k = StyleSheet.create({

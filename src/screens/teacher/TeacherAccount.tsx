@@ -42,14 +42,14 @@ export function TeacherAccount({ onSwitch, onNotifications }: { onSwitch: () => 
   return (
     <SScreen refresh={<RefreshControl refreshing={p.loading} onRefresh={() => { p.reload(); tt.reload(); }} tintColor={T.primary} />}>
       <ProfileHero name={name} subtitle={`معلم · ${active?.schoolName ?? ""}`} badge={active ? <SBadge label={contextLabel(active)} icon={ShieldCheck} /> : undefined}
-        stats={[{ icon: BookOpenCheck, label: "النصاب التدريسي", value: tt.loading ? "…" : `${load.weekly} حصة / أسبوع` }, { icon: UsersRound, label: "الشعب المسندة", value: tt.loading ? "…" : `${load.sections.length} شعب` }]} />
+        stats={[{ icon: UsersRound, label: "الشعب المسندة", value: tt.loading ? "…" : `${load.sections.length} شعب` }, { icon: BookOpenCheck, label: "النصاب التدريسي", value: tt.loading ? "…" : `${load.weekly} حصة / أسبوع` }]} />
 
       {p.error ? <Notice tone="warning">تعذر تحميل بياناتك الآن. اسحب للتحديث.</Notice> : null}
-      <SSection title="البيانات المهنية والوظيفية" end={<AppText variant="micro" color={T.text2}>من منصة ركاز</AppText>} />
+      <SSection title="البيانات المهنية والوظيفية" end={<AppText variant="micro" color={T.text2}>من منصة</AppText>} />
       <View style={tStyles.list}>
         <GRow first icon={IdCard} title="رقم الهوية الوطنية">{value(maskNationalId(p.data?.national_id))}</GRow>
-        <GRow icon={School} title="المدرسة التابع لها" subtitle={active?.schoolName || "غير مسجلة"} />
-        <GRow icon={UsersRound} title="الشعب والفصول المسندة" subtitle={load.sections.length ? load.sections.join("، ") : tt.loading ? "جارٍ التحميل…" : "لا توجد شعب في الجدول المنشور"} />
+        <GRow tone="blue" icon={School} title="المدرسة التابع لها" subtitle={active?.schoolName || "غير مسجلة"} />
+        <GRow tone="violet" icon={UsersRound} title="الشعب والفصول المسندة" subtitle={load.sections.length ? load.sections.join("، ") : tt.loading ? "جارٍ التحميل…" : "لا توجد شعب في الجدول المنشور"} />
         {email ? <GRow icon={Mail} title="البريد الإلكتروني">{value(email)}</GRow> : null}
         {p.data?.phone ? <GRow icon={Smartphone} title="رقم الجوال المسجل">{value(maskPhone(p.data?.phone))}</GRow> : null}
       </View>
