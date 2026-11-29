@@ -61,7 +61,7 @@ export const AdmissionsDetail: React.FC<{ id: string; onBack: () => void }> = ({
       {a["notes"] ? <AppText color={T.ink} style={{ fontSize: 13, lineHeight: 20 }}>{`ملاحظات الطلب: ${a["notes"]}`}</AppText> : null}
       {a["decision_note"] ? <AppText color={T.ink} style={{ fontSize: 13, lineHeight: 20 }}>{`ملاحظة القرار: ${a["decision_note"]}`}</AppText> : null}
 
-      {Object.values(c).some(Boolean) ? <SSection title="الإجراءات" /> : <AppText color="#6B7F79" style={{ fontSize: 12.5 }}>عرض فقط</AppText>}
+      {Object.entries(c).some(([k, v]) => k !== "view" && v) ? <SSection title="الإجراءات" /> : <AppText color="#6B7F79" style={{ fontSize: 12.5 }}>عرض فقط</AppText>}
       <StaffActions>
         {a["status"] === "new" && c["contact"] ? <Button title="استلام الطلب" disabled={busy} onPress={() => act("receive")} /> : null}
         {!a["assignee"] && c["contact"] && a["school_id"] ? <Button title="إسناده لي" variant="secondary" disabled={busy} onPress={() => act("claim")} /> : null}

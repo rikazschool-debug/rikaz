@@ -265,3 +265,6 @@ const ArchivePane: React.FC<{ org: string }> = ({ org }) => {
   );
 };
 
+
+/** للمعاينة في harness فقط. */
+export const PREVIEW_PARTS = { Contractors, ArchivePane, DocForm, ConForm };

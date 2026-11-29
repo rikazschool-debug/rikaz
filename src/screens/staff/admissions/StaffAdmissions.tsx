@@ -85,12 +85,10 @@ const Summary: React.FC<{ org: string; me: AdMe; go: (f: Flt) => void }> = ({ or
           </View>
           {(["by_branch", "by_stage", "by_source"] as const).map((k) => (
             <View key={k} style={{ gap: 6 }}>
-              <SSection title={{ by_branch: "حسب الفرع", by_stage: "حسب المرحلة", by_source: "حسب المصدر" }[k]} />
               <StaffRow icon={k === "by_branch" ? Users : k === "by_stage" ? ClipboardList : BarChart3} title={{ by_branch: "حسب الفرع", by_stage: "حسب المرحلة", by_source: "حسب المصدر" }[k]}
                 lines={((d[k] as Row[] | undefined) ?? []).length ? ((d[k] as Row[]) ?? []).map((r) => `${k === "by_source" ? src(String(r["name"])) : r["name"]}: ${ltr(r["n"])}`) : ["لا طلبات بعد."]} />
             </View>
           ))}
-          <SSection title="أزمنة المعالجة" />
           <StaffRow icon={UserCheck} tone="blue" title="أزمنة المعالجة" lines={[`متوسط زمن الاستلام: ${ltr(d["avg_take_h"] ?? "—")} ساعة`, `أول تواصل: ${ltr(d["avg_contact_h"] ?? "—")} ساعة`, `الوصول للقرار: ${ltr(d["avg_decide_d"] ?? "—")} يوم`]} />
           {st ? (
             <>
@@ -190,3 +188,6 @@ const NewApp: React.FC<{ org: string; schools: Sch[]; onClose: () => void; onDon
   );
 };
 
+
+/** للمعاينة في harness فقط. */
+export const PREVIEW_PARTS = { Summary, NewApp };
