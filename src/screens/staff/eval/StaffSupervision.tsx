@@ -41,12 +41,12 @@ type Pool = { supervisors: Named[]; teachers: (Named & { specialization?: string
 type Staff = { user_id: string; school_id: string; role: string; name: string };
 const ROLE: Record<string, string> = { principal: "مدير", vice_principal: "وكيل", supervisor: "مشرف", dept_head: "رئيس قسم", org_owner: "مالك" };
 
-export const StaffSupervision: React.FC<{ onBack: () => void; initialTab?: Tab; sub?: { view?: "plans" | "visits"; cal?: "list" | "week" | "month"; open?: string; res?: "library" | "manage" | "portfolio" | "dashboard"; resId?: string; formId?: string } }> = ({ onBack, initialTab, sub }) => {
+export const StaffSupervision: React.FC<{ onBack: () => void; initialTab?: Tab; sub?: { view?: "plans" | "visits"; cal?: "list" | "week" | "month"; open?: string; res?: "library" | "manage" | "portfolio" | "dashboard"; resId?: string; formId?: string; link?: { id?: string; view?: string; pd?: string; lo?: string; rs?: string } } }> = ({ onBack, initialTab, sub }) => {
   const { active } = useAuth();
   const org = active?.orgId ?? "";
   const me = useLoad(() => (org ? rpc<SvMe>("sv_me", { _org: org }) : Promise.resolve(null)), [org]);
   const [tab, setTab] = useState<Tab>(initialTab ?? "records");
-  const [link, setLink] = useState<{ id?: string; view?: string; pd?: string; lo?: string; rs?: string; n: number }>({ n: 0 });
+  const [link, setLink] = useState<{ id?: string; view?: string; pd?: string; lo?: string; rs?: string; n: number }>({ n: 0, ...sub?.link });
   const goLink = (l: { tab: string; id?: string; view?: string; pd?: string; lo?: string; rs?: string }) => { if (l.tab === "records") setOpenRec(l.id); setLink({ id: l.id, view: l.view, pd: l.pd, lo: l.lo, rs: l.rs, n: link.n + 1 }); setTab(l.tab as Tab); };
   const [use, setUse] = useState<string | undefined>();
   const [openRec, setOpenRec] = useState<string | undefined>();
