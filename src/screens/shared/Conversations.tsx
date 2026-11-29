@@ -346,10 +346,10 @@ export const TeacherNewChat: React.FC<{ onBack: () => void; onCreated: (id: stri
   const check = (on: boolean) => <View style={[styles.gCheck, on && styles.gCheckOn]}>{on ? <Check size={16} color="#FFFFFF" strokeWidth={3} /> : null}</View>;
   const composer = (
     <View style={styles.newComposer}>
-      <TextInput value={body} onChangeText={setBody} placeholder="اكتب رسالتك الأولى..." placeholderTextColor="#8A9B96" style={styles.newInput} multiline maxLength={4000} />
       <Pressable onPress={() => void start()} accessibilityRole="button" accessibilityLabel="بدء المحادثة" disabled={busy || (mode === "staff" ? !to : !picked.length)} style={({ pressed }) => [styles.newSend, (busy || (mode === "staff" ? !to : !picked.length)) && { opacity: 0.5 }, pressed && { opacity: 0.85 }]}>
-        <Send size={22} color="#FFFFFF" style={{ transform: [{ scaleX: -1 }] }} />
+        <View style={{ transform: [{ scaleX: -1 }] }}><Send size={22} color="#FFFFFF" /></View>
       </Pressable>
+      <TextInput value={body} onChangeText={setBody} placeholder="اكتب رسالتك الأولى..." placeholderTextColor="#8A9B96" style={styles.newInput} multiline maxLength={4000} />
     </View>
   );
   return (
