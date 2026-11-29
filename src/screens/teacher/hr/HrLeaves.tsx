@@ -1,3 +1,4 @@
+import { DateField } from "../../../components/DateField";
 import React, { useEffect, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { TreePalm, Plus, Thermometer } from "../../../lib/icons";
@@ -146,10 +147,10 @@ export function HrLeaveNew({ org, onBack }: { org: string; onBack: () => void })
       </View>
       <View style={st.frow}>
         <View style={st.fgroup}>
-          <TextField label="من تاريخ" value={from} onChangeText={setFrom} placeholder="2026-12-14" keyboardType="numbers-and-punctuation" ltr />
+          <DateField label="من تاريخ" value={from} onChange={(v) => { setFrom(v); if (to && to < v) setTo(v); }} />
         </View>
         <View style={st.fgroup}>
-          <TextField label="إلى تاريخ" value={to} onChangeText={setTo} placeholder="2026-12-18" keyboardType="numbers-and-punctuation" ltr />
+          <DateField label="إلى تاريخ" value={to} onChange={setTo} min={from || undefined} />
         </View>
       </View>
       {from && to && !validDates ? <Notice tone="warning">صيغة التاريخ: سنة-شهر-يوم، ويجب ألا يسبق تاريخ النهاية بدايتها.</Notice> : null}

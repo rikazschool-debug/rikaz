@@ -1,3 +1,4 @@
+import { DateField } from "../../../components/DateField";
 import React, { useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { ChevronLeft, HandCoins, Plus, ReceiptText, TrendingDown, TrendingUp } from "../../../lib/icons";
@@ -188,7 +189,7 @@ export function HrAdvances({ org, onBack }: { org: string; onBack: () => void })
       <HrCard style={st.form}>
         <TextField label="المبلغ (ر.س)" value={amount} onChangeText={setAmount} placeholder="3000" keyboardType="numeric" ltr />
         <TextField label="عدد الأقساط الشهرية (1-240)" value={installments} onChangeText={setInstallments} placeholder="3" keyboardType="numeric" ltr />
-        <TextField label="شهر بدء الخصم (سنة-شهر)" value={startMonth} onChangeText={setStartMonth} placeholder={riyadhToday().slice(0, 7)} keyboardType="numbers-and-punctuation" ltr hint="لا يمكن أن يكون قبل الشهر الحالي" />
+        <DateField mode="month" label="شهر بدء الخصم" value={startMonth} onChange={setStartMonth} min={riyadhToday().slice(0, 7)} />
         <TextField label="السبب" value={reason} onChangeText={setReason} placeholder="مثال: ظرف طارئ" multiline hint="3 أحرف على الأقل" />
         {valid ? <AppText color={T.text2} style={{ fontSize: 12, paddingHorizontal: 4 }}>{`قسط شهري تقريبي: ${money(Math.ceil(amt / inst))} ر.س × ${inst} أشهر، من ${monthLabel(startMonth + "-01")}`}</AppText> : null}
         <Button title="إرسال الطلب" icon={Plus} onPress={() => void submit()} loading={busy} disabled={!valid} />

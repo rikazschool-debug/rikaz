@@ -1,3 +1,4 @@
+import { DateField } from "../../../components/DateField";
 import React, { useMemo, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { Banknote, CalendarClock, Check, ChevronLeft, FingerprintPattern, FilePenLine, Gavel, HandCoins, MapPin, Package, TreePalm, Wallet, X } from "../../../lib/icons";
@@ -267,7 +268,7 @@ function CorrectionForm({ org, today, onDone, onClose }: { org: string; today: s
         <AppText onPress={() => setKind("punch")} style={[st.segO, kind === "punch" && st.segOn]}>بصمة فائتة</AppText>
         <AppText onPress={() => setKind("excuse")} style={[st.segO, kind === "excuse" && st.segOn]}>عذر غياب</AppText>
       </View>
-      <TextField label="التاريخ" value={date} onChangeText={setDate} placeholder="2026-11-29" keyboardType="numbers-and-punctuation" ltr />
+      <DateField label="التاريخ" value={date} onChange={setDate} max={today} />
       {kind === "punch" ? <TextField label="وقت البصمة (24 ساعة)" value={time} onChangeText={setTime} placeholder="07:15" keyboardType="numbers-and-punctuation" ltr /> : null}
       <TextField label="السبب" value={reason} onChangeText={setReason} placeholder="مثال: نسيت تسجيل البصمة صباحًا" multiline />
       <View style={st.btnRow}>
