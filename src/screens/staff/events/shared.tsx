@@ -136,10 +136,10 @@ export const PersonPick: React.FC<{ purpose: "evt_staff" | "visit_host"; school:
   const [q, setQ] = useState("");
   const [dq, setDq] = useState("");
   React.useEffect(() => { const t = setTimeout(() => setDq(q.trim()), 300); return () => clearTimeout(t); }, [q]);
-  const [role, setRole] = useState(""); const [dept, setDept] = useState(""); const [stage, setStage] = useState("");
+  const [role, setRole] = useState(""); const [dept, setDept] = useState(""); const [stage, setStage] = useState(""); const [title, setTitle] = useState(""); const [branch, setBranch] = useState("");
   const facets = useLoad(() => pickFacets(purpose, school), [purpose, school]);
-  const fr = (facets.data ?? []).filter((f) => f.kind === "role"); const fd = (facets.data ?? []).filter((f) => f.kind === "dept"); const fs = (facets.data ?? []).filter((f) => f.kind === "stage");
-  const list = useLoad(() => pickPeople(purpose, school, dq, { role, dept, stage }), [purpose, school, dq, role, dept, stage]);
+  const fr = (facets.data ?? []).filter((f) => f.kind === "role"); const fd = (facets.data ?? []).filter((f) => f.kind === "dept"); const fs = (facets.data ?? []).filter((f) => f.kind === "stage"); const ft = (facets.data ?? []).filter((f) => f.kind === "title"); const fb = (facets.data ?? []).filter((f) => f.kind === "branch");
+  const list = useLoad(() => pickPeople(purpose, school, dq, { role, dept, stage, title, branch }), [purpose, school, dq, role, dept, stage, title, branch]);
   const rows = (list.data ?? []).filter((p) => !exclude.includes(p.user_id));
   const toggle = (p: Person) => {
     onNames?.({ ...names, [p.user_id]: p.full_name });
@@ -151,6 +151,8 @@ export const PersonPick: React.FC<{ purpose: "evt_staff" | "visit_host"; school:
       {fr.length ? <PickField label="الفئة" value={role} placeholder="كل الفئات" options={["", ...fr.map((f) => f.id)]} fmt={(v) => (v ? PERSON_ROLE[v] ?? fr.find((f) => f.id === v)?.label ?? v : "كل الفئات")} onChange={setRole} /> : null}
       {purpose !== "visit_host" && fd.length ? <PickField label="القسم" value={dept} placeholder="كل الأقسام" options={["", ...fd.map((f) => f.id)]} fmt={(v) => (v ? fd.find((f) => f.id === v)?.label ?? v : "كل الأقسام")} onChange={setDept} /> : null}
       {purpose === "visit_host" && fs.length ? <PickField label="المرحلة التعليمية" value={stage} placeholder="كل المراحل" options={["", ...fs.map((f) => f.id)]} fmt={(v) => (v ? fs.find((f) => f.id === v)?.label ?? v : "كل المراحل")} onChange={setStage} /> : null}
+      {purpose === "visit_host" && ft.length ? <PickField label="المسمى الوظيفي" value={title} placeholder="كل المسميات" options={["", ...ft.map((f) => f.id)]} fmt={(v) => (v ? ft.find((f) => f.id === v)?.label ?? v : "كل المسميات")} onChange={setTitle} /> : null}
+      {purpose !== "visit_host" && fb.length > 1 ? <PickField label="الفرع" value={branch} placeholder="كل الفروع" options={["", ...fb.map((f) => f.id)]} fmt={(v) => (v ? fb.find((f) => f.id === v)?.label ?? v : "كل الفروع")} onChange={setBranch} /> : null}
       {value.length ? <AppText color="#0F5145" weight="bold" style={{ fontSize: 12.5, lineHeight: 19 }}>{`المختار: ${value.map((v) => names[v] ?? rows.find((r) => r.user_id === v)?.full_name ?? "—").join("، ")}`}</AppText> : null}
       {list.loading && !list.data ? <DataState loading /> : list.error ? <DataState error onRetry={list.reload} /> : !rows.length ? <DataState empty emptyTitle="لا يوجد أشخاص مطابقون" /> : (
         <View style={{ gap: 4 }}>

@@ -53,6 +53,10 @@ export const EVENTS_DATA: Record<string, { NOW?: number | null; MOCKS?: Record<s
   "e-ed-own": { MOCKS: { _co_ok: true }, TBL: { stages: [{ id: "s1", name: "الابتدائية" }], grades: [{ name: "الخامس", stage_id: "s1" }], co_files: [] } },
   "e-ed-other": { MOCKS: { _co_ok: true }, TBL: { stages: [{ id: "s1", name: "الابتدائية" }], grades: [{ name: "الخامس", stage_id: "s1" }], co_files: [] } },
   "e-co-own": { MOCKS: { _co_ok: true }, TBL: { co_materials: MATS2, co_files: [], stages: [], grades: [] } },
+  "e-fv-pend": { MOCKS: { gv_caps: GVC, gv_slots: SLOTS, gv_get: { ...GVD("full"), status: "pending", ...{"awaiting": "school"} } } },
+  "e-fv-comp": { MOCKS: { gv_caps: GVC, gv_slots: SLOTS, gv_get: { ...GVD("full"), status: "completed", ...{"arrived_at": "2026-11-29T06:10:00Z", "left_at": "2026-11-29T06:50:00Z"} } } },
+  "e-fv-canc": { MOCKS: { gv_caps: GVC, gv_slots: SLOTS, gv_get: { ...GVD("full"), status: "cancelled", ...{"cancel_reason": "اعتذر ولي الأمر"} } } },
+  "e-fv-prop": { MOCKS: { gv_caps: GVC, gv_slots: SLOTS, gv_get: { ...GVD("full"), status: "proposed", ...{"conf_date": "2026-11-30", "conf_time": "09:00:00", "slot_date": "2026-12-02", "slot_time": "11:00:00", "awaiting": "school"} } } },
   "e-main": { MOCKS: { evt_caps: CAPS, evt_list: LIST, evt_calendar: CAL, adm_calendar: ADM } },
   "e-view": { MOCKS: { evt_caps: VIEW, evt_list: LIST, evt_calendar: CAL, adm_calendar: ADM } },
   "e-course": { MOCKS: { evt_caps: CAPS, evt_list: LIST.filter((r) => r.kind === "course"), evt_files: [] } },
@@ -95,6 +99,10 @@ export const eventsCase = (name: string, sauth: (n: React.ReactNode, perms?: Rec
     case "e-ed-own": return sauth(<Editor row={MATS2[0] as never} org="o" school="1" category="activities" me="u1" existing={[]} onClose={noop} onSaved={noop} />);
     case "e-ed-other": return sauth(<Editor row={MATS2[1] as never} org="o" school="1" category="activities" me="u1" existing={[]} onClose={noop} onSaved={noop} />);
     case "e-co-own": return sauth(<StaffCollaboration onBack={noop} initialTab="library" />);
+    case "e-fv-pend": return sauth(<GvDetailView id="v1" onClose={noop} onChanged={noop} />);
+    case "e-fv-comp": return sauth(<GvDetailView id="v1" onClose={noop} onChanged={noop} />);
+    case "e-fv-canc": return sauth(<GvDetailView id="v1" onClose={noop} onChanged={noop} />);
+    case "e-fv-prop": return sauth(<GvDetailView id="v1" onClose={noop} onChanged={noop} />);
     case "e-main": case "e-view": return sauth(<StaffEvents onBack={noop} />);
     case "e-course": return sauth(<StaffEvents onBack={noop} initialTab="course" />);
     case "e-course-view": return sauth(<StaffEvents onBack={noop} initialTab="course" />);

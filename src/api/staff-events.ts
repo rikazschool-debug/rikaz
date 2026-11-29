@@ -123,12 +123,12 @@ export async function fetchSections(school: string): Promise<{ id: string; name:
   return (data ?? []) as unknown as { id: string; name: string }[];
 }
 /** موظفون يمكن تفويضهم (people_pick للغرض evt_staff، نفس الويب) أو المسؤولون عن الزيارة (people_pick_visit_host). */
-export type PickFilter = { role?: string; dept?: string; stage?: string };
+export type PickFilter = { role?: string; dept?: string; stage?: string; title?: string; branch?: string };
 export type PickFacet = { kind: string; id: string; label: string };
 export const pickPeople = (purpose: "evt_staff" | "visit_host", school: string, q: string, f: PickFilter = {}) =>
   purpose === "visit_host"
-    ? rpc<Person[]>("people_pick_visit_host", { _school: school, _q: q || null, _role: f.role || null, _dept: null, _stage: f.stage || null, _title: null, _exclude: [] })
-    : rpc<Person[]>("people_pick", { _purpose: purpose, _school: school, _org: null, _post: null, _q: q || null, _role: f.role || null, _dept: f.dept || null, _branch: null, _limit: 50 });
+    ? rpc<Person[]>("people_pick_visit_host", { _school: school, _q: q || null, _role: f.role || null, _dept: null, _stage: f.stage || null, _title: f.title || null, _exclude: [] })
+    : rpc<Person[]>("people_pick", { _purpose: purpose, _school: school, _org: null, _post: null, _q: q || null, _role: f.role || null, _dept: f.dept || null, _branch: f.branch || null, _limit: 50 });
 /** فئات/أقسام/مراحل المنتقي (نفس people_pick_facets بالويب). فشلها لا يمنع البحث. */
 export const pickFacets = (purpose: "evt_staff" | "visit_host", school: string): Promise<PickFacet[]> =>
   (purpose === "visit_host" ? rpc<PickFacet[]>("people_pick_visit_host", { _school: school, _facets: true }) : rpc<PickFacet[]>("people_pick_facets", { _purpose: purpose, _school: school, _org: null, _post: null }))
