@@ -104,7 +104,7 @@ const s = StyleSheet.create({
   title: { fontSize: 22, lineHeight: 30 },
   sub: { fontSize: 13, lineHeight: 19 },
   headRow: { flexDirection: "row", alignItems: "center", gap: 10, padding: 8, borderRadius: 32, backgroundColor: "#FFFFFF", shadowColor: "#0F5145", shadowOpacity: 0.1, shadowRadius: 14, shadowOffset: { width: 0, height: 5 }, elevation: 4 },
-  back: { width: 46, height: 46, borderRadius: 16, backgroundColor: "#E8F3EE", alignItems: "center", justifyContent: "center" },
+  back: { width: 46, height: 46, borderRadius: 23, backgroundColor: "#E8F3EE", alignItems: "center", justifyContent: "center" },
   content: { paddingHorizontal: SPACING.lg, paddingTop: SPACING.lg, paddingBottom: SPACING.xxxl + SPACING.lg, gap: SPACING.lg, width: "100%", maxWidth: 600, alignSelf: "center" },
   panel: { backgroundColor: T.surface, borderWidth: 0, borderColor: T.hairline, borderRadius: 28, paddingHorizontal: SPACING.lg, ...TSHADOW.l1 },
   state: { paddingVertical: SPACING.xl, gap: SPACING.sm, alignItems: "center" },

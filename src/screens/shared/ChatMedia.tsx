@@ -54,7 +54,7 @@ export const MessageFiles: React.FC<{ files: ChatFile[]; mine: boolean }> = ({ f
         if (k === "voice") return <VoicePlayer key={f.id} path={f.storage_path} seconds={f.duration} tint={tint} />;
         if (k === "image") return <ImageThumb key={f.id} f={f} />;
         return (
-          <Pressable key={f.id} accessibilityRole="button" accessibilityLabel={`فتح الملف ${f.name}`} style={styles.fileCard}
+          <Pressable key={f.id} accessibilityRole="button" accessibilityLabel={`فتح الملف ${f.name}`} style={[styles.fileCard, { backgroundColor: mine ? "#FFFFFF" : "#F4F9F6" }]}
             onPress={async () => { const u = f.storage_path ? await signedFileUrl(f.storage_path, f.name) : null; if (u) void Linking.openURL(u); }}>
             <View style={styles.fileIcon}><FileText size={22} color="#D6453D" /></View>
             <View style={styles.flex}>
@@ -185,7 +185,7 @@ const styles = StyleSheet.create({
   img: { width: 200, height: 150, borderRadius: 12 },
   ph: { backgroundColor: COLORS.muted, alignItems: "center", justifyContent: "center" },
   fileCard: { flexDirection: "row", alignItems: "center", gap: 12, borderRadius: 18, backgroundColor: "#F4F9F6", padding: 12, minWidth: 220 },
-  fileIcon: { width: 48, height: 48, borderRadius: 16, backgroundColor: "#FBE4E2", alignItems: "center", justifyContent: "center" },
+  fileIcon: { width: 48, height: 48, borderRadius: 24, backgroundColor: "#FCE4E6", alignItems: "center", justifyContent: "center" },
   chip: { flexDirection: "row", alignItems: "center", gap: 6, borderRadius: 999, borderWidth: 1, borderColor: COLORS.border, backgroundColor: COLORS.card, paddingHorizontal: SPACING.md, minHeight: 36, maxWidth: 240 },
   chipMine: { backgroundColor: "rgba(255,255,255,0.15)", borderColor: "rgba(255,255,255,0.35)" },
   voice: { flexDirection: "row", alignItems: "center", gap: SPACING.sm, minHeight: 40, minWidth: 180 },

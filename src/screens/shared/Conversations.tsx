@@ -127,8 +127,24 @@ export const Thread: React.FC<{ conv: Conversation; onBack: () => void; preview?
     try { const id = await uploadVoice(conv.id, c); await sendMessage(conv.id, "", newKey(), [id]); load(); }
     catch (e) { setSendErr(errorText(e, "تعذّر إرسال التسجيل.")); throw e; }
   };
+  const composerFooter = readOnly ? <Notice tone="info">هذه المحادثة للقراءة فقط.</Notice> : (
+    <View style={styles.gap}>
+    {pending.length ? <PendingList items={pending} onRemove={(k) => setPending((x) => x.filter((p) => p.key !== k))} /> : null}
+    <View style={styles.composerCard}>
+    <View style={styles.composer}>
+      <View style={styles.tools}>
+        {allowFiles ? <AttachBar disabled={busy} onPick={(f) => setPending((x) => [...x, ...f])} onError={setSendErr} /> : null}
+        {limits?.voice ? <VoiceRecorder limits={limits} disabled={busy} onSend={sendVoice} onError={setSendErr} /> : null}
+      </View>
+      <TextInput value={body} onChangeText={setBody} placeholder="اكتب رسالة…" placeholderTextColor="#8A9C96" multiline maxLength={4000} accessibilityLabel="نص الرسالة" style={styles.input} />
+      <Pressable onPress={() => void send()} disabled={busy || (!body.trim() && !pending.length)} accessibilityRole="button" accessibilityLabel="إرسال" style={[styles.plus, busy && { opacity: 0.5 }]}><Send size={22} color={COLORS.primaryForeground} /></Pressable>
+    </View>
+    </View>
+    </View>
+  );
+
   return (
-    <SubScreen title={conv.title ?? "محادثة"} eyebrow={eyebrow ?? `${KIND_LABEL[conv.kind] ?? "محادثة"}${conv.student_name ? ` · ${conv.student_name}` : ""}`} onBack={onBack}
+    <SubScreen title={conv.title ?? "محادثة"} eyebrow={eyebrow ?? `${KIND_LABEL[conv.kind] ?? "محادثة"}${conv.student_name ? ` · ${conv.student_name}` : ""}`} onBack={onBack} footer={composerFooter}
       leading={<View style={[styles.hAvatar, { backgroundColor: "#DDF1EB" }]}><AppText weight="extrabold" color="#0F5145" style={styles.hInitial}>{String(conv.title ?? "؟").replace(/^أ\.\s*/, "").trim().charAt(0)}</AppText></View>}>
       <DataState loading={!rows && !error} error={error} empty={!!rows && !rows.length} emptyTitle="لا رسائل بعد" emptyHint={readOnly ? undefined : "اكتب رسالتك الأولى بالأسفل."} onRetry={load}>
         <View style={styles.gap}>
@@ -155,22 +171,6 @@ export const Thread: React.FC<{ conv: Conversation; onBack: () => void; preview?
           })}
         </View>
       </DataState>
-      {readOnly ? <Notice tone="info">هذه المحادثة للقراءة فقط.</Notice> : (
-        <View style={styles.gap}>
-        {pending.length ? <PendingList items={pending} onRemove={(k) => setPending((x) => x.filter((p) => p.key !== k))} /> : null}
-        <View style={styles.composerCard}>
-        <View style={styles.composer}>
-
-          <View style={styles.tools}>
-            {allowFiles ? <AttachBar disabled={busy} onPick={(f) => setPending((x) => [...x, ...f])} onError={setSendErr} /> : null}
-            {limits?.voice ? <VoiceRecorder limits={limits} disabled={busy} onSend={sendVoice} onError={setSendErr} /> : null}
-          </View>
-          <TextInput value={body} onChangeText={setBody} placeholder="اكتب رسالة…" placeholderTextColor="#8A9C96" multiline maxLength={4000} accessibilityLabel="نص الرسالة" style={styles.input} />
-          <Pressable onPress={() => void send()} disabled={busy || (!body.trim() && !pending.length)} accessibilityRole="button" accessibilityLabel="إرسال" style={[styles.plus, busy && { opacity: 0.5 }]}><Send size={22} color={COLORS.primaryForeground} /></Pressable>
-        </View>
-        </View>
-        </View>
-      )}
       {sendErr ? <Notice tone="error">{sendErr}</Notice> : null}
     </SubScreen>
   );
@@ -456,7 +456,7 @@ const styles = StyleSheet.create({
   border: { borderTopWidth: 1, borderTopColor: COLORS.border },
   avatar: { width: 42, height: 42, borderRadius: 21, backgroundColor: COLORS.primaryTint, alignItems: "center", justifyContent: "center" },
   badge: { minWidth: 20, height: 20, borderRadius: 10, backgroundColor: COLORS.primary, alignItems: "center", justifyContent: "center", paddingHorizontal: 5 },
-  bubble: { maxWidth: "80%", borderRadius: 24, paddingHorizontal: 16, paddingVertical: 10, gap: 4 },
+  bubble: { maxWidth: "82%", borderRadius: 26, paddingHorizontal: 16, paddingVertical: 10, gap: 4 },
   dayChip: { alignSelf: "center", backgroundColor: "#E3F2EC", borderRadius: 16, paddingHorizontal: SPACING.lg, paddingVertical: 6 },
   mine: { alignSelf: "flex-end", backgroundColor: "#11524A", borderBottomEndRadius: 24 },
   theirs: { alignSelf: "flex-start", backgroundColor: COLORS.card, borderTopStartRadius: 24, shadowColor: "#0F172A", shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.05, shadowRadius: 8, elevation: 1 },
