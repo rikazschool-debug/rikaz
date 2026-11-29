@@ -59,3 +59,15 @@ describe("school time picker", () => {
     expect(toRiyadhPick("2099-01-10T20:59:00.000Z")).toEqual({ d: "2099-01-10", t: "23:59" });
   });
 });
+
+import { rotateForm } from "../examRules";
+describe("rotateForm", () => {
+  it("rotates questions and keeps the correct option attached", () => {
+    const a = { ...blankQuestion(), prompt: "أ", options: ["1", "2", "3"], correct: [0] };
+    const b = { ...blankQuestion(), type: "essay", prompt: "ب", options: [], correct: [] };
+    const r = rotateForm([a, b], 1);
+    expect(r[0]!.prompt).toBe("ب");
+    expect(r[1]!.options).toEqual(["2", "3", "1"]);
+    expect(r[1]!.options[r[1]!.correct[0]!]).toBe("1");
+  });
+});

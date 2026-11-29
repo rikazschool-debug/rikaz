@@ -10,14 +10,20 @@ import { Building2, BarChart3 } from "../../../lib/icons";
 import { useLoad } from "../../../hooks/useLoad";
 import { pcBranchOverview, pcCategorySave, pcReport, pcSettingsLog, pcSettingsSave, pcSummary, type PcMe, type Row } from "../../../api/staff-finance";
 import { C_STATUS, MOVE, day, n2, sar } from "./shared";
-import { Callout, Facts, shareTable } from "./ui";
+import { Callout, Facts } from "./ui";
+import { useExport } from "../../../components/staff/useExport";
 
 export const BranchOverview: React.FC<{ org: string }> = ({ org }) => {
   const q = useLoad(() => pcBranchOverview(org), [org]);
+  const { exportTable, node: exportNode } = useExport();
   if (!q.data?.length) return null;
+  const rows = q.data as Row[]; const t = (k: string) => rows.reduce((a, r) => a + Number(r[k] ?? 0), 0);
   return (
     <>
+      {exportNode}
       <SSection title="متابعة الفروع" />
+      <StaffActions><Button title="تصدير (Excel / PDF / CSV)" variant="secondary" onPress={() => void exportTable("متابعة الفروع — المشتريات والعهد", ["الفرع", "احتياج مفتوح", "احتياج منفّذ", "فواتير معتمدة", "المصروف المعتمد", "بانتظار القرار", "مسودات لم تُرسل", "عهد مفتوحة", "الرصيد المتبقي"],
+        [...rows.map((r) => [r.name, Number(r.needs_open), Number(r.needs_done), Number(r.inv_approved), Number(r.spent), Number(r.pending_total), Number(r.inv_draft), Number(r.custodies_open), Number(r.balance)]), ...(rows.length > 1 ? [["الإجمالي", t("needs_open"), t("needs_done"), t("inv_approved"), t("spent"), t("pending_total"), t("inv_draft"), t("custodies_open"), t("balance")]] : [])])} /></StaffActions>
       {q.data.map((r: Row) => (
         <StaffRow key={r.id} icon={Building2} tone={Number(r.inv_draft) ? "amber" : "mint"} title={r.name}
           lines={[`احتياجات مفتوحة ${n2(r.needs_open)} · منفّذة ${n2(r.needs_done)}`, `فواتير معتمدة ${n2(r.inv_approved)} · المصروف ${sar(r.spent)}`, `قيد المراجعة ${n2(r.inv_pending)} · ${sar(r.pending_total)} · مسودات ${n2(r.inv_draft)}`, `عهد مفتوحة ${n2(r.custodies_open)} · الرصيد ${sar(r.balance)}`]} />
@@ -30,9 +36,13 @@ export const SummaryBlock: React.FC<{ org: string; me: PcMe }> = ({ org, me }) =
   const [school, setSchool] = useState("");
   const q = useLoad(() => pcSummary(org, school || null), [org, school]);
   const s = q.data as Row | null;
+  const { exportTable, node: exportNode } = useExport();
+  const cards: [string, string | number][] = s ? [["عهد مفتوحة", n2(s.open)], ["متأخرة التسوية", n2(s.overdue)], ["بانتظار اعتماد/صرف", n2(s.awaiting)], ["إجمالي المصروف للعهد", sar(s.disbursed)], ["المعتمد صرفه", sar(s.spent)], ["قيد المراجعة", sar(s.pending)], ["الرصيد الدفتري", sar(s.book)], ["المتاح للصرف", sar(s.available)]] : [];
   return (
     <>
+      {exportNode}
       <SSection title="الأرصدة والمبالغ" />
+      {s ? <StaffActions><Button title="تصدير (Excel / PDF / CSV)" variant="secondary" onPress={() => void exportTable(`ملخص العهد والمشتريات${school ? ` — ${me.schools.find((x) => x.id === school)?.name ?? ""}` : ""}`, ["البند", "القيمة", "", "", "", ""], [...cards.map(([l, v]) => [l, v, "", "", "", ""]), ["", "", "", "", "", ""], ["حسب المستلم / الفرع", "عدد العهد", "المصروف لها", "المعتمد", "المعلّق", "الرصيد"], ...[...((s.by_holder ?? []) as Row[]), ...((s.by_school ?? []) as Row[])].map((r) => [r.name, Number(r.count), Number(r.disbursed), Number(r.spent), Number(r.pending), Number(r.book)])])} /></StaffActions> : null}
       {me.schools.length > 1 ? <SelectField label="الفرع" value={school} onChange={setSchool} options={[{ value: "", label: "كل الفروع ضمن نطاقك" }, ...me.schools.map((x) => ({ value: x.id, label: x.name }))]} /> : null}
       {s ? (
         <>
@@ -54,11 +64,14 @@ type Kind = "purchases" | "person" | "person_moves" | "settlements";
 const KINDS: { key: Kind; label: string }[] = [{ key: "purchases", label: "المشتريات" }, { key: "person", label: "أرصدة الأشخاص" }, { key: "person_moves", label: "كشف شخص" }, { key: "settlements", label: "التسويات" }];
 const GROUPS: Record<string, string> = { supplier: "المورد", category: "التصنيف", school: "الفرع", month: "الشهر" };
 
-const reportTable = (kind: string, rows: Row[]): [string[], (string | number)[][]] =>
-  kind === "purchases" ? [["الاسم", "عدد الفواتير", "قبل الضريبة", "الضريبة", "الإجمالي"], rows.map((r) => [r["name"], r["count"], r["net"], r["vat"], r["total"]])]
-  : kind === "person" ? [["الاسم", "العهد", "مفتوحة", "متأخرة", "المصروف لها", "المعتمد", "المعلّق"], rows.map((r) => [r["name"], r["count"], r["open"], r["overdue"], r["disbursed"], r["spent"], r["pending"]])]
-  : kind === "person_moves" ? [["التاريخ", "العهدة", "المرجع", "النوع", "المبلغ", "الرصيد التراكمي"], rows.map((r) => [String(r["at"] ?? "").slice(0, 10), r["custody"], r["ref"], r["kind"], r["amount"], r["running"]])]
-  : [["المرجع", "المسؤول", "الفرع", "الحالة", "المصروف لها", "المعتمد", "المعلّق", "المتبقي"], rows.map((r) => [r["ref"], r["holder"], r["school"], r["status"], r["disbursed"], r["spent"], r["pending"], r["book"]])];
+const nn = (v: unknown) => Number(v ?? 0);
+/** أعمدة التقارير مطابقة لـ columns() في الويب (reports.tsx). */
+const reportCols = (kind: string, group: string): { h: string[]; row: (r: Row) => (string | number)[] } =>
+  kind === "purchases" ? { h: [GROUPS[group] ?? "", "عدد الفواتير", "منها ضريبية", "قبل الضريبة", "الضريبة", "الإجمالي"], row: (r) => [r.name, r.count, r.tax_count, nn(r.net), nn(r.vat), nn(r.total)] }
+  : kind === "person" ? { h: ["الشخص", "العهد", "مفتوحة", "متأخرة", "المصروف لها", "المرحّل", "المعتمد", "الاستردادات", "المعاد", "الفروق", "المعلّق", "الرصيد"], row: (r) => [r.name, r.count, r.open, r.overdue, nn(r.disbursed), nn(r.carried), nn(r.spent), nn(r.refunds), nn(r.returned), nn(r.adjusted), nn(r.pending), nn(r.book)] }
+  : kind === "person_moves" ? { h: ["التاريخ", "العهدة", "الحركة", "المرجع", "البيان", "المبلغ", "الرصيد التراكمي"], row: (r) => [day(r.at), r.custody, MOVE[r.kind] ?? r.kind, r.ref, r.note ?? "", nn(r.amount), nn(r.running)] }
+  : { h: ["العهدة", "المستلم", "الفرع", "الحالة", "المصروف لها", "المعتمد", "الاستردادات", "المعاد", "المرحّل", "الفروق", "المعلّق", "المتبقي", "أُغلقت"], row: (r) => [r.ref, r.holder, r.school, C_STATUS[r.status] ?? r.status, nn(r.disbursed), nn(r.spent), nn(r.refunds), nn(r.returned), nn(r.carried), nn(r.adjusted), nn(r.pending), nn(r.book), r.closed_at ? day(r.closed_at) : "—"] };
+const SUMK: Record<string, string> = { net: "قبل الضريبة", vat: "الضريبة", total: "الإجمالي", count: "عدد", disbursed: "المصروف", spent: "المعتمد", pending: "المعلّق", book: "الرصيد", returned: "المعاد", in: "الداخل", out: "الخارج" };
 export const ReportsBlock: React.FC<{ org: string; me: PcMe }> = ({ org, me }) => {
   const [kind, setKind] = useState<Kind>("purchases"); const [group, setGroup] = useState("supplier");
   const [from, setFrom] = useState(""); const [to, setTo] = useState(""); const [school, setSchool] = useState(""); const [holder, setHolder] = useState("");
@@ -66,10 +79,22 @@ export const ReportsBlock: React.FC<{ org: string; me: PcMe }> = ({ org, me }) =
   const holders = useLoad(() => pcReport(org, "person", {}, 200, 0).then((r) => (r.rows ?? []) as Row[]), [org]);
   const ready = kind !== "person_moves" || !!holder;
   const q = useLoad(() => (ready ? pcReport(org, kind, d, 50, 0) : Promise.resolve(null)), [org, kind, group, from, to, school, holder, ready]);
+  const { exportTable, node: exportNode } = useExport();
+  const { busy: xbusy, run: xrun, node: xnode } = useRunner();
   const data = q.data as Row | null;
+  const cols = reportCols(kind, group);
+  const doExport = () => xrun(async () => {
+    const all = (await pcReport(org, kind, d, 5000, 0)) as Row;
+    const sch = me.schools.find((x) => x.id === school)?.name;
+    const note = all.sums ? Object.entries(all.sums as Record<string, unknown>).map(([k, v]) => `${SUMK[k] ?? k}: ${k === "count" ? String(v) : sar(v)}`).join(" · ") : "";
+    const title = `تقرير ${KINDS.find((k) => k.key === kind)?.label ?? ""}${kind === "person_moves" && all.name ? ` — ${all.name}` : ""}`;
+    const filters = [kind === "purchases" ? `التجميع: ${GROUPS[group]}` : "", from && `من ${from}`, to && `إلى ${to}`, sch ? `الفرع: ${sch}` : ""].filter(Boolean).join(" · ");
+    await exportTable(`${title}${filters ? `\n${filters}` : ""}${note ? `\n${note}` : ""}`, cols.h, (all.rows as Row[]).map(cols.row));
+  }, "");
   const s = data?.sums as Row | undefined;
   return (
     <>
+      {exportNode}{xnode}
       <SChips items={KINDS} value={kind} onChange={setKind} label="نوع التقرير" />
       {kind === "purchases" ? <SelectField label="التجميع" value={group} onChange={setGroup} options={Object.entries(GROUPS).map(([value, l]) => ({ value, label: `حسب ${l}` }))} /> : null}
       {(kind === "person_moves" || kind === "settlements" || kind === "purchases") && (holders.data?.length ?? 0) > 0
@@ -88,7 +113,7 @@ export const ReportsBlock: React.FC<{ org: string; me: PcMe }> = ({ org, me }) =
                 : kind === "person_moves" ? [`${day(r.at)} · ${r.custody} · ${r.ref}`, `${r.note ?? ""} · الرصيد التراكمي ${sar(r.running)}`]
                 : [`${r.school} · ${C_STATUS[r.status] ?? r.status}`, `المصروف لها ${sar(r.disbursed)} · المعتمد ${sar(r.spent)} · المعلّق ${sar(r.pending)}`, `المتبقي ${sar(r.book)}${r.closed_at ? ` · أُغلقت ${day(r.closed_at)}` : ""}`]} />
           ))}
-          {me.caps.export && (data.rows as Row[]).length > 0 ? <StaffActions><Button title="مشاركة التقرير (نص)" variant="secondary" onPress={() => void shareTable(`${KINDS.find((k) => k.key === kind)?.label ?? "تقرير"}${from || to ? ` (${from || "…"} إلى ${to || "…"})` : ""}`, ...reportTable(kind, data.rows as Row[]))} /></StaffActions> : null}
+          {me.caps.export && (data.rows as Row[]).length > 0 ? <StaffActions><Button title="تصدير التقرير (Excel / PDF / CSV)" variant="secondary" disabled={xbusy} onPress={() => void doExport()} /></StaffActions> : null}
           {data.total > 50 ? <Callout>يعرض أول 50 سجلًا من {n2(data.total)}؛ ضيّق الفلاتر للمزيد.</Callout> : null}
         </>
       )}

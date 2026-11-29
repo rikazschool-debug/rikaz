@@ -80,3 +80,13 @@ export function toRiyadhPick(iso: string | null | undefined): { d: string; t: st
   const r = new Date(ms + 3 * 36e5).toISOString();
   return { d: r.slice(0, 10), t: r.slice(11, 16) };
 }
+
+/** نسخة النموذج: تدوير الأسئلة والبدائل كما في rotateForm بالمنصة (معاينة نسخة الطالب). */
+export function rotateForm(questions: ExamQuestion[], shift: number): ExamQuestion[] {
+  return questions.map((_, i) => {
+    const q = questions[(i + shift) % questions.length];
+    if (!q) return blankQuestion();
+    if (!["single", "multiple"].includes(q.type)) return { ...q, options: [...q.options], correct: [...q.correct] };
+    return { ...q, options: q.options.map((_o, j) => q.options[(j + shift) % q.options.length] ?? ""), correct: q.correct.map((j) => (j - (shift % q.options.length) + q.options.length) % q.options.length) };
+  });
+}

@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Share, StyleSheet, View } from "react-native";
+import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { ChevronDown } from "../../../lib/icons";
 import { AppText, TextField } from "../../../components/ui";
 import { StaffBtn } from "../../../components/staff/StaffKit";
@@ -8,7 +8,8 @@ import { TimeField } from "../../../components/TimeField";
 import { useChoose } from "../../../components/ChoiceSheet";
 import { SPillTabs } from "../../../components/student/SKit";
 import { T } from "../../../theme/teacher";
-import { ACCEPT, joinLocal, splitLocal, tableText, visibleFields } from "../../../lib/staffCaps.events";
+import { useExport } from "../../../components/staff/useExport";
+import { ACCEPT, joinLocal, splitLocal, visibleFields } from "../../../lib/staffCaps.events";
 import { pickPeople, pickFacets, type Answers, type Field, type Person } from "../../../api/staff-events";
 import { DataState } from "../../../components/StudentKit";
 import { errorText, useLoad } from "../../../hooks/useLoad";
@@ -226,10 +227,15 @@ export const UploadField: React.FC<{ f: Field; ids: string[]; onIds: (ids: strin
   );
 };
 
-/** بديل التصدير: مشاركة الجدول كنص (tab-separated) عبر ورقة المشاركة؛ بدل Excel/PDF/الطباعة بالويب. */
-export const shareTable = (title: string, head: string[], rows: (string | number)[][]) => Share.share({ title, message: tableText(title, head, rows) }).then(() => undefined);
-export const ExportBtn: React.FC<{ title: string; head: string[]; rows: (string | number)[][]; disabled?: boolean }> = ({ title, head, rows, disabled }) => (
-  <StaffBtn title="مشاركة الجدول" variant="secondary" disabled={disabled || !rows.length} onPress={() => void shareTable(title, head, rows).catch(() => undefined)} />
-);
+/** تصدير جدول (Excel / PDF / CSV) عبر useExport؛ نفس الأعمدة والبيانات كتصدير الويب. الورقة تُحقن داخل الزر. */
+export const ExportBtn: React.FC<{ title: string; head: string[]; rows: (string | number)[][]; disabled?: boolean }> = ({ title, head, rows, disabled }) => {
+  const { exportTable, node } = useExport();
+  return (
+    <>
+      <StaffBtn title="تصدير الجدول" variant="secondary" disabled={disabled || !rows.length} onPress={() => void exportTable(title, head, rows)} />
+      {node}
+    </>
+  );
+};
 
 const PERSON_ROLE: Record<string, string> = { org_owner: "مالك المؤسسة", principal: "مدير المدرسة", vice_principal: "وكيل", dept_head: "رئيس قسم", supervisor: "مشرف تربوي", student_affairs: "شؤون الطلاب", teacher: "معلم", student: "طالب", guardian: "ولي أمر", counselor: "مرشد", nurse: "التوجيه الصحي", security: "الأمن" };

@@ -156,3 +156,58 @@ export const sfReportSource = (name: string, args: Row) => rpc<Row[]>(name, args
 export const pcFormSave = (org: string, core: Row[], fields: Row[]) => rpc<string>("pc_form_save", { _org: org, _core: core.map((c) => ({ key: c["key"], label: c["label"], help: c["help"], required: c["required"], hidden: !!c["hidden"] })), _fields: fields, _note: null });
 export const pcFormPublish = (org: string, reason: string) => rpc<string>("pc_form_publish", { _org: org, _reason: reason });
 export const pcFormDiscard = (org: string) => rpc("pc_form_discard", { _org: org });
+
+/* ترحيل الأرصدة (مالك المنصة فقط: الخادم يتحقق عبر _sf_carry_check) */
+export const sfOrgYears = (org: string) => rpc<Row[]>("sf_org_years", { _org: org });
+export const sfOrgSchools = async (org: string): Promise<{ id: string; name: string }[]> => {
+  const { data, error } = await supabase.from("schools" as never).select("id,name").eq("org_id", org).order("name");
+  if (error) throw error;
+  return (data ?? []) as never;
+};
+export const sfCarryRuns = (org: string) => rpc<Row[]>("sf_carry_runs_list", { _org: org });
+export const sfCarryPreview = (a: { org: string; from: string; to: string; schools: string[]; dirs: string[] }) => rpc<Row[]>("sf_carry_preview", { _org: a.org, _from: a.from, _to: a.to, _schools: a.schools, _students: [], _dirs: a.dirs });
+export const sfCarryApply = (a: { org: string; from: string; to: string; schools: string[]; dirs: string[]; students: string[]; key: string; reason: string }) =>
+  rpc<Row>("sf_carry_apply", { _org: a.org, _from: a.from, _to: a.to, _schools: a.schools, _students: a.students, _dirs: a.dirs, _request_key: a.key, _reason: a.reason });
+
+/* تهيئة المستحقات وطلاب لم تُنشأ مستحقاتهم (مالك المنصة فقط: _sf_guard(...,'setup') وis_org_owner في الخادم) */
+export const sfBulkPreview = (school: string, year: string, grade: string | null) => rpc<Row>("sf_bulk_preview", { _school: school, _year: year, _grade: grade, _students: null });
+export const sfBulkApply = (school: string, year: string, grade: string | null, students: string[] | null) => rpc<Row>("sf_bulk_apply", { _school: school, _year: year, _grade: grade, _students: students });
+export const sfPendingCreation = (school: string, year: string) => rpc<Row[]>("sf_pending_creation", { _school: school, _year: year });
+export const sfGrades = async (school: string): Promise<Row[]> => {
+  const { data, error } = await supabase.from("grades" as never).select("id,name,stages(name)").eq("school_id", school);
+  if (error) throw error;
+  return (data ?? []) as Row[];
+};
+
+// ── تهيئة الرسوم (مالك المنصة فقط؛ الخادم يرفض غيره) ──
+export const sfSetup = (school: string) => rpc<Row>("sf_setup", { _school: school });
+export const sfSetupSave = (school: string, kind: "price" | "discount", p: Row) => rpc<unknown>("sf_setup_save", { _school: school, _kind: kind, _p: p });
+export const sfCopyPrices = (school: string, from: string, to: string) => rpc<number>("sf_copy_prices", { _school: school, _from: from, _to: to });
+export const sfPriceDueSave = (price: string, due1: string | null, due2: string | null) => rpc<unknown>("sf_price_due_save", { _price: price, _due1: due1, _due2: due2 });
+export const sfDueApply = (price: string, reason: string) => rpc<number>("sf_due_apply", { _price: price, _reason: reason });
+export const sfRepricePreview = (price: string, mode: "unpaid" | "selected", students: string[] | null) => rpc<Row>("sf_reprice_preview", { _price: price, _mode: mode, _students: mode === "selected" ? students : null });
+export const sfRepriceApply = (price: string, mode: "unpaid" | "selected", students: string[] | null, reason: string) => rpc<Row>("sf_reprice_apply", { _price: price, _mode: mode, _students: mode === "selected" ? students : null, _reason: reason });
+export const sfActiveStudents = async (school: string): Promise<Row[]> => {
+  const { data, error } = await supabase.from("students" as never).select("id,full_name").eq("school_id", school).eq("status", "active").order("full_name").limit(1000);
+  if (error) throw error;
+  return (data ?? []) as Row[];
+};
+
+// ── الحسابات البنكية وروابط السداد (مالك المنصة؛ fin_pay_save يتحقق ويسجّل) ──
+export type PayBank = { bank: string; holder: string; iban: string };
+export type PayLink = { label: string; url: string };
+export type PaySettings = { banks: PayBank[]; links: PayLink[]; note: string | null; updated_at: string | null };
+export const finPayGet = (school: string) => rpc<PaySettings>("fin_pay_get", { _school: school });
+export const finPaySave = (school: string, p: { banks: PayBank[]; links: PayLink[]; note: string }) => rpc<unknown>("fin_pay_save", { _school: school, _p: p });
+
+// ── العائلة: الحسابات المالية لولي الأمر، الإخوة، رسائل المتابعة، مشاركات الأسرة ──
+export const sfFamily = async (year: string | null): Promise<Row> => {
+  try { return await rpc<Row>("sf_family", { _year: year }); } catch (e) { if ((e as { code?: string })?.code === "42501") return { forbidden: true }; throw e; }
+};
+export const sfSiblings = (student: string, year: string) => rpc<Row[]>("sf_siblings", { _student: student, _year: year });
+export type GuidanceShare = { id: string; date: string; summary: string; recommendations: string; read: boolean };
+export const eduFamilyGuidance = (student: string) => rpc<GuidanceShare[]>("edu_family_guidance", { _student: student });
+export const eduFamilyGuidanceRead = (share: string) => rpc<unknown>("edu_family_guidance_read", { _share: share });
+export type GtFamilyNote = { id: string; student: string; kind: string; body: string; url: string | null; by_role: string; status: string; review_note: string | null; at: string };
+export const gtFamilyInbox = (school: string) => rpc<GtFamilyNote[]>("gt_family_inbox", { _school: school });
+export const gtFamilyReview = (id: string, decision: "accepted" | "rejected", note: string) => rpc<unknown>("gt_family_review", { _id: id, _decision: decision, _note: note });

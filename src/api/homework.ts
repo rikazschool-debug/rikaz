@@ -12,6 +12,7 @@ const rpc = async <T>(name: string, args: Json): Promise<T> => {
 export type HwFile = { id: string; name: string; storage_path: string; size_bytes?: number | null };
 export type HwCriterion = { label: string; max: number };
 export type HwDetail = {
+  grading_notes?: string | null; cancel_reason?: string | null; join_policy?: string | null; join_days?: number | null; available_from?: string | null;
   id: string; title: string; kind: string | null; status: string; instructions: string | null; submission_types: string[];
   max_score: number | null; max_attempts: number; due_at: string; late_until: string | null; criteria: HwCriterion[] | null; school_id: string;
   courses?: { subjects?: { name: string } | null } | null; sections?: { name: string } | null; files: HwFile[];
@@ -19,7 +20,7 @@ export type HwDetail = {
 
 export async function fetchHomeworkDetail(id: string): Promise<HwDetail> {
   const [h, f] = await Promise.all([
-    supabase.from("homework").select("id, title, kind, status, instructions, submission_types, max_score, max_attempts, due_at, late_until, criteria, school_id, courses(subjects(name)), sections(name)").eq("id", id).maybeSingle(),
+    supabase.from("homework").select("id, title, kind, status, instructions, submission_types, max_score, max_attempts, due_at, late_until, criteria, school_id, grading_notes, cancel_reason, join_policy, join_days, courses(subjects(name)), sections(name)").eq("id", id).maybeSingle(),
     supabase.from("files").select("id, name, storage_path, size_bytes").eq("source_type", "homework").eq("source_id", id),
   ]);
   if (h.error) throw h.error;
@@ -94,3 +95,65 @@ export type ExamPaper = { delivery: string; can_grade: boolean; hidden?: boolean
 export const fetchExam = (hw: string) => rpc<ExamPaper>("exam_get", { _hw: hw });
 export const submitExam = (hw: string, form: string, answers: (number[] | string)[], client: string) =>
   rpc<unknown>("exam_submit", { _hw: hw, _form: form, _answers: answers, _client: client });
+
+
+/* ---------- المعلم: مرفقات الواجب والملاحظات، النسخ كقالب، المنضمون بعد النشر، التقارير (نفس دوال الويب) ---------- */
+type Pick = { uri: string; name: string; mime: string; size: number };
+/** ينشئ سجل الملف عبر الدالة (تتحقق من النوع والحجم والصلاحية) ثم يرفع، وعند الفشل يحذف السجل (putFile). */
+export async function uploadHomeworkFile(hw: string, f: Pick) {
+  const rows = await rpc<{ id: string; storage_path: string }[]>("create_homework_file", { _hw: hw, _name: f.name, _mime: f.mime, _size: f.size });
+  return putFile(rows[0]!, f.uri, f.mime);
+}
+export const removeHomeworkFile = (id: string) => rpc<unknown>("remove_homework_file", { _file: id });
+export async function uploadFeedbackFile(grade: string, f: Pick) {
+  const rows = await rpc<{ id: string; storage_path: string }[]>("create_feedback_file", { _grade: grade, _name: f.name, _mime: f.mime, _size: f.size });
+  return putFile(rows[0]!, f.uri, f.mime);
+}
+export const removeFeedbackFile = (id: string) => rpc<unknown>("remove_feedback_file", { _file: id });
+export async function fetchFeedbackFiles(grade: string): Promise<HwFile[]> {
+  const { data, error } = await supabase.from("files").select("id, name, storage_path, size_bytes").eq("source_type", "feedback").eq("source_id", grade).order("created_at");
+  if (error) throw error;
+  return (data ?? []) as HwFile[];
+}
+
+export type CopyCourse = { id: string; subjects: { name: string } | null; sections: { name: string } | null; academic_years: { name: string } | null };
+export async function fetchCopyCourses(school: string): Promise<CopyCourse[]> {
+  const { data, error } = await supabase.from("courses").select("id, subjects(name), sections(name), academic_years(name)").eq("school_id", school);
+  if (error) throw error;
+  return (data ?? []) as unknown as CopyCourse[];
+}
+/** يعيد عدد المرفقات التي تعذر نسخها (الويب: يُنشئ المسودة ثم يحاول نسخ كل مرفق مختار ويحذف سجل ما فشل). */
+export async function copyHomeworkTemplate(a: { id: string; course: string; title: string; from: string; due: string; files: string[] }): Promise<{ id: string; failed: number }> {
+  const nid = await rpc<string>("copy_homework_template", { _id: a.id, _course: a.course, _title: a.title, _available_from: a.from, _due_at: a.due });
+  let failed = 0;
+  if (a.files.length) {
+    let rows: { file_id: string; src_path: string; dst_path: string }[] = [];
+    try { rows = (await rpc<typeof rows>("prepare_template_files", { _new: nid, _files: a.files })) ?? []; } catch { failed = a.files.length; }
+    for (const r of rows) {
+      const c = await supabase.storage.from("rikaz-files").copy(r.src_path, r.dst_path);
+      if (c.error) { failed++; await supabase.rpc("remove_homework_file" as never, { _file: r.file_id } as never); }
+    }
+  }
+  return { id: nid, failed };
+}
+
+export type LateJoiner = { student_id: string; full_name: string; joined_at: string; join_status: "pending" | "added" | "declined"; due: string | null };
+export const fetchLateJoiners = (hw: string) => rpc<LateJoiner[]>("late_joiners", { _hw: hw }).then((r) => r ?? []);
+export const setJoinPolicy = (hw: string, policy: string, days: number) => rpc<unknown>("set_homework_join_policy", { _hw: hw, _policy: policy, _days: days });
+export const decideLateJoiner = (hw: string, student: string, approve: boolean, due: string | null) => rpc<unknown>("decide_late_joiner", { _hw: hw, _student: student, _approve: approve, _due: due });
+
+export const fetchHomeworkReport = (course: string | null, kind: string) => rpc<Record<string, unknown>[]>("homework_report", { _course: course, _kind: kind }).then((r) => r ?? []);
+
+/** سجل الواجب (homework_events): آخر 30 حدثًا، كما في المنصة. */
+export type HwEvent = { id: string; action: string; created_at: string; details: { reason?: string; note?: string } | null };
+export async function fetchHomeworkEvents(id: string): Promise<HwEvent[]> {
+  const { data, error } = await supabase.from("homework_events").select("*").eq("homework_id", id).order("created_at", { ascending: false }).limit(30);
+  if (error) throw error;
+  return (data ?? []) as unknown as HwEvent[];
+}
+export type HwEditRow = { course_id: string; title: string; instructions: string | null; grading_notes: string | null; submission_types: string[]; available_from: string | null; due_at: string; late_policy: string; late_until: string | null; max_score: number | null; criteria: HwCriterion[] | null; allow_resubmit: boolean; max_attempts: number; audience: string; selected_students: string[] | null; remind_hours: number | null; file_max_bytes: number | null; kind: string | null; status: string };
+export async function fetchHomeworkForEdit(id: string): Promise<HwEditRow> {
+  const r = await supabase.from("homework").select("*").eq("id", id).single();
+  if (r.error) throw r.error;
+  return r.data as unknown as HwEditRow;
+}

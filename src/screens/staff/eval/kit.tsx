@@ -1,5 +1,6 @@
 import React from "react";
 import { Pressable, Share, StyleSheet, View } from "react-native";
+import { useExport } from "../../../components/staff/useExport";
 import Svg, { Circle, Polyline } from "react-native-svg";
 import { Star } from "../../../lib/icons";
 import { SCard } from "../../../components/student/SKit";
@@ -119,10 +120,22 @@ export const Kpi: React.FC<{ label: string; value: React.ReactNode; hint?: strin
 );
 export const KpiGrid: React.FC<{ children: React.ReactNode }> = ({ children }) => <View style={st.kpiGrid}>{children}</View>;
 
-/** مشاركة جدول كنص (بديل تصدير Excel/PDF في الويب؛ لا مكتبات جديدة). */
+type ExportFn = (title: string, head: string[], rows: (string | number | null | undefined)[][]) => Promise<void>;
+let exportHandler: ExportFn | null = null;
+/** يُركَّب مرة واحدة في جذر الشاشة: يسجّل معالج التصدير ويعرض ورقة اختيار الصيغة (Excel / PDF / CSV). */
+export const ExportHost: React.FC = () => {
+  const { exportTable, node } = useExport();
+  React.useEffect(() => { exportHandler = exportTable; return () => { if (exportHandler === exportTable) exportHandler = null; }; });
+  return <>{node}</>;
+};
+
+/** تصدير جدول (Excel / PDF / CSV) عبر useExport؛ الفلاتر تُضاف سطرًا أسفل الجدول (الترويسة أولًا). */
 export async function shareTable(title: string, filters: string[], headers: string[], rows: (string | number | null | undefined)[][]) {
-  const body = rows.map((r) => r.map((c) => (c == null ? "" : String(c))).join(" | ")).join("\n");
-  await Share.share({ title, message: `${title}\n${filters.join(" · ")}\n\n${headers.join(" | ")}\n${body}` });
+  const fl = filters.filter(Boolean);
+  const body = fl.length ? [...rows, [], [fl.join(" · ")]] : rows;
+  if (exportHandler) { await exportHandler(title, headers, body as never); return; }
+  const text = rows.map((r) => r.map((c) => (c == null ? "" : String(c))).join(" | ")).join("\n");
+  await Share.share({ title, message: `${title}\n${fl.join(" · ")}\n\n${headers.join(" | ")}\n${text}` });
 }
 
 const st = StyleSheet.create({

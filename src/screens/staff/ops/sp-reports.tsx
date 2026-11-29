@@ -1,18 +1,18 @@
-// Ops (ws/14): support reports — native mirror of web SupportReports (support/support.tsx). Export: CSV via Share (الويب يصدّر xlsx/pdf).
+// Ops (ws/14): support reports — native mirror of web SupportReports (support/support.tsx). Export: xlsx/pdf/csv via useExport.
 import React, { useState } from "react";
-import { Share, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { AppText, Notice } from "../../../components/ui";
 import { StaffBtn as Button } from "../../../components/staff/StaffKit";
 import { DateField } from "../../../components/DateField";
 import { useChoose } from "../../../components/ChoiceSheet";
 import { useLoad } from "../../../hooks/useLoad";
+import { useExport } from "../../../components/staff/useExport";
 import { orgSchools, supportStats, type Row } from "../../../api/staff-ops";
 import { T } from "../../../theme/teacher";
 import { OpPanel } from "./shared";
 
 const hrs = (v: unknown) => (v == null ? "—" : `${v} س`);
 const pct = (v: unknown) => (v == null ? "—" : `${v}%`);
-const csvCell = (v: unknown) => `"${String(v ?? "").replace(/"/g, '""')}"`;
 
 function StatTable({ title, head, rows }: { title: string; head: string[]; rows: (string | number)[][] }) {
   return (
@@ -40,22 +40,19 @@ export function SpSupportReports({ role, orgId, schoolId }: { role: string; orgI
   const owner = role === "org_owner";
   const scopeSchool = role === "principal" ? schoolId : school || null;
   const [choose, chooseNode] = useChoose();
+  const ex = useExport();
   const branches = useLoad(() => (owner && orgId ? orgSchools(orgId) : Promise.resolve([])), [owner, orgId]);
   const st2 = useLoad(() => supportStats(scopeSchool, from || null, to || null), [scopeSchool, from, to]);
   const d = st2.data;
 
   const doExport = async () => {
     if (!d) return;
-    try {
-      const head = ["البند", "المفتوحة", "المتأخرة", "المحلولة / الإجمالي", "متوسط الحل", "التقييم"];
-      const rows = [
-        ...(d.by_branch as Row[]).map((b) => [`فرع: ${b.name}`, b.open, b.overdue, b.total, "", b.avg_rating ?? ""]),
-        ...(d.by_assignee as Row[]).map((a) => [`مسؤول: ${a.name}`, a.open, a.overdue, a.resolved, a.avg_resolution_h ?? "", ""]),
-      ];
-      const filters = [from && `من ${from}`, to && `إلى ${to}`, `متوسط أول رد: ${hrs(d.avg_first_response_h)}`, `متوسط الحل: ${hrs(d.avg_resolution_h)}`, `متوسط التقييم: ${d.avg_rating ?? "—"}`].filter(Boolean) as string[];
-      const lines = ["تقرير الدعم والمساعدة", filters.join(" · "), head.map(csvCell).join(",")].concat(rows.map((r) => r.map(csvCell).join(",")));
-      await Share.share({ message: "﻿" + lines.join("\n") });
-    } catch { /* أُلغيت المشاركة */ }
+    const head = ["البند", "المفتوحة", "المتأخرة", "المحلولة / الإجمالي", "متوسط الحل", "التقييم"];
+    const rows = [
+      ...(d.by_branch as Row[]).map((b) => [`فرع: ${b.name}`, b.open, b.overdue, b.total, "", b.avg_rating ?? ""]),
+      ...(d.by_assignee as Row[]).map((a) => [`مسؤول: ${a.name}`, a.open, a.overdue, a.resolved, a.avg_resolution_h ?? "", ""]),
+    ];
+    await ex.exportTable("تقرير الدعم والمساعدة", head, rows);
   };
 
   const cards: [string, string | number][] = d ? [
@@ -77,7 +74,7 @@ export function SpSupportReports({ role, orgId, schoolId }: { role: string; orgI
         <View style={{ flex: 1 }}><DateField label="من تاريخ" value={from} onChange={setFrom} /></View>
         <View style={{ flex: 1 }}><DateField label="إلى تاريخ" value={to} onChange={setTo} /></View>
       </View>
-      <View style={st.dates}><Button variant="secondary" title="تصدير CSV" onPress={() => void doExport()} disabled={!d} /></View>
+      <View style={st.dates}><Button variant="secondary" title="تصدير" onPress={() => void doExport().catch(() => undefined)} disabled={!d} /></View>
       <AppText variant="micro" color={T.text2}>المفتوحة والمتأخرة وحجم العمل للحالة الآن؛ الأزمنة والتقييم للتذاكر المنشأة في الفترة المختارة. الأزمنة بالساعات الفعلية.</AppText>
       {st2.error ? <Notice tone="error">تعذّر تحميل التقرير</Notice> : null}
       {st2.loading && !d ? <AppText color={T.text2} align="center">جارٍ التحميل…</AppText> : null}
@@ -98,6 +95,7 @@ export function SpSupportReports({ role, orgId, schoolId }: { role: string; orgI
         </>
       ) : null}
       {chooseNode}
+      {ex.node}
     </View>
   );
 }

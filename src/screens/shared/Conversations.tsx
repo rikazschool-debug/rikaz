@@ -1,4 +1,5 @@
 import { ActivityIndicator } from "react-native";
+import { INBOX_SPECS, useRealtime } from "../../hooks/useRealtime";
 import { schoolDay } from "../../lib/chatDay";
 import { ConvAttachments } from "./ConvAttachments";
 import { lastSeenText, usePresenceMyConvs } from "../../hooks/usePresence";
@@ -6,7 +7,7 @@ import { ScaledTextInput } from "../../components/Scaled";
 import { useStaffAsk } from "../../components/staff/StaffKit";
 import React, { useEffect, useRef, useState } from "react";
 import { Pressable, StyleSheet, TextInput, View } from "react-native";
-import { Briefcase, Check, Home, MessageCircle, MoreVertical, Plus, Search, Send, Users, X } from "../../lib/icons"
+import { Briefcase, Check, Home, MessageCircle, MoreVertical, Pencil, Pin, Plus, Search, Send, Users, X } from "../../lib/icons"
 import { AppText, Button, Notice, TextField } from "../../components/ui";
 import { Chips, DataState, Panel, Pill, SubScreen } from "../../components/StudentKit";
 import { SubScreen as TSubScreen } from "../../components/teacher/TInner";
@@ -17,6 +18,7 @@ import {
   markConversationRead, newKey, sendMessage, fetchChatLimits, uploadChatFile, uploadVoice, type ChatLimits, startFamilyConversation, startStudentConversation, fetchTeacherStudents, fetchFamilyContacts, fetchStaffDirectory, startDirectConversation, myUserId, type Contact, type Conversation, type Message,
 } from "../../api/family";
 import { reportMessage } from "../../api/family";
+import { classGroupSuccessor, coSenderLabels, deleteMessage, editMessage, pinMessage, setMemberPrefs, csCommMe, csStartConversation, startXbranchConversation, xbGet, peoplePick, peoplePickByIds, type Row } from "../../api/staff-comm";
 import { AttachBar, MessageFiles, PendingList, VoiceRecorder, type PickedFile, type VoiceClip } from "./ChatMedia";
 import { useAuth } from "../../hooks/useAuth";
 import { errorText, useLoad } from "../../hooks/useLoad";
@@ -34,6 +36,7 @@ export const ConversationList: React.FC<{ role: Role | "teacher"; onOpen: (c: Co
   const [box, setBox] = useState<"inbox" | "archive">("inbox");
   const q = useLoad(() => fetchConversations(active?.schoolId ?? ""), [active?.schoolId]);
   const pres = usePresenceMyConvs(active?.schoolId ?? "");
+  useRealtime("inbox", INBOX_SPECS, q.reload);
   const [term, setTerm] = useState("");
   const all = inbox(q.data ?? [], role, box === "archive");
   const t = term.trim();
@@ -84,7 +87,24 @@ async function askReport(ask: Asker, messageId: string) {
   catch (e) { await ask.info("تعذّر إرسال البلاغ", errorText(e, "حاول مرة أخرى لاحقًا.")); }
 }
 
-export const Thread: React.FC<{ conv: Conversation; onBack: () => void; preview?: Message[]; eyebrow?: string; peerOnline?: boolean }> = ({ conv, onBack, preview, eyebrow, peerOnline }) => {
+const ROLE_LABEL: Record<string, string> = {
+  org_owner: "مالك المؤسسة", principal: "مدير المدرسة", vice_principal: "الوكيل", dept_head: "رئيس قسم", supervisor: "مشرف تربوي", student_affairs: "شؤون الطلاب",
+  teacher: "معلم", student: "طالب", guardian: "ولي أمر", counselor: "مرشد", nurse: "التوجيه الصحي", security: "الأمن",
+};
+
+/** مجموعة مادة مؤرشفة: فتح فصل الشعبة النشط على تبويب مجموعة الفصل (الويب: /app/classrooms/section/:id?tab=group). */
+const SuccessorRoom: React.FC<{ id: string; onBack: () => void }> = ({ id, onBack }) => {
+  const { active } = useAuth();
+  const role = active?.role ?? "";
+  // استيراد متأخر لتفادي دورة استيراد مع شاشات الفصول
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  if (role === "teacher" || role === "student" || role === "guardian") { const { Room } = require("./Classrooms") as typeof import("./Classrooms"); return <Room id={id} canComment={role !== "guardian"} initialTab="group" onBack={onBack} />; }
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { Room } = require("../staff/learning/StaffClassrooms") as typeof import("../staff/learning/StaffClassrooms");
+  return <Room id={id} initialTab="group" onBack={onBack} />;
+};
+
+export const Thread: React.FC<{ conv: Conversation; onBack: () => void; preview?: Message[]; eyebrow?: string; peerOnline?: boolean; topSlot?: React.ReactNode; extraActions?: { label: string; run: () => void }[]; onChanged?: () => void }> = ({ conv, onBack, preview, eyebrow, peerOnline, topSlot, extraActions, onChanged }) => {
   const ask = useStaffAsk();
   const [rows, setRows] = useState<Message[] | null>(preview ?? null);
   const [error, setError] = useState(false);
@@ -101,12 +121,43 @@ export const Thread: React.FC<{ conv: Conversation; onBack: () => void; preview?
   const key = useRef(newKey());
   const [limits, setLimits] = useState<ChatLimits | null>(null);
   const [pending, setPending] = useState<PickedFile[]>([]);
+  const [muted, setMuted] = useState(!!conv.muted);
+  const [mineArchived, setMineArchived] = useState(!!conv.archived);
+  const [editing, setEditing] = useState<{ id: string } | null>(null);
+  const [replyTo, setReplyTo] = useState<Message | null>(null);
+  const [succ, setSucc] = useState<string | null>(null);
+  const [succOpen, setSuccOpen] = useState(false);
+  useEffect(() => { if (preview || conv.status !== "archived" || conv.group_type !== "course") return; void classGroupSuccessor(conv.id).then(setSucc).catch(() => setSucc(null)); }, [conv.id, conv.status, conv.group_type]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [labels, setLabels] = useState<Row[]>([]);
+  const canAct = !conv.send_block;
+  const isGroup = conv.kind === "group";
+  const isMod = isGroup && !!conv.my_role && conv.my_role !== "member";
+  useEffect(() => { if (preview || !conv.professional) return; void coSenderLabels(conv.id).then(setLabels).catch(() => setLabels([])); }, [conv.id, conv.professional, rows?.length]); // eslint-disable-line react-hooks/exhaustive-deps
+  const nameOf = (m: Message) => {
+    const l = labels.find((x) => x["message_id"] === m.id);
+    return l?.["name"] ? [l["name"], ROLE_LABEL[l["role"]] ?? l["role"], l["branch"]].filter(Boolean).join(" · ") : `${m.sender_name ?? ""}${m.sender_label ? ` · ${m.sender_label}` : ""}`;
+  };
+  const failMsg = (e: unknown) => setSendErr(errorText(e, "تعذّر تنفيذ العملية. حاول مرة أخرى."));
+  const canReply = conv.allow_replies !== false || isMod;
+  const messageMenu = async (m: Message) => {
+    const acts: { label: string; run: () => Promise<void> | void }[] = [];
+    if (canReply && !readOnly) acts.push({ label: "رد", run: () => { setEditing(null); setReplyTo(m); } });
+    if (isMod) acts.push({ label: m.pinned_at ? "إلغاء التثبيت" : "تثبيت", run: async () => { try { await pinMessage(m.id, !m.pinned_at); load(); } catch (e) { failMsg(e); } } });
+    if (m.mine) acts.push({ label: "تعديل", run: () => { setReplyTo(null); setEditing({ id: m.id }); setBody(m.body ?? ""); } });
+    if (m.mine || isGroup) acts.push({ label: "حذف", run: async () => { if (!(await ask.confirm("حذف الرسالة؟", "يبقى أثرها «حُذفت هذه الرسالة».", "حذف"))) return; try { await deleteMessage(m.id); load(); } catch (e) { failMsg(e); } } });
+    if (!m.mine) acts.push({ label: "إبلاغ", run: () => askReport(ask, m.id) });
+    if (!acts.length) return;
+    const c = await ask.choose("خيارات الرسالة", acts.map((a) => a.label));
+    await acts.find((a) => a.label === c)?.run();
+  };
   useEffect(() => { if (preview) return; void fetchChatLimits(conv.id).then(setLimits).catch(() => setLimits(null)); }, [conv.id]);
   const load = () => {
     setError(false);
     fetchMessages(conv.id).then((r) => { setRows(r); setMore(r.length >= 30); const last = r[r.length - 1]; if (last) void markConversationRead(conv.id, last.seq).catch(() => undefined); }).catch(() => setError(true));
   };
   useEffect(() => { if (!preview) load(); }, [conv.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  // مباشر: رسائل هذه المحادثة (RLS تحجب غير الأعضاء) مع السحب للتحديث كاحتياط
+  useRealtime(`conv-${conv.id}`, [{ event: "*", table: "messages", filter: `conversation_id=eq.${conv.id}` }], load, !preview, true);
   const older = async () => {
     const first = rows?.[0];
     if (!first) return;
@@ -115,12 +166,18 @@ export const Thread: React.FC<{ conv: Conversation; onBack: () => void; preview?
   const readOnly = conv.status === "archived" || !!conv.send_block || conv.allow_replies === false;
   const allowFiles = limits?.attachments !== false && (conv as { allow_attachments?: boolean }).allow_attachments !== false;
   const send = async () => {
+    if (editing) {
+      if (!body.trim() || busy) return;
+      setBusy(true); setSendErr(null);
+      try { await editMessage(editing.id, body.trim()); setEditing(null); setBody(""); load(); } catch (e) { failMsg(e); } finally { setBusy(false); }
+      return;
+    }
     if ((!body.trim() && !pending.length) || busy) return;
     setBusy(true); setSendErr(null); setSentTick((n) => n + 1);
     try {
       const ids: string[] = [];
       for (const f of pending) ids.push(await uploadChatFile(conv.id, f));
-      await sendMessage(conv.id, body.trim(), key.current, ids); key.current = newKey(); setBody(""); setPending([]); setSentTick((n) => n + 1); load();
+      await sendMessage(conv.id, body.trim(), key.current, ids, replyTo?.id ?? null); key.current = newKey(); setBody(""); setPending([]); setReplyTo(null); setSentTick((n) => n + 1); load();
     } catch (e) { setSendErr(errorText(e, "تعذّر إرسال الرسالة. حاول مرة أخرى.")); } finally { setBusy(false); }
   };
   const sendVoice = async (c: VoiceClip) => {
@@ -130,11 +187,24 @@ export const Thread: React.FC<{ conv: Conversation; onBack: () => void; preview?
   };
   const composerFooter = readOnly ? <Notice tone="info">هذه المحادثة للقراءة فقط.</Notice> : (
     <View style={styles.gap}>
+    {replyTo && !editing ? (
+      <View style={styles.editBar}>
+        <AppText weight="bold" color="#0F5145" numberOfLines={1} style={{ flex: 1, fontSize: 12.5 }}>{`رد على ${replyTo.mine ? "رسالتك" : (replyTo.sender_label ? `${replyTo.sender_name} · ${replyTo.sender_label}` : replyTo.sender_name) ?? ""}: ${replyTo.body ?? "مرفق"}`}</AppText>
+        <Pressable onPress={() => setReplyTo(null)} accessibilityRole="button" accessibilityLabel="إلغاء الرد" hitSlop={8}><X size={16} color="#0F5145" /></Pressable>
+      </View>
+    ) : null}
+    {editing ? (
+      <View style={styles.editBar}>
+        <Pencil size={14} color="#0F5145" />
+        <AppText weight="bold" color="#0F5145" style={{ flex: 1, fontSize: 13 }}>تعديل الرسالة</AppText>
+        <Pressable onPress={() => { setEditing(null); setBody(""); }} accessibilityRole="button" accessibilityLabel="إلغاء التعديل" hitSlop={8}><X size={16} color="#0F5145" /></Pressable>
+      </View>
+    ) : null}
     {pending.length ? <PendingList items={pending} onRemove={(k) => setPending((x) => x.filter((p) => p.key !== k))} /> : null}
     <View style={styles.composerCard}>
     <View style={styles.composer}>
       <View style={[styles.tools, recording && { flex: 1, flexWrap: "nowrap" }]}>
-        {allowFiles && !recording ? <AttachBar disabled={busy} onPick={(f) => setPending((x) => [...x, ...f])} onError={setSendErr} /> : null}
+        {allowFiles && !recording && !editing ? <AttachBar disabled={busy} onPick={(f) => setPending((x) => [...x, ...f])} onError={setSendErr} /> : null}
         {limits?.voice ? <VoiceRecorder limits={limits} disabled={busy} onSend={sendVoice} onError={setSendErr} onActive={setRecording} /> : null}
       </View>
       {recording ? null : <ScaledTextInput value={body} onChangeText={setBody} placeholder="اكتب رسالة…" placeholderTextColor="#8A9C96" multiline maxLength={4000} accessibilityLabel="نص الرسالة" style={styles.input} />}
@@ -144,13 +214,35 @@ export const Thread: React.FC<{ conv: Conversation; onBack: () => void; preview?
     </View>
   );
 
+  if (succOpen && succ) return <SuccessorRoom id={succ} onBack={() => setSuccOpen(false)} />;
   if (showFiles) return <ConvAttachments convId={conv.id} title={conv.title ?? "محادثة"} onBack={() => setShowFiles(false)} />;
   return (
     <SubScreen title={conv.title ?? "محادثة"} eyebrow={<View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>{peerOnline || peer?.online ? <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: "#18A058" }} /> : null}<AppText color={peer?.online ? "#18A058" : "#6B7F79"} numberOfLines={1} style={{ fontSize: 13, lineHeight: 19 }}>{peer ? (peer.online ? "متصل" : lastSeenText(peer.last_seen)) : eyebrow ?? `${KIND_LABEL[conv.kind] ?? "محادثة"}${conv.student_name ? ` · ${conv.student_name}` : ""}`}</AppText></View>} onBack={onBack} footer={composerFooter} stickBottom scrollToken={sentTick}
-      action={<Pressable onPress={() => { (async () => { const last = [...(rows ?? [])].reverse().find((m) => !m.mine && !m.deleted_at); const c = await ask.choose("خيارات المحادثة", ["عرض المرفقات", ...(last ? ["إبلاغ عن آخر رسالة"] : [])]); if (c === "عرض المرفقات") setShowFiles(true); else if (c && last) askReport(ask, last.id); })(); }} accessibilityRole="button" accessibilityLabel="خيارات المحادثة" hitSlop={10} style={{ width: 46, height: 46, borderRadius: 16, backgroundColor: "#E8F3EE", alignItems: "center", justifyContent: "center" }}><MoreVertical size={20} color="#0F2A25" /></Pressable>}
+      action={<Pressable onPress={() => { (async () => {
+        const last = [...(rows ?? [])].reverse().find((m) => !m.mine && !m.deleted_at);
+        const opts: { label: string; run: () => Promise<void> | void }[] = [
+          { label: "عرض المرفقات", run: () => setShowFiles(true) },
+          { label: muted ? "إلغاء الكتم" : "كتم الإشعارات", run: async () => { try { await setMemberPrefs(conv.id, { muted: !muted }); setMuted(!muted); onChanged?.(); } catch (e) { failMsg(e); } } },
+          { label: mineArchived ? "إخراج من الأرشيف" : "أرشفة لدي", run: async () => { try { await setMemberPrefs(conv.id, { archived: !mineArchived }); setMineArchived(!mineArchived); onChanged?.(); } catch (e) { failMsg(e); } } },
+          ...(extraActions ?? []).map((x) => ({ label: x.label, run: x.run })),
+          ...(last ? [{ label: "إبلاغ عن آخر رسالة", run: () => askReport(ask, last.id) }] : []),
+        ];
+        const c = await ask.choose("خيارات المحادثة", opts.map((o) => o.label));
+        await opts.find((o) => o.label === c)?.run();
+      })(); }} accessibilityRole="button" accessibilityLabel="خيارات المحادثة" hitSlop={10} style={{ width: 46, height: 46, borderRadius: 16, backgroundColor: "#E8F3EE", alignItems: "center", justifyContent: "center" }}><MoreVertical size={20} color="#0F2A25" /></Pressable>}
       leading={<View style={[styles.hAvatar, { backgroundColor: "#DDF1EB" }]}><AppText weight="extrabold" color="#0F5145" style={styles.hInitial}>{String(conv.title ?? "؟").replace(/^أ\.\s*/, "").trim().charAt(0)}</AppText></View>}>
       <DataState loading={!rows && !error} error={error} empty={!!rows && !rows.length} emptyTitle="لا رسائل بعد" emptyHint={readOnly ? undefined : "اكتب رسالتك الأولى بالأسفل."} onRetry={load}>
         <View style={styles.gap}>
+          {topSlot}
+          {succ ? <Pressable onPress={() => setSuccOpen(true)} accessibilityRole="link" style={styles.pinBox}><AppText weight="bold" color="#0F5145" style={{ fontSize: 13 }}>انتقلت المحادثة إلى مجموعة الشعبة — افتح مجموعة الشعبة النشطة</AppText></Pressable> : null}
+          {conv.status === "archived" ? <Notice tone="info">🔒 هذه المجموعة مؤرشفة: الرسائل السابقة للقراءة فقط، ولا يمكن الإرسال.</Notice> : null}
+          {mineArchived && conv.status !== "archived" ? <Notice tone="info">هذه المحادثة في أرشيفك أنت فقط؛ ما زالت نشطة للآخرين ويمكنك الإرسال فيها.</Notice> : null}
+          {muted ? <Notice tone="info">الإشعارات مكتومة لهذه المحادثة.</Notice> : null}
+          {(rows ?? []).some((m) => m.pinned_at && !m.deleted_at) ? (
+            <View style={styles.pinBox}>
+              {(rows ?? []).filter((m) => m.pinned_at && !m.deleted_at).map((m) => <View key={m.id} style={{ flexDirection: "row", alignItems: "center", gap: 6 }}><Pin size={13} color="#0F5145" /><AppText color="#0F2A25" numberOfLines={1} style={{ flex: 1, fontSize: 12.5, lineHeight: 19 }}>{m.body || "مرفق"}</AppText></View>)}
+            </View>
+          ) : null}
           {more && rows?.length ? <Button title="عرض الرسائل الأقدم" variant="ghost" onPress={() => void older()} /> : null}
           {(rows ?? []).map((m, i, all) => {
             const day = m.created_at ? schoolDay(m.created_at) : "";
@@ -159,11 +251,13 @@ export const Thread: React.FC<{ conv: Conversation; onBack: () => void; preview?
             return (
             <React.Fragment key={m.id}>
             {newDay ? <View style={styles.dayChip}><AppText variant="micro" weight="bold" color={COLORS.primary}>{day}</AppText></View> : null}
-            <Pressable onLongPress={!m.mine && !m.deleted_at ? () => askReport(ask, m.id) : undefined} accessibilityLabel={!m.mine && !m.deleted_at ? "إبلاغ عن الرسالة (ضغطة مطولة)" : undefined} style={[styles.bubble, m.mine ? styles.mine : styles.theirs]}>
-              {!m.mine && (conv.kind === "group" || conv.kind === "family") ? <AppText variant="micro" weight="bold" color={COLORS.primary}>{`${m.sender_name ?? ""}${m.sender_label ? ` · ${m.sender_label}` : ""}`}</AppText> : null}
+            <Pressable onLongPress={canAct && !m.deleted_at ? () => void messageMenu(m) : undefined} accessibilityLabel={canAct && !m.deleted_at ? "خيارات الرسالة (ضغطة مطولة)" : undefined} style={[styles.bubble, m.mine ? styles.mine : styles.theirs]}>
+              {!m.mine && (conv.kind === "group" || conv.kind === "family") ? <AppText variant="micro" weight="bold" color={COLORS.primary}>{nameOf(m)}</AppText> : null}
+              {m.reply_to ? (() => { const par = all.find((x) => x.id === m.reply_to); return <View style={styles.quote}><AppText numberOfLines={1} color={m.mine ? "#BFD8CF" : "#6B7F79"} style={{ fontSize: 12, lineHeight: 18 }}>{par ? `رد على ${par.mine ? "أنت" : par.sender_name ?? ""}: ${par.deleted_at ? "رسالة محذوفة" : par.body || "مرفق"}` : "رد على رسالة أقدم"}</AppText></View>; })() : null}
               {m.files?.length && !m.deleted_at ? <MessageFiles files={m.files} mine={m.mine} /> : null}
               {m.body || m.deleted_at ? <AppText variant="body" style={{ fontSize: 16, lineHeight: 27 }} color={m.mine ? COLORS.primaryForeground : COLORS.foreground}>{m.deleted_at ? "حُذفت هذه الرسالة" : m.body ?? ""}</AppText> : null}
               <View style={styles.meta}>
+                {m.edited_at && !m.deleted_at ? <AppText color={m.mine ? "#BFD8CF" : "#6B7F79"} style={styles.time}>• معدّلة</AppText> : null}
                 {m.mine && !m.deleted_at ? <Check size={13} color="#BFD8CF" strokeWidth={3} /> : null}
                 {m.created_at ? <AppText color={m.mine ? "#BFD8CF" : "#6B7F79"} style={styles.time}>{schoolClock(m.created_at)}</AppText> : null}
 
@@ -321,6 +415,15 @@ export const TeacherNewChat: React.FC<{ onBack: () => void; onCreated: (id: stri
   const [err, setErr] = useState<string | null>(null);
   const students = useLoad(() => (mode === "family" ? fetchTeacherStudents(school) : Promise.resolve([])), [mode, school]);
   const staff = useLoad(() => (mode === "staff" ? fetchStaffDirectory(school) : Promise.resolve([])), [mode, school]);
+  // مراسلة الفروع الأخرى وخدمة العملاء: كما في new-chat.tsx (xb_get / cs_comm_me، والدليل عبر people_pick بغرض xbranch / cs_contact)
+  const org = active?.orgId ?? "";
+  const xb = useLoad(() => (org ? xbGet(org).catch(() => null) : Promise.resolve(null)), [org]);
+  const csMe = useLoad(() => (org ? csCommMe(org) : Promise.resolve(false)), [org]);
+  const [sub, setSub] = useState<"school" | "xbranch" | "cs">("school");
+  const subMode = sub === "cs" && csMe.data ? "cs" : sub === "xbranch" && xb.data?.me ? "xbranch" : "school";
+  const [dq, setDq] = useState("");
+  useEffect(() => { const t = setTimeout(() => setDq(search.trim()), 250); return () => clearTimeout(t); }, [search]);
+  const wide = useLoad(() => (mode === "staff" && subMode !== "school" ? peoplePick({ purpose: subMode === "cs" ? "cs_contact" : "xbranch", school: null, org }, dq, "", "", "") : Promise.resolve([])), [mode, subMode, dq, org]);
   const uniq = [...new Map((students.data ?? []).map((x) => [x.student_id, x])).values()];
   // أولياء أمور كل طلاب التكليف قائمة واحدة مسطحة كما في التصميم، مع شعبة كل طالب.
   const guardians = useLoad(async (): Promise<GuardianRow[]> => {
@@ -342,7 +445,7 @@ export const TeacherNewChat: React.FC<{ onBack: () => void; onCreated: (id: stri
     try {
       const me = (await myUserId()) ?? "";
       let last = "";
-      if (mode === "staff") last = await startDirectConversation(school, to);
+      if (mode === "staff") last = subMode === "cs" ? await csStartConversation(org, to) : subMode === "xbranch" ? await startXbranchConversation(org, to) : await startDirectConversation(school, to);
       else for (const r of pickedRows) {
         const id = await startFamilyConversation(r.student_id, r.guardian_id, me);
         last = id;
@@ -412,16 +515,40 @@ export const TeacherNewChat: React.FC<{ onBack: () => void; onCreated: (id: stri
           ) : null}
         </>
       ) : (
-        <DataState loading={staff.loading} error={staff.error} empty={!shownStaff.length} emptyTitle="لا يوجد زملاء" onRetry={staff.reload}>
-          <Panel>
-            {shownStaff.slice(0, 80).map((x, i) => (
-              <Pressable key={x.user_id} onPress={() => setTo(x.user_id)} accessibilityRole="radio" accessibilityState={{ checked: to === x.user_id }} style={[styles.conv, i > 0 && styles.border]}>
-                {check(to === x.user_id)}
-                <View style={styles.flex}><AppText variant="bodyStrong">{x.full_name}</AppText><AppText variant="micro" color={COLORS.mutedForeground}>{[x.role && (ROLE_AR[x.role] ?? ""), x.department].filter(Boolean).join(" · ")}</AppText></View>
-              </Pressable>
-            ))}
-          </Panel>
-        </DataState>
+        <>
+          {csMe.data || xb.data?.me ? (
+            <View style={styles.chipRow}>
+              {([["school", "زملاء هذه المدرسة"], ...(xb.data?.me ? [["xbranch", "زميل في فرع آخر"]] : []), ...(csMe.data ? [["cs", "خدمة العملاء — أي مدرسة وأي شخص"]] : [])] as [string, string][]).map(([k, l]) => { const on = subMode === k; return (
+                <Pressable key={k} onPress={() => { setSub(k as "school" | "xbranch" | "cs"); setTo(""); }} accessibilityRole="button" accessibilityState={{ selected: on }} style={[styles.chip, on && styles.chipOn]}>
+                  <AppText weight="extrabold" color={on ? "#0F5145" : "#0F2A25"} style={{ fontSize: 13.5, lineHeight: 20 }}>{l}</AppText>
+                </Pressable>); })}
+            </View>
+          ) : null}
+          {subMode === "cs" ? <AppText color="#6B7F79" style={{ fontSize: 12.5, lineHeight: 19 }}>ابحث بالاسم واختر الفرع والدور؛ يشمل الموظفين وأولياء الأمور في المدارس المصرح لك بها.</AppText> : subMode === "xbranch" ? <AppText color="#6B7F79" style={{ fontSize: 12.5, lineHeight: 19 }}>ابحث بالاسم واختر الفرع؛ يظهر بجوار كل اسم الدور والفرع. المراسلة لا تمنح وصولًا لبيانات الفرع الآخر.</AppText> : null}
+          {subMode === "school" ? (
+            <DataState loading={staff.loading} error={staff.error} empty={!shownStaff.length} emptyTitle="لا يوجد زملاء" onRetry={staff.reload}>
+              <Panel>
+                {shownStaff.slice(0, 80).map((x, i) => (
+                  <Pressable key={x.user_id} onPress={() => setTo(x.user_id)} accessibilityRole="radio" accessibilityState={{ checked: to === x.user_id }} style={[styles.conv, i > 0 && styles.border]}>
+                    {check(to === x.user_id)}
+                    <View style={styles.flex}><AppText variant="bodyStrong">{x.full_name}</AppText><AppText variant="micro" color={COLORS.mutedForeground}>{[x.role && (ROLE_AR[x.role] ?? ""), x.department].filter(Boolean).join(" · ")}</AppText></View>
+                  </Pressable>
+                ))}
+              </Panel>
+            </DataState>
+          ) : (
+            <DataState loading={wide.loading && !wide.data} error={wide.error} empty={!(wide.data ?? []).length} emptyTitle="لا نتائج مطابقة" onRetry={wide.reload}>
+              <Panel>
+                {(wide.data ?? []).slice(0, 80).map((x, i) => (
+                  <Pressable key={x.user_id} onPress={() => setTo(x.user_id)} accessibilityRole="radio" accessibilityState={{ checked: to === x.user_id }} style={[styles.conv, i > 0 && styles.border]}>
+                    {check(to === x.user_id)}
+                    <View style={styles.flex}><AppText variant="bodyStrong">{x.full_name}</AppText><AppText variant="micro" color={COLORS.mutedForeground}>{[(x.roles ?? []).map((r) => ROLE_LABEL[r] ?? r).join("، "), x.school_name, x.dept_name].filter(Boolean).join(" · ")}</AppText></View>
+                  </Pressable>
+                ))}
+              </Panel>
+            </DataState>
+          )}
+        </>
       )}
       {err ? <Notice tone="error">{err}</Notice> : null}
     </TSubScreen>
@@ -434,6 +561,9 @@ export { Pill };
 const GT = [{ bg: "#DDF1EB", fg: "#0F7A6A" }, { bg: "#EDE4FB", fg: "#7A3FD6" }, { bg: "#FDEFD9", fg: "#C46A0A" }, { bg: "#EDE4FB", fg: "#7A3FD6" }, { bg: "#FCE4EE", fg: "#C0306C" }];
 const CT = [{ bg: "#EDE4FB", fg: "#7A3FD6" }, { bg: "#E6EEFF", fg: "#2F5BD3" }, { bg: "#FDEFD9", fg: "#C46A0A" }, { bg: "#FCE4EE", fg: "#C0306C" }, { bg: "#DDF1EB", fg: "#0F7A6A" }, { bg: "#FAF1D2", fg: "#A67C00" }];
 const styles = StyleSheet.create({
+  editBar: { flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: "#E3F2EC", borderRadius: 14, paddingHorizontal: 12, paddingVertical: 8 },
+  quote: { borderStartWidth: 2, borderStartColor: "#7FB5A5", paddingStart: 8 },
+  pinBox: { backgroundColor: "#EAF4F0", borderRadius: 14, padding: 10, gap: 6 },
   step: { width: 36, height: 36, borderRadius: 18, backgroundColor: "#0F5145", alignItems: "center", justifyContent: "center" },
   gCheck: { width: 26, height: 26, borderRadius: 13, borderWidth: 2, borderColor: "#C9D6D1", alignItems: "center", justifyContent: "center" },
   gCheckOn: { backgroundColor: "#0F5145", borderColor: "#0F5145" },

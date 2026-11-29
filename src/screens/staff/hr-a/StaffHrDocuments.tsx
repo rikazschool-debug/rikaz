@@ -36,7 +36,7 @@ export const StaffHrDocuments: React.FC<{ onBack: () => void }> = ({ onBack }) =
   const title = mode.t === "types" ? "أنواع المستندات ومتطلباتها" : mode.t === "up" ? "رفع مستند لموظف" : mode.t === "one" ? "تفاصيل المستند" : "مستندات الموظفين";
   return (
     <SSubPage title={title} subtitle={mode.t === "list" ? "لا تُقبل نسخة إلا من مراجع غير رافعها وغير الموظف نفسه" : undefined} onBack={mode.t === "list" ? onBack : () => setMode({ t: "list" })} refreshing={caps.loading} onRefresh={caps.reload}>
-      <HrGate loading={caps.loading && !k} error={caps.error} onRetry={caps.reload} locked={!!k && !k.enabled} forbidden={!!k && k.enabled && !(can("view") || k.types_admin)}>
+      <HrGate loading={caps.loading && !k} missing={!caps.loading && !k} error={caps.error} onRetry={caps.reload} locked={!!k && !k.enabled} forbidden={!!k && k.enabled && !(can("view") || k.types_admin)}>
         {k ? (
           mode.t === "types" ? <TypesEditor org={org} /> :
           mode.t === "up" ? <NewUpload org={org} onClose={() => setMode({ t: "list" })} /> :

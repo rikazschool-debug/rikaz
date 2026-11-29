@@ -13,6 +13,7 @@ import { useAuth } from "../../../hooks/useAuth";
 import { useLoad } from "../../../hooks/useLoad";
 import { canEditPeople, seesFullIds } from "../../../lib/staffCaps.students";
 import { BulkBar } from "./BulkBar";
+import { GuardianImport } from "./GuardianImport";
 import { GuardianDetailSheet, GuardianFormSheet } from "./GuardianSheets";
 import { useDebounced, usePeopleAccess, usePersonTools } from "./hooks";
 import { MultiPick, Pager, TagRow, Toggle, ltr } from "./kit";
@@ -27,6 +28,7 @@ export const StaffGuardians: React.FC<{ onBack: () => void }> = ({ onBack }) => 
   const w = canEditPeople(perms);
   const full = !!active && seesFullIds(active.role, perms);
   const tools = usePersonTools(school, "guardian", true);
+  const [importing, setImporting] = useState(false);
   const [input, setInput] = useState(""); const search = useDebounced(input);
   const [kids, setKids] = useState(""); const [tagF, setTagF] = useState<string[]>([]);
   const [page, setPage] = useState(0);
@@ -60,11 +62,12 @@ export const StaffGuardians: React.FC<{ onBack: () => void }> = ({ onBack }) => 
   const subtitle = "سجل واحد لكل ولي أمر يجمع أبناءه. الجوال المعتمد هنا هو الذي يُرسل إليه رمز الدخول، وكل تغيير عليه يُسجّل.";
   if (acc.loading) return <SSubPage title="أولياء الأمور" subtitle={subtitle} onBack={onBack}><StaffList loading error={false} rows={[]} emptyTitle="" onRetry={() => undefined} render={() => null} /></SSubPage>;
   if (!active || !acc.allowed) return <SSubPage title="أولياء الأمور" onBack={onBack}><Notice tone="warning">لا تملك صلاحية الاطلاع على هذا القسم.</Notice></SSubPage>;
+  if (importing) return <GuardianImport school={school} onClose={() => setImporting(false)} onDone={refresh} />;
   return (
     <SSubPage title="أولياء الأمور" subtitle={subtitle} onBack={onBack} refreshing={list.loading} onRefresh={refresh}>
       {node}
       {!w ? <Notice tone="info">عرض فقط. الإضافة والتعديل والحذف والتوثيق لمن يملك صلاحية «تعديل بيانات الأسرة».</Notice> : null}
-      <SSection title={`أولياء الأمور (${total.data ?? "…"})`} end={w ? <StaffBtn title="إضافة" onPress={() => setForm({ row: null })} /> : undefined} />
+      <SSection title={`أولياء الأمور (${total.data ?? "…"})`} end={w ? <View style={{ flexDirection: "row", gap: 8 }}><StaffBtn title="استيراد أولياء الأمور والعلاقات" variant="secondary" onPress={() => setImporting(true)} /><StaffBtn title="إضافة" onPress={() => setForm({ row: null })} /></View> : undefined} />
       <SSearch value={input} onChange={(v) => { setInput(v); reset(); }} placeholder="ابحث في أولياء الأمور…" label="بحث في أولياء الأمور" />
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
         <StaffBtn title={`عدد الأبناء: ${KIDS.find((k) => k.value === kids)?.label ?? "الكل"}`} variant="secondary" onPress={() => choose("عدد الأبناء", ["", ...KIDS.map((k) => k.value)], (v) => { setKids(v); reset(); }, (v) => (v ? KIDS.find((k) => k.value === v)!.label : "الكل"), kids)} />

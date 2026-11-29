@@ -13,6 +13,8 @@ import {
   requestAttCorrection, selfPunch, type HrAttendance as HrAttData, type HrEmployment,
 } from "../../../api/hr";
 import { HrBadge, HrCard, HrDivider, HrRow, HrSection, money, monthLabel, t12, type Tone } from "./HrKit";
+import { TeamLeave } from "../../staff/hr-b/TeamLeave";
+import { HrTeamSection } from "./HrTeam";
 import { HrLeaves, HrLeaveNew } from "./HrLeaves";
 import { HrAdvances, HrPayslip, HrSalary } from "./HrMoney";
 import { HrContract, HrCustody, HrPenalties } from "./HrMisc";
@@ -30,7 +32,7 @@ export type HrPage =
   | { k: "home" } | { k: "att" } | { k: "leaves" } | { k: "leaveNew" }
   | { k: "salary" } | { k: "payslip"; id: string } | { k: "adv" }
   | { k: "custody" } | { k: "pen" } | { k: "contract" }
-  | { k: "docs" } | { k: "letters" } | { k: "perms" } | { k: "perf" } | { k: "ins" } | { k: "housing" };
+  | { k: "docs" } | { k: "letters" } | { k: "perms" } | { k: "perf" } | { k: "ins" } | { k: "housing" } | { k: "team" };
 
 export function TeacherHr({ onBack, initial }: { onBack: () => void; initial?: HrPage }) {
   const { active } = useAuth();
@@ -54,6 +56,7 @@ export function TeacherHr({ onBack, initial }: { onBack: () => void; initial?: H
   if (page.k === "perms") return <HrPermissions org={org} onBack={home} />;
   if (page.k === "perf") return <HrPerformance org={org} onBack={home} />;
   if (page.k === "ins") return <HrInsurance org={org} onBack={home} />;
+  if (page.k === "team") return <TeamLeave onBack={home} />;
   if (page.k === "housing") return <HrHousing org={org} onBack={home} />;
 
   return <HrHome org={org} emp={emp} onBack={onBack} go={setPage} />;
@@ -134,6 +137,7 @@ function HrHome({ org, emp, onBack, go }: { org: string; emp: ReturnType<typeof 
               { key: "leaves", label: "إجازاتي" }, { key: "perms", label: "استئذاناتي" }, { key: "att", label: "حضوري" }, { key: "salary", label: "قسائمي" }, { key: "adv", label: "سلفي" },
               { key: "custody", label: "عهدي" }, { key: "pen", label: "جزاءاتي" }, { key: "perf", label: "أدائي" }, { key: "ins", label: "تأميني" }, { key: "housing", label: "سكني" },
             ]} />
+            <HrTeamSection org={org} onOpen={() => go({ k: "team" })} />
             <HrMe emp={e as unknown as Record<string, unknown>} assignments={((data && "assignments" in data ? data.assignments : undefined) ?? []) as unknown as Record<string, unknown>[]} />
           </>
         ) : null}

@@ -35,7 +35,7 @@ export const StaffHrLetters: React.FC<{ onBack: () => void }> = ({ onBack }) => 
   const title = view.t === "new" ? "خطاب لموظف" : view.t === "tpl" ? "قوالب الخطابات" : view.t === "one" ? "تفاصيل الخطاب" : "الخطابات";
   return (
     <SSubPage title={title} subtitle={view.t === "list" ? "طلب ← مراجعة ← إصدار برقم مرجعي" : undefined} onBack={view.t === "list" ? onBack : () => setView({ t: "list" })} refreshing={caps.loading} onRefresh={caps.reload}>
-      <HrGate loading={caps.loading && !k} error={caps.error} onRetry={caps.reload} locked={!!k && !k.enabled} forbidden={!!k && k.enabled && !any}>
+      <HrGate loading={caps.loading && !k} missing={!caps.loading && !k} error={caps.error} onRetry={caps.reload} locked={!!k && !k.enabled} forbidden={!!k && k.enabled && !any}>
         {k ? (
           view.t === "new" ? <CreateForm org={org} onDone={(id) => setView({ t: "one", id })} onClose={() => setView({ t: "list" })} />
           : view.t === "tpl" ? <Templates org={org} k={k} canComp={can("comp")} />

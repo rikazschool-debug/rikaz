@@ -1,37 +1,35 @@
-// Ops (ws/14): Maqsam calls reports — native mirror of web ReportsPanel (support/calls.tsx). Export: CSV via Share + mq_export_log.
+// Ops (ws/14): Maqsam calls reports — native mirror of web ReportsPanel (support/calls.tsx). Export: xlsx/pdf/csv via useExport + mq_export_log.
 import React, { useState } from "react";
-import { Share, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { AppText, Notice } from "../../../components/ui";
 import { StaffBtn as Button } from "../../../components/staff/StaffKit";
 import { DateField } from "../../../components/DateField";
 import { useChoose } from "../../../components/ChoiceSheet";
 import { useLoad } from "../../../hooks/useLoad";
+import { useExport } from "../../../components/staff/useExport";
 import { mqExportLog, mqReport, type MqCaps, type Row } from "../../../api/staff-ops";
 import { T } from "../../../theme/teacher";
 import { OpPanel } from "./shared";
 import { MQ_F0, mqDur, type MqFilters } from "./mq-shared";
 
-const csvCell = (v: unknown) => `"${String(v ?? "").replace(/"/g, '""')}"`;
 
 export function MqReportsPanel({ orgId, caps, onDrill }: { orgId: string; caps: MqCaps; onDrill: (initial: Partial<MqFilters>) => void }) {
   const [f, setF] = useState<MqFilters>(MQ_F0);
   const [choose, chooseNode] = useChoose();
+  const ex = useExport();
   const q = useLoad(() => mqReport(orgId, f.school || null, f.agent || null, f.from || null, f.to || null), [orgId, f.school, f.agent, f.from, f.to]);
   const r = q.data;
   const base = { school: f.school, agent: f.agent, from: f.from, to: f.to };
 
   const exp = async () => {
     if (!r) return;
-    try {
-      const rows = [
-        ...(r.by_school as Row[]).map((x) => ["فرع", x.name, x.total, x.inbound, x.outbound, x.missed, mqDur(Number(x.duration ?? 0))]),
-        ...(r.by_agent as Row[]).map((x) => ["موظف", x.name, x.total, x.inbound, x.outbound, x.missed, mqDur(Number(x.duration ?? 0))]),
-      ];
-      await mqExportLog(orgId, "calls_report", rows.length);
-      const head = ["النوع", "الاسم", "الإجمالي", "واردة", "صادرة", "فائتة", "المدة"];
-      const lines = ["تقرير الاتصال", [f.from && `من ${f.from}`, f.to && `إلى ${f.to}`].filter(Boolean).join(" · "), head.map(csvCell).join(",")].concat(rows.map((x) => x.map(csvCell).join(",")));
-      await Share.share({ message: "﻿" + lines.join("\n") });
-    } catch { /* أُلغيت المشاركة */ }
+    const rows = [
+      ...(r.by_school as Row[]).map((x) => ["فرع", x.name, x.total, x.inbound, x.outbound, x.missed, mqDur(Number(x.duration ?? 0))]),
+      ...(r.by_agent as Row[]).map((x) => ["موظف", x.name, x.total, x.inbound, x.outbound, x.missed, mqDur(Number(x.duration ?? 0))]),
+    ];
+    await mqExportLog(orgId, "calls_report", rows.length);
+    const head = ["النوع", "الاسم", "الإجمالي", "واردة", "صادرة", "فائتة", "المدة"];
+    await ex.exportTable("تقرير الاتصال", head, rows);
   };
 
   const Card = ({ label, v, d }: { label: string; v: number | string; d?: Partial<MqFilters> }) => (
@@ -52,7 +50,7 @@ export function MqReportsPanel({ orgId, caps, onDrill }: { orgId: string; caps: 
         <View style={{ flex: 1 }}><DateField label="من" value={f.from} onChange={(v) => setF({ ...f, from: v })} /></View>
         <View style={{ flex: 1 }}><DateField label="إلى" value={f.to} onChange={(v) => setF({ ...f, to: v })} /></View>
       </View>
-      <Button variant="secondary" title="تصدير CSV" onPress={() => void exp()} disabled={!r} />
+      <Button variant="secondary" title="تصدير" onPress={() => void exp().catch(() => undefined)} disabled={!r} />
       {q.error ? <Notice tone="error">تعذّر تحميل التقرير</Notice> : null}
       {q.loading && !r ? <AppText color={T.text2} align="center">جارٍ التحميل…</AppText> : null}
       {r ? (
@@ -85,6 +83,7 @@ export function MqReportsPanel({ orgId, caps, onDrill }: { orgId: string; caps: 
         </>
       ) : null}
       {chooseNode}
+      {ex.node}
     </View>
   );
 }

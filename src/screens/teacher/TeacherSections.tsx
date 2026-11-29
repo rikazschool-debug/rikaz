@@ -1,4 +1,8 @@
+import { ReportBar } from "../shared/HomeworkExtras";
+import { SelectField } from "../../components/SelectField";
+import { fetchCopyCourses } from "../../api/homework";
 import { ScaledTextInput } from "../../components/Scaled";
+import { SectionToday } from "../staff/attendance/SectionToday";
 import React, { useEffect, useMemo, useState } from "react";
 import { dayMonth } from "../../lib/teacherDay";
 import { Pressable, RefreshControl, ScrollView, StyleSheet, TextInput, View } from "react-native";
@@ -203,6 +207,7 @@ export const LessonAttendance: React.FC<{ lesson: Lesson; onBack: () => void }> 
             <View style={styles.notesCard}>
               <ScaledTextInput multiline value={lessonNote} onChangeText={setLessonNote} placeholder="أضف ملاحظة عامة عن الحصة (اختياري)" placeholderTextColor="#8A9B96" accessibilityLabel="ملاحظات الحصة" style={styles.notesInput} />
             </View>
+            {lesson.kind === "lesson" ? <SectionToday slot={lesson.slot_id} /> : null}
             {approved && changes.length ? <TextField label="سبب التعديل" value={reason} onChangeText={setReason} /> : null}
             {msg ? <Notice tone={msg.tone}>{msg.text}</Notice> : null}
             {d.can_edit ? (
@@ -260,6 +265,8 @@ export const TeacherHomework: React.FC<{ onBack: () => void }> = ({ onBack }) =>
   const [note, setNote] = useState<string | null>(null);
   const hq = useLoad(() => fetchTeacherHomework(active?.schoolId ?? "", "homework"), [active?.schoolId, open, creating]);
   const tq = useLoad(() => fetchTeacherHomework(active?.schoolId ?? "", "test"), [active?.schoolId, open, creating]);
+  const courses = useLoad(() => fetchCopyCourses(active?.schoolId ?? ""), [active?.schoolId]);
+  const [rcourse, setRcourse] = useState("");
   const loading = hq.loading || tq.loading;
   const err = hq.error || tq.error;
   const all = [...(hq.data ?? []).map((h) => ({ ...h, k: "homework" as const })), ...(tq.data ?? []).map((h) => ({ ...h, k: "test" as const }))];
@@ -300,6 +307,11 @@ export const TeacherHomework: React.FC<{ onBack: () => void }> = ({ onBack }) =>
         ))}
       </View>
       {note ? <Notice tone="success">{note}</Notice> : null}
+      <View style={{ gap: 10 }}>
+        <SelectField label="تقارير الواجبات: المقرر" value={rcourse || null} onChange={setRcourse} placeholder="اختر مقررًا لتصدير تقاريره"
+          options={(courses.data ?? []).map((c) => ({ value: c.id, label: `${c.subjects?.name ?? ""} — ${c.sections?.name ?? ""}` }))} />
+        {rcourse ? <ReportBar key={rcourse} course={rcourse} kinds={["homework", "submissions", "pending", "results"]} /> : <AppText color="#6B7F79" style={{ fontSize: 12, lineHeight: 18 }}>اختر مقررًا لتصدير تقاريره.</AppText>}
+      </View>
       <View style={styles.secRow}><View style={styles.secBar} /><AppText weight="extrabold" color="#0F2A25" style={{ fontSize: 17, lineHeight: 24 }}>الأحدث</AppText></View>
       <DataState loading={loading && !all.length} error={err} empty={!rows.length} emptyTitle="لا توجد عناصر" onRetry={reload}>
         <View style={{ gap: 12 }}>

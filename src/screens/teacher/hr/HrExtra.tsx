@@ -1,9 +1,13 @@
-import React from "react";
+import React, { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { FileText, Gavel, HeartHandshake, House, Mail, UserRound } from "../../../lib/icons";
 import { AppText } from "../../../components/ui";
-import { DataState, SubScreen } from "../../../components/teacher/TInner";
-import { useLoad } from "../../../hooks/useLoad";
+import { Button, DataState, SubScreen, TextField } from "../../../components/teacher/TInner";
+import { DateField } from "../../../components/DateField";
+import { TimeField } from "../../../components/TimeField";
+import { SelectField } from "../../../components/SelectField";
+import { Notice } from "../../../components/ui";
+import { errorText, useLoad } from "../../../hooks/useLoad";
 import { supabase } from "../../../api/client";
 import { HrBadge, HrCard, HrDivider, HrRow, HrSection, money, type Tone } from "./HrKit";
 import { T } from "../../../theme/teacher";
@@ -30,9 +34,14 @@ const STATUS: Record<string, string> = { active: "على رأس العمل", sus
 type Rec = Record<string, unknown>;
 const str = (v: unknown) => (v == null || v === "" ? "—" : String(v));
 
-/** بياناتي وتعييناتي والعنوان (قراءة فقط). */
+/** بياناتي وتعييناتي والعنوان (التعديل بصلاحية الخادم can_edit). */
 export const HrMe: React.FC<{ emp: Rec; assignments: Rec[] }> = ({ emp, assignments }) => {
-  const addr = useLoad(() => call<{ address: Rec | null }>("hr_address_get", { _emp: emp.id }), [String(emp.id)]);
+  const addr = useLoad(() => call<{ address: Rec | null; can_edit?: boolean }>("hr_address_get", { _emp: emp.id }), [String(emp.id)]);
+  const [f, setF] = useState<Record<string, string> | null>(null);
+  const [reason, setReason] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const [done, setDone] = useState<string | null>(null);
   const fields: [string, string][] = [
     ["الاسم", str(emp.full_name)], ["الرقم الوظيفي", str(emp.employee_no)], ["المسمى الوظيفي", str(emp.job_title)], ["الحالة", STATUS[String(emp.status)] ?? str(emp.status)],
     ["الجنس", GENDER[String(emp.gender)] ?? "—"], ["البريد الوظيفي", str(emp.email)], ["الجوال", str(emp.phone)], ["تاريخ المباشرة", str(emp.hire_date)],
@@ -51,11 +60,29 @@ export const HrMe: React.FC<{ emp: Rec; assignments: Rec[] }> = ({ emp, assignme
       </HrCard>
       <HrSection title="العنوان" />
       <HrCard>
-        {addr.data && a ? AF.filter(([, f]) => a[f]).map(([k, f], i) => (
+        {addr.data && a ? (a.masked ? (
+          <View style={x.kv}><AppText color={T.text2} style={x.k}>المدينة</AppText><AppText weight="bold" color={T.ink} style={x.v}>{str(a.city)}</AppText></View>
+        ) : AF.filter(([, f]) => a[f]).map(([k, f], i) => (
           <React.Fragment key={f}>{i ? <HrDivider /> : null}
             <View style={x.kv}><AppText color={T.text2} style={x.k}>{k}</AppText><AppText weight="bold" color={T.ink} style={x.v}>{str(a[f])}</AppText></View></React.Fragment>
-        )) : <AppText color={T.text2} style={x.empty}>{addr.loading ? "…" : "لا يوجد عنوان مسجل."}</AppText>}
+        ))) : <AppText color={T.text2} style={x.empty}>{addr.loading ? "…" : "لا يوجد عنوان مسجّل."}</AppText>}
+        {a?.masked ? <AppText color={T.text2} style={x.note}>(التفاصيل محجوبة لصلاحيتك)</AppText> : null}
       </HrCard>
+      {addr.data?.can_edit && !f ? <Button title={a ? "تعديل العنوان" : "إضافة عنوان"} variant="secondary" onPress={() => { setF(Object.fromEntries(AF.map(([, k]) => [k, a && a[k] != null ? String(a[k]) : ""]))); setReason(""); setErr(null); }} /> : null}
+      {f ? (
+        <HrCard style={{ padding: 14, gap: 10 }}>
+          {err ? <Notice tone="error">{err}</Notice> : null}
+          {AF.map(([k, key]) => <TextField key={key} label={k} value={f[key] ?? ""} onChangeText={(v) => setF({ ...f, [key]: v })} keyboardType={key === "postal_code" || key === "building" ? "numbers-and-punctuation" : "default"} multiline={key === "details"} />)}
+          {a ? <TextField label="سبب تعديل العنوان" value={reason} onChangeText={setReason} placeholder="سبب التعديل (مطلوب)" /> : null}
+          <AppText color={T.text2} style={x.note}>العنوان اختياري ويُستخدم للتواصل الرسمي فقط. لا يراه إلا من له صلاحية البيانات الحساسة؛ يرى غيرهم المدينة فقط. يُسجَّل في السجل أي الحقول تغيّرت دون قيمها.</AppText>
+          <Button title="حفظ" loading={busy} disabled={!!a && !reason.trim()} onPress={async () => {
+            setBusy(true); setErr(null);
+            try { await call("hr_address_save", { _emp: emp.id, _p: f, _reason: a ? reason.trim() : null }); setF(null); setDone("حُفظ العنوان"); addr.reload(); } catch (e) { setErr(errorText(e)); } finally { setBusy(false); }
+          }} />
+          <Button title="إلغاء" variant="secondary" onPress={() => setF(null)} />
+        </HrCard>
+      ) : null}
+      {done ? <Notice tone="success">{done}</Notice> : null}
       <HrSection title="تعييناتي" />
       <HrCard>
         {assignments.length ? assignments.map((s, i) => (
@@ -107,16 +134,69 @@ export const HrLetters: React.FC<ListProps> = ({ org, onBack }) => {
 };
 
 const PM_ST: Record<string, [string, Tone]> = { pending_manager: ["بانتظار المدير المباشر", "amber"], pending_hr: ["بانتظار الموارد البشرية", "amber"], approved: ["معتمد", "mint"], rejected: ["مرفوض", "danger"], cancelled: ["ملغى", "muted"] };
+const PM_KIND: { value: string; label: string }[] = [{ value: "late_arrival", label: "تأخر صباحي" }, { value: "early_exit", label: "خروج مبكر" }, { value: "out_return", label: "خروج وعودة" }, { value: "mission", label: "مهمة رسمية" }, { value: "absence", label: "غياب بعذر" }];
+const mins = (m: unknown) => (m == null ? "" : Number(m) >= 60 ? `${Math.floor(Number(m) / 60)} س ${Number(m) % 60 ? `${Number(m) % 60} د` : ""}` : `${m} د`);
+const hhmm = (t: unknown) => (t ? `\u2066${String(t).slice(0, 5)}\u2069` : "");
+const dd = (d: unknown) => `\u2066${str(d)}\u2069`;
+const pmWhen = (r: Rec): string => {
+  const d1 = dd(r.date_from); const d2 = r.date_to && r.date_to !== r.date_from ? dd(r.date_to) : "";
+  if (r.kind === "absence") return d2 ? `${d1} ← ${d2}` : d1;
+  if (r.kind === "mission") return `${d1} ${hhmm(r.time_from)} ← ${d2 ? `${d2} ` : ""}${hhmm(r.time_to)}`;
+  if (r.kind === "early_exit") return `${d1} · من ${hhmm(r.time_from)}`;
+  return `${d1} · ${hhmm(r.time_from)} ← ${hhmm(r.time_to)}`;
+};
 export const HrPermissions: React.FC<ListProps> = ({ org, onBack }) => {
   const q = useLoad(() => call<{ active: boolean; items: Rec[] }>("hr_perm_my", { _org: org }), [org]);
+  const blank = { kind: "late_arrival", date_from: "", date_to: "", time_from: "", time_to: "", reason: "" };
+  const [f, setF] = useState<typeof blank | null>(null);
+  const [cid, setCid] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const [ok, setOk] = useState<string | null>(null);
   const rows = q.data?.items ?? [];
+  const k = f?.kind;
+  const send = async () => {
+    if (!f) return;
+    setBusy(true); setErr(null); setOk(null);
+    try { await call("hr_perm_request", { _org: org, _p: Object.fromEntries(Object.entries(f).filter(([, v]) => v !== "")) }); setF(null); setOk("أُرسل الطلب إلى مديرك المباشر"); q.reload(); } catch (e) { setErr(errorText(e)); } finally { setBusy(false); }
+  };
+  const cancel = async (r: Rec) => {
+    setBusy(true); setErr(null); setOk(null);
+    try { await call("hr_perm_cancel", { _id: r.id, _rev: r.rev }); setOk("أُلغي الطلب"); } catch (e) { setErr(errorText(e)); } finally { setBusy(false); setCid(null); q.reload(); }
+  };
+  const off = !!q.data && !q.data.active;
   return (
-    <Shell title="استئذاناتي" eyebrow="تأخر، خروج مبكر، مهمة رسمية، غياب بعذر" onBack={onBack} q={q} empty={!rows.length} emptyTitle="لا توجد طلبات استئذان">
-      <HrCard>{rows.map((r, i) => { const s = PM_ST[String(r.status)] ?? [str(r.status), "muted" as Tone]; return (
-        <React.Fragment key={String(r.id)}>{i ? <HrDivider /> : null}
-          <HrRow icon={Gavel} tone={s[1]} title={str(r.kind_label)} sub={[`${str(r.date_from)}${r.date_to ? ` ← ${r.date_to}` : ""}`, r.time_from ? `${String(r.time_from).slice(0, 5)}${r.time_to ? `–${String(r.time_to).slice(0, 5)}` : ""}` : null, r.reason].filter(Boolean).join(" · ")}
-            end={<HrBadge label={s[0]} tone={s[1]} />} /></React.Fragment>); })}</HrCard>
-      <AppText color={T.text2} style={x.note}>تقديم طلب استئذان جديد من المنصة (الويب).</AppText>
+    <Shell title="استئذاناتي" eyebrow="تأخر، خروج مبكر، مهمة رسمية، غياب بعذر" onBack={onBack} q={q} empty={off} emptyTitle="لا يوجد ملف وظيفي نشط لك">
+      <AppText color={T.text2} style={x.note}>يوافق مديرك المباشر ثم تعتمد الموارد البشرية. لا أثر ماليًا للاستئذان هنا.</AppText>
+      {err ? <Notice tone="error">{err}</Notice> : null}
+      {ok ? <Notice tone="success">{ok}</Notice> : null}
+      {!f ? <Button title="طلب استئذان" onPress={() => { setF(blank); setErr(null); setOk(null); }} /> : (
+        <HrCard style={{ padding: 14, gap: 10 }}>
+          <SelectField label="النوع" value={f.kind} options={PM_KIND} onChange={(v) => setF({ ...f, kind: v })} />
+          <DateField label={k === "absence" || k === "mission" ? "من تاريخ" : "التاريخ"} value={f.date_from} onChange={(v) => setF({ ...f, date_from: v })} />
+          {k !== "absence" ? <TimeField label={k === "early_exit" ? "ساعة الخروج" : "من الساعة"} value={f.time_from} onChange={(v) => setF({ ...f, time_from: v })} /> : null}
+          {k === "absence" || k === "mission" ? <DateField label={`إلى تاريخ${k === "absence" ? " (اختياري)" : ""}`} value={f.date_to} min={f.date_from || undefined} onChange={(v) => setF({ ...f, date_to: v })} /> : null}
+          {k !== "absence" && k !== "early_exit" ? <TimeField label={k === "late_arrival" ? "ساعة الوصول" : k === "out_return" ? "ساعة العودة" : "إلى الساعة"} value={f.time_to} onChange={(v) => setF({ ...f, time_to: v })} /> : null}
+          <TextField label="السبب" value={f.reason} onChangeText={(v) => setF({ ...f, reason: v })} />
+          <Button title="إرسال" loading={busy} disabled={!f.date_from || f.reason.trim().length < 3} onPress={() => void send()} />
+          <Button title="إلغاء" variant="secondary" onPress={() => setF(null)} />
+        </HrCard>
+      )}
+      {!rows.length ? <AppText color={T.text2} style={x.empty}>لا توجد طلبات استئذان</AppText> : (
+        <HrCard>{rows.map((r, i) => { const s = PM_ST[String(r.status)] ?? [str(r.status), "muted" as Tone]; const can = (r.can as { cancel?: boolean } | undefined)?.cancel; return (
+          <React.Fragment key={String(r.id)}>{i ? <HrDivider /> : null}
+            <HrRow icon={Gavel} tone={s[1]} title={str(r.kind_label)} subLines={8}
+              sub={[pmWhen(r) + (r.minutes != null ? ` · ${mins(r.minutes)}` : ""), r.school, r.reason, r.manager_by || r.hr_by ? [r.manager_by && `المدير: ${r.manager_by}`, r.hr_by && `الموارد البشرية: ${r.hr_by}`].filter(Boolean).join(" · ") : null, r.decision_reason ? `السبب: ${r.decision_reason}` : null].filter(Boolean).join("\n")}
+              end={<HrBadge label={s[0]} tone={s[1]} />} />
+            {can ? (cid === String(r.id) ? (
+              <View style={{ paddingHorizontal: 16, paddingBottom: 12, gap: 8 }}>
+                <AppText color={T.ink} style={x.k}>إلغاء طلب الاستئذان؟</AppText>
+                <Button title="إلغاء الطلب" variant="destructive" loading={busy} onPress={() => void cancel(r)} />
+                <Button title="تراجع" variant="secondary" onPress={() => setCid(null)} />
+              </View>
+            ) : <View style={{ paddingHorizontal: 16, paddingBottom: 12 }}><Button title="إلغاء الطلب" variant="secondary" onPress={() => setCid(String(r.id))} /></View>) : null}
+          </React.Fragment>); })}</HrCard>
+      )}
     </Shell>
   );
 };
@@ -124,14 +204,39 @@ export const HrPermissions: React.FC<ListProps> = ({ org, onBack }) => {
 export const HrPerformance: React.FC<ListProps> = ({ org, onBack }) => {
   const q = useLoad(() => call<{ enabled: boolean; items: Rec[] }>("hr_pf_my", { _org: org }), [org]);
   const off = q.data && !q.data.enabled; const rows = q.data?.items ?? [];
+  const [obj, setObj] = useState<{ id: string; text: string } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const [ok, setOk] = useState<string | null>(null);
+  const respond = async (id: string, ack: boolean, text: string | null) => {
+    setBusy(true); setErr(null); setOk(null);
+    try { await call("hr_pf_respond", { _id: id, _ack: ack, _text: text }); setOk(ack ? "سُجّل إقرارك" : "أُرسل اعتراضك"); setObj(null); q.reload(); } catch (e) { setErr(errorText(e)); } finally { setBusy(false); }
+  };
   return (
-    <Shell title="أدائي" eyebrow="نتائج التقييم المنشورة لك" onBack={onBack} q={q} empty={!!off || !rows.length} emptyTitle={off ? "تقييم الأداء غير مفعّل في مؤسستك" : "لا توجد نتيجة منشورة لك"}>
-      {rows.map((r) => { const crit = (r.criteria as { key: string; label: string; max: number }[] | undefined) ?? []; const sc = (r.scores as Record<string, number> | null) ?? {}; return (
-        <View key={String(r.id)} style={{ gap: 8 }}>
-          <HrSection title={`${str(r.cycle)}: ${r.total ?? "—"} / 100`} note={`${str(r.period_start)} ← ${str(r.period_end)}`} />
+    <Shell title="أدائي" eyebrow="نتائج التقييم المنشورة لك" onBack={onBack} q={q} empty={!!off || !rows.length} emptyTitle={off ? "تقييم الأداء الوظيفي غير مفعّل في مؤسستك" : "لا توجد نتيجة منشورة لك"}>
+      {err ? <Notice tone="error">{err}</Notice> : null}
+      {ok ? <Notice tone="success">{ok}</Notice> : null}
+      {rows.map((r) => { const crit = (r.criteria as { key: string; label: string; max: number }[] | undefined) ?? []; const sc = (r.scores as Record<string, number> | null) ?? {}; const id = String(r.id); return (
+        <View key={id} style={{ gap: 8 }}>
+          <HrSection title={`${str(r.cycle)}: ${r.total ?? "—"} / 100`} note={`${str(r.period_start)} ← ${str(r.period_end)}${r.published_at ? ` · نُشرت ${new Date(String(r.published_at)).toLocaleDateString("ar-SA-u-nu-latn")}` : ""}`} />
           <HrCard>{crit.map((c, i) => <React.Fragment key={c.key}>{i ? <HrDivider /> : null}<View style={x.kv}><AppText color={T.ink} style={x.k}>{c.label}</AppText><AppText weight="bold" color={T.ink} style={x.v}>{sc[c.key] != null ? `${sc[c.key]} / ${c.max}` : "—"}</AppText></View></React.Fragment>)}
             {r.comments ? <AppText color={T.text2} style={x.empty}>{String(r.comments)}</AppText> : null}</HrCard>
-          {r.status === "published" ? <AppText color={T.text2} style={x.note}>الإقرار بالنتيجة أو الاعتراض من المنصة (الويب).</AppText> : <AppText color={T.text2} style={x.note}>{r.status === "acknowledged" ? "أقررت بالنتيجة." : r.status === "objected" ? "الاعتراض قيد البت." : ""}</AppText>}
+          {r.status === "acknowledged" ? <AppText color={T.ink} style={x.note}>أقررت بالنتيجة.</AppText> : null}
+          {r.objection ? <AppText color={T.ink} style={x.note}>{`اعتراضك: ${String(r.objection)}`}</AppText> : null}
+          {r.status === "objected" ? <AppText color={T.text2} style={x.note}>الاعتراض قيد البت.</AppText> : null}
+          {r.resolution ? <AppText color={T.ink} style={x.note}>{`نتيجة الاعتراض: ${r.resolution === "amended" ? `عُدّلت النتيجة إلى ${str(r.final_total)}` : "ثُبّتت النتيجة"} — ${str(r.resolution_note)}`}</AppText> : null}
+          {r.status === "published" ? (obj?.id === id ? (
+            <HrCard style={{ padding: 14, gap: 10 }}>
+              <TextField label="أسباب الاعتراض" value={obj.text} onChangeText={(v) => setObj({ ...obj, text: v })} multiline />
+              <Button title="إرسال الاعتراض" loading={busy} onPress={() => void respond(id, false, obj.text)} />
+              <Button title="إلغاء" variant="secondary" onPress={() => setObj(null)} />
+            </HrCard>
+          ) : (
+            <View style={{ gap: 8 }}>
+              <Button title="إقرار بالنتيجة" loading={busy} onPress={() => void respond(id, true, null)} />
+              <Button title="اعتراض" variant="secondary" onPress={() => setObj({ id, text: "" })} />
+            </View>
+          )) : null}
         </View>); })}
     </Shell>
   );

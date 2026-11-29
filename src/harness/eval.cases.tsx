@@ -97,7 +97,11 @@ Object.assign(EVAL_DATA, {
   "sv-pd-plan": { MOCKS: full }, "sv-pd-plan-view": { MOCKS: fullView }, "sv-pd-prog": { MOCKS: full }, "sv-pd-prog-view": { MOCKS: fullView }, "sv-pd-need": { MOCKS: full }, "sv-pd-need-view": { MOCKS: fullView },
 });
 
+import { HR_B_CASES, hrbScreen } from "./hr-b.cases";
+Object.assign(EVAL_DATA, { "hb-team": HR_B_CASES["hb-team"], "hb-team-v": HR_B_CASES["hb-team-v"], "hb-tteam": HR_B_CASES["hb-tteam"] });
+
 export function evalCase(name: string, wrap: (n: React.ReactNode, perms?: Record<string, boolean> | null) => React.ReactElement, noop: () => void): React.ReactElement | null {
+  if (name === "hb-team" || name === "hb-team-v" || name === "hb-tteam") { const h = hrbScreen(name, noop); if (h) return wrap(h); }
   switch (name) {
     case "ev-edit": case "ev-view": return wrap(<StaffEvaluation onBack={noop} />);
     case "visits-edit": case "visits-view": return wrap(<StaffVisits onBack={noop} />);

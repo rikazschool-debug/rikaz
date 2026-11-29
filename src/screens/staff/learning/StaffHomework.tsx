@@ -59,10 +59,11 @@ const HwList: React.FC<{ kind: "homework" | "test"; onBack: () => void }> = ({ k
       <AppText color={T.text2} style={{ fontSize: 12.5 }}>{`${ltr(total)} ${isTest ? "اختبار" : "واجب"}`}</AppText>
       <StaffList loading={list.loading} error={list.error} rows={rows} emptyTitle={filtered ? "لا نتائج مطابقة للتصفية" : isTest ? "لا توجد اختبارات بعد" : "لا توجد واجبات بعد"} onRetry={list.reload}
         render={(h: HwListRow) => {
-          const pct = h.targets ? Math.round((h.submitted / h.targets) * 100) : 0;
+          const sub = h.submitted ?? 0; const tgt = h.targets ?? 0;
+          const pct = tgt ? Math.round((sub / tgt) * 100) : 0;
           return (
             <StaffRow key={h.id} icon={isTest ? FileText : ClipboardList} title={h.title} onPress={() => setOpen(h.id)}
-              lines={[`${h.subject} · ${h.section}`, `الموعد: ${schoolTime(h.due_at)}`, `التسليم ${ltr(`${h.submitted}/${h.targets}`)} (${ltr(`${pct}%`)})`, h.late ? `متأخر: ${ltr(h.late)}` : null, h.to_grade ? `يحتاج تصحيحًا: ${ltr(h.to_grade)}` : null, h.published_results ? `النتائج الظاهرة: ${ltr(h.published_results)}${h.unpublished ? ` · غير منشورة ${ltr(h.unpublished)}` : ""}` : null, h.max_score != null ? `الدرجة العظمى: ${ltr(h.max_score)}` : null]}
+              lines={[`${h.subject} · ${h.section}`, `الموعد: ${schoolTime(h.due_at)}`, `التسليم ${ltr(`${sub}/${tgt}`)} (${ltr(`${pct}%`)})`, h.late ? `متأخر: ${ltr(h.late)}` : null, h.to_grade ? `يحتاج تصحيحًا: ${ltr(h.to_grade)}` : null, h.published_results ? `النتائج الظاهرة: ${ltr(h.published_results)}${h.unpublished ? ` · غير منشورة ${ltr(h.unpublished)}` : ""}` : null, h.max_score != null ? `الدرجة العظمى: ${ltr(h.max_score)}` : null]}
               chips={[{ label: HW_STATUS[h.status] ?? h.status, tone: statusTone(h.status) }]} />
           );
         }} />

@@ -5,7 +5,7 @@ import React, { useState } from "react";
 import { Home } from "../../../lib/icons";
 import { StaffList, StaffRow, StaffActions, StaffBtn, useRunner } from "../../../components/staff/StaffKit";
 import { HS_END, HS_KIND, LTR, extList, extPeople, hsAssign, hsHistory, hsList, hsMove, hsPropertySave, hsUnitSave, hsVacate, latin, riyadhToday, type Ext, type HsProp, type HsUnit, type Occ } from "../../../api/staff-hr-b";
-import { Block, DateField, FormSheet, Hint, HrPage, Locked, Pick, Tabs, TextField, useLoad } from "./kit";
+import { Block, ExportBar, DateField, FormSheet, Hint, HrPage, Locked, Pick, Tabs, TextField, useLoad } from "./kit";
 import { ExtSwitch } from "./Ext";
 
 const Props: React.FC<{ org: string; d: Ext }> = ({ org, d }) => {
@@ -25,6 +25,8 @@ const Props: React.FC<{ org: string; d: Ext }> = ({ org, d }) => {
       {node}
       <Hint>{`${LTR(props.length)} عقار · السعة ${LTR(cap)} · المشغول ${LTR(occ)} · المتاح ${LTR(Math.max(cap - occ, 0))}`}</Hint>
       {d.housing.manage && d.housing_schools.length ? <StaffBtn title="عقار جديد" onPress={() => setNp({ name: "", school_id: d.housing_schools[0]!.id, kind: "building", address: "" })} /> : null}
+      <ExportBar show={d.housing.export} title="الوحدات والإشغال" head={["العقار", "النوع", "الفرع", "الوحدة", "السعة", "المشغول", "الساكنون"]}
+        rows={props.flatMap((p) => p.units.map((u) => [p.name, HS_KIND[p.kind] ?? p.kind, p.school, u.label, u.capacity, u.occupants.length, u.occupants.map((o) => o.employee).join("، ")]))} notes={[`${props.length} عقار`]} />
       <StaffList loading={q.loading} error={!!q.error} rows={props} emptyTitle="لا توجد عقارات. أضف عقارًا ثم وحداته وسعتها." onRetry={q.reload} render={(p) => (
         <Block key={p.id} title={p.name} desc={`${HS_KIND[p.kind] ?? p.kind} · ${p.school}${p.address ? ` · ${p.address}` : ""}${p.active ? "" : " · غير نشط"}`}>
           {p.can_manage ? <StaffBtn title="وحدة جديدة" variant="secondary" onPress={() => setNu({ p, label: "", capacity: "1" })} /> : null}
@@ -72,7 +74,7 @@ const Props: React.FC<{ org: string; d: Ext }> = ({ org, d }) => {
   );
 };
 
-const History: React.FC<{ org: string }> = ({ org }) => {
+const History: React.FC<{ org: string; canExport: boolean }> = ({ org, canExport }) => {
   const [f, setF] = useState({ state: "", from: "", to: "" });
   const q = useLoad(() => hsHistory(org, f), [org, f.state, f.from, f.to]);
   return (
@@ -80,6 +82,9 @@ const History: React.FC<{ org: string }> = ({ org }) => {
       <Pick label="الحالة" value={f.state} onChange={(v) => setF({ ...f, state: v })} options={[{ value: "", label: "الكل" }, { value: "open", label: "ساري" }, { value: "closed", label: "منتهٍ" }]} />
       <DateField label="من" value={f.from} onChange={(v) => setF({ ...f, from: v })} />
       <DateField label="إلى" value={f.to} onChange={(v) => setF({ ...f, to: v })} />
+      <ExportBar show={canExport} title="حركة التسكين" head={["الموظف", "الرقم", "العقار", "الوحدة", "الفرع", "من", "إلى", "الإنهاء", "السبب"]}
+        rows={(q.data ?? []).map((r) => [r.employee, r.employee_no, r.property, r.unit, r.school, r.start_date, r.end_date ?? "ساري", r.end_kind ? HS_END[r.end_kind] ?? "" : "", r.end_reason ?? ""])}
+        notes={[f.state ? (f.state === "open" ? "ساري" : "منتهٍ") : "الكل", f.from && `من ${f.from}`, f.to && `إلى ${f.to}`, `${(q.data ?? []).length} سجل`].filter(Boolean) as string[]} />
       <StaffList loading={q.loading} error={!!q.error} rows={q.data} emptyTitle="لا توجد حركة" onRetry={q.reload} render={(r) => (
         <StaffRow key={r.id} icon={Home} title={r.employee} lines={[`${r.property} / ${r.unit} · ${LTR(r.start_date)} ← ${r.end_date ? LTR(r.end_date) : "ساري"}${r.end_kind ? ` · ${HS_END[r.end_kind] ?? r.end_kind}: ${r.end_reason ?? ""}` : ""}`]} />
       )} />
@@ -97,7 +102,7 @@ const Body: React.FC<{ org: string; d: Ext; reload: () => void }> = ({ org, d, r
         : !d.housing.view ? <Locked title="ليست لديك صلاحية لهذه الصفحة في السياق الحالي." text="بدّل الدور أو المدرسة من حسابك." />
         : <>
           <Tabs items={[{ key: "units", label: "العقارات والإشغال" }, { key: "history", label: "حركة التسكين" }]} value={tab} onChange={setTab} label="أقسام السكن" />
-          {tab === "history" ? <History org={org} /> : <Props org={org} d={d} />}
+          {tab === "history" ? <History org={org} canExport={d.housing.export} /> : <Props org={org} d={d} />}
         </>}
     </>
   );

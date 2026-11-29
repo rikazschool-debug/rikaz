@@ -35,7 +35,7 @@ export const StaffHrTraining: React.FC<{ onBack: () => void }> = ({ onBack }) =>
   const me = useLoad(() => hrMe(org), [org]);
   return (
     <SSubPage title="التدريب والتطوير" subtitle="البرامج التدريبية وإدارة المدربين الضيوف" onBack={onBack} refreshing={me.loading} onRefresh={me.reload}>
-      <HrGate loading={me.loading && !me.data} error={me.error} onRetry={me.reload} locked={!!me.data && !me.data.enabled}>
+      <HrGate loading={me.loading && !me.data} missing={!me.loading && !me.data} error={me.error} onRetry={me.reload} locked={!!me.data && !me.data.enabled}>
         <SSection title="المتاح الآن" />
         <StaffRow icon={GraduationCap} tone="blue" title="نظام التقييم الشامل" lines={["نتائج التقييم والزيارات الصفية تحدد احتياجات التطوير."]} />
         <StaffRow icon={GraduationCap} tone="violet" title="تقييم الأداء الوظيفي" lines={["دورات تقييم الأداء ونماذجها."]} />

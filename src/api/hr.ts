@@ -223,3 +223,7 @@ export type HrAsset = {
 export const fetchMyAssets = (org: string) => rpc<HrAsset[]>("hr_asset_my", { _org: org }).then((r) => r ?? []);
 /** تأكيد استلام عهدة (إقرار إلكتروني)، المعامل هو معرّف العهدة نفسها. */
 export const ackAsset = (custody: string) => rpc<unknown>("hr_asset_ack", { _custody: custody });
+
+/** فريقي المباشر (hr_team): بيانات أساسية لمن أنا مديرهم المباشر في تعيين حالي. مصدر الويب: my-employment.tsx. */
+export type HrTeamRow = { id: string; employee_no: string; full_name: string; job_title: string | null; school: string; status: string };
+export const fetchMyTeam = (org: string) => rpc<HrTeamRow[]>("hr_team", { _org: org });

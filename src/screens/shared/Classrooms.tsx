@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { ClassGroupRoom } from "../staff/comm/ClassGroupRoom";
 import { Linking, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { Calculator, ChevronLeft, MessageCircle, Paperclip, Pencil, Pin, School, Users } from "../../lib/icons";
 import { SCard, SSearch, SSection, SSubPage } from "../../components/student/SKit";
@@ -7,7 +8,6 @@ import { subjectStyle } from "../../lib/subjectStyle";
 import { AppText, Button, Notice, TextField } from "../../components/ui";
 import { DataState, IconTileBox, ListRow, Panel, SubScreen } from "../../components/StudentKit";
 import { addComment, createPost, fetchComments, fetchPosts, fetchRoom, fetchRooms, fileUrl, isCourseTeacher, myUserId, updatePost, uploadPostFile, type Post, type PostFile, type RoomDetail } from "../../api/family";
-import { Thread } from "./Conversations";
 import { AttachBar, PendingList, type PickedFile } from "./ChatMedia";
 import { useAuth } from "../../hooks/useAuth";
 import { errorText, useLoad } from "../../hooks/useLoad";
@@ -176,12 +176,12 @@ const Rooms: React.FC<{ onBack: () => void; onOpen: (id: string) => void; grid?:
   );
 };
 
-type RoomTab = "subjects" | "students" | "group";
+export type RoomTab = "subjects" | "students" | "group";
 const ROOM_TAB_LABEL: Record<RoomTab, string> = { subjects: "المقررات والمعلمون", students: "الطلاب", group: "مجموعة الفصل" };
 /** نفس ترتيب أقسام المنصة: المقررات والمعلمون، الطلاب (إن أعادها الخادم)، مجموعة الفصل (إن وُجدت). */
-const Room: React.FC<{ id: string; canComment: boolean; onHomework?: () => void; onBack: () => void }> = ({ id, canComment, onHomework, onBack }) => {
+export const Room: React.FC<{ id: string; canComment: boolean; onHomework?: () => void; onBack: () => void; initialTab?: RoomTab }> = ({ id, canComment, onHomework, onBack, initialTab }) => {
   const q = useLoad(() => fetchRoom(id), [id]);
-  const [tab, setTab] = useState<RoomTab>("subjects");
+  const [tab, setTab] = useState<RoomTab>(initialTab ?? "subjects");
   const [cls, setCls] = useState<string | null>(null);
   const [group, setGroup] = useState(false);
   const r = q.data;
@@ -189,7 +189,7 @@ const Room: React.FC<{ id: string; canComment: boolean; onHomework?: () => void;
   const cur = subjects.find((x) => x.classroom_id === cls) ?? subjects[0];
   const tabs: RoomTab[] = ["subjects", ...(r?.students ? ["students" as const] : []), ...(r?.class_group ? ["group" as const] : [])];
   const teachersN = new Set(subjects.flatMap((x) => x.teachers)).size;
-  if (group && r?.class_group) return <Thread conv={{ id: r.class_group, title: r.title, kind: "group" }} eyebrow="مجموعة الفصل" onBack={() => setGroup(false)} />;
+  if (group && r?.class_group) return <ClassGroupRoom conv={r.class_group} title={r.title} school={r.school_id} onBack={() => setGroup(false)} />;
   return (
     <SSubPage title={r?.title ?? "الفصل الرقمي"} subtitle="فصل الشعبة: لكل مادة مشاركاتها" onBack={onBack}>
       <DataState loading={q.loading} error={q.error} empty={!r} emptyTitle="الفصل غير موجود أو ليس ضمن صلاحياتك" onRetry={q.reload}>

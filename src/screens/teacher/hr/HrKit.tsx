@@ -32,12 +32,12 @@ export const HrSection: React.FC<{ title: string; note?: string }> = ({ title, n
 );
 
 /** صف عنصر: أيقونة في بئر ملون، عنوان وسطر ثانٍ، ومحتوى طرفي (شارة أو زر). */
-export const HrRow: React.FC<{ icon: LucideIcon; tone: Tone; title: string; sub?: string; end?: React.ReactNode; onPress?: () => void; label?: string }> = ({ icon, tone, title, sub, end }) => (
+export const HrRow: React.FC<{ icon: LucideIcon; tone: Tone; title: string; sub?: string; end?: React.ReactNode; onPress?: () => void; label?: string; subLines?: number }> = ({ icon, tone, title, sub, end, subLines = 2 }) => (
   <View style={s.row}>
     <SWell icon={icon} tone={tone} size={44} />
     <View style={s.flex}>
       <AppText weight="bold" color={T.ink} numberOfLines={2} style={s.rowTitle}>{title}</AppText>
-      {sub ? <AppText color={T.text2} numberOfLines={2} style={s.rowSub}>{sub}</AppText> : null}
+      {sub ? <AppText color={T.text2} numberOfLines={subLines} style={s.rowSub}>{sub}</AppText> : null}
     </View>
     {end}
   </View>

@@ -157,3 +157,58 @@ const st = StyleSheet.create({
   foot: { flexDirection: "row", flexWrap: "wrap", gap: 8, paddingTop: 6 },
   pickRow: { flexDirection: "row", alignItems: "center", gap: 10, minHeight: 46, paddingHorizontal: 8, paddingVertical: 6, borderRadius: 12 },
 });
+
+/** أقسام كل فرع محدد مجمّعة بالفرع مع الأشخاص المرتبطين بكل قسم (مثل DeptPicker في الويب، hub_dept_people). */
+export type DeptRow = { id: string; name: string; school_id: string; school_name: string; people: { user_id: string; name: string; role: string }[] };
+export const DeptPicker: React.FC<{ rows: DeptRow[] | null; loading?: boolean; value: string[]; onChange: (v: string[]) => void; roleLabel: (r: string) => string }> = ({ rows, loading, value, onChange, roleLabel }) => {
+  const [open, setOpen] = useState<string[]>([]);
+  if (loading) return <AppText variant="micro" color={T.text2}>جارٍ تحميل الأقسام…</AppText>;
+  if (!rows || !rows.length) return <AppText variant="micro" color={T.text2}>لا توجد أقسام في الفروع المختارة.</AppText>;
+  const byBranch = new Map<string, DeptRow[]>();
+  for (const d of rows) byBranch.set(d.school_name, [...(byBranch.get(d.school_name) ?? []), d]);
+  const toggle = (id: string) => onChange(value.includes(id) ? value.filter((x) => x !== id) : [...value, id]);
+  return (
+    <View style={{ gap: 8 }} accessibilityLabel="الأقسام والأشخاص">
+      {[...byBranch.entries()].map(([branch, ds]) => (
+        <View key={branch} style={{ borderWidth: 1, borderColor: T.border, borderRadius: 12, padding: 10, gap: 6 }}>
+          <AppText weight="bold" color={T.text2} style={{ fontSize: 12 }}>{branch}</AppText>
+          {ds.map((d) => {
+            const on = value.includes(d.id), exp = open.includes(d.id), people = d.people ?? [];
+            return (
+              <View key={d.id}>
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+                  <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: on }} accessibilityLabel={`قسم ${d.name} — ${branch}`} onPress={() => toggle(d.id)} hitSlop={8}
+                    style={{ width: 22, height: 22, borderRadius: 6, borderWidth: 1.5, borderColor: on ? T.primary : T.border, backgroundColor: on ? T.primary : "#fff", alignItems: "center", justifyContent: "center" }}>
+                    {on ? <Check size={14} color="#fff" /> : null}
+                  </Pressable>
+                  <Pressable onPress={() => setOpen(exp ? open.filter((x) => x !== d.id) : [...open, d.id])} style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: 6, minHeight: 32 }}>
+                    <AppText weight="bold" color={T.ink} style={{ fontSize: 13.5 }}>{d.name}</AppText>
+                    <AppText variant="micro" color={T.text2} style={{ flex: 1 }}>({ltr(people.length)} شخص — اضغط للعرض)</AppText>
+                    <ChevronDown size={16} color={T.text2} style={exp ? { transform: [{ rotate: "180deg" }] } : undefined} />
+                  </Pressable>
+                </View>
+                {exp ? (
+                  <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, marginStart: 32, marginTop: 6 }}>
+                    {!people.length ? <AppText variant="micro" color={T.text2}>لا يوجد أشخاص مرتبطون بالقسم</AppText>
+                      : people.map((p) => <View key={p.user_id} style={{ backgroundColor: "#EEF2F0", borderRadius: 99, paddingHorizontal: 9, paddingVertical: 3 }}><AppText variant="micro" color={T.ink}>{p.name} · {roleLabel(p.role)}</AppText></View>)}
+                  </View>
+                ) : null}
+              </View>
+            );
+          })}
+        </View>
+      ))}
+    </View>
+  );
+};
+
+/** نقطة حضور + نص (متصل / آخر ظهور) كما في PresenceBadge بالويب. */
+export const PresenceChip: React.FC<{ p?: { online: boolean; last_seen: string | null }; text: (p: { online: boolean; last_seen: string | null }) => string }> = ({ p, text }) => {
+  if (!p) return null;
+  return (
+    <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }} accessibilityLabel={text(p)}>
+      <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: p.online ? "#18A058" : "#B7C4BF" }} />
+      <AppText variant="micro" color={p.online ? "#18A058" : T.text2} weight={p.online ? "bold" : undefined}>{text(p)}</AppText>
+    </View>
+  );
+};

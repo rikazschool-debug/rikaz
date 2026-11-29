@@ -14,7 +14,7 @@ import { fetchAutoReport, fetchAutoReports, type AutoReport } from "../../../api
 import { useAuth } from "../../../hooks/useAuth";
 import { useLoad } from "../../../hooks/useLoad";
 import { T } from "../../../theme/teacher";
-import { ltr, shareTable, todayRiyadh } from "./kit";
+import { ltr, ExportHost, shareTable, todayRiyadh } from "./kit";
 import { GROUPS, REPORTS } from "./rpt/defs";
 import { periodBounds, periodLabel, type ReportTable } from "./rpt/core";
 
@@ -23,7 +23,7 @@ const cell = (v: unknown) => (v === null || v === undefined ? "—" : typeof v =
 const SUM_LABELS: Record<string, string> = { days: "عدد الأيام", present: "حاضر", late: "متأخر", absent: "غائب", excused: "بعذر", total: "الإجمالي", absence_rate: "نسبة الغياب %", count: "عدد السجلات" };
 const MAX_ROWS = 300;
 
-export const StaffReports: React.FC<{ onBack: () => void; initialMode?: "build" | "auto" }> = ({ onBack, initialMode }) => {
+const StaffReportsInner: React.FC<{ onBack: () => void; initialMode?: "build" | "auto" }> = ({ onBack, initialMode }) => {
   const [mode, setMode] = useState<"build" | "auto">(initialMode ?? "build");
   const [open, setOpen] = useState<string | null>(null);
   if (open) return <AutoView id={open} onBack={() => setOpen(null)} />;
@@ -160,3 +160,5 @@ const st = StyleSheet.create({
   k: { fontSize: 12, flexShrink: 1 },
   v: { fontSize: 13, flexShrink: 1, textAlign: "left" },
 });
+
+export const StaffReports: React.FC<{ onBack: () => void; initialMode?: "build" | "auto" }> = (p) => <><ExportHost /><StaffReportsInner {...p} /></>;

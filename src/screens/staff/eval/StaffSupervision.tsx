@@ -15,7 +15,7 @@ import { rpc } from "../../../api/staff-eval";
 import { useAuth } from "../../../hooks/useAuth";
 import { useLoad } from "../../../hooks/useLoad";
 import { T } from "../../../theme/teacher";
-import { ltr } from "./kit";
+import { ltr, ExportHost } from "./kit";
 import { Filler } from "./sv/Filler";
 import { PlansVisits } from "./sv/Work";
 import { TeachersDevelopment } from "./sv/Pd";
@@ -41,7 +41,7 @@ type Pool = { supervisors: Named[]; teachers: (Named & { specialization?: string
 type Staff = { user_id: string; school_id: string; role: string; name: string };
 const ROLE: Record<string, string> = { principal: "مدير", vice_principal: "وكيل", supervisor: "مشرف", dept_head: "رئيس قسم", org_owner: "مالك" };
 
-export const StaffSupervision: React.FC<{ onBack: () => void; initialTab?: Tab; sub?: { view?: "plans" | "visits"; cal?: "list" | "week" | "month"; open?: string; res?: "library" | "manage" | "portfolio" | "dashboard"; resId?: string; formId?: string; link?: { id?: string; view?: string; pd?: string; lo?: string; rs?: string } } }> = ({ onBack, initialTab, sub }) => {
+const StaffSupervisionInner: React.FC<{ onBack: () => void; initialTab?: Tab; sub?: { view?: "plans" | "visits"; cal?: "list" | "week" | "month"; open?: string; res?: "library" | "manage" | "portfolio" | "dashboard"; resId?: string; formId?: string; link?: { id?: string; view?: string; pd?: string; lo?: string; rs?: string } } }> = ({ onBack, initialTab, sub }) => {
   const { active } = useAuth();
   const org = active?.orgId ?? "";
   const me = useLoad(() => (org ? rpc<SvMe>("sv_me", { _org: org }) : Promise.resolve(null)), [org]);
@@ -479,3 +479,5 @@ const st = StyleSheet.create({
   box: { width: 22, height: 22, borderRadius: 7, borderWidth: 2, borderColor: "#9DB8AE", alignItems: "center", justifyContent: "center" },
   boxOn: { backgroundColor: "#0F5145", borderColor: "#0F5145" },
 });
+
+export const StaffSupervision: React.FC<{ onBack: () => void; initialTab?: Tab; sub?: { view?: "plans" | "visits"; cal?: "list" | "week" | "month"; open?: string; res?: "library" | "manage" | "portfolio" | "dashboard"; resId?: string; formId?: string; link?: { id?: string; view?: string; pd?: string; lo?: string; rs?: string } } }> = (p) => <><ExportHost /><StaffSupervisionInner {...p} /></>;

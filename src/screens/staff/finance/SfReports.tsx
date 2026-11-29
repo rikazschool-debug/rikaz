@@ -9,7 +9,8 @@ import { StaffBtn as Button, StaffActions, StaffList, StaffRow, useRunner } from
 import { useLoad } from "../../../hooks/useLoad";
 import { sfReportSource, type Row } from "../../../api/staff-finance";
 import { KIND_LABEL, METHOD_LABEL, TERM_LABEL, TRANSPORT_LABEL, money, num, yearLabel } from "./sfLabels";
-import { Callout, Facts, shareTable } from "./ui";
+import { Callout, Facts } from "./ui";
+import { useExport } from "../../../components/staff/useExport";
 import { useStudentSearch } from "./StudentFinanceViews";
 
 type Cell = string | number;
@@ -155,7 +156,8 @@ export const ReportView: React.FC<{ rep: Rep; school: string; year: string; open
   const match = useStudentSearch(school);
   const [f, setF] = useState({ s: "", stage: "", grade: "", term: "", kind: "", pay: "", method: "", actor: "", from: "", to: "" });
   const [limit, setLimit] = useState(40);
-  const { run, node } = useRunner();
+  const { node } = useRunner();
+  const { exportTable, node: exportNode } = useExport();
   const recs = useMemo(() => rep.build(d.data ?? []), [rep, d.data]);
   const rows = recs.filter((r) => (!f.s || (r.sid ? match(f.s, r.sid, r.name, ...r.cells) : r.cells.join(" ").includes(f.s))) && (!f.stage || r.stage === f.stage) && (!f.grade || gk(r) === f.grade) && (!f.term || String(r.term) === f.term) && (!f.kind || r.kind === f.kind) && (!f.pay || r.pay === f.pay)
     && (!f.method || r.method === f.method) && (!f.actor || r.actor === f.actor) && (!f.from || (r.date ?? "") >= f.from) && (!f.to || (r.date ?? "9") <= f.to));
@@ -164,10 +166,10 @@ export const ReportView: React.FC<{ rep: Rep; school: string; year: string; open
   const total = rows.reduce((a, r) => a + r.amount, 0);
   return (
     <>
-      {node}
+      {node}{exportNode}
       <SSection title={rep.title} />
       <AppText color="#6B7F79" style={{ fontSize: 12 }}>{rep.group}</AppText>
-      <StaffActions><Button title="→ كل التقارير" variant="ghost" onPress={back} />{canExport ? <Button title="مشاركة (CSV)" variant="secondary" disabled={!rows.length} onPress={() => void run(() => shareTable(rep.title, rep.headers, rows.map((r) => r.cells)), "جاهز للمشاركة")} /> : null}</StaffActions>
+      <StaffActions><Button title="→ كل التقارير" variant="ghost" onPress={back} />{canExport ? <Button title="مشاركة (CSV)" variant="secondary" disabled={!rows.length} onPress={() => void exportTable(rep.title, rep.headers, rows.map((r) => r.cells))} /> : null}</StaffActions>
       <SSearch value={f.s} onChange={(v) => { setF({ ...f, s: v }); setLimit(40); }} placeholder="بحث" label="بحث" />
       {rep.src === "bus" ? <SelectField label="الفصل" value={term} onChange={setTerm} options={[{ value: "1", label: "الفصل الأول" }, { value: "2", label: "الفصل الثاني" }]} /> : null}
       {sel("stage", "المرحلة", opts("stage").map((x) => [x, x]))}

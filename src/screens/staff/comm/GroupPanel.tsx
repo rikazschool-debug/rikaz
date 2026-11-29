@@ -13,12 +13,13 @@ import { StaffActions, StaffBtn, StaffRow, useStaffAsk } from "../../../componen
 import { UsersRound } from "../../../lib/icons";
 import { DataState } from "../../../components/StudentKit";
 import { useAuth } from "../../../hooks/useAuth";
+import { lastSeenText, usePresenceConv } from "../../../hooks/usePresence";
 import { useLoad } from "../../../hooks/useLoad";
 import { useStaffCan } from "../../../hooks/useStaffCan";
 import { T } from "../../../theme/teacher";
-import { GROUP_TYPE_LABEL, addGroupMembers, fetchGroup, fetchGroupAudit, fetchGroupPeople, leaveGroup, myId, removeGroupMember, setGroupRole, setGroupStatus, transferGroupOwner, updateGroupSettings, type Row } from "../../../api/staff-comm";
+import { GROUP_TYPE_LABEL, addGroupMembers, fetchGroup, fetchGroupAudit, fetchGroupPeople, fetchPresenceConv, leaveGroup, myId, removeGroupMember, setGroupRole, setGroupStatus, transferGroupOwner, updateGroupSettings, type Row } from "../../../api/staff-comm";
 import { canAddGroupMembers } from "./caps";
-import { Block, Hint, ToggleRow, dt, ltr, useRun } from "./common";
+import { Block, Hint, PresenceChip, ToggleRow, dt, ltr, useRun } from "./common";
 import { PeoplePick } from "./PeoplePick";
 
 const ACTION: Record<string, string> = {
@@ -36,6 +37,7 @@ export const GroupPanel: React.FC<{ convId: string; myRole: string | null; onCha
   const { busy, run, node } = useRun();
   const conv = useLoad(() => fetchGroup(convId), [convId]);
   const people = useLoad(() => fetchGroupPeople(convId), [convId]);
+  const presence = usePresenceConv(convId, fetchPresenceConv);
   const audit = useLoad(() => fetchGroupAudit(convId), [convId]);
   const me = useLoad(() => myId(), []);
   const [adding, setAdding] = useState<string[]>([]);
@@ -86,7 +88,8 @@ export const GroupPanel: React.FC<{ convId: string; myRole: string | null; onCha
           ) : null}
           <Block title={`الأعضاء (${ltr((people.data ?? []).length)})`}>
             {(people.data ?? []).map((p) => (
-              <StaffRow key={p["user_id"]} icon={UsersRound} title={`${p["full_name"]}${p["user_id"] === me.data ? " (أنت)" : ""}`} chips={[{ label: p["role"] === "owner" ? "المالك" : p["role"] === "moderator" ? "مشرف" : "عضو", tone: p["role"] === "owner" ? "violet" : p["role"] === "moderator" ? "blue" : "muted" }, ...(p["source"] === "derived" ? [{ label: "تلقائي", tone: "amber" as const }] : [])]}>
+              <StaffRow key={p["user_id"]} icon={UsersRound} lines={[]} title={`${p["full_name"]}${p["user_id"] === me.data ? " (أنت)" : ""}`} chips={[{ label: p["role"] === "owner" ? "المالك" : p["role"] === "moderator" ? "مشرف" : "عضو", tone: p["role"] === "owner" ? "violet" : p["role"] === "moderator" ? "blue" : "muted" }, ...(p["source"] === "derived" ? [{ label: "تلقائي", tone: "amber" as const }] : [])]}>
+                {presence.get(p["user_id"]) ? <PresenceChip p={presence.get(p["user_id"])} text={(x) => (x.online ? "متصل" : lastSeenText(x.last_seen))} /> : null}
                 {isAdmin && p["role"] !== "owner" ? (
                   <StaffActions>
                     {isOwner ? <StaffBtn title={p["role"] === "moderator" ? "إلغاء الإشراف" : "تعيين مشرفًا"} variant="secondary" disabled={busy} onPress={() => void call(() => setGroupRole(convId, p["user_id"], p["role"] === "moderator" ? "member" : "moderator"), "تم تحديث الدور")} /> : null}

@@ -4,8 +4,9 @@
  * مفاتيح الصلاحيات: circulars.publish (إنشاء مسودة/تعديل/معاينة ونشر/إصدار معدّل/تذكير/أرشفة/إعادة فتح للقائمة، والخادم يعيد التحقق بـ can_manage_circular لكل تعميم)،
  * والعرض والاطلاع والإقرار للمستلمين بلا مفتاح (صلاحية القراءة من RLS).
  */
+import { useExport } from "../../../components/staff/useExport";
 import React, { useEffect, useMemo, useState } from "react";
-import { Linking, ScrollView, Share, View } from "react-native";
+import { Linking, ScrollView, View } from "react-native";
 import { CheckCircle2, Megaphone, Paperclip } from "../../../lib/icons";
 import { SBadge, SCard, SChips, SSearch, SSection, SSubPage } from "../../../components/student/SKit";
 import { AppText, TextField } from "../../../components/ui";
@@ -23,7 +24,7 @@ import {
   fetchCirculars, fetchGroupOptions, fetchSchoolsOf, hubDeptPeople, myId, openCircular, previewCircularAudience, publishCircularChecked, reopenCircular, remindCircularAck, reviseCircular, saveCircular, signedFileUrl, staffDirectory, type Row,
 } from "../../../api/staff-comm";
 import { canPublishCircular } from "./caps";
-import { Block, CheckChips, Hint, MultiPick, SafeText, ToggleRow, dOnly, dt, ltr, useRun } from "./common";
+import { Block, CheckChips, DeptPicker, type DeptRow, Hint, MultiPick, SafeText, ToggleRow, dOnly, dt, ltr, useRun } from "./common";
 
 const STATUS: Record<string, string> = { draft: "مسودة", published: "منشور", archived: "مؤرشف" };
 const STATUS_TONE: Record<string, StaffTone> = { draft: "amber", published: "mint", archived: "muted" };
@@ -32,7 +33,7 @@ const asArr = (v: unknown): string[] => (Array.isArray(v) ? (v as string[]) : []
 
 function scopeText(c: Row, schools: Row[] | null) {
   const names = asArr(c["target_schools"]).map((id) => schools?.find((s) => s["id"] === id)?.["name"]).filter(Boolean);
-  return c["scope"] === "school" ? `مدرسة${names[0] ? `: ${names[0]}` : ""}` : `${SCOPE[c["scope"]] ?? c["scope"]} (${names.length} فرع)`;
+  return c["scope"] === "school" ? `مدرسة${names[0] ? `: ${names[0]}` : ""}` : `${SCOPE[c["scope"]] ?? c["scope"] ?? "—"} (${names.length} فرع)`;
 }
 export function audienceCategories(a: Row): string[] {
   const c: string[] = [];
@@ -54,6 +55,7 @@ export const StaffCirculars: React.FC<{ onBack: () => void }> = ({ onBack }) => 
   const [focus, setFocus] = useState<string | null>(null);
   const [editing, setEditing] = useState<Row | null>(null);
   const [f, setF] = useState({ q: "", status: "", scope: "", branch: "", from: "", to: "" });
+  const { exportTable, node: exportNode } = useExport();
   const list = useLoad(() => fetchCirculars(school), [school]);
   const me = useLoad(() => myId(), []);
   const schools = useLoad(() => (active?.orgId ? fetchSchoolsOf(active.orgId) : Promise.resolve([])), [active?.orgId]);
@@ -77,6 +79,8 @@ export const StaffCirculars: React.FC<{ onBack: () => void }> = ({ onBack }) => 
       </View>
       {(f.q || f.status || f.scope || f.branch || f.from || f.to) ? <StaffActions><StaffBtn title="مسح التصفية" variant="ghost" onPress={() => setF({ q: "", status: "", scope: "", branch: "", from: "", to: "" })} /></StaffActions> : null}
       {rows.length > 0 ? <Hint>{`${ltr(rows.length)} تعميم`}</Hint> : null}
+      {rows.length > 0 ? <StaffActions><StaffBtn title="تصدير" variant="secondary" onPress={() => void exportTable("التعاميم", ["العنوان", "الجهة", "الحالة", "النطاق", "تاريخ النشر", "المستهدفون", "فتحوا"], rows.map((c) => { const r = (c["circular_recipients"] ?? []) as Row[]; return [String(c["title"] ?? ""), String(c["publisher_label"] ?? ""), STATUS[c["status"]] ?? c["status"], SCOPE[c["scope"]] ?? c["scope"], String(c["published_at"] ?? "").slice(0, 10), r.length, r.filter((x) => x["opened_at"]).length]; }))} /></StaffActions> : null}
+      {exportNode}
       <StaffList loading={list.loading} error={list.error} rows={rows} emptyTitle={(list.data ?? []).length ? "لا توجد تعاميم مطابقة للتصفية" : "لا توجد تعاميم"} onRetry={list.reload} render={(c) => {
         const mine = ((c["circular_recipients"] ?? []) as Row[]).find((r) => r["user_id"] === me.data);
         const needAck = mine?.["ack_required_version"] && !((c["circular_acks"] ?? []) as Row[]).some((a) => a["user_id"] === me.data && a["version"] >= mine["ack_required_version"]);
@@ -205,6 +209,7 @@ const Stats: React.FC<{ id: string; title: string }> = ({ id, title }) => {
   const q = useLoad(() => circularStats(id), [id]);
   const [f, setF] = useState({ branch: "", role: "", version: "" });
   const [gone, setGone] = useState(false);
+  const { exportTable, node: exportNode } = useExport();
   if (q.loading && !q.data) return <DataState loading />;
   if (q.error) return <DataState error onRetry={q.reload} />;
   const all = q.data ?? [];
@@ -218,17 +223,15 @@ const Stats: React.FC<{ id: string; title: string }> = ({ id, title }) => {
   const ackedN = need.filter((r) => r["acked_version"] != null && r["acked_version"] >= r["ack_required_version"]).length;
   const ackText = (r: Row) => !r["ack_required_version"] ? "غير مطلوب" : r["acked_at"] ? `${dt(r["acked_at"])} (إ${ltr(r["acked_version"])})${r["acked_version"] < r["ack_required_version"] ? " — إصدار أقدم" : ""}` : "لم يقر";
   const exportCsv = () => {
-    const esc = (x: unknown) => { const v = String(x ?? ""); return `"${(/^[=+\-@\t\r]/.test(v) ? `'${v}` : v).replace(/"/g, '""')}"`; };
-    const lines = [["الاسم", "الفرع", "الدور", "مؤهل حاليًا", "طريقة الإضافة", "الفتح", "الإقرار"].map(esc).join(",")]
-      .concat(filtered.map((r) => [r["full_name"], r["school_name"], r["role"], r["eligible"] ? "نعم" : "لا", r["added_reason"] === "manual" ? "إضافة لاحقة" : "عند النشر", r["opened_at"] ?? "", ackText(r)].map(esc).join(",")));
-    void Share.share({ title: `تقرير-${title}.csv`, message: "\ufeff" + lines.join("\n") });
+    void exportTable(`تقرير-${title}`, ["الاسم", "الفرع", "الدور", "مؤهل حاليًا", "طريقة الإضافة", "الفتح", "الإقرار"],
+      filtered.map((r) => [String(r["full_name"] ?? ""), String(r["school_name"] ?? ""), String(r["role"] ?? ""), r["eligible"] ? "نعم" : "لا", r["added_reason"] === "manual" ? "إضافة لاحقة" : "عند النشر", String(r["opened_at"] ?? ""), ackText(r)]));
   };
   return (
     <Block title={`المستهدفون المؤهلون: ${ltr(rows.length)} • شاهدوا: ${ltr(opened)}${need.length ? ` • أقروا: ${ltr(ackedN)} • لم يقروا: ${ltr(need.length - ackedN)}` : ""}${goneRows.length ? ` • زالت أهليتهم: ${ltr(goneRows.length)}` : ""}`}>
       {branches.length > 1 ? <SelectField label="تصفية حسب الفرع" value={f.branch} onChange={(branch) => setF({ ...f, branch })} options={[{ value: "", label: "كل الفروع" }, ...branches.map(([k, n]) => ({ value: String(k), label: String(n) }))]} /> : null}
       <SelectField label="تصفية حسب الدور" value={f.role} onChange={(role) => setF({ ...f, role })} options={[{ value: "", label: "كل الأدوار" }, ...rolesSet.map((r) => ({ value: r, label: ROLE_AR[r] ?? r }))]} />
       <SelectField label="تصفية حسب الإصدار المُقر به" value={f.version} onChange={(version) => setF({ ...f, version })} options={[{ value: "", label: "كل الإصدارات" }, ...[...new Set(all.map((r) => r["acked_version"]).filter((x) => x != null))].map((v) => ({ value: String(v), label: `الإصدار ${v}` }))]} />
-      <StaffActions><StaffBtn title="تصدير CSV" variant="secondary" onPress={exportCsv} /></StaffActions>
+      <StaffActions><StaffBtn title="تصدير" variant="secondary" onPress={exportCsv} /></StaffActions>
       {rows.map((r) => (
         <SCard key={r["user_id"]}><View style={{ gap: 2 }}>
           <AppText weight="bold" color={T.ink} style={{ fontSize: 13.5 }}>{`${r["full_name"]}${r["added_reason"] === "manual" ? " (أضيف لاحقًا)" : ""}`}</AppText>
@@ -242,6 +245,7 @@ const Stats: React.FC<{ id: string; title: string }> = ({ id, title }) => {
           {gone ? goneRows.map((r) => <Hint key={r["user_id"]}>{`${r["full_name"]} — ${r["school_name"]} — ${ackText(r)}`}</Hint>) : null}
         </>
       ) : null}
+      {exportNode}
     </Block>
   );
 };
@@ -317,7 +321,6 @@ const CircularEditor: React.FC<{ initial: Row; onBack: () => void; onDone: () =>
   const categories = audienceCategories(audience);
   const draft = () => ({ id, school: home, title: v.title, body: v.body, priority: v.priority, requires_ack: v.requires_ack, ack_due: v.ack_due || null, audience, scope, schools: scope === "branches" ? targets : null });
   const reset = () => setPreview(null);
-  const deptItems = (depData.data ?? []).map((d) => ({ id: String(d["id"]), label: `${d["name"]} — ${d["school_name"]}`, sub: `${(d["people"] ?? []).length} شخص` }));
   const stageItems = (opts.data?.stages ?? []).map((x) => ({ id: String(x["id"]), label: `${deptSchools.length > 1 ? `${schoolName(x["school_id"])} · ` : ""}${x["name"]}` }));
   const gradeItems = (opts.data?.grades ?? []).map((g) => ({ id: String(g["id"]), label: String(g["name"]) }));
   const sectionItems = (opts.data?.sections ?? []).map((s) => ({ id: String(s["id"]), label: `شعبة ${s["name"]}` }));
@@ -365,7 +368,7 @@ const CircularEditor: React.FC<{ initial: Row; onBack: () => void; onDone: () =>
             {sectionItems.length ? <MultiPick label="الشعب" items={sectionItems} value={sections} onChange={(x) => { setSections(x); reset(); }} /> : null}
           </>
         ) : null}
-        {deptSchools.length ? <MultiPick label="الأقسام والأشخاص المرتبطون بها" items={deptItems} value={depts} onChange={(x) => { setDepts(x); reset(); }} emptyText="لا توجد أقسام في الفروع المختارة." loading={depData.loading && !depData.data} /> : null}
+        {deptSchools.length ? <DeptPicker rows={depData.loading && !depData.data ? null : ((depData.data ?? []) as unknown as DeptRow[])} loading={depData.loading && !depData.data} roleLabel={(r) => ROLE_AR[r] ?? r} value={depts} onChange={(x) => { setDepts(x); reset(); }} /> : null}
         {(groupOpts.data ?? []).length > 0 ? (
           <>
             <MultiPick label="المجموعات (الطلاب لا يستلمون التعاميم الإدارية)" items={(groupOpts.data ?? []).map((g) => ({ id: String(g["id"]), label: `${g["title"]}${g["group_type"] === "course" ? " · مقرر" : ""}`, sub: (titleCount.get(g["title"]) ?? 0) > 1 || deptSchools.length > 1 ? String(schoolName(g["school_id"])) : undefined }))} value={groups} onChange={(x) => { setGroups(x); reset(); }} />

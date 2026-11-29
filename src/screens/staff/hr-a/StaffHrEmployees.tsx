@@ -4,26 +4,30 @@
  * مفاتيح الصلاحية: hr_employees.view | create | edit | sensitive | export | print من hr_me (الخادم يحجب الحقول الحساسة).
  */
 import React, { useEffect, useState } from "react";
-import { Share } from "react-native";
 import { IdCard } from "../../../lib/icons";
 import { SChips, SSearch, SSection, SSubPage } from "../../../components/student/SKit";
 import { TextField } from "../../../components/ui";
 import { DateField } from "../../../components/DateField";
+import { DocDateButton } from "./DocDateField";
+import * as Print from "expo-print";
+import { sheetHtml } from "./printHtml";
+import { ImportEmployees } from "./ImportEmployees";
+import { BulkActions, IdReadiness } from "./EmployeeTools";
 import { StaffActions, StaffBtn as Button, StaffList, StaffRow, useRunner, useStaffAsk, type StaffTone } from "../../../components/staff/StaffKit";
 import { DataState } from "../../../components/StudentKit";
 import { useAuth } from "../../../hooks/useAuth";
 import { useLoad } from "../../../hooks/useLoad";
 import { hrCan } from "../../../lib/staffCaps.hr-a";
 import { ROLE_LABELS } from "../../../api/types";
-import { CENTRAL, HR_DIRECTOR, TPL_LABELS, hrCatSave, hrCats, hrChildren, hrCreateLogin, hrLoginRoles, hrOpenAssets, type LoginConflict, hrCandidates, hrDupCheck, hrEmployee, hrEmployeeAccount, hrEmployeeSave, hrEmployees, hrMe, hrOwners, hrProfile, hrProfileSave, hrSelfAccessSet, type HrAccount, type HrEmp, type HrMe } from "../../../api/staff-hr-a";
+import { CENTRAL, HR_DIRECTOR, TPL_LABELS, hrCatSave, hrCats, hrChildren, hrCreateLogin, hrLoginRoles, hrOpenAssets, hrPrint, type LoginConflict, hrCandidates, hrDupCheck, hrEmployee, hrEmployeeAccount, hrEmployeeSave, hrEmployees, hrMe, hrOwners, hrProfile, hrProfileSave, hrSelfAccessSet, type HrAccount, type HrEmp, type HrMe } from "../../../api/staff-hr-a";
 import { CAL_LABEL, GENDER, HR_FIELDS, HR_GROUPS, HR_OPTIONS, ID_TYPES, MASKED, NAME_EN_MAX, OWNER_ACC, OWNER_VAL, PROFILE_FIELDS, ID_KEYS, STATUS, cleanValue, frozen, hasIqamaProfession, passportDateErr, profileForm, profilePayload, sectionKeyRows, type HrField, type Prof } from "./fields";
-import { EventLog, FormCard, HrGate, Hint, Line, PickField, SaveCancel, Toggle, ViewOnly, day, ltr, stamp } from "./kit";
+import { EventLog, FormCard, HrGate, Hint, Line, PickField, SaveCancel, ShareText, Toggle, ViewOnly, day, ltr, stamp } from "./kit";
 
 const ACT: Record<string, string> = { self_link: "ربط بحساب", self_unlink: "فك الربط بالحساب", self_on: "تفعيل الوصول للملف", self_off: "إيقاف الوصول للملف", create: "إنشاء", update: "تعديل", end: "إنهاء تعيين", "status:ended": "إنهاء الخدمة", "status:suspended": "إيقاف مؤقت", "status:active": "إعادة للعمل" };
 const roleLabel = (r: string) => (r.startsWith("tpl:") ? TPL_LABELS[r.slice(4)] ?? r.slice(4) : (ROLE_LABELS as Record<string, string>)[r] ?? r);
 const LTR_KEYS = new Set(["national_id", "id_version", "passport_no", "iban", "mid_iban", "mid_id", "phone", "email", "employee_no", "name_en", "sponsor_no"]);
 
-type Mode = { t: "list" } | { t: "add" } | { t: "one"; id: string };
+type Mode = { t: "list" } | { t: "add" } | { t: "import" } | { t: "print"; ids: string[] } | { t: "one"; id: string };
 
 export const StaffHrEmployees: React.FC<{ onBack: () => void }> = ({ onBack }) => {
   const { active, perms } = useAuth();
@@ -32,14 +36,16 @@ export const StaffHrEmployees: React.FC<{ onBack: () => void }> = ({ onBack }) =
   const [mode, setMode] = useState<Mode>({ t: "list" });
   const m = me.data;
   const mm: HrMe | null = m ? { ...m, caps: { view: hrCan(m.caps.view, perms, "hr_employees", "view"), sensitive: hrCan(m.caps.sensitive, perms, "hr_employees", "sensitive"), create: hrCan(m.caps.create, perms, "hr_employees", "create"), edit: hrCan(m.caps.edit, perms, "hr_employees", "edit"), export: m.caps.export, print: m.caps.print } } : null;
-  const title = mode.t === "add" ? "إضافة موظف" : mode.t === "one" ? "ملف الموظف" : "الموارد البشرية";
+  const title = mode.t === "add" ? "إضافة موظف" : mode.t === "print" ? "طباعة بيانات الموظفين" : mode.t === "import" ? "استيراد موظفين" : mode.t === "one" ? "ملف الموظف" : "الموارد البشرية";
   return (
     <SSubPage title={title} subtitle={mode.t === "list" ? "ملفات الموظفين وتعييناتهم" : undefined} onBack={mode.t === "list" ? onBack : () => setMode({ t: "list" })} refreshing={me.loading} onRefresh={me.reload}>
-      <HrGate loading={me.loading && !m} error={me.error} onRetry={me.reload} locked={!!m && !m.enabled} forbidden={!!mm && !!m?.enabled && !mm.caps.view}>
+      <HrGate loading={me.loading && !m} missing={!me.loading && !m} error={me.error} onRetry={me.reload} locked={!!m && !m.enabled} forbidden={!!mm && !!m?.enabled && !mm.caps.view}>
         {mm ? (
           mode.t === "add" ? <AddEmployee org={org} m={mm} onDone={(id) => setMode({ t: "one", id })} onClose={() => setMode({ t: "list" })} /> :
-          mode.t === "one" ? <Panel id={mode.id} org={org} m={mm} /> :
-          <Workspace org={org} m={mm} onOpen={(id) => setMode({ t: "one", id })} onAdd={() => setMode({ t: "add" })} />
+          mode.t === "import" ? <ImportEmployees org={org} m={mm} onClose={() => setMode({ t: "list" })} onDone={() => {}} /> :
+          mode.t === "print" ? <PrintDialog org={org} ids={mode.ids} orgName={active?.orgName ?? ""} /> :
+          mode.t === "one" ? <Panel id={mode.id} org={org} m={mm} onPrint={() => setMode({ t: "print", ids: [mode.id] })} /> :
+          <Workspace org={org} m={mm} onOpen={(id) => setMode({ t: "one", id })} onAdd={() => setMode({ t: "add" })} onImport={() => setMode({ t: "import" })} onPrint={(ids) => setMode({ t: "print", ids })} />
         ) : null}
       </HrGate>
     </SSubPage>
@@ -107,7 +113,7 @@ function Categories({ org }: { org: string }) {
   );
 }
 
-function Workspace({ org, m, onOpen, onAdd }: { org: string; m: HrMe; onOpen: (id: string) => void; onAdd: () => void }) {
+function Workspace({ org, m, onOpen, onAdd, onImport, onPrint }: { org: string; m: HrMe; onOpen: (id: string) => void; onAdd: () => void; onImport: () => void; onPrint: (ids: string[]) => void }) {
   const [q, setQ] = useState("");
   const [qd, setQd] = useState("");
   const [school, setSchool] = useState("");
@@ -115,21 +121,36 @@ function Workspace({ org, m, onOpen, onAdd }: { org: string; m: HrMe; onOpen: (i
   useEffect(() => { const t = setTimeout(() => setQd(q.trim()), 350); return () => clearTimeout(t); }, [q]);
   const list = useLoad(() => hrEmployees(org, school || null, qd || null, status || null), [org, school, qd, status]);
   const rows = (list.data ?? []).filter((r) => status || r.status !== "archived");
+  const [sel, setSel] = useState<Set<string>>(new Set());
+  const [tools, setTools] = useState(false);
+  const toggle = (id: string) => setSel((p) => { const n = new Set(p); n.has(id) ? n.delete(id) : n.add(id); return n; });
+  const allSel = rows.length > 0 && rows.every((r) => sel.has(r.id));
   return (
     <>
       {!m.caps.create && !m.caps.edit ? <ViewOnly /> : null}
       <Hint>{m.org_wide ? "نطاقك: المؤسسة كاملة." : "نطاقك: موظفو المدارس المصرح لك بها حسب تعييناتهم الحالية."} {m.caps.sensitive ? "" : "رقم الهوية يظهر مختصرًا لأن البيانات الحساسة صلاحية مستقلة."}</Hint>
-      {m.caps.create ? <StaffActions><Button title="إضافة موظف" onPress={onAdd} /></StaffActions> : null}
-      {m.org_wide && m.caps.edit ? <Categories org={org} /> : null}
+      {m.caps.create ? <StaffActions><Button title="إضافة موظف" onPress={onAdd} /><Button title="استيراد من Excel" variant="secondary" onPress={onImport} /></StaffActions> : null}
+      <StaffActions><Button title="أدوات الملفات" variant={tools ? "secondary" : "ghost"} onPress={() => setTools(!tools)} /></StaffActions>
+      {tools ? <>{m.org_wide && m.caps.edit ? <Categories org={org} /> : null}<IdReadiness org={org} school={school} onOpen={onOpen} /></> : null}
       <SSearch value={q} onChange={setQ} placeholder="الاسم أو الرقم الوظيفي أو الوظيفة" label="بحث في الموظفين" />
       <PickField label="المدرسة" value={school} onChange={setSchool} options={[{ value: "", label: "كل المدارس" }, ...m.schools.map((s) => ({ value: s.id, label: s.name }))]} />
       <SChips label="الحالة" value={status} onChange={setStatus} items={[{ key: "", label: "كل الحالات" }, ...Object.entries(STATUS).map(([key, label]) => ({ key, label }))]} />
       <SSection title={`ملفات الموظفين ${list.loading ? "" : rows.length}`} />
-      {m.caps.export && rows.length ? <StaffActions><Button title="مشاركة القائمة كنص" variant="ghost" onPress={() => void Share.share({ message: `ملفات الموظفين (${rows.length})\n` + rows.map((r) => `${r.employee_no} | ${r.full_name} | ${r.job_title ?? "-"} | ${STATUS[r.status] ?? r.status}`).join("\n") })} /></StaffActions> : null}
+      {m.caps.export ? <ShareText title="ملفات الموظفين" header={["الرقم الوظيفي", "الاسم", "المسمى الوظيفي", "الحالة"]} rows={rows.map((r) => [r.employee_no, r.full_name, r.job_title, STATUS[r.status] ?? r.status])} /> : null}
+      {(m.caps.edit || m.caps.print) && rows.length > 0 ? (
+        <StaffActions>
+          <Button title={allSel ? "إلغاء تحديد الكل" : "تحديد الكل"} variant="ghost" onPress={() => setSel(allSel ? new Set() : new Set(rows.map((r) => r.id)))} />
+          {m.caps.print ? <Button title={`طباعة المحددين (${sel.size})`} variant="secondary" disabled={!sel.size} onPress={() => onPrint([...sel])} /> : null}
+          {sel.size > 0 ? <Button title={`إلغاء التحديد (${sel.size})`} variant="ghost" onPress={() => setSel(new Set())} /> : null}
+        </StaffActions>
+      ) : null}
+      {m.caps.edit && sel.size > 0 ? <BulkActions org={org} m={m} ids={[...sel]} archived={status === "archived"} onDone={() => { setSel(new Set()); list.reload(); }} /> : null}
       <StaffList loading={list.loading} error={list.error} rows={rows} emptyTitle="لا يوجد موظفون مطابقون" onRetry={list.reload} render={(r) => (
         <StaffRow key={r.id} icon={IdCard} tone={r.status === "active" ? "mint" : "muted"} title={r.full_name} onPress={() => onOpen(r.id)}
           chips={[{ label: STATUS[r.status] ?? r.status, tone: r.status === "active" ? "mint" : "muted" }, ...(r.has_login ? [{ label: "حساب دخول", tone: "blue" as StaffTone }] : []), ...(r.assignments?.some((a) => a.teacher_id) ? [{ label: "سجل معلم", tone: "violet" as StaffTone }] : [])]}
-          lines={[`${ltr(r.employee_no)} · ${r.job_title || "بلا مسمى"}`, r.assignments?.map((a) => a.school).join("، ") || "بلا تعيين حالي"]} />
+          lines={[`${ltr(r.employee_no)} · ${r.job_title || "بلا مسمى"}`, r.assignments?.map((a) => a.school).join("، ") || "بلا تعيين حالي"]}>
+          {m.caps.edit || m.caps.print ? <StaffActions><Button title={sel.has(r.id) ? "محدد ✓" : "تحديد"} variant={sel.has(r.id) ? "secondary" : "ghost"} onPress={() => toggle(r.id)} /></StaffActions> : null}
+        </StaffRow>
       )} />
     </>
   );
@@ -171,7 +192,7 @@ function buildSheet(e: HrEmp, assignments: { school: string; department: string 
   return out;
 }
 
-function Panel({ id, org, m }: { id: string; org: string; m: HrMe }) {
+function Panel({ id, org, m, onPrint }: { id: string; org: string; m: HrMe; onPrint: () => void }) {
   const d = useLoad(() => hrEmployee(id), [id]);
   const acc = useLoad(() => (d.data?.view === "hr" ? hrEmployeeAccount(id) : Promise.resolve(null)), [id, d.data?.view]);
   const prof = useLoad(() => hrProfile(id), [id]);
@@ -225,7 +246,7 @@ function Panel({ id, org, m }: { id: string; org: string; m: HrMe }) {
       {node}{ask.node}
       <StaffRow icon={IdCard} tone={e.status === "active" ? "mint" : "muted"} title={e.display_name || e.full_name} chips={[{ label: STATUS[e.status] ?? e.status }]}
         lines={[e.display_name && e.display_name !== e.full_name ? `الاسم الرسمي: ${e.full_name}` : null, ltr(e.employee_no)]} />
-      <StaffActions>{canEdit && e.status !== "archived" ? <Button title="تعديل الملف" variant="secondary" disabled={prof.loading} onPress={start} /> : null}</StaffActions>
+      <StaffActions>{canEdit && e.status !== "archived" ? <Button title="تعديل الملف" variant="secondary" disabled={prof.loading} onPress={start} /> : null}{m.caps.print && d.data.view === "hr" ? <Button title="طباعة بيانات الموظف" variant="ghost" onPress={onPrint} /> : null}</StaffActions>
       {!canEdit ? <ViewOnly /> : null}
       {d.data.view === "hr" ? <SelfAccess e={e} org={org} canEdit={canEdit} onDone={d.reload} /> : null}
       <OpenAssets emp={id} />
@@ -330,7 +351,7 @@ function ProfFields({ f, set, sensitive, org, self, only }: { f: Record<string, 
           if (x.kind === "docdate") return (
             <React.Fragment key={x.key}>
               <TextField label={x.label} value={off ? "" : f[x.key] ?? ""} onChangeText={(v) => set(x.key, v)} editable={!off} ltr placeholder={off ? "غير مطلوب" : "1447-05-10 أو 2027-01-31"} />
-              {!off ? <DateField label={`${x.label} (اختيار ميلادي)`} value={/^\d{4}-\d{2}-\d{2}$/.test(f[x.key] ?? "") && (f[`${x.key}_cal`] || "gregorian") === "gregorian" ? f[x.key]! : ""} onChange={(v) => { set(x.key, v); set(`${x.key}_cal`, "gregorian"); }} /> : null}
+              {!off ? <DocDateButton label={x.label} value={f[x.key] ?? ""} cal={f[`${x.key}_cal`] ?? ""} onPick={(v, c) => { set(x.key, v); set(`${x.key}_cal`, c); }} /> : null}
               <PickField label={`تقويم ${x.label}`} value={f[`${x.key}_cal`] ?? ""} onChange={(v) => set(`${x.key}_cal`, v)} options={[{ value: "", label: "تلقائي" }, { value: "hijri", label: "هجري" }, { value: "gregorian", label: "ميلادي" }]} />
               {x.key === "passport_expiry" && passportDateErr(f) ? <Hint tone="danger">{passportDateErr(f)}</Hint> : null}
             </React.Fragment>
@@ -524,6 +545,32 @@ function AddEmployee({ org, m, onDone, onClose }: { org: string; m: HrMe; onDone
         {tab < 7 ? <Button title="التالي" onPress={() => setTab(tab + 1)} /> : <Button title={busy ? "…" : mode === "new" && !noId ? "حفظ بيانات الموظف وإنشاء الحساب" : "حفظ بيانات الموظف"} disabled={!ready || busy} onPress={submit} />}
         <Button title="إلغاء" variant="ghost" onPress={onClose} />
       </StaffActions>
+    </>
+  );
+}
+
+/** معاينة ثم طباعة النظام (expo-print): الخادم يتحقق من العرض والطباعة ونطاق الفرع لكل موظف ويسجل الطباعة. */
+function PrintDialog({ org, ids, orgName }: { org: string; ids: string[]; orgName: string }) {
+  const q = useLoad(() => hrPrint(org, ids), [org, ids.join(",")]);
+  const { busy, run, node } = useRunner();
+  const items = q.data?.items ?? [];
+  const pages = items.map((it) => ({
+    name: it.employee.display_name || it.employee.full_name, no: it.employee.employee_no,
+    secs: buildSheet(it.employee, (it.assignments ?? []) as never, (it.profile ?? {}) as Prof, it.account ?? null),
+  }));
+  if (q.loading && !q.data) return <DataState loading />;
+  if (q.error || !q.data) return <DataState error onRetry={q.reload} />;
+  return (
+    <>
+      {node}
+      <FormCard title={`معاينة طباعة بيانات الموظف${ids.length > 1 ? "ين" : ""}`} hint="كل موظف يبدأ في صفحة جديدة بنفس ترتيب أقسام «إضافة موظف». البيانات الحساسة تظهر حسب صلاحيتك، ولا تُطبع كلمات المرور.">
+        <Hint>{items.length} موظف جاهز للطباعة</Hint>
+        {q.data.refused ? <Hint tone="warn">استُبعد {q.data.refused} خارج صلاحية الطباعة أو نطاق فرعك</Hint> : null}
+        {pages.map((p) => (
+          <StaffRow key={p.no} icon={IdCard} title={p.name} lines={[ltr(p.no), `${p.secs.length} أقسام`]} />
+        ))}
+        <StaffActions><Button title={busy ? "…" : "طباعة"} disabled={!items.length || busy} onPress={() => run(() => Print.printAsync({ html: sheetHtml(pages, { org: orgName }) }), "أُرسل للطباعة")} /></StaffActions>
+      </FormCard>
     </>
   );
 }

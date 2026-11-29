@@ -13,6 +13,7 @@ import { StaffList } from "../../../components/staff/StaffKit";
 import { Thread } from "../../shared/Conversations";
 import { useAuth } from "../../../hooks/useAuth";
 import { useLoad } from "../../../hooks/useLoad";
+import { INBOX_SPECS, useRealtime } from "../../../hooks/useRealtime";
 import { GROUP_TYPE_LABEL, fetchMyConvs, searchMessages, type Row } from "../../../api/staff-comm";
 import { isAdminGroup } from "./caps";
 import { Hint, ltr } from "./common";
@@ -28,6 +29,7 @@ export const StaffGroups: React.FC<{ onBack: () => void }> = ({ onBack }) => {
   const [open, setOpen] = useState<string | null>(null);
   const school = all ? null : active?.schoolId ?? null;
   const convs = useLoad(() => fetchMyConvs(school), [school]);
+  useRealtime("groups-inbox", INBOX_SPECS, convs.reload);
   const term = q.trim();
   const hits = useLoad(() => (term.length >= 2 ? searchMessages(term, school) : Promise.resolve([] as Row[])), [term, school]);
   const rows = useMemo(() => (convs.data ?? []).filter((c) => {

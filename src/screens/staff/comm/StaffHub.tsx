@@ -15,9 +15,10 @@ import { StaffActions, StaffBtn, StaffList, StaffRow, useStaffAsk } from "../../
 import { DataState } from "../../../components/StudentKit";
 import { pickDocuments, PendingList } from "../../shared/ChatMedia";
 import { useAuth } from "../../../hooks/useAuth";
+import { ROLE_AR, hubDeptPeople } from "../../../api/staff-comm";
 import { useLoad } from "../../../hooks/useLoad";
 import { bcAddFile, bcCopy, bcDiscard, bcFiles, bcGet, bcList, bcMy, bcPeople, bcPreview, bcRemoveFile, bcSave, bcScope, bcSend, newClientKey, noticeFileUrl, type BcDetail, type BcPerson, type BcPreview, type BcScope, type BcTarget } from "../../../api/staff-comm";
-import { Block, Hint, MultiPick, SafeText, ToggleRow, ViewOnly, dt, ltr, useRun } from "./common";
+import { Block, DeptPicker, Hint, MultiPick, type DeptRow, SafeText, ToggleRow, ViewOnly, dt, ltr, useRun } from "./common";
 
 const CATS: [string, string][] = [["guardian", "أولياء الأمور"], ["student", "الطلاب"], ["teacher", "المعلمون"], ["staff", "الإداريون"], ["maint_school", "مسؤولو صيانة المدارس"], ["maint_bus", "مسؤولو صيانة الباصات"]];
 const LOG: Record<string, string> = { draft: "إنشاء مسودة", edit: "تعديل", send: "إرسال", copy: "نسخ من إشعار سابق", discard: "إلغاء المسودة" };
@@ -120,10 +121,11 @@ export const Composer: React.FC<{ org: string; k: BcScope; id: string | null; on
     return () => { alive = false; };
   }, [tKey, q]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (t && t.mode === "pick" && t.users.length && !Object.keys(picked).length) bcPeople(org, t, null, t.users).then((r) => setPicked(Object.fromEntries(r.map((x) => [x.user_id, x]))), () => undefined); }, [form?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  const deptSch = form?.t.schools ?? [];
+  const deptRows = useLoad(() => (org && deptSch.length ? hubDeptPeople(org, deptSch) : Promise.resolve([])), [org, deptSch.join(",")]);
   if (!form) return <SSubPage title="تعديل المسودة" onBack={onBack}><DataState loading={existing.loading} error={existing.error} empty emptyTitle="المسودة غير متاحة" onRetry={existing.reload}>{null}</DataState></SSubPage>;
   const setT = (p: Partial<BcTarget>) => { setForm({ ...form, t: { ...form.t, ...p } }); setPv(null); };
   const draftSchools = k.schools.filter((s) => k.draft.includes(s.id));
-  const deps = k.departments.filter((d) => form.t.schools.includes(d.school_id));
   const canSend = form.t.schools.length > 0 && form.t.schools.every((s) => k.send.includes(s));
   const doSave = () => bcSave(org, form.id, { title: form.title, body: form.body, target: form.t }, form.rev, form.id ? null : client);
   return (
@@ -141,7 +143,7 @@ export const Composer: React.FC<{ org: string; k: BcScope; id: string | null; on
       <Block title="الفئات"><MultiPick label="الفئات" items={CATS.map(([id2, label]) => ({ id: id2, label }))} value={form.t.categories} onChange={(v) => setT({ categories: v })} /></Block>
       {form.t.schools.length > 0 ? (
         <Block title="الأقسام والأشخاص المرتبطون بها (اختياري)" hint="للطلاب وأولياء الأمور: حسب التسجيل الحالي في شعب تدرس مواد هذه الأقسام.">
-          <MultiPick label="الأقسام" searchable items={deps.map((d) => ({ id: d.id, label: d.name, sub: k.schools.find((s) => s.id === d.school_id)?.name }))} value={form.t.departments} onChange={(v) => setT({ departments: v })} emptyText="لا أقسام ضمن الفروع المختارة" />
+          <DeptPicker rows={deptRows.data as unknown as DeptRow[] | null} loading={deptRows.loading && !deptRows.data} roleLabel={(r) => ROLE_AR[r] ?? r} value={form.t.departments} onChange={(v) => setT({ departments: v })} />
         </Block>
       ) : null}
       <Block title="طريقة الاختيار">

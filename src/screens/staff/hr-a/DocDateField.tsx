@@ -1,0 +1,133 @@
+import React, { useMemo, useState } from "react";
+import { Modal, Pressable, StyleSheet, View } from "react-native";
+import { CalendarDays, ChevronLeft, ChevronRight } from "../../../lib/icons";
+import { AppText } from "../../../components/ui";
+import { COLORS } from "../../../theme/tokens";
+
+/** منتقي تاريخ المستندات (هوية/جواز/رخصة): ميلادي أو هجري (أم القرى عبر Intl). القيمة تُكتب YYYY-MM-DD بالتقويم المختار كما في الويب (doc-date-picker.tsx). */
+export type Cal = "gregorian" | "hijri";
+const HM = ["محرم", "صفر", "ربيع الأول", "ربيع الآخر", "جمادى الأولى", "جمادى الآخرة", "رجب", "شعبان", "رمضان", "شوال", "ذو القعدة", "ذو الحجة"];
+const GM = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];
+const WD = ["أحد", "إثنين", "ثلاثاء", "أربعاء", "خميس", "جمعة", "سبت"];
+const DAY = 86400000;
+const pad = (n: number) => String(n).padStart(2, "0");
+const iso = (y: number, m: number, d: number) => `${y}-${pad(m)}-${pad(d)}`;
+
+let hfmt: Intl.DateTimeFormat | null = null;
+/** Hijri (Umm al-Qura) parts of a UTC date; null when the runtime has no such calendar. */
+export function toHijri(t: number): { y: number; m: number; d: number } {
+  hfmt ??= new Intl.DateTimeFormat("en-US-u-ca-islamic-umalqura-nu-latn", { year: "numeric", month: "numeric", day: "numeric", timeZone: "UTC" });
+  const p = Object.fromEntries(hfmt.formatToParts(new Date(t)).map((x) => [x.type, x.value]));
+  return { y: parseInt(p["year"] ?? "0", 10), m: parseInt(p["month"] ?? "0", 10), d: parseInt(p["day"] ?? "0", 10) };
+}
+export function hijriMonthStart(y: number, m: number): number {
+  let t = Date.UTC(622, 6, 16) + Math.round((y - 1) * 354.367 + (m - 1) * 29.53) * DAY;
+  for (let i = 0; i < 60; i++) {
+    const h = toHijri(t);
+    const diff = (y - h.y) * 12 + (m - h.m);
+    if (diff === 0) return t - (h.d - 1) * DAY;
+    t += Math.sign(diff) * Math.max(1, Math.abs(diff) * 29 - 1) * DAY;
+  }
+  return t;
+}
+const today = (cal: Cal) => {
+  const n = new Date(); const t = Date.UTC(n.getFullYear(), n.getMonth(), n.getDate());
+  if (cal === "hijri") return toHijri(t);
+  const d = new Date(t); return { y: d.getUTCFullYear(), m: d.getUTCMonth() + 1, d: d.getUTCDate() };
+};
+const parse = (v: string) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v); return m ? { y: +m[1]!, m: +m[2]!, d: +m[3]! } : null; };
+
+/** زر تقويم بجانب حقل النص؛ onPick(v, cal) يعيد التاريخ بالتقويم المختار. */
+export const DocDateButton: React.FC<{ label: string; value: string; cal: string; disabled?: boolean; onPick: (v: string, cal: Cal) => void }> = ({ label, value, cal, disabled, onPick }) => {
+  const [open, setOpen] = useState(false);
+  const cur = parse(value);
+  const curCal: Cal | null = cur ? ((cal as Cal) || (cur.y >= 1300 && cur.y <= 1600 ? "hijri" : "gregorian")) : null;
+  const [mode, setMode] = useState<Cal>("gregorian");
+  const [view, setView] = useState<{ y: number; m: number }>({ y: 2026, m: 1 });
+  const openIt = () => {
+    const c: Cal = curCal ?? ((cal as Cal) || "gregorian");
+    setMode(c);
+    setView(cur && curCal === c ? { y: cur.y, m: cur.m } : (({ y, m }) => ({ y, m }))(today(c)));
+    setOpen(true);
+  };
+  const switchMode = (c: Cal) => { if (c === mode) return; setMode(c); const t = today(c); setView({ y: t.y, m: t.m }); };
+  const cells = useMemo(() => {
+    let start: number, len: number;
+    if (mode === "hijri") { start = hijriMonthStart(view.y, view.m); len = Math.round((hijriMonthStart(view.m === 12 ? view.y + 1 : view.y, view.m === 12 ? 1 : view.m + 1) - start) / DAY); }
+    else { start = Date.UTC(view.y, view.m - 1, 1); len = new Date(Date.UTC(view.y, view.m, 0)).getUTCDate(); }
+    return { lead: new Date(start).getUTCDay(), len, start };
+  }, [mode, view]);
+  const step = (n: number) => setView((v) => { const k = v.y * 12 + (v.m - 1) + n; return { y: Math.floor(k / 12), m: (k % 12) + 1 }; });
+  const months = mode === "hijri" ? HM : GM;
+  const td = today(mode);
+  const sel = cur && curCal === mode ? value : "";
+  return (
+    <>
+      <Pressable disabled={disabled} accessibilityRole="button" accessibilityLabel={`اختيار ${label} من التقويم`} onPress={openIt} style={[st.btn, disabled && { opacity: 0.5 }]}>
+        <CalendarDays size={18} color="#0F5145" />
+        <AppText weight="semibold" color="#0F5145" style={st.btnText}>اختيار من التقويم (هجري / ميلادي)</AppText>
+      </Pressable>
+      <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
+        <Pressable style={st.backdrop} onPress={() => setOpen(false)} accessibilityLabel="إغلاق">
+          <Pressable style={st.sheet} onPress={() => undefined}>
+            <View style={st.seg}>
+              {(["gregorian", "hijri"] as const).map((c) => (
+                <Pressable key={c} accessibilityRole="radio" accessibilityState={{ selected: mode === c }} onPress={() => switchMode(c)} style={[st.segBtn, mode === c && st.segOn]}>
+                  <AppText weight={mode === c ? "bold" : "medium"} color={mode === c ? "#0F5145" : "#6B7F79"} style={st.small}>{c === "hijri" ? "هجري (أم القرى)" : "ميلادي"}</AppText>
+                </Pressable>
+              ))}
+            </View>
+            <View style={st.head}>
+              <Pressable accessibilityRole="button" accessibilityLabel="السنة السابقة" onPress={() => step(-12)} style={st.nav}><ChevronRight size={20} color="#0F5145" /><ChevronRight size={20} color="#0F5145" style={{ marginStart: -12 }} /></Pressable>
+              <Pressable accessibilityRole="button" accessibilityLabel="الشهر السابق" onPress={() => step(-1)} style={st.nav}><ChevronRight size={20} color="#0F5145" /></Pressable>
+              <AppText weight="extrabold" color="#0F2A25" style={st.title}>{months[view.m - 1]} {view.y}</AppText>
+              <Pressable accessibilityRole="button" accessibilityLabel="الشهر التالي" onPress={() => step(1)} style={st.nav}><ChevronLeft size={20} color="#0F5145" /></Pressable>
+              <Pressable accessibilityRole="button" accessibilityLabel="السنة التالية" onPress={() => step(12)} style={st.nav}><ChevronLeft size={20} color="#0F5145" /><ChevronLeft size={20} color="#0F5145" style={{ marginStart: -12 }} /></Pressable>
+            </View>
+            <View style={st.week}>{WD.map((w) => <AppText key={w} color="#6B7F79" style={st.dow}>{w}</AppText>)}</View>
+            <View style={st.grid}>
+              {Array.from({ length: cells.lead }, (_, i) => <View key={`e${i}`} style={st.cell} />)}
+              {Array.from({ length: cells.len }, (_, i) => {
+                const d = i + 1; const v = iso(view.y, view.m, d);
+                const on = sel === v; const isToday = td.y === view.y && td.m === view.m && td.d === d;
+                const g = mode === "hijri" ? new Date(cells.start + i * DAY) : null;
+                return (
+                  <Pressable key={d} accessibilityRole="button" accessibilityLabel={g ? `${d} ${HM[view.m - 1]} ${view.y}هـ، ${g.getUTCDate()} ${GM[g.getUTCMonth()]} ${g.getUTCFullYear()}م` : `${d} ${GM[view.m - 1]} ${view.y}`} accessibilityState={{ selected: on }} onPress={() => { onPick(v, mode); setOpen(false); }} style={st.cell}>
+                    <View style={[st.day, on && st.dayOn, !on && isToday && st.dayToday]}>
+                      <AppText weight={on ? "bold" : "medium"} color={on ? "#FFFFFF" : "#0F2A25"} style={st.small}>{String(d)}</AppText>
+                    </View>
+                  </Pressable>
+                );
+              })}
+            </View>
+            <AppText color="#6B7F79" style={st.note}>{mode === "hijri" ? "الضغط المطوّل على اليوم يعرض ما يقابله بالميلادي لقارئ الشاشة؛ يمكنك أيضًا كتابة التاريخ في الخانة." : "يمكنك أيضًا كتابة التاريخ في الخانة مباشرة."}</AppText>
+            <Pressable accessibilityRole="button" onPress={() => setOpen(false)} style={st.close}><AppText weight="bold" color="#6B7F79" style={st.small}>إغلاق</AppText></Pressable>
+          </Pressable>
+        </Pressable>
+      </Modal>
+    </>
+  );
+};
+
+const st = StyleSheet.create({
+  btn: { flexDirection: "row", alignItems: "center", gap: 8, minHeight: 44, borderRadius: 14, borderWidth: 1, borderColor: COLORS.border, backgroundColor: "#EAF6F1", paddingHorizontal: 12 },
+  btnText: { flex: 1, textAlign: "right", fontSize: 13 },
+  backdrop: { flex: 1, backgroundColor: "rgba(15,42,37,0.4)", justifyContent: "center", paddingHorizontal: 16 },
+  sheet: { backgroundColor: "#FFFFFF", borderRadius: 22, padding: 12, gap: 8 },
+  seg: { flexDirection: "row", backgroundColor: "#EAF6F1", borderRadius: 12, padding: 3 },
+  segBtn: { flex: 1, minHeight: 40, borderRadius: 10, alignItems: "center", justifyContent: "center" },
+  segOn: { backgroundColor: "#FFFFFF" },
+  head: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  nav: { minWidth: 40, height: 40, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: "#EAF6F1", flexDirection: "row" },
+  title: { fontSize: 14, flex: 1, textAlign: "center" },
+  week: { flexDirection: "row" },
+  dow: { flex: 1, textAlign: "center", fontSize: 10 },
+  grid: { flexDirection: "row", flexWrap: "wrap" },
+  cell: { width: `${100 / 7}%`, height: 40, alignItems: "center", justifyContent: "center" },
+  day: { width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center" },
+  dayOn: { backgroundColor: "#0F5145" },
+  dayToday: { borderWidth: 1.5, borderColor: "#0F5145" },
+  small: { fontSize: 13 },
+  note: { fontSize: 11, textAlign: "right" },
+  close: { minHeight: 44, justifyContent: "center", alignItems: "center" },
+});

@@ -1,6 +1,6 @@
 // Ops (ws/14): maintenance request list — native mirror of web RequestList (maintenance/requests.tsx).
 import React, { useMemo, useState } from "react";
-import { Share, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { AlertTriangle } from "../../../lib/icons";
 import { SChips, SSearch, SBadge } from "../../../components/student/SKit";
 import { AppText, Notice } from "../../../components/ui";
@@ -8,12 +8,11 @@ import { StaffBtn as Button, StaffList, StaffRow } from "../../../components/sta
 import { DateField } from "../../../components/DateField";
 import { useChoose } from "../../../components/ChoiceSheet";
 import { useLoad } from "../../../hooks/useLoad";
+import { useExport } from "../../../components/staff/useExport";
 import { mtList, type MtKind, type MtMe, type Row } from "../../../api/staff-ops";
 import { T } from "../../../theme/teacher";
 import { Bus, Wrench, dd, dt, ltr, OpCheck, OpEmpty, OpMore } from "./shared";
 import { FOLLOW_LOGS, KIND_LABEL, MGR_LOGS, MT_PAGE, PRIORITY, STATUS, STATUS_TONE } from "./mt-shared";
-
-const csvCell = (v: unknown) => `"${String(v ?? "").replace(/"/g, '""')}"`;
 
 /** شارة حالة الطلب. */
 export const MtStatusPill: React.FC<{ s: string }> = ({ s }) => <SBadge label={STATUS[s] ?? s} tone={STATUS_TONE[s] === "primary" ? "primary" : STATUS_TONE[s] === "amber" ? "amber" : STATUS_TONE[s] === "muted" ? "muted" : "mint"} />;
@@ -44,6 +43,7 @@ export function MtRequestList({ orgId, orgName, kind, me, open, onNew, preset }:
   const [log, setLog] = useState(presetLog ?? (followOnly ? "current" : ""));
   const [limit, setLimit] = useState(MT_PAGE);
   const [choose, chooseNode] = useChoose();
+  const ex = useExport();
   const f = useMemo(() => ({ kind, q, status: status || (LOGS.find((l) => l[0] === log)?.[2] ?? ""), priority, school, mine, overdue, from, to }), [kind, q, status, log, LOGS, priority, school, mine, overdue, from, to]);
   const list = useLoad(() => mtList(orgId, { ...f, limit, offset: 0 }), [orgId, f, limit]);
   const schools = useMemo(() => [...new Map(Object.values(me.caps?.[kind] ?? {}).flat().map((s) => [s.id, s])).values()], [me, kind]);
@@ -55,13 +55,10 @@ export function MtRequestList({ orgId, orgName, kind, me, open, onNew, preset }:
     choose(title, opts.map((o) => o[0]), (l) => set(opts.find((o) => o[0] === l)?.[1] ?? ""), undefined, opts.find((o) => o[1] === cur)?.[0]);
 
   const doExport = async () => {
-    try {
-      const d = await mtList(orgId, { ...f, limit: 500, offset: 0 });
-      const head = ["المرجع", "العنوان", "الفرع", "التصنيف", "المكان/الباص", "الأولوية", "الحالة", "المسؤول", "مقدم الطلب", "التاريخ", "التقدم %"];
-      const lines = [`طلبات ${KIND_LABEL[kind]} — ${orgName}`, filters.join(" · "), head.map(csvCell).join(",")]
-        .concat(d.rows.map((r) => [r.ref, r.title, r.school, r.category, r.place, PRIORITY[r.priority] ?? "", STATUS[r.status] ?? "", r.assignee ?? "—", r.requester, dd(r.created_at), r.progress].map(csvCell).join(",")));
-      await Share.share({ message: "﻿" + lines.join("\n") });
-    } catch { /* أُلغيت المشاركة */ }
+    const d = await mtList(orgId, { ...f, limit: 500, offset: 0 });
+    const head = ["المرجع", "العنوان", "الفرع", "التصنيف", "المكان/الباص", "الأولوية", "الحالة", "المسؤول", "مقدم الطلب", "التاريخ", "التقدم %"];
+    await ex.exportTable(`طلبات ${KIND_LABEL[kind]} — ${orgName}`, head,
+      d.rows.map((r) => [r.ref, r.title, r.school, r.category, r.place, PRIORITY[r.priority] ?? "", STATUS[r.status] ?? "", r.assignee ?? "—", r.requester, dd(r.created_at), r.progress]));
   };
 
   const selBtn = (label: string, onPress: () => void) => (
@@ -87,7 +84,7 @@ export function MtRequestList({ orgId, orgName, kind, me, open, onNew, preset }:
         {!followOnly && selBtn(`الأولوية: ${priority ? PRIORITY[priority] : "الكل"}`, () => pick("الأولوية", [["الكل", ""], ...Object.entries(PRIORITY).map(([k, v]): [string, string] => [v, k])], priority, (v) => { setPriority(v); setLimit(MT_PAGE); }))}
         {!followOnly && schools.length > 1 && selBtn(`الفرع: ${schools.find((s) => s.id === school)?.name ?? "كل الفروع"}`, () => pick("الفرع", [["كل الفروع", ""], ...schools.map((s): [string, string] => [s.name, s.id])], school, (v) => { setSchool(v); setLimit(MT_PAGE); }))}
         {!followOnly && selBtn(`عرض: ${mine === "assigned" ? "المسند إليّ" : mine === "requested" ? "طلباتي" : "الكل"}`, () => pick("عرض", [["الكل", ""], ["المسند إليّ", "assigned"], ["طلباتي", "requested"]], mine, (v) => { setMine(v); setLimit(MT_PAGE); }))}
-        {selBtn("تصدير CSV", () => void doExport())}
+        {selBtn("تصدير", () => void doExport().catch(() => undefined))}
       </View>
       {!followOnly ? <OpCheck label="المتأخرة فقط" checked={overdue} onChange={(v) => { setOverdue(v); setLimit(MT_PAGE); }} /> : null}
       <View style={st.dates}>
@@ -125,6 +122,7 @@ export function MtRequestList({ orgId, orgName, kind, me, open, onNew, preset }:
       {rows.length < total ? <OpMore title={`عرض المزيد (${rows.length} من ${total})`} onPress={() => setLimit((n) => n + MT_PAGE)} /> : null}
       {rows.length > 0 && rows.length >= total ? <AppText variant="micro" color={T.text2} align="center">{total} طلب</AppText> : null}
       {chooseNode}
+      {ex.node}
     </View>
   );
 }

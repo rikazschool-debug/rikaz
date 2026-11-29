@@ -35,7 +35,10 @@ const common = (e: boolean): Record<string, unknown> => ({
   hr_att_caps: { enabled: true, settings_admin: e, team: true, caps: { view: true, record: e, correct: e, settings: e, close: e, export: false } },
   hr_att_board: { date: "2026-11-29", closed: [{ school_id: "1", school: "مدرسة الاختبار", closed: false, can_close: e, log: [] }], rows: [brow("1", "نورة العتيبي", "present", e), brow("2", "ريم القحطاني", "late", e)] },
   hr_att_corr_list: [], hr_att_report: [], hr_att_assignments: [], hr_att_unassigned: [], hr_att_sites_list: [], hr_att_team: [],
-  hr_att_setup: { can_edit: e, work_days: [0, 1, 2, 3, 4], allow_self_punch: true, require_location: false, schools: S, shifts: [shift], holidays: [{ id: "h1", date: "2026-12-02", name: "إجازة رسمية", school: null }], devices: [] },
+  hr_att_device_rotate: { id: "dev-uuid-1", secret: "FAKE-SECRET-FOR-RENDER" },
+  adms_overview: { bound: true, bridge_org_id: "org-9", cursor: 42, last_health_at: null, last_sync_at: "2026-11-29T09:00:00Z", last_sync_items: 3, last_error: null, last_error_at: null, processing_enabled: true, states: { stored: 2, processed: 10 }, schools: [{ id: "1", name: "مدرسة الاختبار" }], admin_sites: [], legacy_devices: [{ id: "d1", name: "جهاز البوابة", serial_no: "SN123", linked: false }], sites: [{ id: "bs1", name: "البوابة الرئيسية", mode: "x", active: true, removed: false, school_id: "1", admin_site_id: null, linked_at: null }], devices: [{ id: "bd1", site_id: "bs1", name: "ZK-1", serial_no: "ZK123", model: "x", active: true, removed: false, last_contact_at: "2026-11-29T09:00:00Z", last_punch_at: null, legacy_device_id: null, unmatched: 1, pins: 4 }] },
+  adms_events_list: { total: 1, rows: [{ event_id: "e1", device_name: "ZK-1", device_pin: "17", raw_device_time: "2026-11-29 07:01:00", received_at: "2026-11-29T04:02:00Z", state: "stored", receipt_id: "r-abc", quality: "ok" }] },
+  hr_att_setup: { can_edit: e, work_days: [0, 1, 2, 3, 4], allow_self_punch: true, require_location: false, schools: S, shifts: [shift], holidays: [{ id: "h1", date: "2026-12-02", name: "إجازة رسمية", school: null }], devices: [{ id: "d1", name: "جهاز البوابة", school_id: "1", school: "مدرسة الاختبار", serial_no: "SN123", is_active: true, last_seen_at: "2026-11-29T10:00:00Z", unmatched: 2 }] },
   hr_money_caps: { enabled: true, owner: e, link: false, money: { view: true, draft: e, approve: e, items: e, export: false }, pay: { view: true, prepare: e, finance_review: e, approve: e, post: false, pay: false, export: false } },
   hr_pay_runs: [run(e)], hr_decision_list: [dec("1", "ريم القحطاني", e)], hr_advance_list: [adv(e)], hr_money_people: [],
   hr_pay_setup: { items: [{ id: "i1", name: "بدل سكن", kind: "earning", is_active: true }], leave_types: [], unpaid_leave_types: [], day_divisor: 30, finance_link: null, link_by: "", link_at: null, can_items: e, can_settings: e },
@@ -47,17 +50,22 @@ const common = (e: boolean): Record<string, unknown> => ({
   hr_hs_list: [{ id: "hp1", name: "مجمع الواحة", kind: "compound", address: "حي النخيل", notes: null, active: true, school_id: "1", school: "مدرسة الاختبار", can_manage: e, units: [{ id: "u1", label: "شقة 3", capacity: 2, active: true, occupants: [{ stay_id: "st1", employee_id: "e1", employee: "نورة العتيبي", employee_no: "101", start_date: "2026-09-01" }] }] }],
   hr_hs_history: [],
   hr_in_overview: { can_org: e, integration: "none", companies: [{ id: "c1", name: "بوبا العربية", contact: null, active: true }], policies: [{ id: "ip1", policy_no: "POL-2026-77", company_id: "c1", company: "بوبا العربية", start_date: "2026-01-01", end_date: "2026-12-31", alert_days: 60, renewal_of: null, renewed: false, state: "expiring", classes: [{ id: "k1", name: "الفئة ب", coverage: "تنويم وعيادات", annual_limit: 250000 }], members: 18 }] },
-  hr_in_members: [],
+  hr_in_members: [{ id: "m1", kind: "employee", employee_id: "e1", employee: "نورة العتيبي", employee_no: "101", school: "مدرسة الاختبار", policy_id: "ip1", policy_no: "POL-2026-77", company: "بوبا العربية", class: "الفئة ب", coverage: "تنويم وعيادات", annual_limit: 250000, dep_name: null, dep_relation: null, dep_national_id: null, dep_birth: null, member_no: "M-1", start_date: "2026-01-01", end_date: "2026-12-31", status: "active" }],
+  hr_ext_people: [{ id: "e1", name: "نورة العتيبي", employee_no: "101", job_title: "معلمة" }],
   hr_leave_get: { ...lv("1", "نورة العتيبي", "pending_hr", e), events: [{ at: "2026-11-28T06:00:00Z", action: "request", reason: null, by: "نورة العتيبي" }, { at: "2026-11-28T09:00:00Z", action: "manager:approve", reason: null, by: "أ. خالد" }] },
   hr_pay_run_get: { ...run(e), policies: { proration: null, gosi: null, overtime: null, eos: null, unpaid_leave: null }, allow_partial_exception: false, lines: [{ id: "l1", employee_id: "e1", employee: "نورة العتيبي", employee_no: "101", school: "مدرسة الاختبار", status: "ok", items: [{ kind: "earning", label: "الراتب الأساسي", amount: 8000, source: "contract" }, { kind: "deduction", label: "التأمينات", amount: 780, source: "gosi" }], gross: 8000, deductions: 780, net: 7220, currency: "SAR", blockers: [], notes: [], exclude_reason: null, exception: null, resolution: null }], versions: [{ version: 2, by: "سارة", at: "2026-11-27T06:00:00Z" }], events: [] },
   hr_report_catalog: cat, hr_report: rep,
 });
+import { SubScreen } from "../components/teacher/TInner";
+import { HrTeamSection } from "../screens/teacher/hr/HrTeam";
 export const HR_B_CASES: Record<string, D> = {};
 const NAMES: [string, string][] = [["leave", "hr_leave"], ["att", "hr_attendance"], ["pay", "hr_payroll"], ["open", "hr_opening"], ["assets", "hr_assets"], ["housing", "hr_housing"], ["ins", "hr_insurance"], ["rep", "hr_reports"], ["team", "team_leave"]];
 for (const [n] of NAMES) { HR_B_CASES[`hb-${n}`] = { NOW: null, MOCKS: common(true) }; HR_B_CASES[`hb-${n}-v`] = { NOW: null, MOCKS: common(false) }; }
+HR_B_CASES["hb-tteam"] = { NOW: null, MOCKS: { ...common(true), hr_team: [{ id: "t1", employee_no: "301", full_name: "هند الشهري", job_title: "معلمة", school: "مدرسة الاختبار", status: "active" }, { id: "t2", employee_no: "302", full_name: "فيصل الحربي", job_title: "معلم", school: "مدرسة الاختبار", status: "suspended" }] } };
 HR_B_CASES["hb-housing-off"] = { NOW: null, MOCKS: { ...common(true), hr_ext_list: ext(true, false) } };
 /** returns the screen element for a case name, or null. */
 export const hrbScreen = (name: string, onBack: () => void): React.ReactNode | null => {
+  if (name === "hb-tteam") return <SubScreen title="ملفي الوظيفي" onBack={onBack}><HrTeamSection org="org" onOpen={() => undefined} /></SubScreen>;
   const m = name.match(/^hb-([a-z]+)(-v|-off)?$/); if (!m) return null;
   const k = NAMES.find(([n]) => n === m[1])?.[1]; const C = k ? HR_B_SCREENS[k] : null;
   return C ? <C onBack={onBack} /> : null;

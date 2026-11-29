@@ -11,6 +11,7 @@ import { AuthPreviewContext } from "../hooks/useAuth";
 import { OpsMaintenance, OpsBusMaintenance } from "../screens/staff/ops/OpsMaintenance";
 import { OpsTransport } from "../screens/staff/ops/OpsTransport";
 import { OpsSupport } from "../screens/staff/ops/OpsSupport";
+import { OpsWhatsApp, WaContact } from "../screens/staff/ops/OpsWhatsApp";
 import { OpsCalls } from "../screens/staff/ops/OpsCalls";
 import { OpsAutomation } from "../screens/staff/ops/OpsAutomation";
 
@@ -70,6 +71,34 @@ const AU_DASH = {
   failures: [{ reason: "rule inactive/changed or killed", n: 2 }],
 };
 
+const WA_ME = { owner: true, mine: true, branch: true, name: "عبدالله الراشد", synced_at: "2026-11-29T05:30:00Z", sync_error: null };
+const WA_CONVS = [
+  { id: "cv1", contact_name: "أم محمد", wa_id: "966501234821", last_text: "السلام عليكم، أستفسر عن الرسوم", last_at: "2026-11-29T06:10:00Z", unread: 2, mine: true, assignee_name: "نورة العتيبي", branches: ["مدرسة النور الأهلية"], bot_branch: null, unmapped_op: false, unmapped_team: false },
+  { id: "cv2", contact_name: null, wa_id: "966555001122", last_text: "شكرًا لكم", last_at: "2026-11-28T15:00:00Z", unread: 0, mine: false, assignee_name: null, branches: [], bot_branch: "مدرسة الأفق الدولية", unmapped_op: true, unmapped_team: false },
+];
+const WA_THREAD = {
+  conversation: { contact_name: "أم محمد", wa_id: "966501234821", window_open: true, bot_branch: null },
+  messages: [
+    { id: "w1", direction: "in", kind: "text", body: "السلام عليكم، أستفسر عن الرسوم المتبقية", at: "2026-11-29T06:05:00Z", status: "received", choice: false, has_media: false },
+    { id: "w2", direction: "out", kind: "text", body: "وعليكم السلام ورحمة الله، أهلًا بك. المتبقي ١٢٠٠ ريال تُسدد قبل نهاية الشهر.", at: "2026-11-29T06:07:00Z", status: "delivered", operator_name: "نورة العتيبي" },
+    { id: "w3", direction: "in", kind: "image", body: null, file_name: "receipt.jpg", at: "2026-11-29T06:09:00Z", status: "received", has_media: true },
+  ],
+};
+const WA_CARD = {
+  name: "أم محمد", phone: "966501234821", assignee: { name: "نورة العتيبي" }, contact_owner: "نورة العتيبي",
+  branches: ["مدرسة النور الأهلية"], contact_teams: ["فريق الاستقبال"],
+  students: [{ id: "st1", name: "محمد أحمد السيد", school: "مدرسة النور الأهلية", relationship: "أم" }],
+  tickets: [{ id: "t1", ref: "#88", title: "مشكلة في تسجيل الدخول" }],
+  tags: [{ name: "ولي أمر", sync: "ok" }, { name: "متابعة رسوم", sync: "failed", error: "وسم غير معرّف في WATI" }],
+  notes: [{ id: "n1", body: "طلبت التواصل بعد الدوام الرسمي.", by: "نورة العتيبي", at: "2026-11-28T12:00:00Z" }],
+};
+const WA_MOCKS = {
+  wa_org_ok: true, wa_me: WA_ME, wa_conversations_list: WA_CONVS, wa_messages_list: WA_THREAD,
+  wa_contact_card: WA_CARD, wa_act_caps: { template: true, bot: false, unresolved: null }, wa_act_log: [],
+  wa_transfer_options: { can: true, branches: [], unresolved: null }, wa_transfer_log: [],
+  wa_tag_defs_for: [{ id: "d1", name: "ولي أمر" }, { id: "d2", name: "متابعة رسوم" }, { id: "d3", name: "عاجل" }],
+  wa_tag_org: "o", wa_tag_can_manage: true, wa_quick_list0: [{ id: "q1", title: "ترحيب", body: "أهلًا بك، كيف نخدمك؟", is_active: true }],
+};
 const CASES: Record<string, { MOCKS: Record<string, unknown>; TBL?: Record<string, unknown> }> = {
   "ops-mt": { MOCKS: { mt_me: MT_ME_FULL, mt_list: MT_LIST, mt_categories_list: [{ id: "k1", name: "سباكة" }], mt_buses_list: [] } },
   "ops-mt-view": { MOCKS: { mt_me: MT_ME_VIEW, mt_list: MT_LIST, mt_categories_list: [], mt_buses_list: [] } },
@@ -79,6 +108,9 @@ const CASES: Record<string, { MOCKS: Record<string, unknown>; TBL?: Record<strin
   "ops-sp-view": { MOCKS: { support_caps: SP_CAPS_VIEW, support_list_details: SP_LIST, support_summary: {} }, TBL: { schools: SCHOOLS, support_categories: [], support_settings: [] } },
   "ops-calls": { MOCKS: { mq_caps: MQ_CAPS_FULL, support_caps: SP_CAPS_VIEW, mq_calls_list: MQ_LIST, mq_link_info: {}, mq_recent_calls: [], mq_followups_list: [], mq_report: {}, mq_settings: {} } },
   "ops-calls-view": { MOCKS: { mq_caps: MQ_CAPS_VIEW, support_caps: SP_CAPS_VIEW, mq_calls_list: MQ_LIST, mq_link_info: {}, mq_recent_calls: [], mq_followups_list: [] } },
+  "ops-wa": { MOCKS: { support_caps: SP_CAPS_FULL, support_list_details: SP_LIST, support_summary: {}, ...WA_MOCKS }, TBL: { schools: SCHOOLS, support_categories: [], support_settings: [] } },
+  "ops-wa-thread": { MOCKS: WA_MOCKS },
+  "ops-wa-contact": { MOCKS: WA_MOCKS },
   "ops-au": { MOCKS: { au_me: AU_ME_OWNER, au_registry: AU_REGISTRY, au_dashboard: AU_DASH, au_log_denied: null }, TBL: { schools: SCHOOLS } },
   "ops-au-view": { MOCKS: { au_me: AU_ME_VIEW, au_registry: AU_REGISTRY, au_dashboard: AU_DASH }, TBL: { schools: SCHOOLS } },
 };
@@ -119,6 +151,9 @@ export default function OpsCases() {
   if (name === "ops-tr") body = sauth(<OpsTransport onBack={noop} />);
   if (name === "ops-sp" || name === "ops-sp-view") body = sauth(<OpsSupport />);
   if (name === "ops-calls" || name === "ops-calls-view") body = sauth(<OpsCalls initial={(sub || "calls") as never} />);
+  if (name === "ops-wa") body = sauth(<OpsSupport initial="whatsapp" />);
+  if (name === "ops-wa-thread") body = sauth(<OpsWhatsApp orgId="o" initialOpen="cv1" />);
+  if (name === "ops-wa-contact") body = sauth(<WaContact conv="cv1" reloadThread={() => undefined} />);
   if (name === "ops-au" || name === "ops-au-view") body = sauth(<OpsAutomation />);
   return <SafeAreaProvider><View style={{ flex: 1 }} {...({ dir: "rtl" } as object)}>{body}</View></SafeAreaProvider>;
 }
