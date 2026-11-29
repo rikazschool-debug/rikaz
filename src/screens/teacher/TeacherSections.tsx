@@ -15,7 +15,7 @@ import {
   changedMarks, countMarks, DUTY_STATUS, dutyActions, EDU_STATUS, EDU_TITLE, EXEC_STATUS, HW_STATUS, LESSON_STATUS, MARK_LABEL, MARK_ORDER,
   MEETING_STATUS, nextMark, PRIORITY, slotsByDay, TASK_STATUS, type EduKind, type MarkStatus,
 } from "../../lib/teacherData";
-import { BookOpen, Building2, Calculator, CalendarCheck, CalendarDays, Check, ChevronDown, ChevronLeft, ClipboardList, Clock3, FileText, Flag, Mic, MoreVertical, Paperclip, Plus, ShieldCheck, UserRound, Users, X } from "lucide-react-native";
+import { BookOpen, Building2, Calculator, CalendarCheck, CalendarDays, Check, ChevronDown, ChevronLeft, ClipboardList, Clock3, FileText, Flag, MessageSquare, Mic, MoreVertical, Paperclip, Plus, ShieldCheck, UserRound, Users, X } from "lucide-react-native";
 import { SPACING } from "../../theme/tokens";
 const TINTS = [{ bg: "#E3F2EC", fg: "#0F5145" }, { bg: "#FFEBD3", fg: "#B45309" }, { bg: "#EFE7FD", fg: "#6D3FD1" }, { bg: "#E4ECFD", fg: "#2F55C8" }, { bg: "#FCE4E6", fg: "#C0283A" }];
 import { HomeworkDetail } from "../shared/HomeworkDetail";
@@ -168,7 +168,8 @@ export const LessonAttendance: React.FC<{ lesson: Lesson; onBack: () => void }> 
             <View style={styles.panel}>
               {(showAll ? d.marks : d.marks.slice(0, 9)).map((m, i) => {
                 const s2 = marks[m.student_id] ?? m.status;
-                const tint = TINTS[[...m.name].reduce((x, c) => (x + c.charCodeAt(0)) % 997, 0) % TINTS.length]!;
+                const SEQ = [2, 3, 1, 0, 4, 3, 2, 1, 0];
+                const tint = TINTS[SEQ[i] ?? i % TINTS.length]!;
                 return (
                   <View key={m.student_id} style={i > 0 && styles.sborder}>
                   <View style={styles.srow}>
@@ -186,7 +187,7 @@ export const LessonAttendance: React.FC<{ lesson: Lesson; onBack: () => void }> 
                       })}
                     </View>
                   </View>
-                  {m.note ? <View style={styles.noteBar}><Clock3 size={14} color="#B45309" /><AppText color="#B45309" style={{ fontSize: 12, lineHeight: 18 }}>{m.note}</AppText></View> : null}
+                  {m.note ? <View style={styles.noteBar}><MessageSquare size={14} color="#B45309" /><AppText color="#B45309" style={{ fontSize: 12, lineHeight: 18 }}>{m.note}</AppText></View> : null}
                   </View>
                 );
               })}
@@ -314,8 +315,8 @@ export const TeacherHomework: React.FC<{ onBack: () => void }> = ({ onBack }) =>
                 <View style={styles.lrow}>
                   <View style={[styles.sicon, { backgroundColor: isTest ? "#EFE7FD" : "#FFEBD3", width: 52, height: 52, borderRadius: 18 }]}>{isTest ? <FileText size={24} color="#6D3FD1" /> : <ClipboardList size={24} color="#B45309" />}</View>
                   <View style={styles.flex}>
-                    <AppText weight="extrabold" color="#0F2A25" numberOfLines={2} style={{ fontSize: 17, lineHeight: 24 }}>{h.title}</AppText>
-                    <AppText color="#6B7F79" numberOfLines={2} style={{ fontSize: 13, lineHeight: 19 }}>{[h.section ? `الصف ${h.section}` : null, due].filter(Boolean).join(" · ")}</AppText>
+                    <AppText weight="extrabold" color="#0F2A25" numberOfLines={1} style={{ fontSize: 16, lineHeight: 23 }}>{h.title}</AppText>
+                    <AppText color="#6B7F79" numberOfLines={1} style={{ fontSize: 12.5, lineHeight: 18 }}>{[h.section ? `الصف ${h.section}` : null, due].filter(Boolean).join(" · ")}</AppText>
                   </View>
                   <View style={[styles.badge, { backgroundColor: badge.bg }]}><AppText weight="bold" color={badge.fg} style={{ fontSize: 12, lineHeight: 18 }}>{badge.t}</AppText></View>
                 </View>
