@@ -1,0 +1,34 @@
+import { useEffect, useMemo, useState } from "react";
+import { fetchAdMe, fetchMtMe, fetchPcMe } from "../api/ops";
+import { auMe, mqCaps } from "../api/staff-ops";
+import { applyCapKeys, isPcRole, type StaffCapState } from "../lib/staffCaps.visibility";
+import type { StaffKey } from "../lib/staffNav";
+import { useAuth } from "./useAuth";
+
+const SLOW_MS = 12000;
+/** استدعاء قدرة: عند الفشل أو البطء يعيد null (لا يُخفى شيء). */
+const safe = <T,>(p: Promise<T | null>): Promise<T | null> => Promise.race([p.catch(() => null), new Promise<null>((r) => setTimeout(() => r(null), SLOW_MS))]);
+
+/** قدرات الخادم التي تقرر ظهور المشتريات والصيانة والباصات والقبول والأتمتة والمكالمات (نفس استدعاءات Shell في الويب).
+ *  لا يحجب الواجهة: القائمة الحالية تظهر فورا ثم تُعدَّل عند وصول كل قدرة؛ الفشل يُبقي القائمة (fail open). */
+export function useStaffCaps(): { caps: StaffCapState; apply: (keys: StaffKey[]) => StaffKey[] } {
+  const { active, perms } = useAuth();
+  const org = active?.orgId ?? null;
+  const role = active?.role ?? "principal";
+  const on = isPcRole(role, org);
+  const [caps, setCaps] = useState<StaffCapState>({});
+  useEffect(() => {
+    let alive = true;
+    setCaps({});
+    if (!on || !org) return;
+    const put = (patch: StaffCapState) => alive && setCaps((o) => ({ ...o, ...patch }));
+    void safe(fetchPcMe(org)).then((pc) => put({ pc }));
+    void safe(fetchMtMe(org)).then((mt) => put({ mt }));
+    void safe(fetchAdMe(org)).then((ad) => put({ ad }));
+    void safe(auMe(org)).then((au) => put({ au }));
+    void safe(mqCaps(org)).then((mq) => put({ mq }));
+    return () => { alive = false; };
+  }, [on, org, perms]);
+  const apply = useMemo(() => (keys: StaffKey[]) => applyCapKeys(keys, role, org, caps), [role, org, caps]);
+  return { caps, apply };
+}
