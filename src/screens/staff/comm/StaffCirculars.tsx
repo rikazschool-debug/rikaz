@@ -33,7 +33,7 @@ const asArr = (v: unknown): string[] => (Array.isArray(v) ? (v as string[]) : []
 
 function scopeText(c: Row, schools: Row[] | null) {
   const names = asArr(c["target_schools"]).map((id) => schools?.find((s) => s["id"] === id)?.["name"]).filter(Boolean);
-  return c["scope"] === "school" ? `مدرسة${names[0] ? `: ${names[0]}` : ""}` : `${SCOPE[c["scope"]] ?? c["scope"]} (${names.length} فرع)`;
+  return c["scope"] === "school" ? `مدرسة${names[0] ? `: ${names[0]}` : ""}` : `${SCOPE[c["scope"]] ?? c["scope"] ?? "—"} (${names.length} فرع)`;
 }
 export function audienceCategories(a: Row): string[] {
   const c: string[] = [];
