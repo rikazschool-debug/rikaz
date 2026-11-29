@@ -55,12 +55,8 @@ if (!I18nManager.isRTL) {
 
 type Tab = "home" | "account";
 
-const Splash: React.FC = () => (
-  <View style={styles.center}>
-    <RikazLogo size={64} />
-    <ActivityIndicator size="large" color={COLORS.primary} style={{ marginTop: SPACING.xl }} />
-  </View>
-);
+import { LoadingScreen, SplashScreen } from "./components/Splash";
+const Splash: React.FC<{ loading?: boolean }> = ({ loading }) => (loading ? <LoadingScreen /> : <SplashScreen />);
 
 const TabBar: React.FC<{ tab: Tab; onChange: (t: Tab) => void }> = ({ tab, onChange }) => {
   const insets = useSafeAreaInsets();
@@ -209,7 +205,7 @@ const Root: React.FC = () => {
 
   if (status === "loading") return <Splash />;
   if (status === "signedOut") return <LoginScreen />;
-  if (contextsLoading && contexts.length === 0) return <Splash />;
+  if (contextsLoading && contexts.length === 0) return <Splash loading />;
   if (mustChoose || !active || contextsError) return <ChooseContextScreen />;
   if (welcome && !picker) return <PostLoginWelcome onStart={() => setWelcome(false)} onSwitch={() => setPicker(true)} />;
   if (picker) return <ChooseContextScreen onClose={() => setPicker(false)} />;
