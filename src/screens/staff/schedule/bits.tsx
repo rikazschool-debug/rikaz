@@ -14,7 +14,7 @@ export const timeRange = (p: Row) => `${hm(p["start_time"])}–${hm(p["end_time"
 export const Hint: React.FC<{ children: React.ReactNode }> = ({ children }) => <AppText color="#6B7F79" style={{ fontSize: 12, lineHeight: 18 }}>{children}</AppText>;
 export const Title: React.FC<{ children: React.ReactNode }> = ({ children }) => <AppText weight="extrabold" color={T.ink} style={{ fontSize: 14.5, lineHeight: 22 }}>{children}</AppText>;
 
-/** ورقة سفلية للنماذج (بديل نوافذ النظام): عنوان + محتوى قابل للتمرير. */
+/** ورقة سفلية للنماذج (بديل نوافذ النظام): عنوان + محتوى قابل للتمرير. محلية مؤقتا: انظر FORMSHEET_NOTE.md لترقيتها إلى StaffKit. */
 export const FormSheet: React.FC<{ open: boolean; title: string; onClose: () => void; children: React.ReactNode }> = ({ open, title, onClose, children }) => (
   <Modal visible={open} transparent animationType="slide" onRequestClose={onClose}>
     <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={st.fill}>

@@ -16,13 +16,13 @@ const LABEL: Record<ScheduleTab, string> = { timetable: "الجدول", subs: "�
  * مفاتيح الصلاحيات: school_schedule.view | schedule_drafts.{view,create,edit,generate,publish,revise} | schedule_{day,rooms,loads,availability,requirements,sub_policy}.{view,edit} | bt_schedule.view (إخفاء الأداة).
  * تبويب البدلاء: المدير والوكيل (scheduleTabs). الخادم هو الحكم النهائي؛ الواجهة تخفي/تعطّل فقط.
  */
-export const StaffSchedule: React.FC<{ onBack: () => void }> = ({ onBack }) => {
+export const StaffSchedule: React.FC<{ onBack: () => void; initialTab?: ScheduleTab }> = ({ onBack, initialTab }) => {
   const { active, session } = useAuth();
   const cap = useStaffCan();
   const school = active?.schoolId ?? "";
   const role = cap.role;
   const tabs = scheduleTabsFor(role, cap.perms);
-  const [tab, setTab] = useState<ScheduleTab>("timetable");
+  const [tab, setTab] = useState<ScheduleTab>(initialTab ?? "timetable");
   useEffect(() => { if (!tabs.includes(tab)) setTab("timetable"); }, [tabs.join(","), tab]);
   const cur = tabs.includes(tab) ? tab : "timetable";
   return (

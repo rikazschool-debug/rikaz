@@ -2,6 +2,7 @@ import React from "react";
 import { View } from "react-native";
 import { AuthPreviewContext } from "../hooks/useAuth";
 import { FontSetContext, READEX } from "../theme/fontSet";
+import { GenerateSheet } from "../screens/staff/schedule/GenerateSheet";
 import { StaffSchedule } from "../screens/staff/schedule/StaffSchedule";
 
 /** حالات harness للجدول المدرسي (ws/04). تُدمج في Preview محليا من المُدمِج؛ لا تعدّل Preview.tsx. الاسم = hash الصفحة. */
@@ -60,10 +61,13 @@ const base = {
 };
 const FULL = Object.fromEntries(["schedule_drafts.view", "schedule_drafts.create", "schedule_drafts.edit", "schedule_drafts.generate", "schedule_drafts.publish", "schedule_drafts.revise", ...["day", "rooms", "loads", "availability", "requirements", "sub_policy"].flatMap((k) => [`schedule_${k}.view`, `schedule_${k}.edit`])].map((k) => [k, true]));
 const VIEWSET = Object.fromEntries(["day", "rooms", "loads", "availability", "requirements", "sub_policy"].map((k) => [`schedule_${k}.view`, true]));
-const page = (role: string, perms: Record<string, boolean> | null, extra: Record<string, unknown> = {}) => () => wrap(role, perms, <StaffSchedule onBack={noop} />, extra);
+const page = (role: string, perms: Record<string, boolean> | null, extra: Record<string, unknown> = {}, initialTab?: "timetable" | "subs" | "settings") => () => wrap(role, perms, <StaffSchedule onBack={noop} {...(initialTab ? { initialTab } : {})} />, extra);
 
 export const SCHEDULE_CASES: Record<string, { NOW?: number | null; MOCKS?: Record<string, unknown>; TBL?: Record<string, unknown>; render: () => React.ReactNode }> = {
   "sch-mgr": { NOW: Date.parse("2026-11-29T06:00:00Z"), ...base, render: page("principal", FULL) },
+  "sch-subs": { NOW: Date.parse("2026-11-29T06:00:00Z"), ...base, render: page("principal", FULL, {}, "subs") },
+  "sch-settings": { NOW: Date.parse("2026-11-29T06:00:00Z"), ...base, render: page("principal", FULL, {}, "settings") },
+  "sch-gen": { NOW: Date.parse("2026-11-29T06:00:00Z"), ...base, render: () => wrap("principal", FULL, <GenerateSheet tt={{ id: "tt1" }} open onClose={noop} onApplied={noop} />) },
   "sch-viewer": { NOW: Date.parse("2026-11-29T06:00:00Z"), ...base, render: page("supervisor", { "school_schedule.view": true }) },
   "sch-viewer-vice": { NOW: Date.parse("2026-11-29T06:00:00Z"), ...base, TBL: { ...base.TBL, vice_scopes: [{ id: "v1" }] }, render: page("vice_principal", {}) },
   "sch-settings-view": { NOW: Date.parse("2026-11-29T06:00:00Z"), ...base, render: page("dept_head", VIEWSET, { departmentId: "d1" }) },
