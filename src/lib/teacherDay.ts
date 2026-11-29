@@ -60,3 +60,11 @@ export function weekDate(today: string, todayWeekday: number, day: number): stri
 
 /** اسم اليوم المختصر بلا «ال» للجوالات الصغيرة حتى لا يُقص (الإثنين ← إثنين). */
 export const shortDay = (name: string | undefined): string => (name ?? "").replace(/^ال/, "");
+
+const MONTHS = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];
+/** «29 نوفمبر» من تاريخ yyyy-mm-dd. */
+export const dayMonth = (iso: string): string => `${Number(iso.slice(8))} ${MONTHS[Number(iso.slice(5, 7)) - 1]}`;
+/** نطاق أسبوع الدراسة الحالي (الأحد إلى الخميس) كما يظهر تحت عنوان «جدولي». */
+export function weekRangeLabel(today: string, todayWeekday: number): string {
+  return `${dayMonth(weekDate(today, todayWeekday, 0))} - ${dayMonth(weekDate(today, todayWeekday, 4))}`;
+}

@@ -4,7 +4,9 @@ import { CalendarDays, ExternalLink, GraduationCap, Headphones, LayoutGrid, Mess
 import { BottomBar, type BottomItem } from "../../components/BottomBar";
 import { AppText, Notice } from "../../components/ui";
 import { openSection } from "../../components/StudentKit";
-import { SBadge, SCard, SHeader, SScreen, SSearch, SSection, SWell } from "../../components/student/SKit";
+import { riyadhToday, riyadhWeekday } from "../../lib/studentData";
+import { weekRangeLabel } from "../../lib/teacherDay";
+import { SBadge, SCard, STopBar, SScreen, SSearch, SSection, SWell } from "../../components/student/SKit";
 import { TTile, TTopBar, tStyles } from "../../components/teacher/TKit";
 import type { Conversation } from "../../api/family";
 import { fetchConversations } from "../../api/family";
@@ -90,12 +92,11 @@ export function TeacherShell({ onSwitch }: { onSwitch: () => void }) {
   else if (tab === "comm") body = <SScreen><TeacherComm tab={commTab} onTab={setCommTab} onOpen={setConv} onNew={() => setNewChat(true)} /></SScreen>;
   else body = (
     <SScreen>
-      <SHeader eyebrow="كل أقسام المعلم في مكان واحد" title="الخدمات" />
       <SSearch value={search} onChange={setSearch} placeholder="ابحث عن خدمة، سجل، أو قسم…" label="البحث في الخدمات" />
       {groups.map((g) => (
         <View key={g.title} style={st.group}>
-          <SSection title={g.title} end={<SBadge label={`${g.keys.length} خدمات`} tone="muted" />} />
-          <View style={tStyles.grid}>{g.keys.map((k) => <TTile key={k} icon={SEC[k].icon} tone={TONES[k]} title={SEC[k].label} hint={SEC[k].hint} onPress={() => setSec(k)} />)}</View>
+          <SSection title={g.title} />
+          <View style={tStyles.grid}>{g.keys.map((k) => <TTile key={k} compact icon={SEC[k].icon} tone={TONES[k]} title={SEC[k].label} hint={SEC[k].hint} onPress={() => setSec(k)} />)}</View>
           {g.title === GROUPS[1]?.title && !term ? (
             <View style={tStyles.heroLight}>
               <SBadge label="بوابة المعلم المتكاملة" icon={MonitorSmartphone} tone="primary" />
@@ -120,7 +121,8 @@ export function TeacherShell({ onSwitch }: { onSwitch: () => void }) {
   return (
     <FontSetContext.Provider value={READEX}>
       <View style={st.flex}>
-        {!screen ? <TTopBar name={name} school={active?.schoolName} title={tab === "account" ? "حسابي" : undefined} onBell={() => showComm("notifications")} onAccount={() => setTab("account")} /> : null}
+        {!screen && (tab === "schedule" || tab === "more") ? <STopBar hideAvatar title={tab === "schedule" ? "جدولي" : "الخدمات"} subtitle={tab === "schedule" ? weekRangeLabel(riyadhToday(), riyadhWeekday(new Date())) : "كل ما تحتاجه في مكان واحد"} onBell={() => showComm("notifications")} onAccount={() => setTab("account")} /> : null}
+        {!screen && tab !== "schedule" && tab !== "more" ? <TTopBar name={name} school={active?.schoolName} title={tab === "account" ? "حسابي" : undefined} onBell={() => showComm("notifications")} onAccount={() => setTab("account")} /> : null}
         <View style={st.flex}>{screen ?? body}</View>
         <BottomBar items={TABS} value={tab} onChange={setTab} palette={BAR} />
       </View>

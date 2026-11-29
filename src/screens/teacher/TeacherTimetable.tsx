@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
-import { CheckCircle2, ChevronLeft, Coffee, MapPin, ShieldCheck, UserCheck } from "lucide-react-native";
+import { BookOpen, CalendarDays, CheckCircle2, ChevronLeft, Coffee, MapPin, ShieldCheck, UserCheck } from "lucide-react-native";
 import { AppText, Button } from "../../components/ui";
 import { DataState } from "../../components/StudentKit";
 import { SBadge, SCard, SHeader, SPillTabs, SScreen, SSection, SWell } from "../../components/student/SKit";
@@ -11,7 +11,7 @@ import { useLoad } from "../../hooks/useLoad";
 import { DAY_NAMES, hm, riyadhToday, riyadhWeekday, schoolDate } from "../../lib/studentData";
 import { riyadhMinutes } from "../../lib/studentDay";
 import { DUTY_STATUS, EXEC_STATUS, slotsByDay, type TeacherSlot } from "../../lib/teacherData";
-import { lessonProgress, timeState, upcoming, shortDay, weekDate, weekLoad, withBreaks } from "../../lib/teacherDay";
+import { dayMonth, lessonProgress, timeState, upcoming, shortDay, weekDate, weekLoad, withBreaks } from "../../lib/teacherDay";
 import { T, TR } from "../../theme/teacher";
 import { SPACING } from "../../theme/tokens";
 
@@ -73,77 +73,60 @@ export function TeacherTimetable({ onLesson, onDuties }: { onLesson: (l: Lesson)
     );
   };
 
+  const first = rows[0]; const last = rows[rows.length - 1];
+  const dateLabel = `${DAY_NAMES[day] ?? ""}، ${dayMonth(weekDate(today, wd, day))}`;
+  const items = withBreaks(rows);
   return (
-    <SScreen refresh={<RefreshControl refreshing={q.loading} onRefresh={() => { q.reload(); lq.reload(); dq.reload(); }} tintColor={T.primary} />}>
-      <SHeader eyebrow="الجدول المنشور الساري" title="جدولي الدراسي" />
-      <SPillTabs label="عرض الجدول" value={mode} onChange={setMode} items={[{ key: "day", label: "اليوم" }, { key: "week", label: "الأسبوع" }, { key: "duties", label: "المناوبات" }]} />
-
-      {mode === "duties" ? (
-        <>
-          <DataState loading={dq.loading && !dq.data} error={dq.error} empty={!dq.data?.length} emptyTitle="لا توجد مناوبات لك هذا الأسبوع" onRetry={dq.reload}>
-            <View style={st.list}>{(dq.data ?? []).map((x) => (
-              <SCard key={x.id} style={tStyles.row}>
-                <SWell icon={ShieldCheck} round tone={x.date === today ? "amber" : "mint"} />
-                <View style={tStyles.flex}>
-                  <AppText variant="bodyStrong" weight="bold" color={T.ink}>{x.post}</AppText>
-                  <AppText variant="caption" color={T.text2}>{[schoolDate(x.date), range({ start: x.start_time, end: x.end_time })].filter(Boolean).join(" · ")}</AppText>
-                </View>
-                <SBadge label={x.status === "assigned" ? EXEC_STATUS[x.exec_status] ?? "مسندة" : DUTY_STATUS[x.status] ?? x.status} tone={x.exec_status === "done" ? "mint" : x.status === "cancelled" ? "muted" : "amber"} />
-              </SCard>
-            ))}</View>
-          </DataState>
-          <Button title="إدارة المناوبات والتوثيق" variant="secondary" icon={ChevronLeft} onPress={onDuties} />
-        </>
-      ) : (
-        <DataState loading={q.loading && !q.data} error={q.error} empty={!q.data?.length} emptyTitle="لا توجد حصص لك في الجدول المنشور" onRetry={q.reload}>
-          <SCard style={st.stats}>
-            <View style={[tStyles.row, tStyles.between, st.wrap]}><AppText variant="bodyStrong" weight="bold" color={T.ink} style={st.shrink}>إحصائيات النصاب الأسبوعي</AppText><SBadge label="الأسبوع الحالي" tone="muted" /></View>
-            <TProgress ratio={prog.ratio} label="إنجاز تحضير حصص اليوم" />
-            <View style={tStyles.row}>
-              <TStat label="النصاب الكلي" value={`${load.weekly} حصة`} />
-              <TStat label="حصص اليوم" value={`${prog.total}`} tone="mint" />
-              <TStat label="تم تحضيرها" value={`${prog.done}`} tone="amber" />
+    <SScreen refresh={<RefreshControl refreshing={q.loading} onRefresh={() => { q.reload(); lq.reload(); }} tintColor={T.primary} />}>
+      <DataState loading={q.loading && !q.data} error={q.error} empty={!q.data?.length} emptyTitle="لا توجد حصص لك في الجدول المنشور" onRetry={q.reload}>
+        <View style={st.days} accessibilityRole="tablist" accessibilityLabel="أيام الأسبوع">
+          {days.map((d) => { const on = d === day; return (
+            <Pressable key={d} onPress={() => setDay(d)} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={DAY_NAMES[d]} style={[st.day, on && st.dayOn]}>
+              <AppText color={on ? "#FFFFFF" : "#6B7F79"} style={{ fontSize: 12, lineHeight: 18 }}>{DAY_NAMES[d]}</AppText>
+              <AppText weight="extrabold" color={on ? "#FFFFFF" : "#0F2A25"} style={{ fontSize: 24, lineHeight: 32 }}>{Number(weekDate(today, wd, d).slice(8))}</AppText>
+              {on && d === wd ? <View style={st.dotOn} /> : null}
+            </Pressable>
+          ); })}
+        </View>
+        <View style={tStyles.heroLight}>
+          <View pointerEvents="none" style={tStyles.heroCircleA} /><View pointerEvents="none" style={tStyles.heroCircleB} />
+          <View style={tStyles.row}>
+            <View style={tStyles.flex}>
+              <AppText weight="extrabold" color={T.ink} style={{ fontSize: 22, lineHeight: 30 }}>{dateLabel}</AppText>
+              <AppText variant="caption" color={T.text2}>{rows.length ? `${rows.length} حصص · من ${hm(first?.start ?? null)} إلى ${hm(last?.end ?? null)}` : "لا توجد حصص"}</AppText>
             </View>
-          </SCard>
-
-          {mode === "day" ? (
-            <>
-              <ScrollView horizontal={scrollDays} scrollEnabled={scrollDays} showsHorizontalScrollIndicator={false} contentContainerStyle={[st.days, !scrollDays && st.daysFill]} accessibilityRole="tablist" accessibilityLabel="أيام الأسبوع">
-                {days.map((d) => { const on = d === day; const date = weekDate(today, wd, d); return (
-                  <Pressable key={d} onPress={() => setDay(d)} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={DAY_NAMES[d]} style={[st.day, scrollDays && st.dayFixed, on && st.dayOn]}>
-                    <AppText variant="micro" color={on ? T.onPrimaryMuted : T.text2} numberOfLines={1}>{compact || days.length > 5 ? shortDay(DAY_NAMES[d]) : DAY_NAMES[d]}</AppText>
-                    <AppText variant="headline" weight="bold" color={on ? T.onPrimary : T.ink}>{Number(date.slice(8))}</AppText>
-                    <View style={[st.dot, { backgroundColor: byDay.get(d)?.length ? (on ? T.mintStrong : T.secondary) : "transparent" }]} />
-                  </Pressable>
-                ); })}
-              </ScrollView>
-              <SSection title={`جدول يوم ${DAY_NAMES[day] ?? ""}`} end={<SBadge label={`${rows.length} حصص`} tone="muted" />} />
-              {rows.length ? <View style={st.list}>{withBreaks(rows).map((it) => it.kind === "break"
-                ? <View key={`b${it.start}`} style={st.break}><Coffee size={15} color={T.amberText} /><AppText variant="caption" color={T.amberText}>{`فسحة · ${hm(it.start)} – ${hm(it.end)}`}</AppText></View>
-                : slotCard(it.item, it.index))}</View>
-                : <SCard><AppText color={T.text2} align="center">لا توجد حصص لك في هذا اليوم</AppText></SCard>}
-            </>
-          ) : (
-            days.filter((d) => byDay.get(d)?.length).map((d) => (
-              <View key={d} style={st.list}>
-                <SSection title={DAY_NAMES[d] ?? ""} end={<SBadge label={`${byDay.get(d)?.length ?? 0} حصص`} tone={d === wd ? "mint" : "muted"} />} />
-                <View style={tStyles.list}>{(byDay.get(d) ?? []).map((s, i) => (
-                  <View key={s.id} style={[st.weekRow, i > 0 && st.border]}>
-                    <AppText variant="label" weight="bold" color={T.primary} style={[tStyles.ltr, st.time]}>{hm(s.start)}</AppText>
-                    <View style={tStyles.flex}><AppText variant="bodyStrong" weight="bold" color={T.ink} numberOfLines={1}>{s.subject}</AppText><AppText variant="caption" color={T.text2} numberOfLines={2}>{[s.section, s.room, s.period].filter(Boolean).join(" · ")}</AppText></View>
-                  </View>
-                ))}</View>
+            <View style={st.heroIcon}><CalendarDays size={30} color={T.onPrimary} /></View>
+          </View>
+        </View>
+        <SSection title={`حصص ${DAY_NAMES[day] ?? ""}`} />
+        {rows.length ? <View style={st.list}>{items.map((it) => {
+          if (it.kind === "break") return <View key={`b${it.start}`} style={st.break}><View style={st.breakIcon}><Coffee size={18} color={T.text2} /></View><AppText variant="label" color={T.text2} style={tStyles.flex}>استراحة</AppText><AppText variant="caption" color={T.text2}>{`${hm(it.start)} - ${hm(it.end)}`}</AppText></View>;
+          const s2 = it.item; const state = isToday ? timeState(s2, now) : "none"; const lesson = lessonFor(s2);
+          const live = focus?.item.id === s2.id && focus?.live;
+          return (
+            <Pressable key={s2.id} disabled={!lesson} onPress={() => lesson && onLesson(lesson)} accessibilityRole="button" style={st.slot}>
+              <View style={st.periodCol}><View style={st.periodDot}><AppText weight="extrabold" color="#FFFFFF" style={{ fontSize: 20, lineHeight: 28 }}>{s2.sort || it.index + 1}</AppText></View><AppText variant="micro" color={T.text2}>{hm(s2.start)}</AppText></View>
+              <View style={st.subjIcon}><BookOpen size={24} color={T.primary} /></View>
+              <View style={tStyles.flex}>
+                <AppText weight="extrabold" color={T.ink} numberOfLines={1} style={{ fontSize: 17, lineHeight: 24 }}>{s2.subject}</AppText>
+                <AppText variant="caption" color={T.text2} numberOfLines={1}>{[s2.section, s2.room ? `قاعة ${s2.room}` : ""].filter(Boolean).join(" · ")}</AppText>
               </View>
-            ))
-          )}
-        </DataState>
-      )}
-      <View style={st.note}><CheckCircle2 size={15} color={T.secondary} /><AppText variant="micro" color={T.text2}>جدول رسمي معتمد من إدارة مدرستك في منصة ركاز</AppText></View>
+              {state === "done" ? <SBadge label="انتهت" tone="muted" /> : live ? <SBadge label="جارية الآن" tone="mint" /> : isToday ? <SBadge label="قادمة" tone="blue" /> : null}
+            </Pressable>
+          );
+        })}</View> : <SCard><AppText color={T.text2} align="center">لا توجد حصص لك في هذا اليوم</AppText></SCard>}
+      </DataState>
     </SScreen>
   );
 }
 
 const st = StyleSheet.create({
+  heroIcon: { width: 64, height: 64, borderRadius: 24, backgroundColor: T.primary, alignItems: "center", justifyContent: "center" },
+  dotOn: { width: 6, height: 6, borderRadius: 3, backgroundColor: "#FFFFFF" },
+  periodCol: { alignItems: "center", gap: 4, width: 48 },
+  periodDot: { width: 44, height: 44, borderRadius: 22, backgroundColor: T.primary, alignItems: "center", justifyContent: "center" },
+  subjIcon: { width: 48, height: 48, borderRadius: 18, backgroundColor: T.mint, alignItems: "center", justifyContent: "center" },
+  breakIcon: { width: 40, height: 40, borderRadius: 14, backgroundColor: T.mint, alignItems: "center", justifyContent: "center" },
   list: { gap: SPACING.md },
   stats: { gap: SPACING.md },
   days: { flexDirection: "row", gap: SPACING.sm },
@@ -151,17 +134,17 @@ const st = StyleSheet.create({
   dayFixed: { flexGrow: 0, flexShrink: 0, flexBasis: "auto", width: 58 },
   shrink: { flexShrink: 1 },
   periodCompact: { width: 46, height: 52 },
-  day: { flex: 1, minHeight: 84, borderRadius: TR.tile, backgroundColor: T.surface, borderWidth: 1, borderColor: T.hairline, alignItems: "center", justifyContent: "center", gap: 2, paddingHorizontal: 2 },
+  day: { flex: 1, minHeight: 80, borderRadius: 24, backgroundColor: T.surface, borderWidth: 1, borderColor: T.hairline, alignItems: "center", justifyContent: "center", gap: 2, paddingHorizontal: 2 },
   dayOn: { backgroundColor: T.primary, borderColor: T.primary },
   dot: { width: 6, height: 6, borderRadius: 3 },
-  slot: { backgroundColor: T.surface, borderRadius: TR.tile + 4, borderWidth: 1, borderColor: T.hairline, padding: SPACING.lg, gap: SPACING.md },
+  slot: { flexDirection: "row", alignItems: "center", gap: SPACING.md, backgroundColor: T.surface, borderRadius: 26, padding: SPACING.lg },
   slotHot: { backgroundColor: T.primary, borderColor: T.primary },
   period: { width: 56, height: 56, borderRadius: TR.tile, backgroundColor: T.mint, alignItems: "center", justifyContent: "center" },
   periodHot: { backgroundColor: T.onPrimarySubtle },
   wrap: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: SPACING.xs + 2 },
   end: { alignItems: "flex-end", gap: SPACING.xs, flexShrink: 0 },
   footer: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", borderTopWidth: 1, borderTopColor: T.hairline, paddingTop: SPACING.sm, minHeight: 40 },
-  break: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: SPACING.sm, backgroundColor: T.amberWash, borderRadius: TR.tile, paddingVertical: SPACING.sm },
+  break: { flexDirection: "row", alignItems: "center", gap: SPACING.md, borderWidth: 1.5, borderStyle: "dashed", borderColor: "#BFD9CF", borderRadius: 22, padding: SPACING.md },
   weekRow: { flexDirection: "row", alignItems: "center", gap: SPACING.md, paddingVertical: SPACING.md, minHeight: 60 },
   border: { borderTopWidth: 1, borderTopColor: T.hairline },
   time: { width: 52 },

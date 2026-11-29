@@ -24,15 +24,15 @@ export const SScreen: React.FC<{ children: React.ReactNode; topInset?: boolean; 
 };
 
 /** الشريط العلوي الثابت: دائرة الحساب يمينًا، العنوان وسطره الفرعي، وزر الإشعارات يسارًا (نقطة حمراء عند وجود غير مقروء). */
-export const STopBar: React.FC<{ title: string; subtitle?: string; unread?: boolean; action?: React.ReactNode; onBell: () => void; onAccount: () => void; accountActive?: boolean }> = ({ title, subtitle, unread, action, onBell, onAccount, accountActive }) => {
+export const STopBar: React.FC<{ title: string; subtitle?: string; unread?: boolean; action?: React.ReactNode; onBell: () => void; onAccount: () => void; accountActive?: boolean; hideAvatar?: boolean }> = ({ title, subtitle, unread, action, onBell, onAccount, accountActive, hideAvatar }) => {
   const insets = useSafeAreaInsets();
   return (
     <View style={[s.topbar, { paddingTop: insets.top + SPACING.sm }]}>
-      <Pressable onPress={onAccount} accessibilityRole="button" accessibilityLabel="حسابي" hitSlop={TOUCH.hitSlop} style={({ pressed }) => [pressed && { opacity: 0.85 }]}>
+      {hideAvatar ? null : <Pressable onPress={onAccount} accessibilityRole="button" accessibilityLabel="حسابي" hitSlop={TOUCH.hitSlop} style={({ pressed }) => [pressed && { opacity: 0.85 }]}>
         <LinearGradient colors={["#176B5D", "#0F5145"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[s.me, accountActive && s.meOn]}>
           <UserRound size={24} color={S.onPrimary} />
         </LinearGradient>
-      </Pressable>
+      </Pressable>}
       <View style={s.topTitles}>
         <AppText weight="extrabold" color="#0F2A25" numberOfLines={1} accessibilityRole="header" style={s.topTitle}>{title}</AppText>
         {subtitle ? <AppText color="#6B7F79" numberOfLines={1} style={s.topSub}>{subtitle}</AppText> : null}
