@@ -148,7 +148,7 @@ export function SChips<T extends string>({ items, value, onChange, label }: { it
         return (
           <Pressable key={it.key} onPress={() => onChange(it.key)} accessibilityRole="tab" accessibilityState={{ selected: on }} style={[s.chip, on && s.chipOn]}>
             {it.count ? (
-              <View style={s.chipCount}><AppText variant="micro" weight="bold" color={S.ink}>{String(it.count)}</AppText></View>
+              <View style={s.chipCount}><AppText variant="micro" weight="bold" color="#FFFFFF">{String(it.count)}</AppText></View>
             ) : null}
             <AppText variant="label" weight={on ? "bold" : "medium"} color={on ? S.primary : S.ink} numberOfLines={1}>{it.label}</AppText>
           </Pressable>
@@ -254,7 +254,7 @@ const s = StyleSheet.create({
   chips: { gap: SPACING.sm, paddingVertical: 2 },
   chip: { minHeight: 48, flexDirection: "row", alignItems: "center", gap: SPACING.sm, borderWidth: 2, borderColor: "transparent", backgroundColor: S.surface, borderRadius: 24, paddingHorizontal: SPACING.xl, ...SHADOW.l1 },
   chipOn: { backgroundColor: "#E6F4EE", borderColor: S.primary },
-  chipCount: { minWidth: 24, height: 24, borderRadius: 12, backgroundColor: S.amber, alignItems: "center", justifyContent: "center", paddingHorizontal: 4 },
+  chipCount: { minWidth: 24, height: 24, borderRadius: 12, backgroundColor: S.primary, alignItems: "center", justifyContent: "center", paddingHorizontal: 4 },
   search: { flexDirection: "row", alignItems: "center", gap: SPACING.sm, minHeight: 56, borderRadius: R.chip, borderWidth: 1, borderColor: S.border, backgroundColor: S.surface, paddingHorizontal: SPACING.lg, ...SHADOW.l1 },
   searchInput: { flex: 1, fontSize: 15, color: S.ink, textAlign: "right", writingDirection: "rtl", paddingVertical: SPACING.sm },
 });
