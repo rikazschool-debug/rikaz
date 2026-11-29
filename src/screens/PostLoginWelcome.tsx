@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { ArrowLeftRight, Check, ChevronLeft, GraduationCap, School, ShieldCheck, Users, type LucideIcon } from "lucide-react-native";
+import { ArrowLeftRight, Check, ChevronLeft, GraduationCap, School, ShieldCheck, Users, type LucideIcon } from "../lib/icons";
 import { Pressable } from "react-native";
 import { AppText } from "../components/ui";
 import { E, EntryScreen, GradButton, GradTile, HeroCard } from "../components/entry/EntryKit";

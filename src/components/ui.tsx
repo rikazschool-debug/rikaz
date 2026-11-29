@@ -14,7 +14,7 @@ import {
   View,
   ViewStyle,
 } from "react-native";
-import { AlertCircle, CheckCircle2, Info, type LucideIcon } from "lucide-react-native";
+import { AlertCircle, CheckCircle2, Info, type LucideIcon } from "../lib/icons";
 import { useReducedMotion } from "../hooks/useReducedMotion";
 import { pressScale } from "../lib/motion";
 import { useFontSet } from "../theme/fontSet";

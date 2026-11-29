@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
-import { Star } from "lucide-react-native";
+import { Star } from "../../lib/icons";
 import { AppText, Button, Notice, TextField } from "../../components/ui";
 import { Chips, DataState, Panel, SubScreen } from "../../components/StudentKit";
 import { fetchEvalChildren, fetchEvalTeachers, saveEval, type EvalTeacher } from "../../api/teacher";
@@ -93,7 +93,7 @@ const styles = StyleSheet.create({
 
 /* ---------- الدرجات والتقييم (موك أب 51) ---------- */
 import Svg, { Circle } from "react-native-svg";
-import { Award, BookOpen, Calculator, FlaskConical, Globe, Heart, MapPin, Pencil, Star as StarIcon, Trophy, TrendingUp } from "lucide-react-native";
+import { Award, BookOpen, Calculator, FlaskConical, Globe, Heart, MapPin, Pencil, Star as StarIcon, Trophy, TrendingUp } from "../../lib/icons";
 import { fetchResults, type FamilyChild } from "../../api/student";
 import { useAuth } from "../../hooks/useAuth";
 import { SCard, SSection, SSubBar, SScreen, SBadge, SWell } from "../../components/student/SKit";

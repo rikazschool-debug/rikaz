@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
-import { CalendarDays, Check, ChevronDown, Star, Upload } from "lucide-react-native";
+import { CalendarDays, Check, ChevronDown, Star, Upload } from "../../lib/icons";
 import { AppText, Notice } from "../../components/ui";
 import { Button, TextField, Chips, DataState, Panel, SubScreen, TC as COLORS } from "../../components/teacher/TInner";
 import { createHomework, fetchMyCourses, fetchRoster, type MyCourse } from "../../api/teacher";

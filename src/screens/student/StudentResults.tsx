@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
-import { AlertTriangle, BarChart3 } from "lucide-react-native";
+import { AlertTriangle, BarChart3 } from "../../lib/icons";
 import { AppText } from "../../components/ui";
 import { FadeIn } from "../../components/FadeIn";
 import { DataState } from "../../components/StudentKit";

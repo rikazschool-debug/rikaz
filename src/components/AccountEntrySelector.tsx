@@ -1,6 +1,6 @@
 import React from "react";
 import { Pressable, StyleSheet, View } from "react-native";
-import { ClipboardList, GraduationCap, UserRound, type LucideIcon } from "lucide-react-native";
+import { ClipboardList, GraduationCap, UserRound, type LucideIcon } from "../lib/icons";
 import { AppText } from "./ui";
 import { LOGIN_COLORS, RADIUS, SPACING, TOUCH } from "../theme/tokens";
 

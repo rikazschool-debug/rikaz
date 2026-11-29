@@ -16,7 +16,7 @@ import {
   changedMarks, countMarks, DUTY_STATUS, dutyActions, EDU_STATUS, EDU_TITLE, EXEC_STATUS, HW_STATUS, LESSON_STATUS, MARK_LABEL, MARK_ORDER,
   MEETING_STATUS, nextMark, PRIORITY, slotsByDay, TASK_STATUS, type EduKind, type MarkStatus,
 } from "../../lib/teacherData";
-import { BookOpen, Building2, Calculator, CalendarCheck, CalendarDays, Check, ChevronDown, ChevronLeft, ClipboardList, Clock3, FileText, Flag, MessageSquare, Mic, MoreVertical, Paperclip, Plus, ShieldCheck, UserRound, Users, X } from "lucide-react-native";
+import { BookOpen, Building2, Calculator, CalendarCheck, CalendarDays, Check, ChevronDown, ChevronLeft, ClipboardList, Clock3, FileText, Flag, MessageSquare, Mic, MoreVertical, Paperclip, Plus, ShieldCheck, UserRound, Users, X } from "../../lib/icons";
 import { SPACING } from "../../theme/tokens";
 const TINTS = [{ bg: "#E3F2EC", fg: "#0F5145" }, { bg: "#FFEBD3", fg: "#B45309" }, { bg: "#EFE7FD", fg: "#6D3FD1" }, { bg: "#E4ECFD", fg: "#2F55C8" }, { bg: "#FCE4E6", fg: "#C0283A" }];
 import { HomeworkDetail } from "../shared/HomeworkDetail";

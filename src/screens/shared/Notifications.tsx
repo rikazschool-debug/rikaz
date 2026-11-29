@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { Linking, Pressable, ScrollView, StyleSheet, View } from "react-native";
-import { Bell, BellOff, CalendarDays, Car, Check, ClipboardCheck, FileText, Flag, Megaphone, MessageCircle, Star, TriangleAlert, Users, Video } from "lucide-react-native";
+import { Bell, BellOff, CalendarDays, Car, Check, ClipboardCheck, FileText, Flag, Megaphone, MessageCircle, Star, TriangleAlert, Users, Video } from "../../lib/icons";
 import { AppText } from "../../components/ui";
 import { SSubBar } from "../../components/student/SKit";
 import { DataState } from "../../components/StudentKit";

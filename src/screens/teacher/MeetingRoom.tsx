@@ -4,7 +4,7 @@ import {
   AudioProfileType, AudioScenarioType, ChannelProfileType, ClientRoleType, createAgoraRtcEngine, RenderModeType, RtcSurfaceView, VideoMirrorModeType, VideoSourceType,
   type IRtcEngine,
 } from "react-native-agora";
-import { ChevronRight, Hand, LogOut, Maximize2, Mic, MicOff, MoreVertical, Users, Volume2, X } from "lucide-react-native";
+import { ChevronRight, Hand, LogOut, Maximize2, Mic, MicOff, MoreVertical, Users, Volume2, X } from "../../lib/icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AppText, Notice } from "../../components/ui";
 import { Button, DataState, Panel, Pill, SubScreen, TC as COLORS } from "../../components/teacher/TInner";

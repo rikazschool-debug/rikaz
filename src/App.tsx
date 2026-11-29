@@ -3,7 +3,7 @@ import { ActivityIndicator, BackHandler, I18nManager, Platform, Pressable, Style
 import { StatusBar } from "expo-status-bar";
 import { SafeAreaProvider, useSafeAreaInsets } from "react-native-safe-area-context";
 import { Tajawal_400Regular, Tajawal_500Medium, Tajawal_700Bold, Tajawal_800ExtraBold, useFonts } from "@expo-google-fonts/tajawal";
-import { CalendarDays, GraduationCap, Home, MessagesSquare, LayoutGrid, MessageCircle, UserRound, type LucideIcon } from "lucide-react-native";
+import { CalendarDays, GraduationCap, Home, MessagesSquare, LayoutGrid, MessageCircle, UserRound, type LucideIcon } from "./lib/icons";
 import { BottomBar, type BottomItem } from "./components/BottomBar";
 import { StudentHome, type StudentSub, type StudentTab } from "./screens/student/StudentHome";
 import { StudentHomework } from "./screens/student/StudentHomework";

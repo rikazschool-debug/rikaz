@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { Alert, Linking, Platform, RefreshControl, StyleSheet, View } from "react-native";
-import { BellRing, BookOpenCheck, Briefcase, ExternalLink, IdCard, LifeBuoy, LogOut, Mail, Repeat, School, ShieldCheck, Smartphone, UsersRound } from "lucide-react-native";
+import { BellRing, BookOpenCheck, Briefcase, ExternalLink, IdCard, LifeBuoy, LogOut, Mail, Repeat, School, ShieldCheck, Smartphone, UsersRound } from "../../lib/icons";
 import { AppText, Button, Notice } from "../../components/ui";
 import { openSection } from "../../components/StudentKit";
 import { SBadge, SScreen, SSection } from "../../components/student/SKit";

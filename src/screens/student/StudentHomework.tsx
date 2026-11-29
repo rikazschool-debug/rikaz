@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
-import { CalendarDays, ChevronLeft, ClipboardCheck, PencilLine } from "lucide-react-native";
+import { CalendarDays, ChevronLeft, ClipboardCheck, PencilLine } from "../../lib/icons";
 import { AppText } from "../../components/ui";
 import { DataState } from "../../components/StudentKit";
 import { SCard, SPillTabs, SSection, SSubBar } from "../../components/student/SKit";

@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
-import { BookOpen, Calculator, Check, Coffee, FlaskConical, Globe, MapPin, Star, type LucideIcon } from "lucide-react-native";
+import { BookOpen, Calculator, Check, Coffee, FlaskConical, Globe, MapPin, Star, type LucideIcon } from "../../lib/icons";
 import { AppText } from "../../components/ui";
 import { DataState } from "../../components/StudentKit";
 import { SScreen } from "../../components/student/SKit";

@@ -1,4 +1,4 @@
-import { BookOpen, Calculator, ChartNoAxesColumnIncreasing, FlaskConical, Globe, Layers, Languages, Palette, Star, type LucideIcon } from "lucide-react-native";
+import { BookOpen, Calculator, ChartNoAxesColumnIncreasing, FlaskConical, Globe, Layers, Languages, Palette, Star, type LucideIcon } from "./icons";
 
 export type SubjectStyle = { icon: LucideIcon; bg: string; fg: string };
 

@@ -3,7 +3,7 @@ import { Image, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } f
 import { LinearGradient } from "expo-linear-gradient";
 import { StatusBar } from "expo-status-bar";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { BarChart3, ChevronLeft, ClipboardList, Clock, GraduationCap, Lock, UserRound, type LucideIcon } from "lucide-react-native";
+import { BarChart3, ChevronLeft, ClipboardList, Clock, GraduationCap, Lock, UserRound, type LucideIcon } from "../lib/icons";
 import { RikazLogo } from "../components/RikazLogo";
 import { FadeIn } from "../components/FadeIn";
 import { AppText } from "../components/ui";

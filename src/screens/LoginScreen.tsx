@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { BackHandler, KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
-import { Briefcase, ChevronRight, CircleHelp, ExternalLink, GraduationCap, IdCard, Info, Lock, Pencil, Send, ShieldCheck, Smartphone, Clock, Users } from "lucide-react-native";
+import { Briefcase, ChevronRight, CircleHelp, ExternalLink, GraduationCap, IdCard, Info, Lock, Pencil, Send, ShieldCheck, Smartphone, Clock, Users } from "../lib/icons";
 import { OtpCodeInput } from "../components/OtpCodeInput";
 import { FadeIn } from "../components/FadeIn";
 import { AppText, Button, Notice } from "../components/ui";

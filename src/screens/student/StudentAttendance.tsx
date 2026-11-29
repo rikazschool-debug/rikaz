@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
-import { Check, ChevronLeft, ChevronRight, Clock, ShieldCheck, X, type LucideIcon } from "lucide-react-native";
+import { Check, ChevronLeft, ChevronRight, Clock, ShieldCheck, X, type LucideIcon } from "../../lib/icons";
 import { AppText } from "../../components/ui";
 import { DataState } from "../../components/StudentKit";
 import { SCard, SSection, SSubBar } from "../../components/student/SKit";

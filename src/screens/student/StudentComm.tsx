@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
-import { Check, FlaskConical, Globe, Music, Plus, Trophy, type LucideIcon } from "lucide-react-native";
+import { Check, FlaskConical, Globe, Music, Plus, Trophy, type LucideIcon } from "../../lib/icons";
 import { AppText } from "../../components/ui";
 import { FadeIn } from "../../components/FadeIn";
 import { ConvRows } from "../../components/CommKit";

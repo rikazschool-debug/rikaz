@@ -1,6 +1,6 @@
 import React from "react";
 import { StyleSheet, View } from "react-native";
-import { Check, Clock } from "lucide-react-native";
+import { Check, Clock } from "../../lib/icons";
 import { AppText } from "../ui";
 import { subjectStyle } from "../../lib/subjectStyle";
 import type { LessonState } from "../../lib/studentDay";

@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { Linking, Pressable, StyleSheet, View } from "react-native";
-import { BookOpen, Paperclip, Plus } from "lucide-react-native";
+import { BookOpen, Paperclip, Plus } from "../../lib/icons";
 import { AppText, Notice } from "../../components/ui";
 import { Button, TextField, Chips, DataState, Panel, SegmentTabs, SubScreen, TC as COLORS } from "../../components/teacher/TInner";
 import { CO_CATEGORIES, CO_EMOJI, canCollaborate, fetchCommunity, fetchMaterialFiles, fetchMaterials, react, removeMaterial, shareMaterial, type Material } from "../../api/collab";

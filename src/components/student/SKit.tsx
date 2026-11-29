@@ -4,7 +4,7 @@ import { Pressable, RefreshControl, ScrollView, StyleSheet, TextInput, View, typ
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
 import { LinearGradient } from "expo-linear-gradient";
-import { Bell, ChevronRight, GraduationCap, Search, UserRound, X, type LucideIcon } from "lucide-react-native";
+import { Bell, ChevronRight, GraduationCap, Search, UserRound, X, type LucideIcon } from "../../lib/icons";
 import { AppText } from "../ui";
 import { useReducedMotion } from "../../hooks/useReducedMotion";
 import { pressScale } from "../../lib/motion";

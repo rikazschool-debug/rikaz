@@ -1,7 +1,7 @@
 import React from "react";
 import { Pressable, StyleSheet, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Bell, UserRound, type LucideIcon } from "lucide-react-native";
+import { Bell, UserRound, type LucideIcon } from "../../lib/icons";
 import { AppText } from "../ui";
 import { SWell } from "../student/SKit";
 import { useReducedMotion } from "../../hooks/useReducedMotion";

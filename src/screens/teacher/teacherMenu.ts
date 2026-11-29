@@ -1,7 +1,7 @@
 import {
   Award, BookOpen, Briefcase, CalendarDays, ClipboardCheck, ClipboardList, HeartHandshake, Library, PartyPopper, School, ShieldCheck, Sparkles, UsersRound,
   type LucideIcon,
-} from "lucide-react-native";
+} from "../../lib/icons";
 import type { EduKind } from "../../lib/teacherData";
 
 /** أقسام المعلم كما في قائمة المنصة (NAV_BY_ROLE.teacher + الأقسام الإضافية للمعلم). */

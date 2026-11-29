@@ -3,7 +3,7 @@ import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, V
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
 import { LinearGradient } from "expo-linear-gradient";
-import { ArrowLeftRight, Briefcase, Building2, GraduationCap, Users } from "lucide-react-native";
+import { ArrowLeftRight, Briefcase, Building2, GraduationCap, Users } from "../lib/icons";
 import { AppText, Card, Notice, SectionHeader, StatusPill } from "../components/ui";
 import { RikazLogo } from "../components/RikazLogo";
 import { useAuth } from "../hooks/useAuth";

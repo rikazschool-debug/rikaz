@@ -1,7 +1,7 @@
 import React from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Bell, ChevronRight, type LucideIcon } from "lucide-react-native";
+import { Bell, ChevronRight, type LucideIcon } from "../../lib/icons";
 import { AppText } from "../ui";
 import { SubChromeContext } from "../student/SKit";
 import { SPACING, TOUCH } from "../../theme/tokens";

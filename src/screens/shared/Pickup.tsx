@@ -1,7 +1,7 @@
 import { ScaledTextInput } from "../../components/Scaled";
 import React, { useEffect, useState } from "react";
 import { Alert, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
-import { Car, Check, ChevronDown, Clock, DoorOpen, Send, ShieldCheck } from "lucide-react-native";
+import { Car, Check, ChevronDown, Clock, DoorOpen, Send, ShieldCheck } from "../../lib/icons";
 import { SSection, SSubPage } from "../../components/student/SKit";
 import { GAvatar, GCta, GHeader, GKids, GPill, GSection, GTONE } from "../../components/guardian/GSub";
 import { AppText, Button, Notice, TextField } from "../../components/ui";

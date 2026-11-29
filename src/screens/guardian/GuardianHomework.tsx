@@ -16,7 +16,7 @@ import { subjectStyle } from "./GuardianEvaluation";
 import { SSection } from "../../components/student/SKit";
 import { MONTHS, DAY_NAMES } from "../../lib/studentData";
 import type { FamilyChild } from "../../api/student";
-import { BookOpen, CalendarDays, ChevronLeft, ChevronRight, ClipboardCheck } from "lucide-react-native";
+import { BookOpen, CalendarDays, ChevronLeft, ChevronRight, ClipboardCheck } from "../../lib/icons";
 
 const hwDate = (iso: string | null) => {
   if (!iso) return "";

@@ -1,7 +1,7 @@
 import React from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import type { LucideIcon } from "lucide-react-native";
+import type { LucideIcon } from "../lib/icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { useReducedMotion } from "../hooks/useReducedMotion";
 import { pressScale } from "../lib/motion";

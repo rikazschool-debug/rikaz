@@ -8,7 +8,7 @@ import { errorText, useLoad } from "../../hooks/useLoad";
 import { riyadhIso } from "../../lib/homeworkRules";
 import { blankQuestion, CHOICE_Q, EXAM_DELIVERY, examArgs, examFormError, examTotal, QUESTION_TYPES, withType, type ExamDelivery, type ExamForm, type ExamQuestion } from "../../lib/examRules";
 import { Select, IconField, Toggle } from "./NewHomework";
-import { CalendarCheck, CalendarDays, Clock, Star, Timer } from "lucide-react-native";
+import { CalendarCheck, CalendarDays, Clock, Star, Timer } from "../../lib/icons";
 import { nextDays } from "../../lib/homeworkRules";
 import { riyadhToday } from "../../lib/studentData";
 import { SPACING } from "../../theme/tokens";

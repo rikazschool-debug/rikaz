@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
-import { Banknote, CalendarClock, Check, ChevronLeft, FingerprintPattern, FilePenLine, Gavel, HandCoins, MapPin, Package, TreePalm, Wallet, X } from "lucide-react-native";
+import { Banknote, CalendarClock, Check, ChevronLeft, FingerprintPattern, FilePenLine, Gavel, HandCoins, MapPin, Package, TreePalm, Wallet, X } from "../../../lib/icons";
 import Svg, { Circle } from "react-native-svg";
 import { AppText, Notice } from "../../../components/ui";
 import { Button, DataState, SubScreen, TextField } from "../../../components/teacher/TInner";

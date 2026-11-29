@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { StatusBar } from "expo-status-bar";
-import { Check, ChevronLeft, ChevronRight, Clock3, X } from "lucide-react-native";
+import { Check, ChevronLeft, ChevronRight, Clock3, X } from "../../lib/icons";
 import { AppText } from "../../components/ui";
 import { DataState } from "../../components/StudentKit";
 import { fetchAttendance } from "../../api/student";

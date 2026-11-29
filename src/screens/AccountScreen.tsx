@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { Alert, Linking, Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
-import { ArrowLeftRight, ChevronLeft, ExternalLink, LogOut, UserRound } from "lucide-react-native";
+import { ArrowLeftRight, ChevronLeft, ExternalLink, LogOut, UserRound } from "../lib/icons";
 import { AppText, Button, Card, Divider, IconTile, Notice, SectionHeader, StatusPill } from "../components/ui";
 import { useAuth } from "../hooks/useAuth";
 import { ACCOUNT_KIND_LABEL, accountKind, contextLabel } from "../lib/contexts";
@@ -10,7 +10,7 @@ import { displayableEmail } from "../lib/identity";
 import { CONFIG } from "../config";
 import { confirmAccountDeletion } from "../lib/deletionPrompt";
 import { COLORS, RADIUS, SHADOWS, SPACING } from "../theme/tokens";
-import type { LucideIcon } from "lucide-react-native";
+import type { LucideIcon } from "../lib/icons";
 
 const Row: React.FC<{ icon: LucideIcon; title: string; subtitle?: string; onPress: () => void }> = ({ icon, title, subtitle, onPress }) => (
   <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={title} android_ripple={{ color: COLORS.primaryTint }} style={({ pressed }) => [styles.row, pressed && { backgroundColor: COLORS.muted }]}>

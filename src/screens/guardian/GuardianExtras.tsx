@@ -10,7 +10,7 @@ import { fetchOverview, type FamilyChild } from "../../api/student";
 import { useAuth } from "../../hooks/useAuth";
 import { errorText, useLoad } from "../../hooks/useLoad";
 import { daysAgo, riyadhToday, schoolDate, schoolTime } from "../../lib/studentData";
-import { CalendarCheck, CalendarDays, Check, ChevronRight, Clock, CreditCard, DoorOpen, Download, FileText, Info, Megaphone, Plus, School, Send, Users, Wallet } from "lucide-react-native";
+import { CalendarCheck, CalendarDays, Check, ChevronRight, Clock, CreditCard, DoorOpen, Download, FileText, Info, Megaphone, Plus, School, Send, Users, Wallet } from "../../lib/icons";
 import { SBadge, SChips, SSection, SWell } from "../../components/student/SKit";
 import { G, GAvatar, GCta, GHeader, GKids, GPill, GSection, GTONE, GWell, type GTone } from "../../components/guardian/GSub";
 import { COLORS, SPACING } from "../../theme/tokens";

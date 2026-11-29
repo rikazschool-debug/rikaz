@@ -4,7 +4,7 @@ import {
   Award, Bell, BookOpen, Briefcase, CalendarDays, ClipboardCheck, ClipboardList, DoorOpen, FileBarChart, GraduationCap,
   HeartHandshake, HeartPulse, LifeBuoy, LucideIcon, Megaphone, MessagesSquare, Network, PartyPopper, ScanLine, School,
   ShieldCheck, Sparkles, UserCog, Users, UsersRound,
-} from "lucide-react-native";
+} from "../lib/icons";
 import { AppText } from "./ui";
 import { FadeIn } from "./FadeIn";
 import { useReducedMotion } from "../hooks/useReducedMotion";

@@ -3,7 +3,7 @@ import { Alert, Image, Linking, Platform, Pressable, StyleSheet, View } from "re
 import * as DocumentPicker from "expo-document-picker";
 import * as ImagePicker from "expo-image-picker";
 import { RecordingPresets, requestRecordingPermissionsAsync, setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus, useAudioRecorder, useAudioRecorderState } from "expo-audio";
-import { FileText, ImageIcon, Mic, Paperclip, Pause, Play, Square, Trash2, Upload, X } from "lucide-react-native";
+import { FileText, ImageIcon, Mic, Paperclip, Pause, Play, Square, Trash2, Upload, X } from "../../lib/icons";
 import { AppText } from "../../components/ui";
 import { signedFileUrl, type ChatFile, type ChatLimits } from "../../api/family";
 import { clipSeconds, fileKind, fmtSec } from "../../lib/chatFiles";

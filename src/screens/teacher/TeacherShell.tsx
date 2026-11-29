@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { BackHandler, Linking, Pressable, StyleSheet, View } from "react-native";
-import { BarChart3, CalendarDays, ExternalLink, Globe, GraduationCap, LayoutGrid, LifeBuoy, MessageCircle, MessagesSquare, UserRound } from "lucide-react-native";
+import { BarChart3, CalendarDays, ExternalLink, Globe, GraduationCap, LayoutGrid, LifeBuoy, MessageCircle, MessagesSquare, UserRound } from "../../lib/icons";
 import { BottomBar, type BottomItem } from "../../components/BottomBar";
 import { AppText, Notice } from "../../components/ui";
 import { openSection } from "../../components/StudentKit";

@@ -2,7 +2,7 @@ import { ScaledTextInput } from "../Scaled";
 import React, { forwardRef, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, TextInput, View, type TextInputProps } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
-import type { LucideIcon } from "lucide-react-native";
+import type { LucideIcon } from "../../lib/icons";
 import { AppText } from "../ui";
 import { useFontSet } from "../../theme/fontSet";
 

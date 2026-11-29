@@ -4,8 +4,8 @@ import { StyleSheet, type StyleProp, type TextStyle } from "react-native";
  * مقياس واجهة موحّد: الأحجام في التصميم المعتمد كبيرة على الجهاز الفعلي، فنصغّر النص والمسافات
  * من نقطة واحدة بدل تعديل كل شاشة. الأرقام هنا هي المرجع الوحيد.
  */
-export const TEXT_SCALE = 0.88; // حجم الخط وارتفاع السطر
-export const SPACE_SCALE = 0.9; // الحشو (padding) والهوامش (margin) والفجوات (gap)
+export const TEXT_SCALE = 0.80; // حجم الخط وارتفاع السطر
+export const SPACE_SCALE = 0.86; // الحشو (padding) والهوامش (margin) والفجوات (gap)
 /** سقف تكبير النص بحسب إعداد خط الجهاز، حتى لا يضخّم الواجهة */
 export const MAX_FONT_MULT = 1.1;
 const MIN_FONT = 11;

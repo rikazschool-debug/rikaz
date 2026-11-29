@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
-import { Clock } from "lucide-react-native";
+import { Clock } from "../../lib/icons";
 import { AppText } from "../../components/ui";
 import { FadeIn } from "../../components/FadeIn";
 import { BackHeader, DataState } from "../../components/StudentKit";

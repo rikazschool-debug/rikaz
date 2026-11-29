@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { Pressable, RefreshControl, StyleSheet, View } from "react-native";
-import { BookOpen, CalendarDays, CalendarPlus, ChevronLeft, ClipboardCheck, Clock3, Coffee, GraduationCap, Megaphone, UserCheck } from "lucide-react-native";
+import { BookOpen, CalendarDays, CalendarPlus, ChevronLeft, ClipboardCheck, Clock3, Coffee, GraduationCap, Megaphone, UserCheck } from "../../lib/icons";
 import { AppText, Button } from "../../components/ui";
 import { DataState } from "../../components/StudentKit";
 import { SBadge, SCard, SScreen, SSection, SWell } from "../../components/student/SKit";

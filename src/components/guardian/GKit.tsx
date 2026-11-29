@@ -1,7 +1,7 @@
 import React from "react";
 import { ActivityIndicator, Linking, Pressable, StyleSheet, View } from "react-native";
 import Constants from "expo-constants";
-import { ChevronLeft, LogOut, ShieldCheck, Trash2, type LucideIcon } from "lucide-react-native";
+import { ChevronLeft, LogOut, ShieldCheck, Trash2, type LucideIcon } from "../../lib/icons";
 import { AppText } from "../ui";
 import { SSection, SWell } from "../student/SKit";
 import { CONFIG } from "../../config";

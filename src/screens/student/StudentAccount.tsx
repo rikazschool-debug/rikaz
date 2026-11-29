@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { Alert, Platform, Pressable, StyleSheet, View } from "react-native";
 import { LogoutButton, PrivacyRows, VersionLine } from "../../components/guardian/GKit";
-import { BadgeCheck, BookOpen, CircleCheck, ShieldCheck, Users, ChevronLeft, ExternalLink, GraduationCap, Home, IdCard, Lock, Mail, Repeat, UserRound, type LucideIcon } from "lucide-react-native";
+import { BadgeCheck, BookOpen, CircleCheck, ShieldCheck, Users, ChevronLeft, ExternalLink, GraduationCap, Home, IdCard, Lock, Mail, Repeat, UserRound, type LucideIcon } from "../../lib/icons";
 import { AppText, Button, Notice } from "../../components/ui";
 import { openSection, WEB_HINT } from "../../components/StudentKit";
 import { SBadge, SScreen, SSection } from "../../components/student/SKit";

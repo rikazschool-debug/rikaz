@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { StyleSheet, View } from "react-native";
-import { CircleAlert, FilePenLine, FileText, Gavel, Package, Wallet } from "lucide-react-native";
+import { CircleAlert, FilePenLine, FileText, Gavel, Package, Wallet } from "../../../lib/icons";
 import { AppText, Notice } from "../../../components/ui";
 import { Button, DataState, SubScreen } from "../../../components/teacher/TInner";
 import { errorText, useLoad } from "../../../hooks/useLoad";

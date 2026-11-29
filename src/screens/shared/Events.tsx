@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { AppText, Button, Notice, TextField } from "../../components/ui";
-import { Check, ChevronLeft, ChevronRight, Clock, Info, MapPin, Plus, Trophy } from "lucide-react-native";
+import { Check, ChevronLeft, ChevronRight, Clock, Info, MapPin, Plus, Trophy } from "../../lib/icons";
 import { DataState, Panel, Pill } from "../../components/StudentKit";
 import { SCard, SSection, SSubPage } from "../../components/student/SKit";
 import { APP_STATUS, canConsent, EVT_KIND, EVT_STATUS, fetchEvents, giveConsent, type FamilyEvent } from "../../api/family";

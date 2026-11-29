@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
-import { Bell, CalendarCheck, Clock3, Home, Wallet, type LucideIcon } from "lucide-react-native";
+import { Bell, CalendarCheck, Clock3, Home, Wallet, type LucideIcon } from "../../lib/icons";
 import { AppText } from "../../components/ui";
 import { CommHeader, ConvRows } from "../../components/CommKit";
 import { DataState } from "../../components/StudentKit";

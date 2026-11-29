@@ -1,6 +1,6 @@
 import React from "react";
 import { StyleSheet, View } from "react-native";
-import type { LucideIcon } from "lucide-react-native";
+import type { LucideIcon } from "../../../lib/icons";
 import { AppText } from "../../../components/ui";
 import { SWell } from "../../../components/student/SKit";
 import { T, TR, TSHADOW } from "../../../theme/teacher";

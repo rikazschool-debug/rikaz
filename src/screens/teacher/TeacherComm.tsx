@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { Pressable, View } from "react-native";
-import { Archive } from "lucide-react-native";
+import { Archive } from "../../lib/icons";
 import { AppText } from "../../components/ui";
 import { DataState } from "../../components/StudentKit";
 import { SChips, SSearch, SSection } from "../../components/student/SKit";

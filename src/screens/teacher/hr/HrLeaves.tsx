@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { StyleSheet, View } from "react-native";
-import { TreePalm, Plus, Thermometer } from "lucide-react-native";
+import { TreePalm, Plus, Thermometer } from "../../../lib/icons";
 import { AppText, Notice } from "../../../components/ui";
 import { Button, DataState, SubScreen, TextField } from "../../../components/teacher/TInner";
 import { errorText, useLoad } from "../../../hooks/useLoad";

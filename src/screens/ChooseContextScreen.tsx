@@ -2,7 +2,7 @@ import React, { useMemo, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
-import { Check, ChevronRight, Plus, School } from "lucide-react-native";
+import { Check, ChevronRight, Plus, School } from "../lib/icons";
 import { AppText, Button, Notice } from "../components/ui";
 import { E, EntryScreen, GradButton } from "../components/entry/EntryKit";
 import { useAuth } from "../hooks/useAuth";

@@ -1,6 +1,6 @@
 import React from "react";
 import { Pressable, StyleSheet, View } from "react-native";
-import { Plus } from "lucide-react-native";
+import { Plus } from "../lib/icons";
 import { AppText } from "./ui";
 import type { Conversation } from "../api/family";
 import { shortWhen } from "../lib/studentDay";

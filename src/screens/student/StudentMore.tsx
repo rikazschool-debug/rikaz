@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { StyleSheet, View } from "react-native";
-import { Award, CalendarCheck, ClipboardCheck, ClipboardList, DoorOpen, Building2, PartyPopper, SlidersHorizontal, Trophy, type LucideIcon } from "lucide-react-native";
+import { Award, CalendarCheck, ClipboardCheck, ClipboardList, DoorOpen, Building2, PartyPopper, SlidersHorizontal, Trophy, type LucideIcon } from "../../lib/icons";
 import { AppText } from "../../components/ui";
 import { SScreen, SSearch } from "../../components/student/SKit";
 import { ServiceTile } from "../../components/student/ServiceTile";

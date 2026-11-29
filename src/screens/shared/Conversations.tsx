@@ -1,7 +1,7 @@
 import { ScaledTextInput } from "../../components/Scaled";
 import React, { useEffect, useRef, useState } from "react";
 import { Alert, Pressable, StyleSheet, TextInput, View } from "react-native";
-import { Briefcase, Check, Home, MessageCircle, MoreVertical, Plus, Search, Send, Users, X } from "lucide-react-native"
+import { Briefcase, Check, Home, MessageCircle, MoreVertical, Plus, Search, Send, Users, X } from "../../lib/icons"
 import { AppText, Button, Notice, TextField } from "../../components/ui";
 import { Chips, DataState, Panel, Pill, SubScreen } from "../../components/StudentKit";
 import { SubScreen as TSubScreen } from "../../components/teacher/TInner";

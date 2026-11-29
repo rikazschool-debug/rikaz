@@ -1,6 +1,6 @@
 import React from "react";
 import { ActivityIndicator, StyleSheet, View } from "react-native";
-import { Check } from "lucide-react-native";
+import { Check } from "../lib/icons";
 import { AppText } from "./ui";
 import { RikazLogo } from "./RikazLogo";
 

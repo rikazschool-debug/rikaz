@@ -1,7 +1,7 @@
 import { ScaledTextInput } from "../../components/Scaled";
 import React, { useMemo, useState } from "react";
 import { Linking, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
-import { CalendarDays, Check, ChevronDown, ChevronRight, ClipboardList, Clock3, Download, FileText, MessageCircle, MoreVertical, Paperclip, Send, UserRound, X } from "lucide-react-native";
+import { CalendarDays, Check, ChevronDown, ChevronRight, ClipboardList, Clock3, Download, FileText, MessageCircle, MoreVertical, Paperclip, Send, UserRound, X } from "../../lib/icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
 import { T } from "../../theme/teacher";

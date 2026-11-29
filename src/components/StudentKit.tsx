@@ -2,7 +2,7 @@ import React from "react";
 import { ActivityIndicator, Linking, Pressable, RefreshControl, ScrollView, StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
-import { ChevronLeft, ChevronRight, ExternalLink, Inbox, WifiOff, type LucideIcon } from "lucide-react-native";
+import { ChevronLeft, ChevronRight, ExternalLink, Inbox, WifiOff, type LucideIcon } from "../lib/icons";
 import { AppText } from "./ui";
 import { RikazLogo } from "./RikazLogo";
 import { useReducedMotion } from "../hooks/useReducedMotion";

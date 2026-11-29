@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
-import { ChevronLeft, HandCoins, Plus, ReceiptText, TrendingDown, TrendingUp } from "lucide-react-native";
+import { ChevronLeft, HandCoins, Plus, ReceiptText, TrendingDown, TrendingUp } from "../../../lib/icons";
 import { AppText, Notice } from "../../../components/ui";
 import { Button, DataState, SubScreen, TextField } from "../../../components/teacher/TInner";
 import { errorText, useLoad } from "../../../hooks/useLoad";

@@ -1,7 +1,7 @@
 import React, { useMemo } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
-import { Award, ChevronLeft, ClipboardCheck, ClipboardList, Clock } from "lucide-react-native";
+import { Award, ChevronLeft, ClipboardCheck, ClipboardList, Clock } from "../../lib/icons";
 import { AppText } from "../../components/ui";
 import { FadeIn } from "../../components/FadeIn";
 import { SScreen } from "../../components/student/SKit";

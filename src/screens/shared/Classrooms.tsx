@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { Linking, Pressable, ScrollView, StyleSheet, View } from "react-native";
-import { Calculator, ChevronLeft, MessageCircle, Paperclip, Pin, School } from "lucide-react-native";
+import { Calculator, ChevronLeft, MessageCircle, Paperclip, Pin, School } from "../../lib/icons";
 import { SCard, SSearch, SSection, SSubPage } from "../../components/student/SKit";
 import type { SectionRoom } from "../../api/family";
 import { subjectStyle } from "../../lib/subjectStyle";
