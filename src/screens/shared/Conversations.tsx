@@ -3,8 +3,9 @@ import { schoolDay } from "../../lib/chatDay";
 import { ConvAttachments } from "./ConvAttachments";
 import { lastSeenText, usePresenceMyConvs } from "../../hooks/usePresence";
 import { ScaledTextInput } from "../../components/Scaled";
+import { useStaffAsk } from "../../components/staff/StaffKit";
 import React, { useEffect, useRef, useState } from "react";
-import { Alert, Pressable, StyleSheet, TextInput, View } from "react-native";
+import { Pressable, StyleSheet, TextInput, View } from "react-native";
 import { Briefcase, Check, Home, MessageCircle, MoreVertical, Plus, Search, Send, Users, X } from "../../lib/icons"
 import { AppText, Button, Notice, TextField } from "../../components/ui";
 import { Chips, DataState, Panel, Pill, SubScreen } from "../../components/StudentKit";
@@ -74,23 +75,17 @@ export const ConversationList: React.FC<{ role: Role | "teacher"; onOpen: (c: Co
 /** المحادثة نفسها: الرسائل الأحدث، تحميل الأقدم، الرد، والتعليم كمقروء. */
 const REPORT_REASONS = ["محتوى مسيء", "تنمّر أو تحرش", "محتوى غير لائق", "سبب آخر"];
 
-/** يسأل عن السبب ثم يرسل البلاغ إلى مراجعي المدرسة. */
-function askReport(messageId: string) {
-  Alert.alert("إبلاغ عن الرسالة", "اختر سبب البلاغ. سيصل البلاغ إلى مراجعي المدرسة.", [
-    ...REPORT_REASONS.map((reason) => ({
-      text: reason,
-      onPress: () => {
-        reportMessage(messageId, reason).then(
-          () => Alert.alert("تم إرسال البلاغ", "شكرًا لك. ستراجعه إدارة المدرسة."),
-          (e) => Alert.alert("تعذّر إرسال البلاغ", errorText(e, "حاول مرة أخرى لاحقًا.")),
-        );
-      },
-    })),
-    { text: "إلغاء", style: "cancel" as const },
-  ]);
+/** يسأل عن السبب (ورقة سفلية) ثم يرسل البلاغ إلى مراجعي المدرسة. */
+type Asker = ReturnType<typeof useStaffAsk>;
+async function askReport(ask: Asker, messageId: string) {
+  const reason = await ask.choose("إبلاغ عن الرسالة", REPORT_REASONS, "اختر سبب البلاغ. سيصل البلاغ إلى مراجعي المدرسة.");
+  if (!reason) return;
+  try { await reportMessage(messageId, reason); await ask.info("تم إرسال البلاغ", "شكرًا لك. ستراجعه إدارة المدرسة."); }
+  catch (e) { await ask.info("تعذّر إرسال البلاغ", errorText(e, "حاول مرة أخرى لاحقًا.")); }
 }
 
 export const Thread: React.FC<{ conv: Conversation; onBack: () => void; preview?: Message[]; eyebrow?: string; peerOnline?: boolean }> = ({ conv, onBack, preview, eyebrow, peerOnline }) => {
+  const ask = useStaffAsk();
   const [rows, setRows] = useState<Message[] | null>(preview ?? null);
   const [error, setError] = useState(false);
   const [more, setMore] = useState(!preview);
@@ -152,7 +147,7 @@ export const Thread: React.FC<{ conv: Conversation; onBack: () => void; preview?
   if (showFiles) return <ConvAttachments convId={conv.id} title={conv.title ?? "محادثة"} onBack={() => setShowFiles(false)} />;
   return (
     <SubScreen title={conv.title ?? "محادثة"} eyebrow={<View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>{peerOnline || peer?.online ? <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: "#18A058" }} /> : null}<AppText color={peer?.online ? "#18A058" : "#6B7F79"} numberOfLines={1} style={{ fontSize: 13, lineHeight: 19 }}>{peer ? (peer.online ? "متصل" : lastSeenText(peer.last_seen)) : eyebrow ?? `${KIND_LABEL[conv.kind] ?? "محادثة"}${conv.student_name ? ` · ${conv.student_name}` : ""}`}</AppText></View>} onBack={onBack} footer={composerFooter} stickBottom scrollToken={sentTick}
-      action={<Pressable onPress={() => { const last = [...(rows ?? [])].reverse().find((m) => !m.mine && !m.deleted_at); Alert.alert("خيارات المحادثة", undefined, [{ text: "عرض المرفقات", onPress: () => setShowFiles(true) }, ...(last ? [{ text: "إبلاغ عن آخر رسالة", onPress: () => askReport(last.id) }] : []), { text: "إلغاء", style: "cancel" as const }]); }} accessibilityRole="button" accessibilityLabel="خيارات المحادثة" hitSlop={10} style={{ width: 46, height: 46, borderRadius: 16, backgroundColor: "#E8F3EE", alignItems: "center", justifyContent: "center" }}><MoreVertical size={20} color="#0F2A25" /></Pressable>}
+      action={<Pressable onPress={() => { (async () => { const last = [...(rows ?? [])].reverse().find((m) => !m.mine && !m.deleted_at); const c = await ask.choose("خيارات المحادثة", ["عرض المرفقات", ...(last ? ["إبلاغ عن آخر رسالة"] : [])]); if (c === "عرض المرفقات") setShowFiles(true); else if (c && last) askReport(ask, last.id); })(); }} accessibilityRole="button" accessibilityLabel="خيارات المحادثة" hitSlop={10} style={{ width: 46, height: 46, borderRadius: 16, backgroundColor: "#E8F3EE", alignItems: "center", justifyContent: "center" }}><MoreVertical size={20} color="#0F2A25" /></Pressable>}
       leading={<View style={[styles.hAvatar, { backgroundColor: "#DDF1EB" }]}><AppText weight="extrabold" color="#0F5145" style={styles.hInitial}>{String(conv.title ?? "؟").replace(/^أ\.\s*/, "").trim().charAt(0)}</AppText></View>}>
       <DataState loading={!rows && !error} error={error} empty={!!rows && !rows.length} emptyTitle="لا رسائل بعد" emptyHint={readOnly ? undefined : "اكتب رسالتك الأولى بالأسفل."} onRetry={load}>
         <View style={styles.gap}>
@@ -164,7 +159,7 @@ export const Thread: React.FC<{ conv: Conversation; onBack: () => void; preview?
             return (
             <React.Fragment key={m.id}>
             {newDay ? <View style={styles.dayChip}><AppText variant="micro" weight="bold" color={COLORS.primary}>{day}</AppText></View> : null}
-            <Pressable onLongPress={!m.mine && !m.deleted_at ? () => askReport(m.id) : undefined} accessibilityLabel={!m.mine && !m.deleted_at ? "إبلاغ عن الرسالة (ضغطة مطولة)" : undefined} style={[styles.bubble, m.mine ? styles.mine : styles.theirs]}>
+            <Pressable onLongPress={!m.mine && !m.deleted_at ? () => askReport(ask, m.id) : undefined} accessibilityLabel={!m.mine && !m.deleted_at ? "إبلاغ عن الرسالة (ضغطة مطولة)" : undefined} style={[styles.bubble, m.mine ? styles.mine : styles.theirs]}>
               {!m.mine && (conv.kind === "group" || conv.kind === "family") ? <AppText variant="micro" weight="bold" color={COLORS.primary}>{`${m.sender_name ?? ""}${m.sender_label ? ` · ${m.sender_label}` : ""}`}</AppText> : null}
               {m.files?.length && !m.deleted_at ? <MessageFiles files={m.files} mine={m.mine} /> : null}
               {m.body || m.deleted_at ? <AppText variant="body" style={{ fontSize: 16, lineHeight: 27 }} color={m.mine ? COLORS.primaryForeground : COLORS.foreground}>{m.deleted_at ? "حُذفت هذه الرسالة" : m.body ?? ""}</AppText> : null}
@@ -186,6 +181,7 @@ export const Thread: React.FC<{ conv: Conversation; onBack: () => void; preview?
         </View>
       </DataState>
       {sendErr ? <Notice tone="error">{sendErr}</Notice> : null}
+    {ask.node}
     </SubScreen>
   );
 };

@@ -59,11 +59,11 @@ export function useRunner() {
   return { busy, run, msg, setMsg, node };
 }
 
-type AskOpts = { title: string; label?: string; message?: string; confirm?: string; numeric?: boolean; required?: boolean; text?: boolean };
+type AskOpts = { title: string; label?: string; message?: string; confirm?: string; numeric?: boolean; required?: boolean; text?: boolean; options?: string[]; hideCancel?: boolean };
 type Pending = AskOpts & { resolve: (v: string | null) => void };
 
 /** بديل عن نوافذ النظام: ورقة سفلية للتأكيد أو لإدخال نص قصير (سبب، رقم). */
-export function useStaffAsk(): { askText: (o: AskOpts) => Promise<string | null>; confirm: (title: string, message?: string, ok?: string) => Promise<boolean>; node: React.ReactNode } {
+export function useStaffAsk(): { askText: (o: AskOpts) => Promise<string | null>; confirm: (title: string, message?: string, ok?: string) => Promise<boolean>; choose: (title: string, options: string[], message?: string) => Promise<string | null>; info: (title: string, message?: string) => Promise<void>; node: React.ReactNode } {
   const [p, setP] = useState<Pending | null>(null);
   const [val, setVal] = useState("");
   const ref = useRef<Pending | null>(null);
@@ -71,6 +71,8 @@ export function useStaffAsk(): { askText: (o: AskOpts) => Promise<string | null>
   const done = (v: string | null) => { const c = ref.current; ref.current = null; setP(null); c?.resolve(v); };
   const askText = (o: AskOpts) => new Promise<string | null>((resolve) => open({ ...o, text: true, resolve }));
   const confirm = (title: string, message?: string, ok = "تأكيد") => new Promise<boolean>((resolve) => open({ title, message, confirm: ok, resolve: (v) => resolve(v !== null) }));
+  const choose = (title: string, options: string[], message?: string) => new Promise<string | null>((resolve) => open({ title, message, options, resolve }));
+  const info = (title: string, message?: string) => new Promise<void>((resolve) => open({ title, message, confirm: "حسنًا", hideCancel: true, resolve: () => resolve() }));
   const need = p?.text && p.required !== false;
   const node = (
     <Modal visible={!!p} transparent animationType="slide" onRequestClose={() => done(null)}>
@@ -81,16 +83,23 @@ export function useStaffAsk(): { askText: (o: AskOpts) => Promise<string | null>
             <AppText weight="extrabold" color={T.ink} style={{ fontSize: 16, lineHeight: 24 }}>{p?.title ?? ""}</AppText>
             {p?.message ? <AppText color={T.text2} style={{ fontSize: 13, lineHeight: 21 }}>{p.message}</AppText> : null}
             {p?.text ? <TextField label={p.label ?? "التفاصيل"} value={val} onChangeText={setVal} multiline={!p.numeric} keyboardType={p.numeric ? "number-pad" : "default"} maxLength={p.numeric ? 4 : 400} ltr={p.numeric} autoFocus /> : null}
-            <View style={st.actionRow}>
-              <StaffBtn title={p?.confirm ?? "تأكيد"} disabled={!!need && !val.trim()} onPress={() => done(p?.text ? val.trim() : "ok")} />
-              <StaffBtn title="إلغاء" variant="secondary" onPress={() => done(null)} />
-            </View>
+            {p?.options ? (
+              <View style={{ gap: 8 }}>
+                {p.options.map((o) => <StaffBtn key={o} title={o} variant="secondary" onPress={() => done(o)} />)}
+                <StaffBtn title="إلغاء" variant="secondary" onPress={() => done(null)} />
+              </View>
+            ) : (
+              <View style={st.actionRow}>
+                <StaffBtn title={p?.confirm ?? "تأكيد"} disabled={!!need && !val.trim()} onPress={() => done(p?.text ? val.trim() : "ok")} />
+                {p?.hideCancel ? null : <StaffBtn title="إلغاء" variant="secondary" onPress={() => done(null)} />}
+              </View>
+            )}
           </Pressable>
         </Pressable>
       </KeyboardAvoidingView>
     </Modal>
   );
-  return { askText, confirm, node };
+  return { askText, confirm, choose, info, node };
 }
 
 const st = StyleSheet.create({
