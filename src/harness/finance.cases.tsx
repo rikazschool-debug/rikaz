@@ -12,6 +12,9 @@ import Preview from "./Preview";
 import { ProcurementScreen } from "../screens/staff/finance/ProcurementScreen";
 import { DiscountSheet, TransportSheet, CreditSheet } from "../screens/staff/finance/StudentFileActions";
 import { REPORTS, ReportView } from "../screens/staff/finance/SfReports";
+import { GuardianFamilyFinance } from "../screens/guardian/GuardianFamilyFinance";
+import { GuardianGuidance } from "../screens/guardian/GuardianGuidance";
+import { GiftedFamilyInbox } from "../screens/staff/care/GiftedFamilyInbox";
 import { StudentFinanceScreen } from "../screens/staff/finance/StudentFinanceScreen";
 
 const bal = (gross: number, discount: number, recorded: number) => ({ gross, discount, net: gross - discount, recorded, remaining: gross - discount - recorded, credit: 0 });
@@ -69,6 +72,16 @@ RPC["f-sf-disc"] = RPC["f-sf-all"]!; RPC["f-sf-trans"] = RPC["f-sf-all"]!; RPC["
 RPC["f-sf-rep"] = { ...RPC["f-sf"]!, sf_obligation_lines: [{ student_id: "s1", name: "منى العتيبي", cls: { stage: "الابتدائية", grade: "الثالث", section: "أ" }, year: "1448/1449", term: 1, kind: "tuition", status: "pending", balance: bal(9000, 900, 4000), previous: false, overdue: true, days_late: 59 }] };
 RPC["f-sf-fees"] = { ...RPC["f-sf"]!, sf_can: true, sf_setup: { years: [{ id: "y2", name: "1448/1449", is_current: true }, { id: "y1", name: "1447/1448" }], schools: [{ id: "1", name: "مدرسة الاختبار" }], grades: [{ id: "g1", name: "الأول", stage_id: "st1", stage: "الابتدائية" }, { id: "g2", name: "الثاني", stage_id: "st1", stage: "الابتدائية" }, { id: "g3", name: "الأول المتوسط", stage_id: "st2", stage: "المتوسطة" }], prices: [{ id: "p1", year_id: "y2", kind: "tuition", grade_id: "g1", term1: 6000, term2: 6000, status: "approved", due1: "2026-09-01", school_id: "1" }, { id: "p2", year_id: "y2", kind: "tuition", grade_id: "g2", term1: 5500, term2: 5500, status: "draft" }, { id: "p3", year_id: "y2", kind: "transport", transport_type: "round_trip", term1: 1200, term2: 1200, status: "approved" }], discounts: [{ id: "d1", name: "خصم الإخوة", value_type: "percent", value: 10, kind: "tuition", terms: [1, 2], school_ids: [], stage_ids: [], grade_ids: [], starts: "2026-08-01", ends: "2027-06-30", date_status: "active", year_key: "1448/1449", sibling_min: 2, automatic: true, active: true }] }, sf_reprice_preview: { affected: 2, difference: 1000, credit: 0, rows: [{ obligation_id: "o1", name: "منى العتيبي", term: 1, old_amount: 5500, new_amount: 6000, discount: 0, recorded: 2000, remaining_before: 3500, remaining_after: 4000 }] } };
 RPC["f-sf-plinks"] = { ...RPC["f-sf"]!, sf_can: true, fin_pay_get: { banks: [{ bank: "الراجحي", holder: "مدارس ركاز الأهلية", iban: "SA0380000000608010167519" }], links: [{ label: "سداد الرسوم", url: "https://pay.example.sa/rikaz" }], note: "يرجى إرفاق إيصال التحويل.", updated_at: null } };
+const OB = (id: string, kind: string, term: number, net: number, rec: number) => ({ id, kind, term, status: "pending", year_id: "y1", balance: { gross: net, discount: 0, net, recorded: rec, remaining: net - rec, credit: 0 } });
+const FAMILY = { years: ["1448/1449", "1447/1448"], children: [
+  { student: { id: "s1", name: "منى العتيبي", school: "مدرسة الاختبار", placed: true }, updated_at: "2026-11-20T09:00:00Z", year_key: "1448/1449", obligations: [OB("o1", "tuition", 1, 6000, 6000), OB("o2", "tuition", 2, 6000, 2000), OB("o3", "transport", 1, 1200, 0)], transport: [{ active: true, transport_type: "round_trip" }], discounts: [],
+    previous: [{ carry_id: "c1", year: "1447/1448", school: "مدرسة الاختبار", days_late: 12, obligation: OB("po", "tuition", 2, 3000, 500) }] },
+  { student: { id: "s2", name: "خالد العتيبي", school: "مدرسة الاختبار", placed: false }, updated_at: "2026-11-21T09:00:00Z", year_key: "1448/1449", obligations: [], transport: [], discounts: [], previous: [] }] };
+const GRCP = [{ id: "r1", number: "R-0001", student_id: "s1", status: "valid", issued_at: "2026-10-01T09:00:00Z", snapshot: { paid_at: "2026-10-01", amount: 6000, method: "bank", student: { name: "منى العتيبي" }, allocations: [{ kind: "tuition", term: 1, amount: 6000 }] } }];
+RPC["f-sf"]!["sf_siblings"] = [{ id: "s1", name: "منى العتيبي", school: "مدرسة الاختبار", stage: "الابتدائية", grade: "الثالث", rank: 1, sibling_discount: 0 }, { id: "s9", name: "ريم العتيبي", school: "فرع البنات", stage: "المتوسطة", grade: "الأول", rank: 2, sibling_discount: 450 }, { id: "s8", name: "سعد العتيبي", school: "مدرسة الاختبار", stage: null, grade: null, rank: null, sibling_discount: 0 }];
+RPC["f-g-fin"] = { sf_family: FAMILY, sf_student_receipts: GRCP };
+RPC["f-g-guid"] = { edu_family_guidance: [{ id: "g1", date: "2026-11-10", summary: "لاحظنا تحسنًا في التفاعل الصفي خلال الأسبوعين الماضيين.", recommendations: "تشجيع القراءة اليومية لمدة 15 دقيقة.", read: false }, { id: "g2", date: "2026-10-20", summary: "جلسة متابعة سلوكية.", recommendations: "", read: true }] };
+RPC["f-gt-inbox"] = { gt_family_inbox: [{ id: "n1", student: "منى العتيبي", kind: "evidence", body: "شاركت في مسابقة الرياضيات الإقليمية.", url: "https://example.com/cert", by_role: "guardian", status: "pending", review_note: null, at: "2026-11-15T10:00:00Z" }, { id: "n2", student: "خالد الحربي", kind: "note", body: "يحب البرمجة ويعمل على مشروع منزلي.", url: null, by_role: "student", status: "rejected", review_note: "يلزم شاهد موثق.", at: "2026-11-01T10:00:00Z" }] };
 const NAME = typeof window !== "undefined" ? window.location.hash.replace("#", "").split(":")[0] ?? "" : "";
 const prev = globalThis.fetch;
 globalThis.fetch = ((input: RequestInfo | URL, init?: RequestInit) => {
@@ -90,6 +103,9 @@ export default function Entry() {
   const noopf = () => undefined;
   const sf = SFALL as never;
   const sheet = (n: React.ReactNode) => <SafeAreaProvider><View style={{ flex: 1, padding: 16, gap: 10 }} {...({ dir: "rtl" } as object)}><FontSetContext.Provider value={READEX}><AuthPreviewContext.Provider value={{ status: "signedIn", active: { ...ctx, role: "principal" }, perms: { "student_finance.view": true }, can: () => true, contexts: [], session: null } as never}>{ok || err ? n : null}</AuthPreviewContext.Provider></FontSetContext.Provider></View></SafeAreaProvider>;
+  if (NAME === "f-g-fin") return sheet(<GuardianFamilyFinance studentId="s1" onBack={noopf} />);
+  if (NAME === "f-g-guid") return sheet(<GuardianGuidance studentId="s1" name="منى العتيبي" onBack={noopf} />);
+  if (NAME === "f-gt-inbox") return sheet(<GiftedFamilyInbox school="1" />);
   if (NAME === "f-sf-stmt" || NAME === "f-sf-stmt-off") return sheet(<StatementView id="s1" year="y1" canExport={NAME === "f-sf-stmt"} back={noopf} />);
   if (NAME === "f-pc-exp") return sheet(<ExpenseForm org="1" me={ME({ view: "branch", create: "own", edit: "own" }) as never} initial={{ id: "e1", ref: "م-0007", rev: 1, own_funds: true, custody_id: null, school_id: "s1", description: "أدوات مختبر", supplier: "مكتبة الرياض", files: [{ id: "fl1", name: "فاتورة.pdf" }], custom: { f1: "PO-77", f3: "fl1" }, lines: [{ description: "أنابيب", amount: 300, taxable: true }] }} onDone={noopf} onCancel={noopf} />);
   if (NAME === "f-sf-disc") return sheet(<DiscountSheet f={sf} id="s1" done={noopf} cancel={noopf} />);

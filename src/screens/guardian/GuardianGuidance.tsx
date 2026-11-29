@@ -1,0 +1,35 @@
+import React from "react";
+import { ScrollView, StyleSheet, View } from "react-native";
+import { AppText } from "../../components/ui";
+import { DataState } from "../../components/StudentKit";
+import { G, GHeader, GKids } from "../../components/guardian/GSub";
+import { StaffBtn as Button, StaffActions, StaffRow, useRunner } from "../../components/staff/StaffKit";
+import { HeartHandshake } from "../../lib/icons";
+import { useLoad } from "../../hooks/useLoad";
+import { eduFamilyGuidance, eduFamilyGuidanceRead } from "../../api/staff-finance";
+
+/** رسائل المتابعة لولي الأمر: الملخصات التي اختار المرشد مشاركتها فقط (edu_family_guidance)؛ لا الحالة ولا الملاحظات ولا الملفات. */
+export const GuardianGuidance: React.FC<{ studentId: string; name: string; onBack: () => void; kids?: { id: string; name: string }[]; onSwitch?: (id: string) => void }> = ({ studentId, name, onBack, kids, onSwitch }) => {
+  const q = useLoad(() => eduFamilyGuidance(studentId), [studentId]);
+  const { busy, run, node } = useRunner();
+  const items = q.data ?? [];
+  return (
+    <View style={st.screen}>
+      <GHeader title="رسائل المتابعة" subtitle={name.split(/\s+/)[0]} onBack={onBack} />
+      <ScrollView contentContainerStyle={st.content}>
+        {kids && kids.length > 1 ? <GKids kids={kids} value={studentId} onChange={(id) => onSwitch?.(id)} /> : null}
+        {node}
+        <DataState loading={q.loading && !q.data} error={q.error} empty={!q.loading && !items.length} emptyTitle="لا توجد رسائل متابعة" onRetry={q.reload}>
+          {items.map((i) => (
+            <StaffRow key={i.id} icon={HeartHandshake} tone={i.read ? "muted" : "mint"} title={`رسالة متابعة من المدرسة · ${i.date}`} lines={[i.summary, i.recommendations ? `توصيات للأسرة: ${i.recommendations}` : null, i.read ? "تم الاطلاع" : null]}>
+              {!i.read ? <StaffActions><Button title="تم الاطلاع" variant="secondary" disabled={busy} onPress={() => void run(() => eduFamilyGuidanceRead(i.id), "شكرًا، سُجل اطلاعك", q.reload)} /></StaffActions> : null}
+            </StaffRow>
+          ))}
+        </DataState>
+        {!q.loading && !items.length && !q.error ? <AppText color={G.muted} style={{ fontSize: 12, textAlign: "center" }}>تظهر هنا الملخصات التي تشاركها المدرسة معكم عن متابعة ابنكم.</AppText> : null}
+      </ScrollView>
+    </View>
+  );
+};
+
+const st = StyleSheet.create({ screen: { flex: 1, backgroundColor: G.canvas }, content: { paddingHorizontal: 16, paddingTop: 4, paddingBottom: 24, gap: 12 } });

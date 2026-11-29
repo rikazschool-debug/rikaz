@@ -20,6 +20,7 @@ import {
   type GtMe, type GtStudentRow, type Participant, type Nomination, type Plan, type Program, type ReportId, type Work,
 } from "./model/gifted";
 import { FamilyGifted, FollowupForm, NomEvidenceForm, NominationWizard, ParticipantCard, PlanEditor, ProgramForm, StudentFile, Targeting, WorkAttach, WorkForm } from "./StaffGiftedForms";
+import { GiftedFamilyInbox } from "./GiftedFamilyInbox";
 import { calendarItems } from "./model/gifted";
 import { FormBox, Kpi, KpiGrid, Note, Pick, Sub, VIEW_ONLY, fmtDay, ltr, openLink, useCareExport } from "./careKit";
 
@@ -79,7 +80,7 @@ export const StaffGifted: React.FC<{ onBack: () => void }> = ({ onBack }) => {
           {cur === "plans" ? <Plans onForm={onForm} school={school} me={m} openId={sel?.tab === "plans" ? sel.id : undefined} onSel={(id) => (id ? go("plans", id) : setSel(null))} /> : null}
           {cur === "programs" ? <Programs onForm={onForm} me={m} school={school} openId={sel?.tab === "programs" ? sel.id : undefined} onSel={(id) => (id ? go("programs", id) : setSel(null))} /> : null}
           {cur === "works" ? <Works onForm={onForm} me={m} school={school} openId={sel?.tab === "works" ? sel.id : undefined} onSel={(id) => (id ? go("works", id) : setSel(null))} /> : null}
-          {cur === "reports" ? <Reports school={school} /> : null}
+          {cur === "reports" ? <><Reports school={school} />{m?.coord ? <GiftedFamilyInbox school={school} /> : null}</> : null}
         </>
       )}
     </SSubPage>

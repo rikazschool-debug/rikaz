@@ -199,3 +199,15 @@ export type PayLink = { label: string; url: string };
 export type PaySettings = { banks: PayBank[]; links: PayLink[]; note: string | null; updated_at: string | null };
 export const finPayGet = (school: string) => rpc<PaySettings>("fin_pay_get", { _school: school });
 export const finPaySave = (school: string, p: { banks: PayBank[]; links: PayLink[]; note: string }) => rpc<unknown>("fin_pay_save", { _school: school, _p: p });
+
+// ── العائلة: الحسابات المالية لولي الأمر، الإخوة، رسائل المتابعة، مشاركات الأسرة ──
+export const sfFamily = async (year: string | null): Promise<Row> => {
+  try { return await rpc<Row>("sf_family", { _year: year }); } catch (e) { if ((e as { code?: string })?.code === "42501") return { forbidden: true }; throw e; }
+};
+export const sfSiblings = (student: string, year: string) => rpc<Row[]>("sf_siblings", { _student: student, _year: year });
+export type GuidanceShare = { id: string; date: string; summary: string; recommendations: string; read: boolean };
+export const eduFamilyGuidance = (student: string) => rpc<GuidanceShare[]>("edu_family_guidance", { _student: student });
+export const eduFamilyGuidanceRead = (share: string) => rpc<unknown>("edu_family_guidance_read", { _share: share });
+export type GtFamilyNote = { id: string; student: string; kind: string; body: string; url: string | null; by_role: string; status: string; review_note: string | null; at: string };
+export const gtFamilyInbox = (school: string) => rpc<GtFamilyNote[]>("gt_family_inbox", { _school: school });
+export const gtFamilyReview = (id: string, decision: "accepted" | "rejected", note: string) => rpc<unknown>("gt_family_review", { _id: id, _decision: decision, _note: note });

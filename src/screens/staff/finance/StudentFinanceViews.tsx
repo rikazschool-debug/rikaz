@@ -8,7 +8,7 @@ import { SelectField } from "../../../components/SelectField";
 import { DateField } from "../../../components/DateField";
 import { StaffBtn as Button, StaffActions, StaffList, StaffRow, useRunner, useStaffAsk } from "../../../components/staff/StaffKit";
 import { useLoad } from "../../../hooks/useLoad";
-import { sfArrears, sfBusOccupancy, sfBusRoster, sfCollect, sfDashboard, sfFileUrl, sfGet, sfList, sfPendingCount, sfReceipts, sfRemind, sfReport, sfCreateTuition, sfOverride, sfReverse, sfSearchIndex, sfStudentReceipts, sfTransferFiles, sfUploadTransfer, newKey, type Row } from "../../../api/staff-finance";
+import { sfArrears, sfBusOccupancy, sfBusRoster, sfCollect, sfDashboard, sfFileUrl, sfGet, sfList, sfPendingCount, sfReceipts, sfRemind, sfReport, sfCreateTuition, sfOverride, sfReverse, sfSearchIndex, sfSiblings, sfStudentReceipts, sfTransferFiles, sfUploadTransfer, newKey, type Row } from "../../../api/staff-finance";
 import { ARREAR_STATE, ADJ_LABEL, COLLECTION_STATUS, EVENT_LABEL, KIND_LABEL, METHODS, METHOD_LABEL, TERM_LABEL, TRANSPORT_LABEL, clsText, cnt, gradeKey, money, norm, num, paymentState, validAllocation, yearLabel, type Balance, type Obligation } from "./sfLabels";
 import { Callout, Facts } from "./ui";
 import { CreditSheet, DiscountSheet, TransportSheet } from "./StudentFileActions";
@@ -267,6 +267,26 @@ const useSchoolCtx = () => React.useContext(SchoolCtx);
 type Fin = { student: Row; caps: Record<string, boolean>; years: Row[]; obligations: Obligation[]; previous: Row[]; credit_moves: Row[]; transport: Row[]; discounts: Row[]; collections: Row[]; summary: Record<string, Row>; events: Row[] };
 const obLabel = (o: Obligation) => `${KIND_LABEL[o.kind]} — ${TERM_LABEL(o.term)}`;
 
+/** «الإخوة في المجموعة» (sf_siblings): عرض فقط بعلاقات أسرية موثقة؛ خصم الإخوة يحسبه الخادم. */
+const Siblings: React.FC<{ id: string; year: string }> = ({ id, year }) => {
+  const q = useLoad(() => sfSiblings(id, year), [id, year]);
+  const all = (q.data ?? []) as Row[]; const others = all.filter((x) => x["id"] !== id);
+  return (
+    <>
+      <SSection title={`الإخوة في المجموعة · ${cnt(others.length)}`} />
+      {q.loading && !q.data ? <AppText color="#6B7F79" style={{ fontSize: 13 }}>جارٍ التحميل…</AppText> : !others.length ? <AppText color="#6B7F79" style={{ fontSize: 13 }}>لا يوجد إخوة مسجلون بعلاقة أسرية موثقة.</AppText> : (
+        <>
+          {!all.find((x) => x["id"] === id)?.["rank"] ? <Callout>هذا الطالب غير مسكّن في فصل لهذا العام، لذلك لا تُنشأ له رسوم ولا يُطبق عليه خصم الإخوة حتى يُسكَّن.</Callout> : null}
+          {others.map((x) => (
+            <StaffRow key={String(x["id"])} icon={Receipt} tone="muted" title={String(x["name"])}
+              lines={[String(x["school"] ?? ""), [x["stage"], x["grade"]].filter(Boolean).join(" — ") || "غير مسكّن هذا العام", x["rank"] ? `الترتيب ${cnt(x["rank"])}` : "لا يُحتسب في خصم الإخوة حتى يُسكَّن في فصل", num(x["sibling_discount"]) > 0 ? `خصم إخوة ${money(x["sibling_discount"])}` : "لا يوجد خصم إخوة مطبق"]} />
+          ))}
+        </>
+      )}
+    </>
+  );
+};
+
 export const StudentFile: React.FC<{ id: string; yearInit: string; startCollect: boolean; school: string; back: () => void }> = ({ id, yearInit, startCollect, back }) => {
   const [year, setYear] = useState<string | undefined>(yearInit || undefined);
   const q = useLoad<Fin>(() => sfGet(id, year || null) as Promise<Fin>, [id, year]);
@@ -322,6 +342,7 @@ export const StudentFile: React.FC<{ id: string; yearInit: string; startCollect:
       {f.transport.length === 0 ? <AppText color="#6B7F79" style={{ fontSize: 13 }}>لا اشتراكات.</AppText> : f.transport.map((t: Row) => (
         <StaffRow key={String(t["id"])} icon={Bus} tone="blue" title={TERM_LABEL(Number(t["term"]))} lines={t["active"] ? [`${TRANSPORT_LABEL[String(t["transport_type"])] ?? ""} · الباص ${(t["bus"] as Row | null)?.["code"] ?? "—"} (${(t["bus"] as Row | null)?.["plate"] ?? ""})`, `من ${t["starts"]}`] : ["غير مشترك"]} chips={t["exempt"] ? [{ label: "معفى" }] : []} />
       ))}
+      {yid ? <Siblings id={id} year={yid} /> : null}
       <SSection title={`الخصومات المطبقة · ${cnt(f.discounts.length)}`} />
       {f.discounts.length === 0 ? <AppText color="#6B7F79" style={{ fontSize: 13 }}>لا توجد خصومات.</AppText> : f.discounts.map((d: Row) => (
         <StaffRow key={String(d["id"])} icon={Receipt} tone={d["active"] ? "mint" : "muted"} title={String(d["name"])} chips={d["active"] ? [] : [{ label: `غير فعال${d["manual_override"] ? " (مستثنى يدويًا)" : ""}` }]} lines={[`${KIND_LABEL[String(d["kind"])] ?? ""} — ${TERM_LABEL(Number(d["term"]))}`, money(d["amount"])]}>
