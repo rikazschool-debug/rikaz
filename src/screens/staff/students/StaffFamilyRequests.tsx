@@ -12,11 +12,12 @@ import { StaffActions, StaffBtn, StaffList, StaffRow, useRunner, useStaffAsk } f
 import { decideFamilyRequest, FAMILY_REQUEST_KINDS, FAMILY_STATES, fetchAdMe, fetchFamilyRequestDetail, fetchFamilyRequests, PAGE, type AdSchool, type Row } from "../../../api/staff-students";
 import { useAuth } from "../../../hooks/useAuth";
 import { useLoad } from "../../../hooks/useLoad";
+import { dateTimeAr } from "./format";
 import { useDebounced } from "./hooks";
 import { Pager, Panel, Sheet, ltr } from "./kit";
 import { T } from "../../../theme/teacher";
 
-const date = (v: unknown) => (v ? new Date(String(v)).toLocaleString("ar-SA", { timeZone: "Asia/Riyadh" }) : "—");
+const date = (v: unknown) => dateTimeAr(v ? String(v) : null);
 const TONE = { processing: "amber", accepted: "mint", rejected: "danger" } as const;
 
 export const StaffFamilyRequests: React.FC<{ onBack: () => void }> = ({ onBack }) => {
@@ -62,7 +63,7 @@ export const StaffFamilyRequests: React.FC<{ onBack: () => void }> = ({ onBack }
   );
 };
 
-const Detail: React.FC<{ id: string; decideSchools: string[]; onChanged: () => void }> = ({ id, decideSchools, onChanged }) => {
+export const Detail: React.FC<{ id: string; decideSchools: string[]; onChanged: () => void }> = ({ id, decideSchools, onChanged }) => {
   const q = useLoad(() => fetchFamilyRequestDetail(id), [id]);
   const [status, setStatus] = useState("accepted"); const [response, setResponse] = useState(""); const [reason, setReason] = useState("");
   const ask = useStaffAsk(); const { busy, run, node } = useRunner();

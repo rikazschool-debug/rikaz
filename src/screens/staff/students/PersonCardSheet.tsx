@@ -7,13 +7,13 @@ import { StaffActions, StaffBtn, useRunner, useStaffAsk } from "../../../compone
 import { addNote, editNote, fetchCard, fetchRelations, fetchStudy, KIND_ONE, removeNote, REL, setPersonTag, type Card, type PersonKind, type Row, type Tag } from "../../../api/staff-students";
 import { useLoad } from "../../../hooks/useLoad";
 
-import { formatAcademicYearAr } from "./format";
+import { dateTimeAr, formatAcademicYearAr } from "./format";
 import { Flags, KV, Panel, Sheet, TagChip } from "./kit";
 import { T } from "../../../theme/teacher";
 
 const STATUS: Record<string, string> = { active: "نشط", inactive: "موقوف", ended: "منتهي الخدمة", suspended: "موقوف", graduated: "متخرج", transferred: "منقول" };
 const EV_TITLE: Record<string, string> = { student_placement: "تسكين الطالب", account_setup_completed: "إكمال خطوة الدخول الأولى", account_staged: "تجهيز حساب الدخول", account_created: "إنشاء حساب الدخول", guardian_link: "ربط ولي أمر", student_transfer: "نقل الطالب" };
-const when = (s: string) => new Date(s).toLocaleString("ar-SA-u-nu-latn", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Riyadh" });
+const when = (s: string) => dateTimeAr(s);
 
 /** بطاقة الشخص (web: people/person-card.tsx). كل ما يظهر من pp_card ويطبّق الخادم نطاق المشاهد. ملخص الرسوم يتبع قسم المالية ولم يُبنَ هنا. */
 export const PersonCardSheet: React.FC<{ kind: PersonKind; id: string | null; tags: Tag[]; onClose: () => void; onChanged: () => void }> = ({ kind, id, tags, onClose, onChanged }) => (

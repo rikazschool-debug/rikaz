@@ -1,3 +1,4 @@
+import { dateTimeAr } from "./format";
 import React, { useState } from "react";
 import { View } from "react-native";
 import { AppText, TextField } from "../../../components/ui";
@@ -150,7 +151,7 @@ const Detail: React.FC<{ row: Row; canManage: boolean; onChanged: () => void }> 
         <>
           <AppText weight="extrabold" color={T.ink} style={{ fontSize: 14 }}>سجل تغيير الجوال</AppText>
           {!log.data?.length ? <AppText color="#6B7F79" style={{ fontSize: 13 }}>لم يتغير الجوال.</AppText> : log.data.map((l, i) => (
-            <AppText key={i} color={T.text2} style={{ fontSize: 12, lineHeight: 19 }}>{`${ltr(`${localPhone(l["old_phone"]) || "—"} ← ${localPhone(l["new_phone"]) || "—"}`)} · ${new Date(l["created_at"]).toLocaleString("ar-SA", { timeZone: "Asia/Riyadh" })}`}</AppText>
+            <AppText key={i} color={T.text2} style={{ fontSize: 12, lineHeight: 19 }}>{`${ltr(`${localPhone(l["old_phone"]) || "—"} ← ${localPhone(l["new_phone"]) || "—"}`)} · ${dateTimeAr(l["created_at"])}`}</AppText>
           ))}
         </>
       ) : null}
