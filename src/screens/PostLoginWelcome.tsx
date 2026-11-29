@@ -51,7 +51,7 @@ export const WelcomeView: React.FC<{ first: string; school: string; roleName: st
       <ScrollView contentContainerStyle={[st.content, { paddingTop: insets.top + 40, paddingBottom: insets.bottom + 20 }]} showsVerticalScrollIndicator={false}>
         <HeroCard align="center">
           <View style={st.heroIn}>
-            <GradTile icon={Check} size={86} radius={30} />
+            <GradTile icon={Check} size={92} radius={32} />
             <AppText color={E.text2} style={st.kicker}>تم تسجيل الدخول بنجاح</AppText>
             <AppText weight="extrabold" color={E.ink} style={st.hello}>{first ? `أهلاً بك، ${first}` : "أهلاً بك"}</AppText>
             <AppText color={E.text2} style={st.wish}>نتمنى لك يوماً دراسياً موفقاً</AppText>
@@ -76,9 +76,9 @@ export const WelcomeView: React.FC<{ first: string; school: string; roleName: st
 
 const st = StyleSheet.create({
   content: { paddingHorizontal: 20, gap: 18 },
-  heroIn: { alignItems: "center", gap: 10, paddingVertical: 28, paddingHorizontal: 16 },
-  kicker: { fontSize: 15, lineHeight: 24, marginTop: 14 },
-  hello: { fontSize: 32, lineHeight: 46 },
+  heroIn: { alignItems: "center", gap: 6, paddingVertical: 20, paddingHorizontal: 16 },
+  kicker: { fontSize: 15, lineHeight: 24, marginTop: 10 },
+  hello: { fontSize: 32, lineHeight: 44 },
   wish: { fontSize: 15, lineHeight: 24 },
   panel: { backgroundColor: "#FFFFFF", borderRadius: 28, borderWidth: 1, borderColor: "#E6EFEA", overflow: "hidden", paddingHorizontal: 16 },
   row: { flexDirection: "row", alignItems: "center", gap: 14, paddingVertical: 16 },
