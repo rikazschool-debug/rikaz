@@ -1,12 +1,19 @@
 import React, { useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { AppText, Button, Notice, TextField } from "../../components/ui";
-import { DataState, Panel, Pill, SegmentTabs, SubScreen } from "../../components/StudentKit";
+import { MapPin, Clock } from "lucide-react-native";
+import { DataState, Panel, Pill } from "../../components/StudentKit";
+import { SCard, SPillTabs, SSection, SSubPage } from "../../components/student/SKit";
 import { APP_STATUS, canConsent, EVT_KIND, EVT_STATUS, fetchEvents, giveConsent, type FamilyEvent } from "../../api/family";
 import { errorText, useLoad } from "../../hooks/useLoad";
 import { schoolTime } from "../../lib/studentData";
 import { COLORS, SPACING } from "../../theme/tokens";
 
+const TINTS = [{ bg: "#DDF3E8", fg: "#17855E" }, { bg: "#EDE4FB", fg: "#7A3FD6" }, { bg: "#E3ECFF", fg: "#2F5BD3" }, { bg: "#FCE4EE", fg: "#C0306C" }];
+const rf = (o: Intl.DateTimeFormatOptions, v: string) => { try { return new Intl.DateTimeFormat("ar-SA-u-ca-gregory-nu-latn", { timeZone: "Asia/Riyadh", ...o }).format(new Date(v)); } catch { return ""; } };
+const dayNum = (v: string) => rf({ day: "numeric" }, v);
+const monthName = (v: string) => rf({ month: "long" }, v);
+const timeOf = (v: string) => rf({ hour: "numeric", minute: "2-digit" }, v);
 const CONSENT: Record<string, string> = { approved: "موافق", declined: "غير موافق" };
 
 /** الفعاليات والرحلات والدورات؛ موافقة الرحلات لولي الأمر فقط. */
@@ -15,7 +22,7 @@ export const Events: React.FC<{ onBack?: () => void; embedded?: boolean }> = ({ 
   const [tab, setTab] = useState<"events" | "courses" | "apps">("events");
   const body = (
     <DataState loading={q.loading} error={q.error} onRetry={q.reload}>
-      <SegmentTabs label="الفعاليات" value={tab} onChange={setTab} items={[{ key: "events", label: "الفعاليات" }, { key: "courses", label: "الدورات" }, { key: "apps", label: "طلباتي" }]} />
+      <SPillTabs label="الفعاليات" value={tab} onChange={setTab} items={[{ key: "events", label: "الفعاليات" }, { key: "courses", label: "الدورات" }, { key: "apps", label: "طلباتي" }]} />
       {tab === "events" ? (
         q.data?.events.length ? <View style={styles.list}>{q.data.events.map((e) => <EventCard key={`${e.id}-${e.student_id ?? ""}`} e={e} guardian={!!q.data?.guardian} onDone={q.reload} />)}</View>
           : <DataState empty emptyTitle="لا توجد فعاليات حاليًا" />
@@ -53,7 +60,7 @@ export const Events: React.FC<{ onBack?: () => void; embedded?: boolean }> = ({ 
     </DataState>
   );
   if (embedded) return <View style={styles.list}>{body}</View>;
-  return <SubScreen title="الأنشطة والفعاليات" eyebrow="فعاليات المدرسة" onBack={onBack} refreshing={q.loading} onRefresh={q.reload}>{body}</SubScreen>;
+  return <SSubPage title="الأنشطة والفعاليات" subtitle="الفعاليات القادمة في المدرسة" onBack={onBack ?? (() => undefined)} refreshing={q.loading} onRefresh={q.reload}>{body}</SSubPage>;
 };
 
 const EventCard: React.FC<{ e: FamilyEvent; guardian: boolean; onDone: () => void }> = ({ e, guardian, onDone }) => {
@@ -65,6 +72,7 @@ const EventCard: React.FC<{ e: FamilyEvent; guardian: boolean; onDone: () => voi
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const can = guardian && canConsent(e);
+  const first = e.sessions?.[0];
   const decide = async (decision: "approved" | "declined") => {
     setErr(null);
     if (decision === "approved" && e.need_emergency && (!name.trim() || !phone.trim())) return setErr("اكتب اسم ورقم جهة الطوارئ");
@@ -73,13 +81,22 @@ const EventCard: React.FC<{ e: FamilyEvent; guardian: boolean; onDone: () => voi
     try { await giveConsent(e, decision, { emergency_name: name, emergency_phone: phone, medical_ack: ack, medical_note: note }); setOpen(false); onDone(); } catch (x) { setErr(errorText(x)); } finally { setBusy(false); }
   };
   return (
-    <Panel style={styles.card}>
+    <SCard style={styles.card}>
       <View style={styles.row}>
-        <AppText variant="bodyStrong" weight="extrabold" style={styles.flex}>{e.title}</AppText>
+        {first ? (
+          <View style={[styles.date, { backgroundColor: TINTS[(e.title.length) % TINTS.length]!.bg }]}>
+            <AppText weight="extrabold" color={TINTS[(e.title.length) % TINTS.length]!.fg} style={{ fontSize: 26, lineHeight: 32 }}>{dayNum(first.starts_at)}</AppText>
+            <AppText weight="bold" color={TINTS[(e.title.length) % TINTS.length]!.fg} style={{ fontSize: 13, lineHeight: 18 }}>{monthName(first.starts_at)}</AppText>
+          </View>
+        ) : null}
+        <View style={styles.flex}>
+          <AppText weight="extrabold" color="#0F2A25" style={{ fontSize: 17, lineHeight: 24 }}>{e.title}</AppText>
+          {[e.student, e.school, e.location].filter(Boolean).length ? <View style={styles.meta}><MapPin size={16} color="#8A9C96" /><AppText color="#6B7F79" numberOfLines={1} style={styles.metaTxt}>{[e.student, e.school, e.location].filter(Boolean).join(" · ")}</AppText></View> : null}
+          {first ? <View style={styles.meta}><Clock size={16} color="#8A9C96" /><AppText color="#6B7F79" style={styles.metaTxt}>{timeOf(first.starts_at)}</AppText></View> : null}
+        </View>
         <Pill label={e.status === "published" ? EVT_KIND[e.kind] ?? e.kind : EVT_STATUS[e.status] ?? e.status} tone={e.status === "cancelled" ? "danger" : "primary"} />
       </View>
-      <AppText variant="micro" color={COLORS.mutedForeground}>{[e.student, e.school, e.location].filter(Boolean).join(" · ")}</AppText>
-      {e.sessions?.map((s, i) => <AppText key={i} variant="caption">{`${s.title ? `${s.title}: ` : ""}${schoolTime(s.starts_at)}`}</AppText>)}
+      {e.sessions && e.sessions.length > 1 ? e.sessions.slice(1).map((s, i) => <AppText key={i} variant="caption">{`${s.title ? `${s.title}: ` : ""}${schoolTime(s.starts_at)}`}</AppText>) : null}
       {e.description ? <AppText variant="caption">{e.description}</AppText> : null}
       {e.conditions ? <AppText variant="micro" color={COLORS.mutedForeground}>{`الشروط: ${e.conditions}`}</AppText> : null}
       {e.status === "cancelled" && e.cancel_reason ? <Notice tone="warning">{`أُلغيت: ${e.cancel_reason}`}</Notice> : null}
@@ -108,7 +125,7 @@ const EventCard: React.FC<{ e: FamilyEvent; guardian: boolean; onDone: () => voi
           </View>
         </View>
       ) : null}
-    </Panel>
+    </SCard>
   );
 };
 
@@ -116,7 +133,10 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   row: { flexDirection: "row", alignItems: "center", gap: SPACING.sm },
   list: { gap: SPACING.md },
-  card: { paddingVertical: SPACING.md, gap: SPACING.xs },
+  date: { width: 72, height: 78, borderRadius: 22, alignItems: "center", justifyContent: "center" },
+  meta: { flexDirection: "row", alignItems: "center", gap: 6 },
+  metaTxt: { fontSize: 13.5, lineHeight: 20, flexShrink: 1 },
+  card: { borderRadius: 28, padding: 14, gap: 10 },
   app: { flexDirection: "row", alignItems: "center", gap: SPACING.md, paddingVertical: SPACING.md },
   border: { borderTopWidth: 1, borderTopColor: COLORS.border },
   box: { width: 20, height: 20, borderRadius: 5, borderWidth: 2, borderColor: COLORS.border },
