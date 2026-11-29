@@ -66,7 +66,7 @@ export const Circulars: React.FC<{ onOpen?: (c: Circular, me: string | null) => 
               <View style={styles.row}>
                 <SWell icon={Megaphone} tone={need ? "amber" : "mint"} size={52} />
                 <View style={[styles.flex, { gap: 2 }]}>
-                  <AppText weight="extrabold" style={{ fontSize: 15, lineHeight: 22 }}>{c.title}</AppText>
+                  <AppText weight="extrabold" style={{ fontSize: 16, lineHeight: 24 }}>{c.title}</AppText>
                   <AppText color={COLORS.mutedForeground} style={{ fontSize: 12, lineHeight: 18 }}>{`إدارة المدرسة · ${dayMonth(c.published_at ?? c.created_at)}`}</AppText>
                 </View>
                 {unread ? <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: "#1FA67A" }} /> : null}
@@ -117,10 +117,10 @@ export const CircularDetail: React.FC<{ c: Circular; me: string | null; onBack?:
         </View>
       </Panel>
       <Panel style={[styles.card, { borderRadius: 28 }]}>
-        <AppText style={{ fontSize: 14.5, lineHeight: 24 }}>{c.body ?? ""}</AppText>
+        <AppText weight="bold" style={{ fontSize: 14.5, lineHeight: 26 }}>{c.body ?? ""}</AppText>
       </Panel>
       {need ? <Button title="أقرّ بالاطلاع" icon={Check} onPress={() => void ack()} /> : null}
-      {!need ? <Button title="تم الاطلاع" icon={Check} variant="secondary" onPress={() => undefined} disabled /> : null}
+      {!need ? <Button title="تم الاطلاع" icon={Check} onPress={() => undefined} accessibilityHint="تم تسجيل الاطلاع" /> : null}
     </View>
   );
 };

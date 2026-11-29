@@ -252,7 +252,7 @@ const s = StyleSheet.create({
   pillOn: { backgroundColor: "#0F5145" },
   pillDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: S.primary },
   chips: { gap: SPACING.sm, paddingVertical: 2 },
-  chip: { minHeight: 38, flexDirection: "row", alignItems: "center", gap: SPACING.sm, borderWidth: 1.5, borderColor: "transparent", backgroundColor: S.surface, borderRadius: 19, paddingHorizontal: SPACING.lg, ...SHADOW.l1 },
+  chip: { minHeight: 44, flexDirection: "row", alignItems: "center", gap: SPACING.sm, borderWidth: 1.5, borderColor: "transparent", backgroundColor: S.surface, borderRadius: 22, paddingHorizontal: SPACING.lg, ...SHADOW.l1 },
   chipOn: { backgroundColor: S.surface, borderColor: S.primary },
   chipCount: { minWidth: 24, height: 24, borderRadius: 12, backgroundColor: S.primary, alignItems: "center", justifyContent: "center", paddingHorizontal: 4 },
   search: { flexDirection: "row", alignItems: "center", gap: SPACING.sm, minHeight: 52, borderRadius: R.chip, borderWidth: 1, borderColor: S.border, backgroundColor: S.surface, paddingHorizontal: SPACING.lg, ...SHADOW.l1 },
