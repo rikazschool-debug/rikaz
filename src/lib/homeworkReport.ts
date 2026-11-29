@@ -26,3 +26,16 @@ export function toCsv(rows: Row[]): string {
   const cols = reportColumns(rows);
   return "\uFEFF" + [cols.join(","), ...rows.map((r) => cols.map((c) => cell(r[c])).join(","))].join("\r\n");
 }
+
+const plain = (v: unknown): string | number | null => {
+  if (v == null) return null;
+  if (typeof v === "number") return v;
+  const s = String(v);
+  return VALUE_AR[s] ?? (/^-?\d+(\.\d+)?$/.test(s) ? Number(s) : s);
+};
+/** عناوين وصفوف مكتوبة للـ Excel/PDF: نفس الترتيب والترجمة كما في toTable بالمنصة (الأرقام أرقام، والحالات بالعربية). */
+export function toTable(rows: Row[]): { headers: string[]; body: (string | number | null)[][] } {
+  const headers = reportColumns(rows);
+  return { headers, body: rows.map((r) => headers.map((k) => plain(r[k]))) };
+}
+export const reportNote = (kind: string) => (kind === "family" ? "تظهر الدرجة بعد حفظ المعلم للتصحيح فقط." : "تقرير اطلاع؛ لا يمنح صلاحية تعديل.");
