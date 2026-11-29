@@ -102,7 +102,7 @@ export const GuardianComm: React.FC<{
 
   return (
     <>
-      <CommHeader title="التواصل" unread={unread} onNew={onNew} />
+      <CommHeader title="التواصل" unread={unread} onNew={onNew} western />
       {tab !== "circulars" ? <SSearch value={search} onChange={setSearch} placeholder="ابحث في المحادثات" label="البحث في المحادثات" /> : null}
       <View style={st.chips} accessibilityRole="tablist" accessibilityLabel="التواصل">
         {chips.map((it) => {
@@ -168,7 +168,7 @@ const st = StyleSheet.create({
   secBar: { width: 4, height: 22, borderRadius: 3, backgroundColor: "#176B5D" },
   secTitle: { fontSize: 18, lineHeight: 26 },
   card: { backgroundColor: "#FFFFFF", borderRadius: 28, paddingHorizontal: SPACING.lg, paddingVertical: SPACING.xs, overflow: "hidden", shadowColor: "#0F172A", shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.06, shadowRadius: 14, elevation: 3 },
-  row: { flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 13 },
+  row: { flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 15 },
   sep: { borderTopWidth: 1, borderTopColor: "#EAF1EE" },
   avatar: { width: 46, height: 46, borderRadius: 23, alignItems: "center", justifyContent: "center" },
   initial: { fontSize: 20, lineHeight: 28 },

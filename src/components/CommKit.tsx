@@ -11,11 +11,11 @@ const AR_DIGITS = "٠١٢٣٤٥٦٧٨٩";
 const arDigits = (v: string) => v.replace(/\d/g, (d) => AR_DIGITS[+d]!);
 
 /** رأس صفحة التواصل كما في التصميم المعتمد: عنوان كبير، سطر غير المقروء، وزر + أخضر. */
-export const CommHeader: React.FC<{ title: string; unread: number; onNew: () => void }> = ({ title, unread, onNew }) => (
+export const CommHeader: React.FC<{ title: string; unread: number; onNew: () => void; western?: boolean }> = ({ title, unread, onNew, western }) => (
   <View style={k.header}>
     <View style={k.flex}>
       <AppText weight="extrabold" color={S.ink} style={k.title} accessibilityRole="header">{title}</AppText>
-      <AppText variant="caption" color={S.text2}>{unread ? `${arDigits(String(unread))} رسائل غير مقروءة` : "لا رسائل غير مقروءة"}</AppText>
+      <AppText variant="caption" color={S.text2}>{unread ? `${western ? String(unread) : arDigits(String(unread))} رسائل غير مقروءة` : "لا رسائل غير مقروءة"}</AppText>
     </View>
     <Pressable onPress={onNew} accessibilityRole="button" accessibilityLabel="محادثة جديدة" style={({ pressed }) => [k.fab, pressed && { opacity: 0.85 }]}>
       <Plus size={28} color="#FFFFFF" strokeWidth={2.4} />
