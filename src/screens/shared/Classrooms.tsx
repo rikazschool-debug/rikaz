@@ -109,7 +109,7 @@ const Rooms: React.FC<{ onBack: () => void; onOpen: (id: string) => void; grid?:
   }
   const latest = grid ? Object.entries(meta).map(([roomId, m]) => ({ roomId, ...m })).filter((m) => m.lastAt != null).sort((a, b) => (a.lastAt! < b.lastAt! ? 1 : -1))[0] : undefined;
   const latestRoom = latest ? (q.data ?? []).find((r) => r.id === latest.roomId) : undefined;
-  const latestStyle = latestRoom ? subjectStyle(latestRoom.title) : null;
+  const latestStyle = latestRoom ? subjectStyle(latestRoom.title, "homework") : null;
   return (
     <SSubPage title="الفصول الرقمية" subtitle="شعب المواد والمنشورات" onBack={onBack}>
       <DataState loading={q.loading} error={q.error} empty={!q.data?.length} emptyTitle="لا يوجد فصل رقمي لشعبتك بعد" onRetry={q.reload}>
