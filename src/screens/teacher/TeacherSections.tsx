@@ -371,9 +371,9 @@ export const TeacherDuties: React.FC<{ onBack: () => void }> = ({ onBack }) => {
       </View>
       <DataState loading={q.loading} error={q.error} empty={!duties.length} emptyTitle="لا توجد مناوبات" emptyHint="ستظهر مناوباتك هنا بعد نشر الجدول." onRetry={q.reload}>
         {todayDuty ? (
-          <View style={styles.hero}>
+          <View style={[styles.hero, { backgroundColor: "#FFFFFF", borderColor: "#EDF3F0" }]}>
             <View style={styles.lrow}>
-              <View style={[styles.badge, { backgroundColor: chip(todayDuty).bg }]}><AppText weight="bold" color={chip(todayDuty).fg} style={{ fontSize: 12, lineHeight: 18 }}>{chip(todayDuty).t}</AppText></View>
+              <View style={[styles.badge, { backgroundColor: chip(todayDuty).bg, flexDirection: "row", alignItems: "center", gap: 4 }]}>{documented(todayDuty) ? <Check size={12} color={chip(todayDuty).fg} /> : null}<AppText weight="bold" color={chip(todayDuty).fg} style={{ fontSize: 12, lineHeight: 18 }}>{chip(todayDuty).t}</AppText></View>
               <AppText color="#6B7F79" style={[styles.flex, { fontSize: 13, lineHeight: 19, textAlign: "right" }]}>{`مناوبة اليوم · ${dDay(todayDuty.date)} ${dayMonth(todayDuty.date)}`}</AppText>
             </View>
             <AppText weight="extrabold" color="#0F2A25" style={{ fontSize: 24, lineHeight: 32 }}>{todayDuty.post}</AppText>
