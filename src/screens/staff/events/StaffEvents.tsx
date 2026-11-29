@@ -5,7 +5,7 @@
  * والتفويض على الدورة (delegated). الخادم هو الحكم؛ الواجهة تُخفي الأزرار فقط. عرض فقط = بلا أزرار إنشاء/تعديل.
  */
 import React, { useEffect, useMemo, useState } from "react";
-import { View } from "react-native";
+import { Pressable, View } from "react-native";
 import { SBadge, SCard, SChips, SSearch, SSubPage } from "../../../components/student/SKit";
 import { DataState } from "../../../components/StudentKit";
 import { AppText, Notice } from "../../../components/ui";
@@ -101,10 +101,44 @@ const Summary: React.FC<{ org: string; school: string | null; showEvents: boolea
   );
 };
 
+
+const TONE_DOT: Record<string, string> = { mint: "#0F7B5F", amber: "#D97706", blue: "#2563EB", violet: "#7C3AED", danger: "#DC2626", muted: "#94A3B8" };
+const WK = ["س", "ح", "ن", "ث", "ر", "خ", "ج"];
+/** شبكة الشهر (الأسبوع يبدأ السبت كما في الويب). الضغط على يوم يعرض أنشطته فقط. */
+const MonthGrid: React.FC<{ month: string; today: string; byDay: Map<string, { kind: string }[]>; sel: string | null; onSel: (d: string | null) => void }> = ({ month, today, byDay, sel, onSel }) => {
+  const lead = (new Date(`${month}-01T00:00:00Z`).getUTCDay() + 1) % 7;
+  const n = Number(monthEnd(month).slice(8, 10));
+  const cells: (string | null)[] = [...Array(lead).fill(null), ...Array.from({ length: n }, (_, i) => `${month}-${String(i + 1).padStart(2, "0")}`)];
+  while (cells.length % 7) cells.push(null);
+  const rows: (string | null)[][] = []; for (let i = 0; i < cells.length; i += 7) rows.push(cells.slice(i, i + 7));
+  return (
+    <View style={{ gap: 4 }}>
+      <View style={{ flexDirection: "row" }}>{WK.map((w) => <AppText key={w} color={T.text2} weight="bold" style={{ flex: 1, textAlign: "center", fontSize: 12 }}>{w}</AppText>)}</View>
+      {rows.map((r, i) => (
+        <View key={i} style={{ flexDirection: "row", gap: 4 }}>
+          {r.map((d, j) => {
+            const its = d ? byDay.get(d) ?? [] : [];
+            const kinds = [...new Set(its.map((x) => x.kind))].slice(0, 3);
+            const on = d === sel;
+            return d ? (
+              <Pressable key={j} accessibilityRole="button" accessibilityLabel={`${d}${its.length ? `، ${its.length} نشاط` : ""}`} onPress={() => onSel(on ? null : d)}
+                style={{ flex: 1, height: 46, borderRadius: 10, alignItems: "center", justifyContent: "center", gap: 3, backgroundColor: on ? "#0F5145" : d === today ? "#E3F3EC" : "#FFFFFF", borderWidth: 1, borderColor: "#E2ECE7" }}>
+                <AppText weight="bold" color={on ? "#FFFFFF" : T.ink} style={{ fontSize: 13 }}>{String(Number(d.slice(8)))}</AppText>
+                <View style={{ flexDirection: "row", gap: 3, height: 6 }}>{kinds.map((k) => <View key={k} style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: on ? "#FFFFFF" : TONE_DOT[CAL_KIND[k]?.tone ?? "muted"] }} />)}</View>
+              </Pressable>
+            ) : <View key={j} style={{ flex: 1, height: 46 }} />;
+          })}
+        </View>
+      ))}
+    </View>
+  );
+};
+
 const UnifiedCalendar: React.FC<{ org: string; evtSchool: string | null; showEvents: boolean; personalSchools: string[]; openEvent: (id: string, kind: Kind) => void; schoolName?: string | undefined }> = ({ org, evtSchool, showEvents, personalSchools, openEvent, schoolName }) => {
   const today = riyadhToday();
   const [month, setMonth] = useState(today.slice(0, 7));
   const [kind, setKind] = useState("");
+  const [selDay, setSelDay] = useState<string | null>(null);
   const first = `${month}-01`; const last = monthEnd(month);
   const q = useLoad(async () => {
     const [e, a] = await Promise.all([
@@ -114,17 +148,19 @@ const UnifiedCalendar: React.FC<{ org: string; evtSchool: string | null; showEve
     return mergeCalendar(e, a);
   }, [org, evtSchool, showEvents, personalSchools.join(","), month]);
   const items = (q.data ?? []).filter((r) => !kind || r.kind === kind || (kind === "events" && isEvtKind(r.kind)) || (kind === "admin" && !isEvtKind(r.kind)));
-  const days = useMemo(() => { const m = new Map<string, typeof items>(); for (const i of items) m.set(i.day, [...(m.get(i.day) ?? []), i]); return [...m.entries()]; }, [q.data, kind]); // eslint-disable-line react-hooks/exhaustive-deps
+  const byDay = useMemo(() => { const m = new Map<string, typeof items>(); for (const i of items) m.set(i.day, [...(m.get(i.day) ?? []), i]); return m; }, [q.data, kind]); // eslint-disable-line react-hooks/exhaustive-deps
+  const days = useMemo(() => { const m = new Map<string, typeof items>(); for (const i of items.filter((x) => !selDay || x.day === selDay)) m.set(i.day, [...(m.get(i.day) ?? []), i]); return [...m.entries()]; }, [q.data, kind, selDay]); // eslint-disable-line react-hooks/exhaustive-deps
   const kinds = [...(showEvents ? ["events"] : []), ...(personalSchools.length ? ["admin"] : [])];
   const kindOpts = ["", ...(showEvents && personalSchools.length ? kinds : []), ...Object.keys(CAL_KIND).filter((x) => (isEvtKind(x) ? showEvents : personalSchools.length > 0))];
   const KL = (v: string) => (v === "" ? "كل الأنواع" : v === "events" ? "الفعاليات فقط" : v === "admin" ? "مهامي الإدارية فقط" : CAL_KIND[v]?.label ?? v);
   return (
     <View style={{ gap: 10 }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-        <StaffBtn title="‹ السابق" variant="secondary" onPress={() => setMonth(shiftMonth(month, -1))} />
+        <StaffBtn title="‹ السابق" variant="secondary" onPress={() => { setSelDay(null); setMonth(shiftMonth(month, -1)); }} />
         <AppText weight="extrabold" color={T.ink} style={{ flex: 1, textAlign: "center", fontSize: 15 }}>{new Date(`${first}T12:00:00Z`).toLocaleDateString("ar-SA-u-ca-gregory-nu-latn", { month: "long", year: "numeric", timeZone: "UTC" })}</AppText>
-        <StaffBtn title="التالي ›" variant="secondary" onPress={() => setMonth(shiftMonth(month, 1))} />
+        <StaffBtn title="التالي ›" variant="secondary" onPress={() => { setSelDay(null); setMonth(shiftMonth(month, 1)); }} />
       </View>
+      <MonthGrid month={month} today={today} byDay={byDay} sel={selDay} onSel={setSelDay} />
       <PickField label="النوع" placeholder="كل الأنواع" value={kind} options={kindOpts} fmt={KL} onChange={setKind} />
       <ExportBtn title={`التقويم — ${schoolName ?? ""}`} head={["التاريخ", "اليوم", "النوع", "العنوان", "الوقت", "الحالة"]} rows={items.map((i) => [i.day, dayName(i.day), CAL_KIND[i.kind]?.label ?? i.kind, i.title, i.start ? `${i.start}${i.end ? `–${i.end}` : ""}` : "", calStatusLabel(i.kind, i.status)])} disabled={!items.length} />
       {!q.data ? (q.error ? <DataState error onRetry={q.reload} /> : <DataState loading />) : !days.length ? <DataState empty emptyTitle="لا توجد أنشطة في هذا الشهر" /> : days.map(([day, list]) => (
