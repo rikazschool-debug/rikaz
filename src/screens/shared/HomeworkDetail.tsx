@@ -123,11 +123,11 @@ export const HomeworkDetail: React.FC<{ id: string; role: "student" | "guardian"
     );
   }
   return (
-    <SubScreen title={h?.title ?? "الواجب"} eyebrow={h?.kind === "test" ? "اختبار" : "واجب"} onBack={onBack} refreshing={q.loading} onRefresh={q.reload}>
+    <SubScreen title={h?.kind === "test" ? "تفاصيل الاختبار" : "تفاصيل الواجب"} eyebrow={h?.title ?? undefined} onBack={onBack} refreshing={q.loading} onRefresh={q.reload}>
       <DataState loading={q.loading && !h} error={q.error} onRetry={q.reload}>
         {h ? (
           <>
-            <Hero h={h} />
+            <HeroS h={h} />
             {role === "teacher" ? <TeacherActions h={h} onDone={q.reload} /> : null}
             {role === "teacher" ? <GradingPanel h={h} /> : <MinePanel h={h} readOnly={role === "guardian"} />}
           </>
@@ -342,8 +342,9 @@ const GradingPanel: React.FC<{ h: HwDetail }> = ({ h }) => {
             return (
               <View key={r.student_id}>
                 <Pressable accessibilityRole="button" accessibilityState={{ expanded: on }} onPress={() => setSel(on ? null : r.student_id)} style={[styles.stuRow, i > 0 && styles.border]}>
+                  <View style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: "#E0F1EB", alignItems: "center", justifyContent: "center" }}><AppText weight="extrabold" color="#0F5145" style={{ fontSize: 18, lineHeight: 26 }}>{r.name.trim().charAt(0)}</AppText></View>
                   <View style={styles.flex}>
-                    <AppText variant="bodyStrong" numberOfLines={1}>{r.name}</AppText>
+                    <AppText weight="extrabold" color="#0F2A25" numberOfLines={1} style={{ fontSize: 16, lineHeight: 22 }}>{r.name}</AppText>
                     <AppText variant="micro" color={COLORS.mutedForeground}>
                       {`${last ? `#${last.attempt_no} · ${schoolTime(last.submitted_at)}${last.is_late ? " · متأخر" : ""}` : "لا محاولات"} · ${GRADE_STATUS[r.grade?.status ?? "none"] ?? ""}${r.grade?.score != null ? ` · ${r.grade.score}` : ""}`}
                     </AppText>
