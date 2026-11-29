@@ -1,6 +1,8 @@
 import React, { useState } from "react";
 import { Linking, Pressable, StyleSheet, View } from "react-native";
-import { MessageCircle, Paperclip, Pin, School } from "lucide-react-native";
+import { ChevronLeft, MessageCircle, Paperclip, Pin, School } from "lucide-react-native";
+import { SCard, SSection, SSubPage } from "../../components/student/SKit";
+import { subjectStyle } from "../../lib/subjectStyle";
 import { AppText, Button, Notice, TextField } from "../../components/ui";
 import { DataState, IconTileBox, ListRow, Panel, SubScreen } from "../../components/StudentKit";
 import { addComment, createPost, fetchComments, fetchPosts, fetchRoom, fetchRooms, fileUrl, isCourseTeacher, myUserId, updatePost, uploadPostFile, type Post, type PostFile, type RoomDetail } from "../../api/family";
@@ -24,34 +26,45 @@ const Rooms: React.FC<{ onBack: () => void; onOpen: (id: string) => void }> = ({
   const { active } = useAuth();
   const q = useLoad(() => fetchRooms(active?.schoolId ?? ""), [active?.schoolId]);
   return (
-    <SubScreen title="الفصول الرقمية" eyebrow="دروسك ومقرراتك" onBack={onBack}>
+    <SSubPage title="الفصول الرقمية" subtitle="شعب المواد والمنشورات" onBack={onBack}>
       <DataState loading={q.loading} error={q.error} empty={!q.data?.length} emptyTitle="لا يوجد فصل رقمي لشعبتك بعد" onRetry={q.reload}>
-        <Panel>
-          {(q.data ?? []).map((r, i) => (
-            <ListRow key={r.id} first={i === 0} icon={School} title={r.title} subtitle={[r.subjects != null ? `${r.subjects} مقرر` : null, r.posts != null ? `${r.posts} منشور` : null].filter(Boolean).join(" · ") || undefined} onPress={() => onOpen(r.id)} />
-          ))}
-        </Panel>
+        <SSection title="فصولي" />
+        {(q.data ?? []).map((r) => (
+          <SCard key={r.id} onPress={() => onOpen(r.id)} label={r.title} style={styles.sRow}>
+            <View style={[styles.sChip, { backgroundColor: "#E0F1EB" }]}><School size={26} color="#0F5145" /></View>
+            <View style={styles.flex}>
+              <AppText weight="extrabold" color="#0F2A25" numberOfLines={2} style={{ fontSize: 17, lineHeight: 24 }}>{r.title}</AppText>
+              <AppText color="#6B7F79" style={{ fontSize: 13, lineHeight: 20 }}>{[r.subjects != null ? `${r.subjects} مقرر` : null, r.posts != null ? `${r.posts} منشور` : null].filter(Boolean).join(" · ")}</AppText>
+            </View>
+            <ChevronLeft size={20} color="#8A9C96" />
+          </SCard>
+        ))}
       </DataState>
-    </SubScreen>
+    </SSubPage>
   );
 };
 
 const Room: React.FC<{ id: string; onBack: () => void; onSubject: (s: RoomDetail["subjects"][number]) => void }> = ({ id, onBack, onSubject }) => {
   const q = useLoad(() => fetchRoom(id), [id]);
   return (
-    <SubScreen title={q.data?.title ?? "الفصل الرقمي"} eyebrow="المقررات والمعلمون" onBack={onBack}>
+    <SSubPage title={q.data?.title ?? "الفصل الرقمي"} subtitle="المقررات والمعلمون" onBack={onBack}>
       <DataState loading={q.loading} error={q.error} empty={!q.data?.subjects?.length} emptyTitle="لا توجد مقررات في هذا الفصل بعد" onRetry={q.reload}>
-        <View style={styles.grid}>
-          {(q.data?.subjects ?? []).map((s) => (
-            <Pressable key={s.classroom_id} onPress={() => onSubject(s)} accessibilityRole="button" accessibilityLabel={s.subject} style={({ pressed }) => [styles.card, pressed && styles.pressed]}>
-              <IconTileBox icon={School} />
-              <AppText variant="bodyStrong" numberOfLines={2}>{s.subject}</AppText>
-              {s.teachers?.length ? <AppText variant="micro" color={COLORS.mutedForeground} numberOfLines={2}>{s.teachers.join("، ")}</AppText> : null}
-            </Pressable>
-          ))}
-        </View>
+        <SSection title="فصولي" />
+        {(q.data?.subjects ?? []).map((sb) => {
+          const sty = subjectStyle(sb.subject); const Icon = sty.icon;
+          return (
+            <SCard key={sb.classroom_id} onPress={() => onSubject(sb)} label={sb.subject} style={styles.sRow}>
+              <View style={[styles.sChip, { backgroundColor: sty.bg }]}><Icon size={26} color={sty.fg} /></View>
+              <View style={styles.flex}>
+                <AppText weight="extrabold" color="#0F2A25" numberOfLines={2} style={{ fontSize: 17, lineHeight: 24 }}>{sb.subject}</AppText>
+                {sb.teachers?.length ? <AppText color="#6B7F79" numberOfLines={1} style={{ fontSize: 13, lineHeight: 20 }}>{sb.teachers.join("، ")}</AppText> : null}
+              </View>
+              <ChevronLeft size={20} color="#8A9C96" />
+            </SCard>
+          );
+        })}
       </DataState>
-    </SubScreen>
+    </SSubPage>
   );
 };
 
@@ -77,7 +90,7 @@ const Subject: React.FC<{ subject: RoomDetail["subjects"][number]; canComment: b
     if (url) void Linking.openURL(url); else setFileErr(true);
   };
   return (
-    <SubScreen title={subject.subject} eyebrow={subject.teachers?.join("، ") || "منشورات المقرر"} onBack={onBack} refreshing={q.loading} onRefresh={q.reload}>
+    <SSubPage title={subject.subject} subtitle={subject.teachers?.join("، ") || "منشورات المقرر"} onBack={onBack} refreshing={q.loading} onRefresh={q.reload}>
       {teacher ? (
         <Panel style={styles.post}>
           <AppText variant="bodyStrong" weight="extrabold">منشور جديد</AppText>
@@ -123,7 +136,7 @@ const Subject: React.FC<{ subject: RoomDetail["subjects"][number]; canComment: b
           ))}
         </View>
       </DataState>
-    </SubScreen>
+    </SSubPage>
   );
 };
 
@@ -158,6 +171,8 @@ const Comments: React.FC<{ post: Post }> = ({ post }) => {
 };
 
 const styles = StyleSheet.create({
+  sRow: { flexDirection: "row", alignItems: "center", gap: 14, borderRadius: 28, padding: 14 },
+  sChip: { width: 58, height: 58, borderRadius: 20, alignItems: "center", justifyContent: "center" },
   flex: { flex: 1 },
   row: { flexDirection: "row", alignItems: "center", gap: SPACING.xs },
   grid: { flexDirection: "row", flexWrap: "wrap", gap: SPACING.md },

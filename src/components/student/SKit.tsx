@@ -1,5 +1,5 @@
 import React from "react";
-import { Pressable, ScrollView, StyleSheet, TextInput, View, type StyleProp, type ViewStyle } from "react-native";
+import { Pressable, RefreshControl, ScrollView, StyleSheet, TextInput, View, type StyleProp, type ViewStyle } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
 import { LinearGradient } from "expo-linear-gradient";
@@ -200,6 +200,18 @@ export const SSubBar: React.FC<{ title: string; subtitle?: string; onBack: () =>
     </View>
   );
 };
+
+/** صفحة فرعية بالرأس المعتمد (رجوع، عنوان، جرس) وجسم قابل للتمرير. */
+export const SSubPage: React.FC<{ title: string; subtitle?: string; onBack: () => void; children: React.ReactNode; refreshing?: boolean; onRefresh?: () => void }> = ({ title, subtitle, onBack, children, refreshing, onRefresh }) => (
+  <View style={s.flex}>
+    <SSubBar title={title} subtitle={subtitle} onBack={onBack} />
+    <ScrollView style={s.flex} keyboardShouldPersistTaps="handled"
+      refreshControl={onRefresh ? <RefreshControl refreshing={!!refreshing} onRefresh={onRefresh} tintColor={S.primary} /> : undefined}
+      contentContainerStyle={[s.content, { paddingTop: SPACING.md, paddingBottom: SPACING.xxxl + SPACING.lg, gap: 16 }]}>
+      {children}
+    </ScrollView>
+  </View>
+);
 
 export const sStyles = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", gap: SPACING.md },
