@@ -206,7 +206,7 @@ const st = StyleSheet.create({
   chip: { minHeight: 36, paddingHorizontal: 12, borderRadius: 18, borderWidth: 1, borderColor: "#D6E3DD", backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center" },
   chipOn: { backgroundColor: "#0F5145", borderColor: "#0F5145" },
   backdrop: { flex: 1, backgroundColor: "rgba(15,42,37,0.45)", justifyContent: "flex-end" },
-  sheet: { backgroundColor: "#FFFFFF", borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingHorizontal: 18, paddingTop: 10, paddingBottom: 22, gap: 12, maxHeight: "92%" },
+  sheet: { backgroundColor: "#FFFFFF", borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingHorizontal: 18, paddingTop: 10, paddingBottom: 22, gap: 12, maxHeight: "92%", direction: "rtl" },
   grab: { alignSelf: "center", width: 44, height: 5, borderRadius: 3, backgroundColor: "#D6E3DD" },
   titleRow: { flexDirection: "row", alignItems: "center", gap: 10 },
 });
