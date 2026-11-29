@@ -19,7 +19,8 @@
         "ITSAppUsesNonExemptEncryption": false,
         "NSMicrophoneUsageDescription": "يستخدم ركاز الميكروفون لنقل صوتك في الاجتماعات والمكالمات داخل التطبيق فقط.",
         "NSCameraUsageDescription": "يستخدم ركاز الكاميرا لالتقاط صورة تختار إرفاقها بواجب أو رسالة.",
-        "NSPhotoLibraryUsageDescription": "يستخدم ركاز مكتبة الصور لاختيار صورة تريد إرفاقها بواجب أو رسالة."
+        "NSPhotoLibraryUsageDescription": "يستخدم ركاز مكتبة الصور لاختيار صورة تريد إرفاقها بواجب أو رسالة.",
+        "NSLocationWhenInUseUsageDescription": "يستخدم ركاز موقعك لحظة تسجيل بصمة الحضور للتحقق من وجودك داخل المدرسة فقط."
       }
     },
     "android": {
@@ -36,7 +37,9 @@
         "android.permission.BLUETOOTH",
         "android.permission.BLUETOOTH_CONNECT",
         "android.permission.POST_NOTIFICATIONS",
-        "android.permission.CAMERA"
+        "android.permission.CAMERA",
+        "android.permission.ACCESS_FINE_LOCATION",
+        "android.permission.ACCESS_COARSE_LOCATION"
       ]
     },
     "extra": {
@@ -55,6 +58,14 @@
         {
           "color": "#006560",
           "icon": "./assets/adaptive-icon.png"
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "يستخدم ركاز موقعك لحظة تسجيل بصمة الحضور للتحقق من وجودك داخل المدرسة فقط.",
+          "isAndroidBackgroundLocationEnabled": false,
+          "isIosBackgroundLocationEnabled": false
         }
       ]
     ],
