@@ -10,10 +10,11 @@ import { fileUrl } from "../../api/family";
 import {
   copyHomeworkTemplate, decideLateJoiner, fetchCopyCourses, fetchFeedbackFiles, fetchHomeworkReport, fetchLateJoiners, removeFeedbackFile, removeHomeworkFile,
   setJoinPolicy, uploadFeedbackFile, uploadHomeworkFile, type HwDetail, type HwFile,
+  fetchHomeworkEvents,
 } from "../../api/homework";
 import { useLoad, errorText } from "../../hooks/useLoad";
 import { schoolTime } from "../../lib/studentData";
-import { riyadhIso } from "../../lib/homeworkRules";
+import { hwEventText, riyadhIso } from "../../lib/homeworkRules";
 import { REPORT_LABEL, reportColumns, toCsv } from "../../lib/homeworkReport";
 import { formatAcademicYear } from "../staff/academic/academicData";
 import { When } from "../teacher/NewHomework";
@@ -237,3 +238,15 @@ const st = StyleSheet.create({
   check: { width: 22, height: 22, borderRadius: 7, borderWidth: 1.5, borderColor: "#B7C9C2", alignItems: "center", justifyContent: "center", backgroundColor: "#FFFFFF" },
   checkOn: { backgroundColor: "#0F5145", borderColor: "#0F5145" },
 });
+
+/** سجل الواجب (homework_events): آخر 30 حدثًا؛ يُخفى إن لم توجد أحداث، كما في المنصة. */
+export const ActivityLog: React.FC<{ id: string; test?: boolean }> = ({ id, test = false }) => {
+  const ev = useLoad(() => fetchHomeworkEvents(id), [id]);
+  if (!ev.data?.length) return null;
+  return (
+    <Panel style={{ gap: 8 }}>
+      <AppText weight="extrabold" color="#0F2A25" accessibilityRole="header" style={{ fontSize: 16, lineHeight: 24 }}>{test ? "سجل الاختبار" : "سجل الواجب"}</AppText>
+      {ev.data.map((e) => <AppText key={e.id} color="#0F2A25" style={{ fontSize: 12.5, lineHeight: 20 }}>{`${schoolTime(e.created_at)} — ${hwEventText(e, test)}`}</AppText>)}
+    </Panel>
+  );
+};

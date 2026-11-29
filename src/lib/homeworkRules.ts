@@ -60,6 +60,7 @@ export type HwForm = {
   course_id: string; title: string; instructions: string; types: string[]; from: { d: string; t: string } | null; due: { d: string; t: string } | null;
   late_policy: "none" | "allow" | "until"; late_until: { d: string; t: string } | null; graded: boolean; max_score: string; allow_resubmit: boolean; max_attempts: string;
   audience?: "all" | "selected"; students?: string[]; criteria?: { label: string; max: string }[];
+  grading_notes?: string; remind_hours?: string; file_max_mb?: string;
 };
 /** وقت المدرسة (الرياض +03:00) إلى ISO؛ بلا اختيار = null. */
 export const riyadhIso = (v: { d: string; t: string } | null) => (v ? new Date(`${v.d}T${v.t}:00+03:00`).toISOString() : null);
@@ -88,10 +89,36 @@ export function hwFormError(f: HwForm, now = Date.now()): string | null {
 export const usedCriteria = (f: HwForm) => (f.graded ? (f.criteria ?? []).filter((c) => c.label.trim()) : []);
 export function hwPayload(f: HwForm) {
   return {
-    course_id: f.course_id, title: f.title.trim(), instructions: f.instructions, grading_notes: "", submission_types: f.types,
+    course_id: f.course_id, title: f.title.trim(), instructions: f.instructions, grading_notes: f.grading_notes ?? "", submission_types: f.types,
     available_from: riyadhIso(f.from), due_at: riyadhIso(f.due), late_policy: f.late_policy, late_until: f.late_policy === "until" ? riyadhIso(f.late_until) : null,
     max_score: f.graded ? f.max_score : null, criteria: usedCriteria(f).map((c) => ({ label: c.label.trim(), max: Number(c.max) })),
     allow_resubmit: f.allow_resubmit, max_attempts: f.allow_resubmit ? Number(f.max_attempts) : 1,
-    audience: f.audience ?? "all", students: f.audience === "selected" ? f.students ?? [] : [], remind_hours: null, file_max_bytes: null,
+    audience: f.audience ?? "all", students: f.audience === "selected" ? f.students ?? [] : [], remind_hours: f.remind_hours || null, file_max_bytes: f.file_max_mb ? Math.round(Number(f.file_max_mb) * 1048576) : null,
   };
+}
+
+/** ISO إلى {يوم، ساعة} بتوقيت الرياض (نفس toLocalInput في المنصة). */
+export function fromIso(v: string | null | undefined): { d: string; t: string } | null {
+  if (!v) return null;
+  const x = new Date(new Date(v).getTime() + 3 * 3600_000).toISOString();
+  return { d: x.slice(0, 10), t: x.slice(11, 16) };
+}
+/** صف الواجب المحفوظ إلى نموذج التعديل (نفس تعبئة صفحة التعديل في المنصة). */
+export function hwFormFromRow(h: { course_id: string; title: string; instructions: string | null; grading_notes: string | null; submission_types: string[]; available_from: string | null; due_at: string; late_policy: string; late_until: string | null; max_score: number | null; criteria: { label: string; max: number }[] | null; allow_resubmit: boolean; max_attempts: number; audience: string; selected_students: string[] | null; remind_hours: number | null; file_max_bytes: number | null }): HwForm {
+  return {
+    course_id: h.course_id, title: h.title, instructions: h.instructions ?? "", types: h.submission_types, from: fromIso(h.available_from), due: fromIso(h.due_at),
+    late_policy: h.late_policy as HwForm["late_policy"], late_until: fromIso(h.late_until), graded: h.max_score != null, max_score: h.max_score?.toString() ?? "10",
+    allow_resubmit: h.allow_resubmit, max_attempts: String(h.max_attempts), audience: h.audience === "selected" ? "selected" : "all", students: h.selected_students ?? [],
+    criteria: (h.criteria ?? []).map((c) => ({ label: c.label, max: String(c.max) })), grading_notes: h.grading_notes ?? "", remind_hours: h.remind_hours?.toString() ?? "",
+    file_max_mb: h.file_max_bytes ? String(h.file_max_bytes / 1048576) : "",
+  };
+}
+export const HW_EVENT_LABEL: Record<string, string> = { created: "إنشاء", published: "نشر", scheduled: "جدولة", revised: "تعديل بعد النشر", extended_all: "تمديد للجميع", extended_student: "تمديد لطالب",
+  submitted: "تسليم", returned: "إعادة للاستكمال", paper_recorded: "تسجيل تسليم ورقي", result_published: "حفظ تصحيح وإظهار الدرجة", result_corrected: "تعديل درجة ظاهرة", legacy_revealed: "إظهار تصحيح محفوظ قبل التبسيط", copied: "نسخ", late_join_added: "إلحاق طالب منضم", late_join_pending: "طالب منضم بانتظار القرار", late_join_declined: "عدم إلحاق منضم", join_policy: "تغيير سياسة المنضمين", feedback_file_added_after_publish: "إضافة مرفق ملاحظات بعد ظهور الدرجة", feedback_file_removed_after_publish: "حذف مرفق ملاحظات بعد ظهور الدرجة", feedback_file_removed: "حذف مرفق ملاحظات",
+  "status:closed": "إغلاق", "status:archived": "أرشفة", "status:cancelled": "إلغاء",
+  exam_questions_saved: "حفظ الأسئلة", exam_forms_saved: "إعداد النماذج", exam_result_draft: "نتيجة أولية", exam_result_review: "مراجعة النتيجة", exam_result_approve: "اعتماد النتيجة", exam_paper_recorded: "رصد ورقة اختبار" };
+export function hwEventText(e: { action: string; details: { reason?: string; note?: string } | null }, test: boolean): string {
+  const base = test && e.action === "legacy_revealed" ? "نشر النتيجة" : HW_EVENT_LABEL[e.action] ?? e.action;
+  const x = e.details?.reason ? `: ${e.details.reason}` : e.details?.note ? `: ${e.details.note}` : "";
+  return base + x;
 }
