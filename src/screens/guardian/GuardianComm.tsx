@@ -167,7 +167,7 @@ const st = StyleSheet.create({
   secRow: { flexDirection: "row", alignItems: "center", gap: 10, marginTop: 28, marginBottom: 6 },
   secBar: { width: 4, height: 22, borderRadius: 3, backgroundColor: "#176B5D" },
   secTitle: { fontSize: 18, lineHeight: 26 },
-  card: { backgroundColor: "#FFFFFF", borderRadius: 28, paddingHorizontal: SPACING.lg, paddingVertical: SPACING.xs, overflow: "hidden", shadowColor: "#0F172A", shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.06, shadowRadius: 14, elevation: 3 },
+  card: { backgroundColor: "#FFFFFF", borderRadius: 28, paddingHorizontal: SPACING.lg, paddingTop: SPACING.xs, paddingBottom: 16, overflow: "hidden", shadowColor: "#0F172A", shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.06, shadowRadius: 14, elevation: 3 },
   row: { flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 15 },
   sep: { borderTopWidth: 1, borderTopColor: "#EAF1EE" },
   avatar: { width: 46, height: 46, borderRadius: 23, alignItems: "center", justifyContent: "center" },
