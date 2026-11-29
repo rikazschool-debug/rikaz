@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { FamilyGifted } from "../staff/care/StaffGifted";
 import { Linking, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { AppText, Button, Notice, TextField } from "../../components/ui";
 import { DataState, Panel, Pill } from "../../components/StudentKit";
@@ -551,3 +552,14 @@ const styles = StyleSheet.create({
   track: { height: 8, borderRadius: 4, backgroundColor: "#E3EEE9", overflow: "hidden", marginVertical: 6 },
   fill: { height: 8, borderRadius: 4, backgroundColor: G.primary },
 });
+
+/** رعاية الموهبة للابن/الابنة: ملف الأسرة (gt_family) مع الموافقات والملاحظات. الخادم يتحقق من الربط. */
+export const ChildGifted: React.FC<{ studentId: string; name: string; onBack: () => void; kids?: { id: string; name: string }[]; onSwitch?: (id: string) => void }> = ({ studentId, name, onBack, kids, onSwitch }) => (
+  <View style={styles.screen}>
+    <GHeader title="رعاية الموهبة" subtitle={name.split(/\s+/)[0]} onBack={onBack} />
+    <ScrollView contentContainerStyle={styles.content}>
+      {kids && kids.length > 1 ? <GKids kids={kids} value={studentId} onChange={(id) => onSwitch?.(id)} /> : null}
+      <FamilyGifted key={studentId} studentId={studentId} />
+    </ScrollView>
+  </View>
+);
