@@ -109,7 +109,7 @@ export const attCorrList = (org: string, status: string) => rpc<AttCorr[]>("hr_a
 export const attCorrDecide = (id: string, ok: boolean, reason: string | null) => rpc("hr_att_corr_decide", { _id: id, _approve: ok, _reason: reason });
 export const attReport = (org: string, from: string, to: string, q: string) => rpc<AttRep[]>("hr_att_report", { _org: org, _from: from, _to: to, _f: q ? { q } : {} });
 export const attSetup = (org: string) => rpc<AttSetup>("hr_att_setup", { _org: org });
-export const attAssignments = (org: string) => rpc<AttAssign[]>("hr_att_assignments", { _org: org, _f: {} });
+export const attAssignments = (org: string, all = false) => rpc<AttAssign[]>("hr_att_assignments", { _org: org, _f: all ? { all: true } : {} });
 export const attUnassigned = (org: string) => rpc<AttEmp[]>("hr_att_unassigned", { _org: org });
 export const attShiftSave = (org: string, id: string | null, p: Record<string, unknown>) => rpc("hr_att_shift_save", { _org: org, _id: id, _p: p });
 export const attAssign = (org: string, emps: string[], shift: string, from: string, to: string | null) => rpc<{ assigned: number }>("hr_att_assign", { _org: org, _emps: emps, _shift: shift, _from: from, _to: to });
@@ -180,6 +180,9 @@ export const payExceptionSet = (org: string, on: boolean, reason: string) => rpc
 export type PreviewRow = { i: number; employee_no: string; employee: string | null; school: string | null; status: "ok" | "dup" | "error"; errors: string[]; type?: string; year?: number; days?: number; amount?: number; remaining?: number; installment_amount?: number; start_month?: string };
 export type OpenBatch = { id: string; kind: string; title: string; source_ref: string; source_rows: number; source_total: number; row_count: number; skipped: number; total: number; by_school: Record<string, { rows: number; total: number }>; status: string; rev: number; prepared_by: string; prepared_at: string; approved_by: string | null; approved_at: string | null; cancel_reason: string | null; matches: boolean; rows: PreviewRow[]; can: { approve: boolean; cancel: boolean } };
 export const openList = (org: string, kind: string) => rpc<OpenBatch[]>("hr_open_list", { _org: org, _kind: kind });
+export type OpenPreview = { rows: PreviewRow[]; input_rows: number; ok: number; errors: number; duplicates: number; total: number; by_school: Record<string, { rows: number; total: number }> };
+export const openPreview = (org: string, kind: string, rows: Record<string, unknown>[]) => rpc<OpenPreview>("hr_open_preview", { _org: org, _kind: kind, _rows: rows });
+export const openSave = (org: string, kind: string, p: Record<string, unknown>) => rpc<string>("hr_open_save", { _org: org, _kind: kind, _p: p });
 export const openApprove = (id: string, rev: number) => rpc("hr_open_approve", { _id: id, _rev: rev });
 export const openCancel = (id: string, rev: number, reason: string) => rpc("hr_open_cancel", { _id: id, _rev: rev, _reason: reason });
 

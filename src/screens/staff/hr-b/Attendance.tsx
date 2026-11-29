@@ -7,7 +7,9 @@ import React, { useState } from "react";
 import { UserCheck } from "../../../lib/icons";
 import { SSearch } from "../../../components/student/SKit";
 import { StaffList, StaffRow, StaffActions, StaffBtn, useRunner, useStaffAsk } from "../../../components/staff/StaffKit";
-import { AT_STATUS, SOURCE, WEEKDAYS, LTR, addDays, attAssign, attAssignEnd, attAssignments, attBoard, attCaps, attClose, attCorrDecide, attCorrList, attEmpDays, attHolidayDelete, attHolidaySave, attPunchAdd, attReopen, attReport, attSettingsSave, attSetup, attShiftSave, attSiteSave, attSites, attUnassigned, dtm, latin, mins, riyadhToday, tm, type AttCaps, type BoardRow, type AttSite } from "../../../api/staff-hr-b";
+import * as Location from "expo-location";
+import { pickSheet } from "./xlsxRead";
+import { rpc, AT_STATUS, SOURCE, WEEKDAYS, LTR, addDays, attAssign, attAssignEnd, attAssignments, attBoard, attCaps, attClose, attCorrDecide, attCorrList, attEmpDays, attHolidayDelete, attHolidaySave, attPunchAdd, attReopen, attReport, attSettingsSave, attSetup, attShiftSave, attSiteSave, attSites, attUnassigned, dtm, latin, mins, riyadhToday, tm, type AttCaps, type BoardRow, type AttSite } from "../../../api/staff-hr-b";
 import { Block, ExportBar, DateField, FormSheet, Hint, HrPage, Pick, ReadOnlyNote, Stats, Tabs, TextField, TimeField, Toggle, toneOf, useLoad } from "./kit";
 
 const EmpSheet: React.FC<{ id: string; onClose: () => void }> = ({ id, onClose }) => {
@@ -26,7 +28,39 @@ const EmpSheet: React.FC<{ id: string; onClose: () => void }> = ({ id, onClose }
   );
 };
 
-const DayBoard: React.FC<{ org: string }> = ({ org }) => {
+/** استيراد بصمات من Excel/CSV: أعمدة الرقم الوظيفي | التاريخ | الوقت؛ كل صف عبر hr_att_punch_add بمفتاح صف فلا تتكرر عند إعادة الاستيراد (كالويب). */
+const ImportPunches: React.FC<{ org: string; onDone: () => void }> = ({ org, onDone }) => {
+  const ask = useStaffAsk();
+  const { busy, run, node } = useRunner();
+  const go = async () => {
+    let picked;
+    try { picked = await pickSheet(); } catch (e) { await ask.info("تعذّر قراءة الملف", e instanceof Error ? e.message : undefined); return; }
+    if (!picked) return;
+    const file = picked;
+    let summary = "";
+    const ok = await run(async () => {
+      const rows = file.rows.slice(1).filter((r) => r.some((c) => String(c).trim()));
+      const emps = await attAssignments(org, true);
+      const byNo = new Map(emps.map((e) => [e.employee_no, e.employee_id]));
+      let okN = 0, dup = 0; const bad: string[] = [];
+      for (const [i, r] of rows.entries()) {
+        const no = String(r[0] ?? "").trim(), d = String(r[1] ?? "").trim(), t = String(r[2] ?? "").trim();
+        const emp = byNo.get(no);
+        if (!emp) { bad.push(`سطر ${i + 2}: رقم وظيفي غير معروف أو بلا وردية`); continue; }
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || !/^\d{1,2}:\d{2}$/.test(t)) { bad.push(`سطر ${i + 2}: التاريخ YYYY-MM-DD والوقت HH:MM`); continue; }
+        const at = `${d}T${t.padStart(5, "0")}:00+03:00`;
+        try { const x = await rpc<{ duplicate: boolean }>("hr_att_punch_add", { _emp: emp, _at: at, _source: "import", _reason: `استيراد ${file.name}`, _key: `${no}:${at}` }); if (x.duplicate) dup++; else okN++; }
+        catch { bad.push(`سطر ${i + 2}: رُفض من الخادم`); }
+      }
+      summary = `أُضيفت ${okN} بصمة${dup ? ` · ${dup} موجودة مسبقًا` : ""}${bad.length ? ` · ${bad.length} مرفوضة` : ""}`;
+      if (bad.length) summary += `\n${bad.slice(0, 5).join("\n")}`;
+    }, "تم الاستيراد", onDone);
+    if (ok && summary) await ask.info("نتيجة الاستيراد", summary);
+  };
+  return <>{ask.node}{node}<StaffBtn title={busy ? "جارٍ الاستيراد…" : "استيراد بصمات Excel"} variant="secondary" disabled={busy} onPress={() => void go()} /></>;
+};
+
+const DayBoard: React.FC<{ org: string; canRecord: boolean }> = ({ org, canRecord }) => {
   const today = riyadhToday();
   const [date, setDate] = useState(addDays(today, -1));
   const [f, setF] = useState({ q: "", status: "", school: "" });
@@ -41,6 +75,7 @@ const DayBoard: React.FC<{ org: string }> = ({ org }) => {
   return (
     <>
       {ask.node}{node}
+      {canRecord ? <StaffActions><ImportPunches org={org} onDone={q.reload} /></StaffActions> : null}
       <DateField label="اليوم" value={date} max={today} onChange={(v) => v && setDate(v)} />
       <SSearch value={f.q} onChange={(v) => setF({ ...f, q: v })} placeholder="بحث بالاسم أو الرقم" label="بحث" />
       <Pick label="الحالة" value={f.status} onChange={(v) => setF({ ...f, status: v })} options={[{ value: "", label: "كل الحالات" }, ...Object.entries(AT_STATUS).map(([v, l]) => ({ value: v, label: l }))]} />
@@ -119,7 +154,7 @@ const Report: React.FC<{ org: string; canExport: boolean }> = ({ org, canExport 
 const Sites: React.FC<{ org: string }> = ({ org }) => {
   const q = useLoad(() => attSites(org), [org]);
   const [ed, setEd] = useState<{ id: string; lat: string; lng: string; r: string; a: string } | null>(null);
-  const { busy, run, node } = useRunner();
+  const { busy, run, node, setMsg } = useRunner();
   const n = (v: string) => Number(latin(v));
   return (
     <Block title="مواقع المدارس المعتمدة">
@@ -129,11 +164,19 @@ const Sites: React.FC<{ org: string }> = ({ org }) => {
           <StaffActions><StaffBtn title={s.lat == null ? "ضبط الموقع" : "تعديل"} variant="secondary" onPress={() => setEd({ id: s.school_id, lat: s.lat?.toString() ?? "", lng: s.lng?.toString() ?? "", r: String(s.radius_m ?? 150), a: String(s.max_accuracy_m ?? 50) })} /></StaffActions>
         </StaffRow>
       ))}
-      <FormSheet open={!!ed} title="موقع المدرسة" desc="أدخل الإحداثيات يدويًا (زر «موقعي الحالي» غير متاح في الجوال)." onClose={() => setEd(null)} busy={busy} canSubmit={!!ed && [ed.lat, ed.lng, ed.r, ed.a].every((x) => Number.isFinite(n(x)) && x.trim() !== "")}
+      <FormSheet open={!!ed} title="موقع المدرسة" desc="أدخل الإحداثيات أو استخدم موقعك الحالي." onClose={() => setEd(null)} busy={busy} canSubmit={!!ed && [ed.lat, ed.lng, ed.r, ed.a].every((x) => Number.isFinite(n(x)) && x.trim() !== "")}
         onSubmit={async () => { if (ed && (await run(() => attSiteSave(ed.id, n(ed.lat), n(ed.lng), n(ed.r), n(ed.a)), "حُفظ موقع المدرسة", q.reload))) setEd(null); }}>
         {ed ? <>
           <TextField label="خط العرض" value={ed.lat} onChangeText={(v) => setEd({ ...ed, lat: v })} keyboardType="decimal-pad" />
           <TextField label="خط الطول" value={ed.lng} onChangeText={(v) => setEd({ ...ed, lng: v })} keyboardType="decimal-pad" />
+          <StaffActions><StaffBtn title="موقعي الحالي" variant="secondary" onPress={async () => {
+            try {
+              const p = await Location.requestForegroundPermissionsAsync();
+              if (!p.granted) { setMsg({ tone: "error", t: "تعذّر قراءة موقعك" }); return; }
+              const x = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High });
+              setEd((v) => v && { ...v, lat: x.coords.latitude.toFixed(6), lng: x.coords.longitude.toFixed(6) });
+            } catch { setMsg({ tone: "error", t: "تعذّر قراءة موقعك" }); }
+          }} /></StaffActions>
           <TextField label="النطاق (متر)" value={ed.r} onChangeText={(v) => setEd({ ...ed, r: v })} keyboardType="numeric" />
           <TextField label="حد الدقة (متر)" value={ed.a} onChangeText={(v) => setEd({ ...ed, a: v })} keyboardType="numeric" />
         </> : null}
@@ -235,7 +278,7 @@ const Workspace: React.FC<{ org: string; k: AttCaps }> = ({ org, k }) => {
   return (
     <>
       <Tabs items={tabs} value={tab} onChange={setTab} label="أقسام الحضور" />
-      {tab === "day" ? <DayBoard org={org} /> : tab === "corrections" ? <Corrections org={org} /> : tab === "report" ? <Report org={org} canExport={k.caps.export} /> : <Shifts org={org} k={k} />}
+      {tab === "day" ? <DayBoard org={org} canRecord={k.caps.record} /> : tab === "corrections" ? <Corrections org={org} /> : tab === "report" ? <Report org={org} canExport={k.caps.export} /> : <Shifts org={org} k={k} />}
     </>
   );
 };
