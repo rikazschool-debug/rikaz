@@ -59,6 +59,15 @@ export const UserCog = wrap(L.UserCog as LucideIcon);
 export const ClipboardCheck = wrap(L.ClipboardCheck as LucideIcon);
 export const BadgeCheck = wrap(L.BadgeCheck as LucideIcon);
 export const Layers = wrap(L.Layers as LucideIcon);
+export const Tag = wrap(L.Tag as LucideIcon);
+export const Link2 = wrap(L.Link2 as LucideIcon);
+export const Bot = wrap(L.Bot as LucideIcon);
+export const Send = wrap(L.Send as LucideIcon);
+export const StickyNote = wrap(L.StickyNote as LucideIcon);
+export const ArrowLeftRight = wrap(L.ArrowLeftRight as LucideIcon);
+export const Lock = wrap(L.Lock as LucideIcon);
+export const Plus = wrap(L.Plus as LucideIcon);
+export const FileText = wrap(L.FileText as LucideIcon);
 
 // ---- formatting (same locales/timezone as the web) ----
 export const dt = (d?: string | null) => (d ? new Date(d).toLocaleString("ar-SA-u-ca-gregory-nu-latn", { timeZone: "Asia/Riyadh", dateStyle: "medium", timeStyle: "short" }) : "—");
