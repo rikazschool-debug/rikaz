@@ -40,6 +40,7 @@ interface AuthValue {
 }
 
 const Ctx = createContext<AuthValue | null>(null);
+export const AuthPreviewContext = Ctx;
 const REFRESH_MS = 30_000;
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {

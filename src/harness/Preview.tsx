@@ -4,6 +4,7 @@ import { HomeworkDetail } from "../screens/shared/HomeworkDetail";
 import { Classrooms } from "../screens/shared/Classrooms";
 import { Events } from "../screens/shared/Events";
 import { Circulars } from "../screens/guardian/GuardianExtras";
+import { ChooseContextScreen } from "../screens/ChooseContextScreen";
 import { LoginScreen, OtpStep } from "../screens/LoginScreen";
 import { GuardianShell } from "../screens/guardian/GuardianScreens";
 import { ChildFinance } from "../screens/guardian/GuardianExtras";
@@ -42,7 +43,7 @@ const CONTACTS = [{ user_id: "a", full_name: "شؤون الطلاب", label: "ا
 import { LoadingScreen, SplashScreen } from "../components/Splash";
 import { supabase } from "../api/client";
 import { TodayLessons, LessonAttendance, TeacherHomework, TeacherTasks, TeacherMeetings, EduRecords } from "../screens/teacher/TeacherSections";
-import { AuthProvider } from "../hooks/useAuth";
+import { AuthProvider, AuthPreviewContext } from "../hooks/useAuth";
 import { SScreen } from "../components/student/SKit";
 import { StudentHomeView } from "../screens/student/StudentHome";
 import { STopBar } from "../components/student/SKit";
@@ -183,6 +184,14 @@ const Screen: React.FC<{ name: string }> = ({ name }) => {
   if (name === "t-edu") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><EduRecords kind={"remedial" as never} onBack={noop} /></View></FontSetContext.Provider>;
   if (name.startsWith("t-shell")) return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><TeacherShell onSwitch={noop} /></View></FontSetContext.Provider>;
   if (name === "otp") return <OtpStep portal="guardian" state={{ nid: "1084257390", id: "x", masked: "•••••• 4821" }} onBack={noop} onResent={noop} initialCode="471" initialLeft={42} />;
+  if (name === "choose") {
+    const cs = [
+      { key: "a", role: "guardian", orgId: "o", orgName: "مدرسة النور الأهلية", schoolId: "s1", schoolName: "مدرسة النور الأهلية", departmentId: null },
+      { key: "b", role: "student", orgId: "o", orgName: "مدرسة النور الأهلية", schoolId: "s1", schoolName: "مدرسة النور الأهلية", departmentId: null },
+      { key: "c", role: "teacher", orgId: "o2", orgName: "مدرسة الأفق الدولية", schoolId: "s2", schoolName: "مدرسة الأفق الدولية", departmentId: null },
+    ];
+    return <AuthPreviewContext.Provider value={{ fullName: "أحمد السيد", contexts: cs, active: cs[0], chooseContext: async () => {}, contextsLoading: false, contextsError: false, reloadContexts: async () => {}, signOut: async () => true } as never}><ChooseContextScreen /></AuthPreviewContext.Provider>;
+  }
   if (name === "login") return <LoginScreen />;
   if (name === "s-rooms") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><Classrooms onBack={noop} canComment grid /></View></FontSetContext.Provider>;
   if (name === "s-events") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><Events onBack={noop} /></View></FontSetContext.Provider>;
