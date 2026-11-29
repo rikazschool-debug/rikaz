@@ -91,7 +91,7 @@ export const KIND_LABEL: Record<string, string> = { family: "تواصل أسرة
 
 /* ---------- الفصول الرقمية ---------- */
 export type SectionRoom = { id: string; title: string; subjects?: number | null; teachers?: number | null; posts?: number | null };
-export type RoomDetail = { id: string; title: string; school_id: string; view: string; subjects: { classroom_id: string; course_id: string; subject: string; teachers: string[] }[]; class_group?: string | null; students?: string[] };
+export type RoomDetail = { id: string; title: string; school_id: string; view: string; subjects: { classroom_id: string; course_id: string; subject: string; can_post?: boolean; teachers: string[] }[]; class_group?: string | null; students?: string[] };
 export type Post = { id: string; title: string; body: string | null; pinned: boolean | null; status: string; created_at: string; school_id: string; comments_enabled?: boolean | null; audience?: string | null; author_user_id?: string | null };
 export type PostFile = { id: string; name: string; storage_path: string; source_id: string; size_bytes?: number | null };
 export type Comment = { id: string; body: string; created_at: string };
