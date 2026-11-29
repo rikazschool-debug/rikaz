@@ -1,4 +1,5 @@
-import { addDays, awaitingText, canAny, evtTabs, hasEvents, mergeCalendar, missingRequired, num, slug, tableText, toLocal, fromLocal, weekStartOf, type EvtCaps } from "../staffCaps.events";
+import { addDays, awaitingText, canAny, evtTabs, hasEvents, mergeCalendar, missingRequired, num, slug, tableText, toLocal, fromLocal, weekStartOf } from "../staffCaps.events";
+import type { EvtCaps } from "../../api/staff-events";
 
 const base = { owner: false, delegated: 0, family: false, tpl_view: false, schools: [] as EvtCaps["schools"] };
 const sch = (course: Record<string, boolean>, trip: Record<string, boolean> = {}): EvtCaps["schools"][number] => ({ id: "s1", name: "م", trip, general: {}, course });
