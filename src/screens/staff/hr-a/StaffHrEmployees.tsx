@@ -8,6 +8,9 @@ import { IdCard } from "../../../lib/icons";
 import { SChips, SSearch, SSection, SSubPage } from "../../../components/student/SKit";
 import { TextField } from "../../../components/ui";
 import { DateField } from "../../../components/DateField";
+import { DocDateButton } from "./DocDateField";
+import { ImportEmployees } from "./ImportEmployees";
+import { BulkActions, IdReadiness } from "./EmployeeTools";
 import { StaffActions, StaffBtn as Button, StaffList, StaffRow, useRunner, useStaffAsk, type StaffTone } from "../../../components/staff/StaffKit";
 import { DataState } from "../../../components/StudentKit";
 import { useAuth } from "../../../hooks/useAuth";
@@ -22,7 +25,7 @@ const ACT: Record<string, string> = { self_link: "ربط بحساب", self_unlin
 const roleLabel = (r: string) => (r.startsWith("tpl:") ? TPL_LABELS[r.slice(4)] ?? r.slice(4) : (ROLE_LABELS as Record<string, string>)[r] ?? r);
 const LTR_KEYS = new Set(["national_id", "id_version", "passport_no", "iban", "mid_iban", "mid_id", "phone", "email", "employee_no", "name_en", "sponsor_no"]);
 
-type Mode = { t: "list" } | { t: "add" } | { t: "one"; id: string };
+type Mode = { t: "list" } | { t: "add" } | { t: "import" } | { t: "one"; id: string };
 
 export const StaffHrEmployees: React.FC<{ onBack: () => void }> = ({ onBack }) => {
   const { active, perms } = useAuth();
@@ -31,14 +34,15 @@ export const StaffHrEmployees: React.FC<{ onBack: () => void }> = ({ onBack }) =
   const [mode, setMode] = useState<Mode>({ t: "list" });
   const m = me.data;
   const mm: HrMe | null = m ? { ...m, caps: { view: hrCan(m.caps.view, perms, "hr_employees", "view"), sensitive: hrCan(m.caps.sensitive, perms, "hr_employees", "sensitive"), create: hrCan(m.caps.create, perms, "hr_employees", "create"), edit: hrCan(m.caps.edit, perms, "hr_employees", "edit"), export: m.caps.export, print: m.caps.print } } : null;
-  const title = mode.t === "add" ? "إضافة موظف" : mode.t === "one" ? "ملف الموظف" : "الموارد البشرية";
+  const title = mode.t === "add" ? "إضافة موظف" : mode.t === "import" ? "استيراد موظفين" : mode.t === "one" ? "ملف الموظف" : "الموارد البشرية";
   return (
     <SSubPage title={title} subtitle={mode.t === "list" ? "ملفات الموظفين وتعييناتهم" : undefined} onBack={mode.t === "list" ? onBack : () => setMode({ t: "list" })} refreshing={me.loading} onRefresh={me.reload}>
       <HrGate loading={me.loading && !m} error={me.error} onRetry={me.reload} locked={!!m && !m.enabled} forbidden={!!mm && !!m?.enabled && !mm.caps.view}>
         {mm ? (
           mode.t === "add" ? <AddEmployee org={org} m={mm} onDone={(id) => setMode({ t: "one", id })} onClose={() => setMode({ t: "list" })} /> :
+          mode.t === "import" ? <ImportEmployees org={org} m={mm} onClose={() => setMode({ t: "list" })} onDone={() => {}} /> :
           mode.t === "one" ? <Panel id={mode.id} org={org} m={mm} /> :
-          <Workspace org={org} m={mm} onOpen={(id) => setMode({ t: "one", id })} onAdd={() => setMode({ t: "add" })} />
+          <Workspace org={org} m={mm} onOpen={(id) => setMode({ t: "one", id })} onAdd={() => setMode({ t: "add" })} onImport={() => setMode({ t: "import" })} />
         ) : null}
       </HrGate>
     </SSubPage>
@@ -106,7 +110,7 @@ function Categories({ org }: { org: string }) {
   );
 }
 
-function Workspace({ org, m, onOpen, onAdd }: { org: string; m: HrMe; onOpen: (id: string) => void; onAdd: () => void }) {
+function Workspace({ org, m, onOpen, onAdd, onImport }: { org: string; m: HrMe; onOpen: (id: string) => void; onAdd: () => void; onImport: () => void }) {
   const [q, setQ] = useState("");
   const [qd, setQd] = useState("");
   const [school, setSchool] = useState("");
@@ -114,21 +118,35 @@ function Workspace({ org, m, onOpen, onAdd }: { org: string; m: HrMe; onOpen: (i
   useEffect(() => { const t = setTimeout(() => setQd(q.trim()), 350); return () => clearTimeout(t); }, [q]);
   const list = useLoad(() => hrEmployees(org, school || null, qd || null, status || null), [org, school, qd, status]);
   const rows = (list.data ?? []).filter((r) => status || r.status !== "archived");
+  const [sel, setSel] = useState<Set<string>>(new Set());
+  const [tools, setTools] = useState(false);
+  const toggle = (id: string) => setSel((p) => { const n = new Set(p); n.has(id) ? n.delete(id) : n.add(id); return n; });
+  const allSel = rows.length > 0 && rows.every((r) => sel.has(r.id));
   return (
     <>
       {!m.caps.create && !m.caps.edit ? <ViewOnly /> : null}
       <Hint>{m.org_wide ? "نطاقك: المؤسسة كاملة." : "نطاقك: موظفو المدارس المصرح لك بها حسب تعييناتهم الحالية."} {m.caps.sensitive ? "" : "رقم الهوية يظهر مختصرًا لأن البيانات الحساسة صلاحية مستقلة."}</Hint>
-      {m.caps.create ? <StaffActions><Button title="إضافة موظف" onPress={onAdd} /></StaffActions> : null}
-      {m.org_wide && m.caps.edit ? <Categories org={org} /> : null}
+      {m.caps.create ? <StaffActions><Button title="إضافة موظف" onPress={onAdd} /><Button title="استيراد من Excel" variant="secondary" onPress={onImport} /></StaffActions> : null}
+      <StaffActions><Button title="أدوات الملفات" variant={tools ? "secondary" : "ghost"} onPress={() => setTools(!tools)} /></StaffActions>
+      {tools ? <>{m.org_wide && m.caps.edit ? <Categories org={org} /> : null}<IdReadiness org={org} school={school} onOpen={onOpen} /></> : null}
       <SSearch value={q} onChange={setQ} placeholder="الاسم أو الرقم الوظيفي أو الوظيفة" label="بحث في الموظفين" />
       <PickField label="المدرسة" value={school} onChange={setSchool} options={[{ value: "", label: "كل المدارس" }, ...m.schools.map((s) => ({ value: s.id, label: s.name }))]} />
       <SChips label="الحالة" value={status} onChange={setStatus} items={[{ key: "", label: "كل الحالات" }, ...Object.entries(STATUS).map(([key, label]) => ({ key, label }))]} />
       <SSection title={`ملفات الموظفين ${list.loading ? "" : rows.length}`} />
       {m.caps.export ? <ShareText title="ملفات الموظفين" header={["الرقم الوظيفي", "الاسم", "المسمى الوظيفي", "الحالة"]} rows={rows.map((r) => [r.employee_no, r.full_name, r.job_title, STATUS[r.status] ?? r.status])} /> : null}
+      {m.caps.edit && rows.length > 0 ? (
+        <StaffActions>
+          <Button title={allSel ? "إلغاء تحديد الكل" : "تحديد الكل"} variant="ghost" onPress={() => setSel(allSel ? new Set() : new Set(rows.map((r) => r.id)))} />
+          {sel.size > 0 ? <Button title={`إلغاء التحديد (${sel.size})`} variant="ghost" onPress={() => setSel(new Set())} /> : null}
+        </StaffActions>
+      ) : null}
+      {m.caps.edit && sel.size > 0 ? <BulkActions org={org} m={m} ids={[...sel]} archived={status === "archived"} onDone={() => { setSel(new Set()); list.reload(); }} /> : null}
       <StaffList loading={list.loading} error={list.error} rows={rows} emptyTitle="لا يوجد موظفون مطابقون" onRetry={list.reload} render={(r) => (
         <StaffRow key={r.id} icon={IdCard} tone={r.status === "active" ? "mint" : "muted"} title={r.full_name} onPress={() => onOpen(r.id)}
           chips={[{ label: STATUS[r.status] ?? r.status, tone: r.status === "active" ? "mint" : "muted" }, ...(r.has_login ? [{ label: "حساب دخول", tone: "blue" as StaffTone }] : []), ...(r.assignments?.some((a) => a.teacher_id) ? [{ label: "سجل معلم", tone: "violet" as StaffTone }] : [])]}
-          lines={[`${ltr(r.employee_no)} · ${r.job_title || "بلا مسمى"}`, r.assignments?.map((a) => a.school).join("، ") || "بلا تعيين حالي"]} />
+          lines={[`${ltr(r.employee_no)} · ${r.job_title || "بلا مسمى"}`, r.assignments?.map((a) => a.school).join("، ") || "بلا تعيين حالي"]}>
+          {m.caps.edit ? <StaffActions><Button title={sel.has(r.id) ? "محدد ✓" : "تحديد"} variant={sel.has(r.id) ? "secondary" : "ghost"} onPress={() => toggle(r.id)} /></StaffActions> : null}
+        </StaffRow>
       )} />
     </>
   );
@@ -329,7 +347,7 @@ function ProfFields({ f, set, sensitive, org, self, only }: { f: Record<string, 
           if (x.kind === "docdate") return (
             <React.Fragment key={x.key}>
               <TextField label={x.label} value={off ? "" : f[x.key] ?? ""} onChangeText={(v) => set(x.key, v)} editable={!off} ltr placeholder={off ? "غير مطلوب" : "1447-05-10 أو 2027-01-31"} />
-              {!off ? <DateField label={`${x.label} (اختيار ميلادي)`} value={/^\d{4}-\d{2}-\d{2}$/.test(f[x.key] ?? "") && (f[`${x.key}_cal`] || "gregorian") === "gregorian" ? f[x.key]! : ""} onChange={(v) => { set(x.key, v); set(`${x.key}_cal`, "gregorian"); }} /> : null}
+              {!off ? <DocDateButton label={x.label} value={f[x.key] ?? ""} cal={f[`${x.key}_cal`] ?? ""} onPick={(v, c) => { set(x.key, v); set(`${x.key}_cal`, c); }} /> : null}
               <PickField label={`تقويم ${x.label}`} value={f[`${x.key}_cal`] ?? ""} onChange={(v) => set(`${x.key}_cal`, v)} options={[{ value: "", label: "تلقائي" }, { value: "hijri", label: "هجري" }, { value: "gregorian", label: "ميلادي" }]} />
               {x.key === "passport_expiry" && passportDateErr(f) ? <Hint tone="danger">{passportDateErr(f)}</Hint> : null}
             </React.Fragment>
