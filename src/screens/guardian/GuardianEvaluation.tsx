@@ -202,12 +202,12 @@ export const GuardianGrades: React.FC<{
           <SCard style={{ borderRadius: 28, padding: 0, overflow: "hidden" }}>
             {previewEvals.map((e, i) => (
               <View key={e.title} style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 16, borderTopWidth: i ? 1 : 0, borderTopColor: G.border }}>
-                <SBadge label={e.badge} tone={e.tone === "blue" ? "blue" : "mint"} />
+                <SWell icon={e.icon === "quiz" ? Pencil : Heart} tone={e.tone === "blue" ? "blue" : "mint"} size={52} />
                 <View style={{ flex: 1 }}>
                   <AppText weight="extrabold" color={G.ink} style={{ fontSize: 16, lineHeight: 24 }}>{e.title}</AppText>
                   <AppText variant="caption" color={G.text2}>{e.date}</AppText>
                 </View>
-                <SWell icon={e.icon === "quiz" ? Pencil : Heart} tone={e.tone === "blue" ? "blue" : "mint"} size={52} />
+                <SBadge label={e.badge} tone={e.tone === "blue" ? "blue" : "mint"} />
               </View>
             ))}
           </SCard>
