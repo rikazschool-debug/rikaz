@@ -3,11 +3,12 @@ import { Pressable, StyleSheet, View } from "react-native";
 import { CalendarDays, Check, ChevronDown, Star, Upload } from "../../lib/icons";
 import { AppText, Notice } from "../../components/ui";
 import { Button, TextField, Chips, DataState, Panel, SubScreen, TC as COLORS } from "../../components/teacher/TInner";
+import { fetchHomeworkForEdit } from "../../api/homework";
 import { createHomework, fetchMyCourses, fetchRoster, type MyCourse } from "../../api/teacher";
 import { useAuth } from "../../hooks/useAuth";
 import { errorText, useLoad } from "../../hooks/useLoad";
 import { DAY_NAMES, riyadhToday } from "../../lib/studentData";
-import { criteriaTotal, hwFormError, hwPayload, nextDays, riyadhIso, type HwForm } from "../../lib/homeworkRules";
+import { criteriaTotal, hwFormError, hwFormFromRow, hwPayload, nextDays, riyadhIso, type HwForm } from "../../lib/homeworkRules";
 import { SPACING } from "../../theme/tokens";
 
 const TYPES: [string, string][] = [["text", "نص"], ["file", "ملفات"], ["link", "رابط"], ["paper", "ورقي"]];
@@ -75,7 +76,6 @@ export const Select: React.FC<{ label: string; value: string; options: { key: st
   );
 };
 
-const METHODS: [string, string, string[]][] = [["file", "رفع ملف", ["file"]], ["text", "إجابة نصية", ["text"]], ["both", "كلاهما", ["text", "file"]]];
 
 /** حقل بأيقونة داخلية عند الطرف الأيسر كما في التصميم (الدرجة/المدة). */
 export const IconField: React.FC<React.ComponentProps<typeof TextField> & { icon: React.ReactNode }> = ({ icon, inputStyle, ...p }) => (
@@ -85,28 +85,45 @@ export const IconField: React.FC<React.ComponentProps<typeof TextField> & { icon
   </View>
 );
 
-export const NewHomework: React.FC<{ onBack: () => void; onCreated: (id: string, msg: string) => void; preview?: Partial<HwForm> }> = ({ onBack, onCreated, preview }) => {
+/** نوع التسليم متعدد الاختيار كما في المنصة. */
+const TypePills: React.FC<{ value: string[]; onChange: (v: string[]) => void }> = ({ value, onChange }) => (
+  <View style={styles.wrap}>{TYPES.map(([k, l]) => { const on = value.includes(k); return (
+    <Pressable key={k} accessibilityRole="button" accessibilityLabel={l} accessibilityState={{ selected: on }} onPress={() => onChange(on ? value.filter((x) => x !== k) : [...value, k])} style={[styles.pill, on && styles.segOn]}>
+      <AppText weight="extrabold" color={on ? "#FFFFFF" : "#0F2A25"} style={{ fontSize: 14 }}>{l}</AppText>
+    </Pressable>); })}</View>
+);
+
+/** إنشاء واجب أو تعديل مسودة (editId): نفس صفحة homework/new?edit= في المنصة. */
+export const NewHomework: React.FC<{ onBack: () => void; onCreated: (id: string, msg: string) => void; preview?: Partial<HwForm>; editId?: string | null }> = ({ onBack, onCreated, preview, editId }) => {
   const { active } = useAuth();
   const courses = useLoad(() => fetchMyCourses(active?.schoolId ?? ""), [active?.schoolId]);
   const days = React.useMemo(() => nextDays(riyadhToday(), 21), []);
   const [f, setF] = useState<HwForm>({ course_id: "", title: "", instructions: "", types: ["file"], from: null, due: { d: days[1] ?? days[0]!, t: "23:59" }, late_policy: "none", late_until: null, graded: true, max_score: "10", allow_resubmit: false, max_attempts: "2", audience: "all", students: [], criteria: [], ...preview });
   const set = <K extends keyof HwForm>(k: K, v: HwForm[K]) => setF((p) => ({ ...p, [k]: v }));
-  const [method, setMethod] = useState("file");
+  const existing = useLoad(() => (editId ? fetchHomeworkForEdit(editId) : Promise.resolve(null)), [editId]);
+  const [kind, setKind] = useState("homework");
+  const loaded = React.useRef(false);
+  React.useEffect(() => {
+    if (!existing.data || loaded.current) return;
+    loaded.current = true; setKind(existing.data.kind ?? "homework"); setF(hwFormFromRow(existing.data));
+  }, [existing.data]);
   const [notify, setNotify] = useState(true);
   const [subject, setSubject] = useState("");
   const [busy, setBusy] = useState<"draft" | "pub" | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const list = courses.data ?? [];
+  const editing = !!editId;
+  const curCourse = list.find((c) => c.id === f.course_id);
   const subjects = [...new Set(list.map((c) => c.subject))];
   const subj = subject || subjects[0] || "";
   const sections = list.filter((c) => c.subject === subj);
-  React.useEffect(() => { if (!f.course_id && sections[0]) setF((p) => ({ ...p, course_id: sections[0]!.id })); }, [sections.length, subj]); // eslint-disable-line react-hooks/exhaustive-deps
+  React.useEffect(() => { if (!editing && !f.course_id && sections[0]) setF((p) => ({ ...p, course_id: sections[0]!.id })); }, [sections.length, subj]); // eslint-disable-line react-hooks/exhaustive-deps
   const save = async (publish: boolean) => {
     const e = hwFormError(f);
     if (e) return setErr(e);
     setBusy(publish ? "pub" : "draft"); setErr(null);
     try {
-      const r = await createHomework(hwPayload(f), publish);
+      const r = await createHomework(hwPayload(f), publish, editId ?? null, kind);
       onCreated(r.id, !publish ? "حُفظت المسودة (لم يُرسل أي إشعار)" : r.published === "scheduled" ? "جُدول الواجب وسيظهر للطلاب في وقت الإتاحة" : "نُشر الواجب وأُبلغ الطلاب");
     } catch (x) {
       const id = (x as { id?: string }).id;
@@ -115,24 +132,54 @@ export const NewHomework: React.FC<{ onBack: () => void; onCreated: (id: string,
     } finally { setBusy(null); }
   };
   return (
-    <SubScreen title="واجب جديد" eyebrow="أنشئ واجباً لطلاب شعبتك" onBack={onBack}>
-      <DataState loading={courses.loading} error={courses.error} empty={!list.length} emptyTitle="لا توجد مقررات بتكليف ساري لك" emptyHint="يُنشأ الواجب فقط على مقرر اعتُمد تكليفك فيه." onRetry={courses.reload}>
+    <SubScreen title={editing ? "تعديل مسودة الواجب" : "واجب جديد"} eyebrow={editing ? "الأوقات بتوقيت المدرسة (الرياض)" : "أنشئ واجباً لطلاب شعبتك"} onBack={onBack}>
+      <DataState loading={courses.loading || (editing && existing.loading)} error={courses.error ?? existing.error} empty={!list.length} emptyTitle="لا توجد مقررات بتكليف ساري لك" emptyHint="يُنشأ الواجب فقط على مقرر اعتُمد تكليفك فيه." onRetry={() => { courses.reload(); existing.reload(); }}>
         <TextField label="عنوان الواجب" value={f.title} onChangeText={(v) => set("title", v)} maxLength={200} />
-        <View style={styles.pair}>
+        {editing ? (
+          <View style={styles.gapSm}>
+            <AppText variant="label" weight="bold">المقرر والشعبة</AppText>
+            <View style={styles.ro}><AppText weight="bold" color="#0F2A25" style={{ fontSize: 15 }}>{curCourse ? `${curCourse.subject} — الصف ${curCourse.section}` : "—"}</AppText></View>
+          </View>
+        ) : <View style={styles.pair}>
           <View style={styles.flex}><Select label="المادة" value={subj} options={subjects.map((x) => ({ key: x, label: x }))} onChange={(k) => { setSubject(k); setF((p) => ({ ...p, course_id: list.find((c) => c.subject === k)?.id ?? "" })); }} /></View>
           <View style={styles.flex}><Select label="الشعبة" value={f.course_id} options={sections.map((c) => ({ key: c.id, label: `الصف ${c.section}` }))} onChange={(k) => set("course_id", k)} /></View>
-        </View>
+        </View>}
         <View style={styles.pair}>
-          <View style={styles.flex}><Select label="تاريخ التسليم" value={f.due?.d ?? ""} icon={<CalendarDays size={18} color="#0F5145" />} options={days.map((d) => ({ key: d, label: d.replace(/-/g, "/") }))} onChange={(k) => set("due", { d: k, t: "23:59" })} /></View>
+          <View style={styles.flex}><Select label="تاريخ التسليم" value={f.due?.d ?? ""} icon={<CalendarDays size={18} color="#0F5145" />} options={[...(f.due && !days.includes(f.due.d) ? [f.due.d] : []), ...days].map((d) => ({ key: d, label: d.replace(/-/g, "/") }))} onChange={(k) => set("due", { d: k, t: "23:59" })} /></View>
           <View style={styles.flex}><IconField label="الدرجة" icon={<Star size={18} color="#0F5145" />} value={f.max_score} onChangeText={(v) => set("max_score", v)} keyboardType="decimal-pad" /></View>
         </View>
         <TextField label="وصف الواجب" value={f.instructions} onChangeText={(v) => set("instructions", v)} multiline maxLength={8000} />
-        <AppText weight="bold" color="#0F2A25" style={{ fontSize: 13, lineHeight: 20 }}>طريقة التسليم</AppText>
-        <View style={styles.seg}>{METHODS.map(([k, l, t]) => (
-          <Pressable key={k} accessibilityRole="button" accessibilityState={{ selected: method === k }} onPress={() => { setMethod(k); set("types", t); }} style={[styles.segItem, method === k && styles.segOn]}>
-            <AppText weight="extrabold" color={method === k ? "#FFFFFF" : "#0F2A25"} style={{ fontSize: 14 }}>{l}</AppText>
-          </Pressable>
-        ))}</View>
+        <AppText weight="bold" color="#0F2A25" style={{ fontSize: 13, lineHeight: 20 }}>نوع التسليم</AppText>
+        <TypePills value={f.types} onChange={(v) => set("types", v)} />
+        <AudiencePicker course={curCourse} audience={f.audience ?? "all"} students={f.students ?? []} onChange={(a, st) => setF((p) => ({ ...p, audience: a, students: st }))} />
+        {f.types.includes("file") ? <TextField label="حد حجم الملف (ميغابايت، ضمن سياسة المدرسة)" value={f.file_max_mb ?? ""} onChangeText={(v) => set("file_max_mb", v)} keyboardType="number-pad" /> : null}
+        <When label="وقت الإتاحة" value={f.from} onChange={(v) => set("from", v)} allowNone="عند النشر" />
+        <AppText weight="bold" color="#0F2A25" style={{ fontSize: 13, lineHeight: 20 }}>سياسة التأخر</AppText>
+        <Chips label="سياسة التأخر" value={f.late_policy} onChange={(v) => set("late_policy", v as HwForm["late_policy"])} items={LATE.map(([k, l]) => ({ key: k, label: l }))} />
+        {f.late_policy === "until" ? <When label="الموعد النهائي الإضافي" value={f.late_until} onChange={(v) => set("late_until", v)} /> : null}
+        <TextField label="تذكير قبل الموعد بساعات (اختياري)" value={f.remind_hours ?? ""} onChangeText={(v) => set("remind_hours", v)} keyboardType="number-pad" />
+        <Panel style={styles.switchCard}>
+          <Toggle on={f.graded} label="واجب مقيّم بدرجة" onPress={() => set("graded", !f.graded)} plain />
+          <Toggle on={f.allow_resubmit} label="السماح بإعادة التسليم" onPress={() => set("allow_resubmit", !f.allow_resubmit)} plain />
+        </Panel>
+        {f.allow_resubmit ? <TextField label="حد المحاولات" value={f.max_attempts} onChangeText={(v) => set("max_attempts", v)} keyboardType="number-pad" /> : null}
+        {f.graded ? (
+          <View style={styles.gapSm}>
+            <AppText weight="bold" color="#0F2A25" style={{ fontSize: 13, lineHeight: 20 }}>معايير التصحيح (اختياري، مجموعها = الدرجة القصوى)</AppText>
+            {(f.criteria ?? []).map((c, i) => (
+              <View key={i} style={styles.critRow}>
+                <View style={styles.flex}><TextField label={`البند ${i + 1}`} value={c.label} onChangeText={(v) => set("criteria", (f.criteria ?? []).map((x, j) => (j === i ? { ...x, label: v } : x)))} /></View>
+                <View style={styles.critMax}><TextField label="الدرجة" value={c.max} keyboardType="decimal-pad" onChangeText={(v) => set("criteria", (f.criteria ?? []).map((x, j) => (j === i ? { ...x, max: v } : x)))} /></View>
+                <Button title="حذف" variant="secondary" onPress={() => set("criteria", (f.criteria ?? []).filter((_, j) => j !== i))} />
+              </View>
+            ))}
+            <View style={styles.critRow}>
+              <Button title="إضافة بند" variant="secondary" onPress={() => set("criteria", [...(f.criteria ?? []), { label: "", max: "" }])} />
+              {(f.criteria ?? []).length ? <AppText weight="bold" color={criteriaTotal((f.criteria ?? []).map((c) => c.max)) === Number(f.max_score) ? "#0F5145" : "#C0392B"} style={{ fontSize: 13 }}>{`المجموع ${criteriaTotal((f.criteria ?? []).map((c) => c.max))} / ${f.max_score}`}</AppText> : null}
+            </View>
+          </View>
+        ) : null}
+        <TextField label="ملاحظات التصحيح (للمعلم فقط)" value={f.grading_notes ?? ""} onChangeText={(v) => set("grading_notes", v)} multiline />
         <AppText weight="bold" color="#0F2A25" style={{ fontSize: 13, lineHeight: 20 }}>المرفقات (اختياري)</AppText>
         <Pressable accessibilityRole="button" accessibilityLabel="إرفاق ورقة أو صورة" onPress={() => undefined} style={styles.attach}>
           <View style={styles.attachIcon}><Upload size={22} color="#0F5145" /></View>
@@ -142,12 +189,11 @@ export const NewHomework: React.FC<{ onBack: () => void; onCreated: (id: string,
           </View>
         </Pressable>
         <Panel style={styles.switchCard}>
-          <Toggle on={f.late_policy === "allow"} label="السماح بالتسليم المتأخر" onPress={() => set("late_policy", f.late_policy === "allow" ? "none" : "allow")} plain />
           <Toggle on={notify} label="إشعار أولياء الأمور عند النشر" onPress={() => setNotify(!notify)} plain />
         </Panel>
         {err ? <Notice tone="error">{err}</Notice> : null}
         <View style={styles.pair}>
-          <View style={styles.flex}><Button title="نشر الواجب" icon={Check} loading={busy === "pub"} disabled={!!busy || !f.course_id} onPress={() => void save(true)} /></View>
+          <View style={styles.flex}><Button title={f.from && riyadhIso(f.from)! > new Date().toISOString() ? "جدولة النشر" : "نشر الواجب"} icon={Check} loading={busy === "pub"} disabled={!!busy || !f.course_id} onPress={() => void save(true)} /></View>
           <Button title="حفظ مسودة" variant="secondary" loading={busy === "draft"} disabled={!!busy || !f.course_id} onPress={() => void save(false)} />
         </View>
       </DataState>
@@ -162,6 +208,8 @@ const styles = StyleSheet.create({
   menuItem: { paddingVertical: 12, paddingHorizontal: 16 },
   pair: { flexDirection: "row", gap: SPACING.md, alignItems: "flex-end" },
   seg: { flexDirection: "row", backgroundColor: "#E6F1EC", borderRadius: 22, padding: 4 },
+  pill: { minHeight: 44, borderRadius: 22, paddingHorizontal: 18, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: "#DCEBE4", backgroundColor: "#FFFFFF" },
+  ro: { minHeight: 54, borderRadius: 22, backgroundColor: "#EDF6F2", paddingHorizontal: 16, justifyContent: "center" },
   segItem: { flex: 1, minHeight: 44, borderRadius: 18, alignItems: "center", justifyContent: "center" },
   segOn: { backgroundColor: "#0F5145" },
   sw: { width: 52, height: 30, borderRadius: 15, backgroundColor: "#CFE0D9", padding: 3, justifyContent: "center" },

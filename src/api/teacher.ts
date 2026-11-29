@@ -91,11 +91,11 @@ export async function fetchMyCourses(schoolId: string): Promise<MyCourse[]> {
   }));
   return mine.filter(Boolean) as MyCourse[];
 }
-export async function createHomework(payload: Record<string, unknown>, publish: boolean): Promise<{ id: string; published: string | null }> {
-  const s = await supabase.rpc("save_homework" as never, { _id: null, _d: payload } as never);
+export async function createHomework(payload: Record<string, unknown>, publish: boolean, editId?: string | null, kind = "homework"): Promise<{ id: string; published: string | null }> {
+  const s = await supabase.rpc("save_homework" as never, { _id: editId ?? null, _d: payload } as never);
   if (s.error) throw s.error;
   const id = s.data as unknown as string;
-  const k = await supabase.rpc("set_homework_kind" as never, { _id: id, _kind: "homework" } as never);
+  const k = await supabase.rpc("set_homework_kind" as never, { _id: id, _kind: kind } as never);
   if (k.error) throw k.error;
   if (!publish) return { id, published: null };
   const p = await supabase.rpc("publish_homework" as never, { _id: id } as never);

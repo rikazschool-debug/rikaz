@@ -2,6 +2,7 @@
 import React from "react";
 import { View } from "react-native";
 import { HomeworkDetail } from "../screens/shared/HomeworkDetail";
+import { NewHomework } from "../screens/teacher/NewHomework";
 import { ReportBar } from "../screens/shared/HomeworkExtras";
 
 /** يضغط (في المتصفح فقط) عناصر نصها أو aria-label لها يطابق المعطى، بالتتابع، لفتح اللوحات. */
@@ -30,6 +31,14 @@ const TBL = {
   homework_submission_files: [],
   courses: [{ id: "c1", subjects: { name: "الرياضيات" }, sections: { name: "3/أ" }, academic_years: { name: "2026-2027" } }, { id: "c2", subjects: { name: "الرياضيات" }, sections: { name: "3/ب" }, academic_years: { name: "2026-2027" } }],
 };
+const events = [
+  { id: "e1", action: "copied", created_at: "2026-11-29T05:00:00Z", details: null },
+  { id: "e2", action: "revised", created_at: "2026-11-28T09:30:00Z", details: { reason: "تصحيح رقم الصفحة" } },
+  { id: "e3", action: "late_join_pending", created_at: "2026-11-28T07:00:00Z", details: null },
+  { id: "e4", action: "result_published", created_at: "2026-11-27T10:00:00Z", details: null },
+  { id: "e5", action: "published", created_at: "2026-11-26T08:00:00Z", details: null },
+  { id: "e6", action: "created", created_at: "2026-11-26T07:00:00Z", details: null },
+];
 const MOCKS = {
   late_joiners: [
     { student_id: "s3", full_name: "فهد العتيبي", joined_at: "2026-11-28T07:00:00Z", join_status: "pending", due: null },
@@ -42,13 +51,15 @@ const MOCKS = {
   ],
 };
 export const HWX_DATA: Record<string, { NOW?: number | null; MOCKS?: Record<string, unknown>; TBL?: Record<string, unknown> }> = {};
-const cases = ["hwx-detail", "hwx-manage", "hwx-copy", "hwx-joiners", "hwx-draft", "hwx-feedback", "hwx-report"];
-for (const k of cases) HWX_DATA[k] = { NOW: Date.parse("2026-11-29T06:41:00.000Z"), MOCKS, TBL: k === "hwx-draft" ? { ...TBL, homework: hw({ status: "draft" }) } : TBL };
+const cases = ["hwx-log", "hwx-edit", "hwx-edit2", "hwx-detail", "hwx-manage", "hwx-copy", "hwx-joiners", "hwx-draft", "hwx-feedback", "hwx-report"];
+for (const k of cases) HWX_DATA[k] = { NOW: Date.parse("2026-11-29T06:41:00.000Z"), MOCKS, TBL: k === "hwx-draft" ? { ...TBL, homework_events: events, homework: hw({ status: "draft" }) } : k.startsWith("hwx-edit") ? { ...TBL, homework: hw({ status: "draft", course_id: "c1", late_policy: "until", late_until: "2026-12-03T20:00:00Z", available_from: "2026-11-30T05:00:00Z", allow_resubmit: true, audience: "all", selected_students: null, remind_hours: 24, file_max_bytes: 5242880, due_at: "2026-12-01T20:30:00Z" }) } : { ...TBL, homework_events: events } };
 
 export function hwxCase(name: string, wrap: (n: React.ReactNode, perms?: Record<string, boolean> | null) => React.ReactElement, noop: () => void): React.ReactElement | null {
   const det = (steps: string[], expanded?: string) => wrap(<Tap steps={steps}><HomeworkDetail id="h1" role="teacher" onBack={noop} previewExpanded={expanded} /></Tap>);
   switch (name) {
     case "hwx-detail": return det([]);
+    case "hwx-log": return det([], undefined);
+    case "hwx-edit": case "hwx-edit2": return wrap(<NewHomework editId="h1" onBack={noop} onCreated={noop} />);
     case "hwx-draft": return det(["إدارة الواجب"]);
     case "hwx-manage": case "hwx-joiners": return det(["إدارة الواجب"]);
     case "hwx-copy": return det(["إدارة الواجب", "نسخ كقالب"]);

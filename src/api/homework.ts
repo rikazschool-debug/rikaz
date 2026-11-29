@@ -143,3 +143,17 @@ export const setJoinPolicy = (hw: string, policy: string, days: number) => rpc<u
 export const decideLateJoiner = (hw: string, student: string, approve: boolean, due: string | null) => rpc<unknown>("decide_late_joiner", { _hw: hw, _student: student, _approve: approve, _due: due });
 
 export const fetchHomeworkReport = (course: string | null, kind: string) => rpc<Record<string, unknown>[]>("homework_report", { _course: course, _kind: kind }).then((r) => r ?? []);
+
+/** سجل الواجب (homework_events): آخر 30 حدثًا، كما في المنصة. */
+export type HwEvent = { id: string; action: string; created_at: string; details: { reason?: string; note?: string } | null };
+export async function fetchHomeworkEvents(id: string): Promise<HwEvent[]> {
+  const { data, error } = await supabase.from("homework_events").select("*").eq("homework_id", id).order("created_at", { ascending: false }).limit(30);
+  if (error) throw error;
+  return (data ?? []) as unknown as HwEvent[];
+}
+export type HwEditRow = { course_id: string; title: string; instructions: string | null; grading_notes: string | null; submission_types: string[]; available_from: string | null; due_at: string; late_policy: string; late_until: string | null; max_score: number | null; criteria: HwCriterion[] | null; allow_resubmit: boolean; max_attempts: number; audience: string; selected_students: string[] | null; remind_hours: number | null; file_max_bytes: number | null; kind: string | null; status: string };
+export async function fetchHomeworkForEdit(id: string): Promise<HwEditRow> {
+  const r = await supabase.from("homework").select("*").eq("id", id).single();
+  if (r.error) throw r.error;
+  return r.data as unknown as HwEditRow;
+}
