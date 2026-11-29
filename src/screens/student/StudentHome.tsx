@@ -44,7 +44,9 @@ export const StudentHomeView: React.FC<{ today: Slot[]; nowMin: number; loading?
   const active = { schoolName };
   const cur = currentOrNext(today, nowMin);
   const items = useMemo(() => planDay(today, nowMin), [today, nowMin]);
-  const lessons = items.flatMap((i) => (i.kind === "lesson" ? [i] : []));
+  const allLessons = items.flatMap((i) => (i.kind === "lesson" ? [i] : []));
+  const curIdx = cur ? allLessons.findIndex((l) => l.slot === cur.slot) : -1;
+  const lessons = curIdx > 0 ? allLessons.slice(curIdx - 1) : allLessons;
   const a = cur ? toMinutes(cur.slot.start) : null;
   const b = cur ? toMinutes(cur.slot.end) : null;
   const live = !!cur?.live;

@@ -136,6 +136,7 @@ const slots = [
   { day: 0, period: "الرابعة", sort: 4, start: "09:35:00", end: "10:20:00", subject: "الرياضيات", teacher: "خالد العتيبي" },
   { day: 0, period: "الخامسة", sort: 5, start: "10:25:00", end: "11:10:00", subject: "العلوم", teacher: "نورة العتيبي" },
   { day: 0, period: "السادسة", sort: 6, start: "11:15:00", end: "12:00:00", subject: "الاجتماعيات", teacher: "سعد المطيري" },
+  { day: 0, period: "السابعة", sort: 7, start: "12:05:00", end: "12:50:00", subject: "الحاسب الآلي", teacher: "ماجد الشمري" },
 ];
 const bar = [
   { key: "home", label: "الرئيسية", icon: GraduationCap }, { key: "schedule", label: "جدولي", icon: CalendarDays }, { key: "comm", label: "التواصل", icon: MessageCircle },
@@ -242,7 +243,7 @@ const Screen: React.FC<{ name: string }> = ({ name }) => {
           <STopBar title="الجدول" subtitle="الأسبوع الدراسي · 29 نوفمبر - 3 ديسمبر" unread onBell={noop} onAccount={noop} />
           <View style={{ flex: 1 }}>
             <SScreen>
-              <ScheduleView week={[{ label: "أحد", day: 29 }, { label: "", day: 30 }, { label: "", day: 1 }, { label: "", day: 2 }, { label: "", day: 3 }]} day={0} today={0} onDay={noop} rows={slots} now={9 * 60 + 41} />
+              <ScheduleView week={[{ label: "الأحد", day: 29 }, { label: "الإثنين", day: 30 }, { label: "الثلاثاء", day: 1 }, { label: "الأربعاء", day: 2 }, { label: "الخميس", day: 3 }]} day={0} today={0} onDay={noop} rows={slots} now={9 * 60 + 41} />
             </SScreen>
           </View>
           <BottomBar items={bar as never} value="schedule" onChange={noop} palette={BAR} />
@@ -261,9 +262,12 @@ const Screen: React.FC<{ name: string }> = ({ name }) => {
     );
   if (name === "comm") {
     const rows = [
-      { id: "1", title: "أ. خالد العتيبي", kind: "student", last_body: "شكرًا أستاذ، تم رفع الواجب", last_at: new Date(Date.now() - 3600_000).toISOString(), unread: 2 },
-      { id: "2", title: "أ. نورة العتيبي", kind: "student", last_body: "هل يمكن تأجيل اختبار الغد؟", last_at: new Date(Date.now() - 4000_000).toISOString(), unread: 1 },
-      { id: "3", title: "إدارة المدرسة", kind: "group", last_body: "تم اعتماد جدول الأسبوع القادم", last_at: new Date(Date.now() - 86400_000).toISOString(), unread: 0 },
+      { id: "1", title: "أ. خالد العتيبي", kind: "student", last_body: "شكرًا أستاذ، تم رفع الواجب", last_at: "2026-11-29T09:12:00+03:00", unread: 2 },
+      { id: "2", title: "أ. نورة العتيبي", kind: "student", last_body: "هل يمكن تأجيل اختبار الغد؟", last_at: "2026-11-29T08:40:00+03:00", unread: 1 },
+      { id: "3", title: "إدارة المدرسة", kind: "student", last_body: "تم اعتماد جدول الأسبوع القادم", last_at: new Date(Date.now() - 86400_000).toISOString(), unread: 0 },
+      { id: "4", title: "أ. ريم القحطاني", kind: "student", last_body: "أحسنتِ في الإلقاء، استمري", last_at: new Date(Date.now() - 90000_000).toISOString(), unread: 0 },
+      { id: "5", title: "مجموعة الصف 3/أ", kind: "group", last_body: "تذكير: تسليم البحث يوم الأحد", last_at: new Date(Date.now() - 3 * 86400_000).toISOString(), unread: 1 },
+      { id: "6", title: "أ. فيصل الحربي", kind: "student", last_body: "تم استلام الواجب، جزاك الله خيرًا", last_at: new Date(Date.now() - 4 * 86400_000).toISOString(), unread: 0 },
     ] as never;
     return (
       <FontSetContext.Provider value={READEX}>
