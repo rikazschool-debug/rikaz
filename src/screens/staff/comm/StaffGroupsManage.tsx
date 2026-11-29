@@ -60,15 +60,15 @@ const GroupsList: React.FC<{ canNew: boolean }> = ({ canNew }) => {
 
 const STEPS = ["البيانات", "النطاق والنوع", "الأعضاء", "السياسات", "المعاينة"];
 
-export const GroupWizard: React.FC<{ onDone: () => void }> = ({ onDone }) => {
+export const GroupWizard: React.FC<{ onDone: () => void; init?: { step?: number; title?: string; members?: string[]; mode?: string } }> = ({ onDone, init }) => {
   const { active } = useAuth();
   const cap = useStaffCan();
   const school = active?.schoolId ?? "";
   const canCross = cap.role === "org_owner"; // مدير المدرسة يبقى داخل مدرسته (الخادم: _can_create_group)
-  const [step, setStep] = useState(1);
+  const [step, setStep] = useState(init?.step ?? 1);
   const [key] = useState(() => newClientKey());
-  const [v, setV] = useState({ title: "", description: "", scope: "school", group_type: "committee", membership_mode: "manual", department: "", post_policy: "all", allow_attachments: true, history_policy: "from_join", expires_at: "", year: "" });
-  const [members, setMembers] = useState<string[]>([]);
+  const [v, setV] = useState({ title: init?.title ?? "", description: "", scope: "school", group_type: "committee", membership_mode: init?.mode ?? "manual", department: "", post_policy: "all", allow_attachments: true, history_policy: "from_join", expires_at: "", year: "" });
+  const [members, setMembers] = useState<string[]>(init?.members ?? []);
   const [mods, setMods] = useState<string[]>([]);
   const [owner, setOwner] = useState<string[]>([]);
   const { busy, run, node } = useRun();

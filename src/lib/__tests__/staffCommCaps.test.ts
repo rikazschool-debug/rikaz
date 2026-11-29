@@ -1,4 +1,4 @@
-import { canAddGroupMembers, canCreateGroup, canOpenChatSettings, canPublishCircular, isAdminGroup } from "../caps";
+import { canAddGroupMembers, canCreateGroup, canOpenChatSettings, canPublishCircular, isAdminGroup } from "../../screens/staff/comm/caps";
 
 describe("comm caps (mirror of web roles.ts)", () => {
   it("circular publish: owner always; defaults before perms load; keys after", () => {

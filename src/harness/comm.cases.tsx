@@ -48,7 +48,9 @@ const D: Record<string, { rpc?: Record<string, unknown>; tbl?: Record<string, un
   "c-comp": { rpc: { bc_scope: SCOPE, bc_people: BC_PEOPLE } },
   "c-notice": { rpc: { bc_my: { id: "n1", ref: "BC-0012", title: "تنبيه: تعديل مواعيد الباصات", body: "تم تعديل مواعيد الخطوط اعتبارًا من الأحد.", sent_at: "2026-11-28T08:00:00Z", sender: "عبدالله الراشد" }, bc_files: [{ id: "f1", name: "الجدول.pdf", mime: "application/pdf", size: 245760, path: "x", uploaded: true }] } },
 };
-D["c-circ-view"] = D["c-circ"]!; D["c-cs-view"] = { rpc: { cs_admin: { ...CS, caps: { replies: false, autoreply: false, media: false } } } }; D["c-hub-forbid"] = { rpc: { bc_scope: { ...SCOPE, any: false, draft: [] } } };
+D["c-circ-view"] = D["c-circ"]!; for (const k of ["c-circ-d", "c-circ-mgr", "c-circ-ed"]) D[k] = D["c-circ"]!; for (const k of ["c-wiz2", "c-wiz3", "c-wiz4", "c-wiz5"]) D[k] = D["c-wizard"]!;
+D["c-rep"] = { ...D["c-manage"]!, rpc: { report_detail: [{ sender: "فيصل الحربي", conversation_title: "لجنة الاختبارات", sent_at: "2026-11-29T04:00:00Z", deleted: false, body: "نص الرسالة المُبلَّغ عنها للمراجعة" }] } }; D["c-rep2"] = D["c-rep"]!;
+D["c-hub-d"] = { rpc: { bc_scope: SCOPE, bc_list: BC_ITEMS, bc_get: { id: "n1", ref: "BC-0012", title: "تنبيه: تعديل مواعيد الباصات", body: "تم تعديل مواعيد الخطوط اعتبارًا من الأحد.", status: "sent", rev: 2, target: { schools: ["1"], categories: ["guardian"], departments: [], mode: "all", users: [] }, sent_at: "2026-11-28T08:00:00Z", sender: "عبدالله الراشد", copied_from: null, can: { edit: false, send: false, copy: true }, recipients: [{ name: "نورة العتيبي", school: "مدرسة الاختبار", category_label: "ولي أمر", notified: true, read_at: "2026-11-28T09:00:00Z" }, { name: "فيصل الحربي", school: "مدرسة الاختبار", category_label: "ولي أمر", notified: true, read_at: null }], log: [{ action: "draft", at: "2026-11-28T07:00:00Z", by: "عبدالله الراشد" }, { action: "send", at: "2026-11-28T08:00:00Z", by: "عبدالله الراشد" }] }, bc_files: [] } }; D["c-cs-view"] = { rpc: { cs_admin: { ...CS, caps: { replies: false, autoreply: false, media: false } } } }; D["c-hub-forbid"] = { rpc: { bc_scope: { ...SCOPE, any: false, draft: [] } } };
 const J = (v: unknown) => new Response(JSON.stringify(v ?? null), { status: 200, headers: { "content-type": "application/json" } });
 const realFetch = globalThis.fetch;
 globalThis.fetch = ((input: RequestInfo | URL, init?: RequestInit) => {
@@ -71,27 +73,53 @@ const ctx = { key: "s", role: "principal", personName: "عبدالله الرا�
 const auth = (n: React.ReactNode, perms: Record<string, boolean> | null = null, role = "principal") => (
   <FontSetContext.Provider value={READEX}><AuthPreviewContext.Provider value={{ fullName: "عبدالله الراشد", contexts: [{ ...ctx, role }], active: { ...ctx, role }, perms, chooseContext: async () => {}, contextsLoading: false, contextsError: false, reloadContexts: async () => {}, signOut: async () => true } as never}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}>{n}</View></AuthPreviewContext.Provider></FontSetContext.Provider>
 );
+const WZ: Record<string, { step?: number; title?: string; members?: string[]; mode?: string } | undefined> = { "c-wiz2": { step: 2, title: "لجنة الاختبارات" }, "c-wiz3": { step: 3, title: "لجنة الاختبارات", members: ["p1"] }, "c-wiz4": { step: 4, title: "لجنة الاختبارات" }, "c-wiz5": { step: 5, title: "لجنة الاختبارات", members: ["p1", "p2"] } };
 const Screen: React.FC<{ name: string }> = ({ name }) => {
   CASE = name;
   switch (name) {
-    case "c-circ": return auth(<StaffCirculars onBack={noop} />);
+    case "c-circ": case "c-circ-d": case "c-circ-mgr": case "c-circ-ed": return auth(<StaffCirculars onBack={noop} />);
     case "c-circ-view": return auth(<StaffCirculars onBack={noop} />, { "circulars.publish": false }, "vice_principal");
     case "c-groups": return auth(<StaffGroups onBack={noop} />);
-    case "c-manage": return auth(<StaffGroupsManage onBack={noop} />);
+    case "c-manage": case "c-rep": case "c-rep2": return auth(<StaffGroupsManage onBack={noop} />);
     case "c-manage-view": return auth(<StaffGroupsManage onBack={noop} />, { "groups.create": false }, "vice_principal");
     case "c-panel": return auth(<SSubPage title="لوحة المجموعة" onBack={noop}><GroupPanel convId="g1" myRole={null} onChanged={noop} /></SSubPage>);
-    case "c-wizard": return auth(<SSubPage title="إنشاء مجموعة" onBack={noop}><GroupWizard onDone={noop} /></SSubPage>);
+    case "c-wizard": case "c-wiz2": case "c-wiz3": case "c-wiz4": case "c-wiz5": return auth(<SSubPage title="إنشاء مجموعة" onBack={noop}><GroupWizard onDone={noop} init={WZ[name]} /></SSubPage>);
     case "c-cs": return auth(<StaffChatSettings onBack={noop} />);
     case "c-cs-view": return auth(<StaffChatSettings onBack={noop} />);
-    case "c-hub": return auth(<StaffHub onBack={noop} />);
+    case "c-hub": case "c-hub-d": return auth(<StaffHub onBack={noop} />);
     case "c-hub-forbid": return auth(<StaffHub onBack={noop} />);
     case "c-comp": return auth(<Composer org="o" k={SCOPE} id={null} onBack={noop} onClose={noop} />);
     case "c-notice": return auth(<StaffNotice id="n1" onBack={noop} />);
     default: return <View />;
   }
 };
+/** Tap helper: hash "#case~tap text~=0|typed text" clicks the control whose text matches, or types into the nth input. */
+const useTaps = (steps: string[]) => {
+  React.useEffect(() => {
+    if (typeof document === "undefined" || !steps.length) return;
+    let i = 0;
+    const next = () => {
+      const s = steps[i++]; if (!s) return;
+      if (s.startsWith("=")) {
+        const [idx, val] = s.slice(1).split("|");
+        const el = document.querySelectorAll("input,textarea")[Number(idx)] as HTMLInputElement | undefined;
+        if (el) { const proto = el.tagName === "TEXTAREA" ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype; Object.getOwnPropertyDescriptor(proto, "value")!.set!.call(el, val); el.dispatchEvent(new Event("input", { bubbles: true })); }
+      } else {
+        const all = Array.from(document.querySelectorAll("div,span")) as HTMLElement[];
+        const hit = all.filter((e) => (e.textContent ?? "").trim() === s && !Array.from(e.children).some((c) => (c.textContent ?? "").trim() === s)).pop();
+        let t: HTMLElement | null = hit ?? null;
+        while (t && !(t.getAttribute("role") === "button" || t.getAttribute("role") === "radio" || t.getAttribute("role") === "checkbox" || t.tabIndex >= 0)) t = t.parentElement;
+        (t ?? hit)?.click();
+      }
+      setTimeout(next, 900);
+    };
+    setTimeout(next, 1800);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+};
 export default function CommPreview() {
   const [ok, err] = useFonts({ Tajawal_400Regular, Tajawal_500Medium, Tajawal_700Bold, Tajawal_800ExtraBold });
-  const name = typeof window !== "undefined" ? window.location.hash.replace("#", "").split(":")[0] : "";
+  const parts = typeof window !== "undefined" ? decodeURIComponent(window.location.hash.replace("#", "")).split("~") : [""];
+  const name = parts[0]!;
+  useTaps(parts.slice(1));
   return <SafeAreaProvider><View style={{ flex: 1 }} {...({ dir: "rtl" } as object)}>{ok || err ? <Screen name={name} /> : <View />}</View></SafeAreaProvider>;
 }

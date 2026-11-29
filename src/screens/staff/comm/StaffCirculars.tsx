@@ -377,7 +377,6 @@ const CircularEditor: React.FC<{ initial: Row; onBack: () => void; onDone: () =>
         <StaffBtn title={busy ? "جارٍ الحفظ…" : "حفظ كمسودة"} disabled={busy || v.title.trim().length < 1} onPress={() => void save()} />
         <StaffBtn title="إغلاق" variant="ghost" onPress={() => (id ? onDone() : onBack())} />
       </StaffActions>
-      <Hint>بعد الحفظ يمكنك إرفاق الملفات، ثم فتح المسودة من القائمة لنشرها.</Hint>
     </SSubPage>
   );
 };
