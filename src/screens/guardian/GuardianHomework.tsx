@@ -42,7 +42,7 @@ export const GuardianHomework: React.FC<{ onBack: () => void; childName?: string
   if (open) return <HomeworkDetail id={open} role="guardian" onBack={() => setOpen(null)} childName={childName ? childName.split("·")[0]!.trim().split(" ")[0] : undefined} onMessageTeacher={onMessageTeacher} />;
   return (
     <SScreen topInset>
-      <SHeader eyebrow={childName ?? "مذكرة الواجبات"} title="الواجبات" action={<SCircleButton icon={ChevronRight} label="رجوع" onPress={onBack}/>}/>
+      <SHeader card eyebrow={childName ?? "مذكرة الواجبات"} title="الواجبات" action={<SCircleButton icon={ChevronRight} label="رجوع" onPress={onBack}/>}/>
       {kids && kids.length > 1 && kid != null && onKid ? <GKidChips label="الأبناء" value={kid} onChange={onKid} items={kids.map((k) => ({ key: k.student_id, label: k.student ?? "" }))} /> : null}
       <SPillTabs label="النوع" value={kind} onChange={setKind} items={[{key:"homework",label:"الواجبات"},{key:"test",label:"الاختبارات"}]}/>
       <SChips label="حالة الواجب" value={group} onChange={setGroup} items={GROUPS.map(g=>({key:g,label:G_GROUP_LABEL[g] ?? g,count:g==="all"?groups[g].length:undefined}))}/>

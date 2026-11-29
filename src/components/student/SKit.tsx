@@ -48,20 +48,38 @@ export const STopBar: React.FC<{ title: string; subtitle?: string; unread?: bool
 };
 
 /** عنوان الصفحة: سطر تعريفي بنقطة/خط كهرماني ثم عنوان كبير، وزر دائري اختياري. */
-export const SHeader: React.FC<{ eyebrow?: string; title?: string; action?: React.ReactNode }> = ({ eyebrow, title, action }) => (
-  <View style={s.header}>
-    <View style={s.flex}>
-      {eyebrow ? (
-        <View style={s.eyebrow}>
-          <View style={s.eyebrowMark} />
-          <AppText variant="caption" color={S.text2}>{eyebrow}</AppText>
-        </View>
+export const SHeader: React.FC<{ eyebrow?: string; title?: string; action?: React.ReactNode; card?: boolean }> = ({ eyebrow, title, action, card }) => {
+  const { unread, onBell } = React.useContext(SubChromeContext);
+  if (card) return (
+    <View style={s.headerCard}>
+      {action}
+      <View style={s.flex}>
+        {title ? <AppText weight="extrabold" color={S.ink} style={s.titleCard} accessibilityRole="header">{title}</AppText> : null}
+        {eyebrow ? <AppText variant="caption" color={S.text2}>{eyebrow}</AppText> : null}
+      </View>
+      {onBell ? (
+        <Pressable onPress={onBell} accessibilityRole="button" accessibilityLabel={unread ? "الإشعارات، يوجد غير مقروء" : "الإشعارات"} hitSlop={TOUCH.hitSlop} style={({ pressed }) => [s.bell, s.bellFlat, pressed && s.pressed]}>
+          <Bell size={22} color="#0F5145" />
+          {unread ? <View style={s.bellDot} /> : null}
+        </Pressable>
       ) : null}
-      {title ? <AppText weight="bold" color={S.ink} style={s.title} accessibilityRole="header">{title}</AppText> : null}
     </View>
-    {action}
-  </View>
-);
+  );
+  return (
+    <View style={s.header}>
+      <View style={s.flex}>
+        {eyebrow ? (
+          <View style={s.eyebrow}>
+            <View style={s.eyebrowMark} />
+            <AppText variant="caption" color={S.text2}>{eyebrow}</AppText>
+          </View>
+        ) : null}
+        {title ? <AppText weight="bold" color={S.ink} style={s.title} accessibilityRole="header">{title}</AppText> : null}
+      </View>
+      {action}
+    </View>
+  );
+};
 
 export const SCircleButton: React.FC<{ icon: LucideIcon; label: string; onPress: () => void; size?: number }> = ({ icon: Icon, label, onPress, size = 52 }) => (
   <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} hitSlop={TOUCH.hitSlop}
@@ -238,6 +256,9 @@ const s = StyleSheet.create({
   meOn: { borderWidth: 3, borderColor: "#BFE3D8" },
   pressed: { backgroundColor: S.well },
   header: { flexDirection: "row", alignItems: "center", gap: SPACING.md },
+  headerCard: { flexDirection: "row", alignItems: "center", gap: SPACING.md, backgroundColor: "#FFFFFF", borderRadius: 24, paddingHorizontal: 12, paddingVertical: 10, shadowColor: "#0F5145", shadowOpacity: 0.08, shadowRadius: 14, shadowOffset: { width: 0, height: 4 }, elevation: 3 },
+  titleCard: { fontSize: 20, lineHeight: 28 },
+  bellFlat: { backgroundColor: "transparent", shadowOpacity: 0, elevation: 0, width: 44, height: 44 },
   eyebrow: { flexDirection: "row", alignItems: "center", gap: SPACING.sm },
   eyebrowMark: { width: 18, height: 4, borderRadius: 2, backgroundColor: S.amber },
   title: { fontSize: 30, lineHeight: 44 },
