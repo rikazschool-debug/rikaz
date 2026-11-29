@@ -241,4 +241,4 @@ export type Rep = { key: string; title: string; columns: string[]; rows: (string
 export type HrMe = { enabled: boolean; owner: boolean; org_wide: boolean; schools: { id: string; name: string; create: boolean }[]; me: string | null; team: boolean };
 export const hrMe = (org: string) => rpc<HrMe>("hr_me", { _org: org });
 export const repCatalog = (org: string) => rpc<RepCat[]>("hr_report_catalog", { _org: org });
-export const repRun = (org: string, key: string, f: Record<string, string>) => rpc<Rep>("hr_report", { _org: org, _key: key, _f: f, _mode: "view" });
+export const repRun = (org: string, key: string, f: Record<string, string>, mode: "view" | "export" | "print" = "view") => rpc<Rep>("hr_report", { _org: org, _key: key, _f: f, _mode: mode });
