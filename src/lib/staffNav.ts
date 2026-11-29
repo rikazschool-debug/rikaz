@@ -3,7 +3,7 @@ import type { Role } from "../api/types";
 /** أقسام المنصة لكل صفة إدارية، منقولة من NAV_BY_ROLE في منصة ركاز (src/lib/roles.ts). */
 export type StaffKey =
   | "academic" | "teachers" | "courses" | "students" | "guardians" | "classrooms" | "homework" | "tests" | "schedule" | "attendance" | "pickup" | "station"
-  | "admin" | "duties" | "meetings" | "circulars" | "comm_groups" | "comm_manage" | "family_visits" | "events" | "collaboration" | "reports" | "results" | "grades" | "comm_hub" | "hr_leave" | "team_leave" | "hr_attendance" | "hr_payroll" | "hr_opening" | "hr_assets" | "hr_housing" | "hr_insurance" | "hr_reports"
+  | "admin" | "duties" | "meetings" | "circulars" | "comm_groups" | "comm_manage" | "family_visits" | "events" | "collaboration" | "reports" | "results" | "grades" | "comm_hub" | "hr_leave" | "team_leave" | "hr_attendance" | "hr_payroll" | "hr_opening" | "hr_assets" | "hr_housing" | "hr_insurance" | "hr_reports" | "hr_employees" | "hr_contracts" | "hr_documents" | "hr_letters" | "hr_recruit" | "hr_performance" | "student_finance"
   | "visits" | "evaluation" | "health" | "student_guidance" | "gifted_care" | "remedial_plans" | "supervision" | "admissions" | "org_docs" | "school_map" | "tags"
   | "chat_settings" | "hr_training" | "family_requests" | "my_hr"
   | "procurement" | "finance" | "operations" | "maintenance" | "bus_maintenance" | "transport" | "hr" | "support" | "calls" | "automation";
@@ -67,15 +67,22 @@ export const STAFF_ITEM: Record<StaffKey, { label: string; hint: string; path: s
   hr_housing: { label: "السكن", hint: "وحدات السكن", path: "/app/hr/housing" },
   hr_insurance: { label: "التأمين", hint: "وثائق التأمين", path: "/app/hr/insurance" },
   hr_reports: { label: "تقارير الموارد البشرية", hint: "تقارير جاهزة", path: "/app/hr/reports" },
+  hr_employees: { label: "الموظفون", hint: "ملفات الموظفين", path: "/app/hr/employees" },
+  hr_contracts: { label: "العقود", hint: "عقود الموظفين", path: "/app/hr/contracts" },
+  hr_documents: { label: "مستندات الموظفين", hint: "الوثائق والتنبيهات", path: "/app/hr/documents" },
+  hr_letters: { label: "الخطابات", hint: "خطابات الموارد البشرية", path: "/app/hr/letters" },
+  hr_recruit: { label: "التوظيف", hint: "الوظائف والمتقدمون", path: "/app/hr/recruit" },
+  hr_performance: { label: "تقييم الأداء", hint: "دورات التقييم", path: "/app/hr/performance" },
+  student_finance: { label: "الحسابات المالية للطلاب", hint: "الرسوم والمدفوعات", path: "/app/finance" },
   my_hr: { label: "ملفي الوظيفي", hint: "الحضور والإجازات والراتب والعقد", path: "/app/my-employment" },
 };
 
 export const STAFF_GROUPS: { title: string; keys: StaffKey[] }[] = [
   { title: "الطلاب وأولياء الأمور", keys: ["attendance", "pickup", "station", "students", "guardians", "family_visits", "family_requests", "health", "admissions", "tags"] },
   { title: "الأكاديمي", keys: ["academic", "courses", "classrooms", "homework", "tests", "schedule", "results", "student_guidance", "gifted_care", "remedial_plans"] },
-  { title: "الكادر والإشراف", keys: ["teachers", "supervision", "visits", "evaluation", "hr", "hr_leave", "team_leave", "hr_attendance", "hr_payroll", "hr_opening", "hr_assets", "hr_housing", "hr_insurance", "hr_reports", "hr_training", "my_hr"] },
+  { title: "الكادر والإشراف", keys: ["teachers", "supervision", "visits", "evaluation", "hr", "hr_employees", "hr_contracts", "hr_documents", "hr_letters", "hr_recruit", "hr_performance", "hr_leave", "team_leave", "hr_attendance", "hr_payroll", "hr_opening", "hr_assets", "hr_housing", "hr_insurance", "hr_reports", "hr_training", "my_hr"] },
   { title: "الإدارة والتشغيل", keys: ["admin", "duties", "meetings", "events", "org_docs", "school_map", "operations", "maintenance", "bus_maintenance", "transport"] },
-  { title: "المالية", keys: ["procurement", "finance"] },
+  { title: "المالية", keys: ["procurement", "finance", "student_finance"] },
   { title: "التواصل", keys: ["comm_hub", "circulars", "comm_groups", "comm_manage", "chat_settings", "collaboration", "support", "calls", "automation"] },
   { title: "التقارير", keys: ["reports"] },
 ];
@@ -102,7 +109,7 @@ function extras(r: Role): StaffKey[] {
   return e;
 }
 const anyOf = (p: Record<string, boolean> | null | undefined, keys: string[]) => keys.some((k) => p?.[k] === true);
-export const HR_SUB: StaffKey[] = ["hr_leave", "team_leave", "hr_attendance", "hr_payroll", "hr_opening", "hr_assets", "hr_housing", "hr_insurance", "hr_reports"];
+export const HR_SUB: StaffKey[] = ["hr_employees", "hr_contracts", "hr_documents", "hr_letters", "hr_recruit", "hr_performance", "hr_leave", "team_leave", "hr_attendance", "hr_payroll", "hr_opening", "hr_assets", "hr_housing", "hr_insurance", "hr_reports"];
 const ACADEMIC = ["academic_years", "academic_terms", "academic_stages", "academic_grades", "academic_sections", "academic_departments", "academic_subjects", "academic_scopes"];
 const SCHEDULE_PERMS = ["school_schedule.view", "schedule_drafts.view", "schedule_drafts.create", "schedule_drafts.edit", "schedule_drafts.generate", "schedule_drafts.publish", "schedule_drafts.revise", "schedule_day.view", "schedule_day.edit", "schedule_rooms.view", "schedule_rooms.edit", "schedule_loads.view", "schedule_loads.edit", "schedule_availability.view", "schedule_availability.edit", "schedule_requirements.view", "schedule_requirements.edit", "schedule_sub_policy.view", "schedule_sub_policy.edit", "bt_schedule.view"];
 /** الأقسام التي تضيفها صلاحيات المالك الإضافية (perm_my_school)، بنفس منطق الويب. الخادم يعيد التحقق في كل إجراء. */
@@ -123,6 +130,7 @@ export function grantKeys(p: Record<string, boolean> | null | undefined): StaffK
   if (anyOf(p, ["school_map.view"])) k.push("school_map");
   if (anyOf(p, ["health.view", "health.record", "health.manage"])) k.push("health");
   if (anyOf(p, ["people.view"])) k.push("tags");
+  if (p["student_finance.view"]) k.push("student_finance");
   if (anyOf(p, ["notices.view", "notices.send"])) k.push("comm_hub");
   if (["view", "replies", "autoreply", "media"].some((a) => p[`chat_settings.${a}`])) k.push("chat_settings");
   if (p["groups.create"]) k.push("comm_manage");
