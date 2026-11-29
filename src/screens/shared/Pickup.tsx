@@ -1,6 +1,8 @@
+import { TimeField } from "../../components/TimeField";
+import { useChoose } from "../../components/ChoiceSheet";
 import { ScaledTextInput } from "../../components/Scaled";
 import React, { useEffect, useState } from "react";
-import { Alert, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
 import { Car, Check, ChevronDown, Clock, DoorOpen, Send, ShieldCheck } from "../../lib/icons";
 import { SSection, SSubPage } from "../../components/student/SKit";
 import { GAvatar, GCta, GHeader, GKids, GPill, GSection, GTONE } from "../../components/guardian/GSub";
@@ -57,7 +59,6 @@ const pathDisplay = (r: TodayPathItem): { I: typeof Check; bg: string; fg: strin
 };
 
 const timeOf = (iso: string) => new Date(iso).toLocaleTimeString("ar-SA-u-nu-latn", { timeZone: "Asia/Riyadh", hour: "numeric", minute: "2-digit" });
-const EARLY_TIMES = ["11:30", "12:00", "12:30", "13:00", "13:30", "14:00"];
 const EARLY_REASONS = ["موعد طبي", "ظرف عائلي", "ظرف طارئ", "أخرى"];
 
 /** الطالب: خطة استلام اليوم، مسار اليوم، ونموذج طلب جديد كما في التصميم. */
@@ -67,22 +68,22 @@ export const StudentPickup: React.FC<{ onBack: () => void }> = ({ onBack }) => {
   const path = useLoad(() => (me.data ? fetchTodayPath(me.data, today) : Promise.resolve([])), [me.data, today]);
   const plan = useLoad(() => (me.data ? fetchTodayPickupPlan(me.data, today) : Promise.resolve(null)), [me.data, today]);
   const [tab, setTab] = useState<"early" | "recipient">("early");
-  const [time, setTime] = useState("11:30");
-  const [reason, setReason] = useState(EARLY_REASONS[0]!);
+  const [time, setTime] = useState("");
+  const [reason, setReason] = useState("");
   const [notes, setNotes] = useState("");
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ tone: "error" | "success"; text: string } | null>(null);
   const todayLabel = new Date().toLocaleDateString("ar-SA-u-nu-latn", { timeZone: "Asia/Riyadh", weekday: "long", day: "numeric", month: "long" });
-  const choose = (title: string, opts: string[], set: (v: string) => void, fmt?: (v: string) => string) =>
-    Alert.alert(title, undefined, [...opts.map((o) => ({ text: fmt ? fmt(o) : o, onPress: () => set(o) })), { text: "إلغاء", style: "cancel" as const }]);
+  const [choose, chooseNode] = useChoose();
   const submit = async () => {
     if (!me.data) return;
     setMsg(null);
+    if (tab === "early" && !reason.trim()) return setMsg({ tone: "error", text: "سبب الاستئذان مطلوب" });
     setBusy(true);
     try {
-      await submitPickup({ student: me.data, kind: tab === "early" ? "permission" : "quick", reason: tab === "early" ? (notes ? `${reason} — ${notes}` : reason) : notes || null, planned: plannedAt(time, today), recipient: EMPTY });
+      await submitPickup({ student: me.data, kind: tab === "early" ? "permission" : "quick", reason: tab === "early" ? reason.trim() : reason.trim() || null, planned: plannedAt(time, today), recipient: EMPTY });
       setMsg({ tone: "success", text: "أُرسل الطلب إلى الإدارة" });
-      setNotes("");
+      setNotes(""); setReason("");
       path.reload();
     } catch (e) { setMsg({ tone: "error", text: errorText(e) }); } finally { setBusy(false); }
   };
@@ -130,21 +131,14 @@ export const StudentPickup: React.FC<{ onBack: () => void }> = ({ onBack }) => {
           ))}
         </View>
         <AppText weight="bold" color="#0F2A25" style={styles.fieldLabel}>وقت الانصراف</AppText>
-        <Pressable accessibilityRole="button" onPress={() => choose("وقت الانصراف", EARLY_TIMES, setTime, (v) => timeOf(plannedAt(v, today) ?? v))} style={styles.select}>
-          <Clock size={20} color="#0F5145" />
-          <AppText weight="bold" color="#0F2A25" style={styles.selectText}>{timeOf(plannedAt(time, today) ?? time)}</AppText>
-          <ChevronDown size={18} color="#6B7F79" />
-        </Pressable>
+        <TimeField label="وقت الانصراف" value={time} onChange={setTime} />
         <AppText weight="bold" color="#0F2A25" style={styles.fieldLabel}>السبب</AppText>
-        <Pressable accessibilityRole="button" onPress={() => choose("السبب", EARLY_REASONS, setReason)} style={styles.select}>
-          <ChevronDown size={18} color="#6B7F79" />
-          <AppText weight="bold" color="#0F2A25" style={styles.selectText}>{reason}</AppText>
-        </Pressable>
-        <AppText weight="bold" color="#0F2A25" style={styles.fieldLabel}>ملاحظات للإدارة</AppText>
-        <ScaledTextInput value={notes} onChangeText={setNotes} placeholder="اكتب أي تفاصيل إضافية…" placeholderTextColor="#8A9C96" multiline maxLength={500} accessibilityLabel="ملاحظات للإدارة" style={styles.textarea} />
+        <ScaledTextInput value={reason} onChangeText={setReason} placeholder="مثال: موعد في المستشفى" placeholderTextColor="#8A9C96" maxLength={300} accessibilityLabel="السبب" style={styles.reasonInput} />
+        <View style={styles.row}>{EARLY_REASONS.filter((x) => x !== "أخرى").map((x) => <Pressable key={x} accessibilityRole="button" onPress={() => setReason(x)} style={[styles.sugg, reason === x && styles.suggOn]}><AppText weight="bold" color={reason === x ? "#FFFFFF" : "#34544C"} style={{ fontSize: 12 }}>{x}</AppText></Pressable>)}</View>
         {msg ? <Notice tone={msg.tone}>{msg.text}</Notice> : null}
         <Button title="إرسال الطلب" icon={Send} onPress={() => void submit()} loading={busy} disabled={!me.data} />
       </View>
+      {chooseNode}
     </SSubPage>
   );
 };
@@ -170,21 +164,21 @@ export const GuardianPermission: React.FC<{ onBack: () => void; initialChild?: s
   const today = riyadhToday();
   const [child, setChild] = useState(initialChild ?? "");
   useEffect(() => { if (kidRows.length && !kidRows.some((k) => k.student_id === child)) setChild(kidRows[0]!.student_id); }, [kidRows, child]);
-  const [time, setTime] = useState("11:30");
-  const [reason, setReason] = useState(EARLY_REASONS[0]!);
+  const [time, setTime] = useState("");
+  const [reason, setReason] = useState("");
   const [notes, setNotes] = useState("");
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ tone: "error" | "success"; text: string } | null>(null);
-  const choose = (title: string, opts: string[], set: (v: string) => void, fmt?: (v: string) => string) =>
-    Alert.alert(title, undefined, [...opts.map((o) => ({ text: fmt ? fmt(o) : o, onPress: () => set(o) })), { text: "إلغاء", style: "cancel" as const }]);
+  const [choose, chooseNode] = useChoose();
   const submit = async () => {
     if (!child) return;
     setMsg(null);
+    if (!reason.trim()) return setMsg({ tone: "error", text: "سبب الاستئذان مطلوب" });
     setBusy(true);
     try {
-      await submitPickup({ student: child, kind: "permission", reason: notes ? `${reason} — ${notes}` : reason, planned: plannedAt(time, today), recipient: EMPTY });
+      await submitPickup({ student: child, kind: "permission", reason: reason.trim(), planned: plannedAt(time, today), recipient: EMPTY });
       setMsg({ tone: "success", text: "أُرسل طلب الاستئذان إلى الإدارة" });
-      setNotes("");
+      setNotes(""); setReason("");
     } catch (e) { setMsg({ tone: "error", text: errorText(e) }); } finally { setBusy(false); }
   };
   return (
@@ -197,30 +191,23 @@ export const GuardianPermission: React.FC<{ onBack: () => void; initialChild?: s
           {kidRows.length > 1 ? (
             <>
               <AppText weight="bold" color="#0F2A25" style={styles.fieldLabel}>الابن</AppText>
-              <Pressable accessibilityRole="button" onPress={() => choose("الابن", kidRows.map((k) => k.student_id), setChild, (v) => kidRows.find((k) => k.student_id === v)?.name ?? v)} style={styles.select}>
+              <Pressable accessibilityRole="button" onPress={() => choose("الابن", kidRows.map((k) => k.student_id), setChild, (v) => kidRows.find((k) => k.student_id === v)?.name ?? v, child)} style={styles.select}>
                 <ChevronDown size={18} color="#6B7F79" />
                 <AppText weight="bold" color="#0F2A25" style={styles.selectText}>{kidRows.find((k) => k.student_id === child)?.name ?? ""}</AppText>
               </Pressable>
             </>
           ) : null}
           <AppText weight="bold" color="#0F2A25" style={styles.fieldLabel}>وقت الانصراف</AppText>
-          <Pressable accessibilityRole="button" onPress={() => choose("وقت الانصراف", EARLY_TIMES, setTime, (v) => timeOf(plannedAt(v, today) ?? v))} style={styles.select}>
-            <Clock size={20} color="#0F5145" />
-            <AppText weight="bold" color="#0F2A25" style={styles.selectText}>{timeOf(plannedAt(time, today) ?? time)}</AppText>
-            <ChevronDown size={18} color="#6B7F79" />
-          </Pressable>
+          <TimeField label="وقت الانصراف" value={time} onChange={setTime} />
           <AppText weight="bold" color="#0F2A25" style={styles.fieldLabel}>السبب</AppText>
-          <Pressable accessibilityRole="button" onPress={() => choose("السبب", EARLY_REASONS, setReason)} style={styles.select}>
-            <ChevronDown size={18} color="#6B7F79" />
-            <AppText weight="bold" color="#0F2A25" style={styles.selectText}>{reason}</AppText>
-          </Pressable>
-          <AppText weight="bold" color="#0F2A25" style={styles.fieldLabel}>ملاحظات للإدارة</AppText>
-          <ScaledTextInput value={notes} onChangeText={setNotes} placeholder="اكتب أي تفاصيل إضافية…" placeholderTextColor="#8A9C96" multiline maxLength={500} accessibilityLabel="ملاحظات للإدارة" style={styles.textarea} />
+          <ScaledTextInput value={reason} onChangeText={setReason} placeholder="مثال: موعد في المستشفى" placeholderTextColor="#8A9C96" maxLength={300} accessibilityLabel="السبب" style={styles.reasonInput} />
+          <View style={styles.row}>{EARLY_REASONS.filter((x) => x !== "أخرى").map((x) => <Pressable key={x} accessibilityRole="button" onPress={() => setReason(x)} style={[styles.sugg, reason === x && styles.suggOn]}><AppText weight="bold" color={reason === x ? "#FFFFFF" : "#34544C"} style={{ fontSize: 12 }}>{x}</AppText></Pressable>)}</View>
           {msg ? <Notice tone={msg.tone}>{msg.text}</Notice> : null}
           <Button title="إرسال الطلب" icon={Send} onPress={() => void submit()} loading={busy} disabled={!child} />
         </View>
       </DataState>
       </ScrollView>
+      {chooseNode}
     </View>
   );
 };
@@ -308,8 +295,7 @@ export const GuardianPickup: React.FC<{ onBack: () => void; initialChild?: strin
                 <AppText weight="semibold" color="#0F2A25" style={{ fontSize: 14 }}>{timeText}</AppText>
               </View>
             ) : (
-              <TextField label="" value={time} onChangeText={setTime} placeholder="13:30" keyboardType="numbers-and-punctuation" ltr
-                colors={{ inputBackground: "#FFFFFF", border: "#E7F0EB" }} inputStyle={{ borderRadius: 18 }} />
+              <TimeField label="وقت الاستلام" value={time} onChange={setTime} optional placeholder="بدون وقت محدد (اختياري)" />
             )}
           </View>
           {msg ? <Notice tone={msg.tone}>{msg.text}</Notice> : null}
@@ -360,6 +346,9 @@ export const GuardianPickup: React.FC<{ onBack: () => void; initialChild?: strin
 };
 
 const styles = StyleSheet.create({
+  reasonInput: { minHeight: 52, borderWidth: 1, borderColor: "#E7F0EB", borderRadius: 18, backgroundColor: "#FFFFFF", paddingHorizontal: 14, fontSize: 14.5, textAlign: "right" },
+  sugg: { minHeight: 36, paddingHorizontal: 12, borderRadius: 12, backgroundColor: "#E8F3EE", justifyContent: "center" },
+  suggOn: { backgroundColor: "#0F5145" },
   screen: { flex: 1, backgroundColor: "#F3F9F6" },
   content: { paddingHorizontal: 16, paddingTop: 4, paddingBottom: 24, gap: 16 },
   timeBox: { flexDirection: "row", alignItems: "center", gap: 8, minHeight: 54, borderRadius: 18, backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#E7F0EB", paddingHorizontal: 16 },
