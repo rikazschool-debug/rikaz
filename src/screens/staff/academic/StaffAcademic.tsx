@@ -30,7 +30,7 @@ export const StaffAcademic: React.FC<{ onBack: () => void }> = ({ onBack }) => {
   const role = active?.role ?? "principal";
   const caps = useMemo(() => academicCaps(role, perms), [role, perms]);
   const [tab, setTab] = useState<AcademicTab | null>(null);
-  const sub = `${active?.schoolName ?? ""} — السنوات، المراحل، الصفوف، الشعب، الأقسام والمقررات`;
+  const sub = active?.schoolName ?? "الإعداد الأكاديمي للمدرسة";
   if (!perms) return <SSubPage title="الإعداد الأكاديمي" subtitle={sub} onBack={onBack}><DataState loading /></SSubPage>;
   const cur = tab && caps.tabs.includes(tab) ? tab : caps.tabs[0];
   if (!cur) return <SSubPage title="الإعداد الأكاديمي" subtitle={sub} onBack={onBack}><DataState empty emptyTitle="لا تملك صلاحية لهذا القسم" /></SSubPage>;
@@ -61,7 +61,7 @@ function YearsTab({ org }: { org: string | null }) {
           </View>
           <AppText color={T.text2} style={st.line}>{`${ltr(y.start_date)} ← ${ltr(y.end_date)}`}</AppText>
           <View style={st.wrap}>
-            {y.terms.length ? y.terms.map((t) => <SBadge key={t.name} label={`${t.name}${t.start_date ? ` (${ltr(t.start_date)} ← ${ltr(t.end_date ?? "")})` : ""}`} tone="muted" />) : <AppText color="#6B7F79" style={st.line}>لا توجد فصول</AppText>}
+            {y.terms?.length ? y.terms.map((t) => <SBadge key={t.name} label={`${t.name}${t.start_date ? ` (${ltr(t.start_date)} ← ${ltr(t.end_date ?? "")})` : ""}`} tone="muted" />) : <AppText color="#6B7F79" style={st.line}>لا توجد فصول</AppText>}
           </View>
         </SCard>
       )} />
