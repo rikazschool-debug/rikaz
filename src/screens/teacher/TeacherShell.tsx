@@ -78,10 +78,9 @@ export const TeacherServices: React.FC<{ onSec: (s: Sec) => void; onComm: () => 
 
 export type TeacherTab = "home" | "schedule" | "comm" | "more" | "account";
 const TABS: BottomItem<TeacherTab>[] = [
-  { key: "home", label: "الرئيسية", icon: GraduationCap },
+  { key: "more", label: "الرئيسية", icon: LayoutGrid },
   { key: "schedule", label: "جدولي", icon: CalendarDays },
   { key: "comm", label: "التواصل", icon: MessagesSquare },
-  { key: "more", label: "الخدمات", icon: LayoutGrid },
   { key: "account", label: "حسابي", icon: UserRound },
 ];
 const TONES: Partial<Record<Sec, "mint" | "amber" | "blue" | "violet" | "danger">> = { classrooms: "mint", lessons: "mint", homework: "amber", duties: "blue", meetings: "violet", tasks: "danger" };
@@ -89,7 +88,7 @@ const BAR = { active: "#0F5145", inactive: "#7C908A", surface: "#FFFFFF" };
 
 export function TeacherShell({ onSwitch }: { onSwitch: () => void }) {
   const { active, fullName } = useAuth();
-  const [tab, setTabRaw] = useState<TeacherTab>("home");
+  const [tab, setTabRaw] = useState<TeacherTab>("more");
   const [sec, setSec] = useState<Sec | null>(null);
   const [lesson, setLesson] = useState<Lesson | null>(null);
   const [conv, setConv] = useState<Conversation | null>(null);
@@ -105,7 +104,7 @@ export function TeacherShell({ onSwitch }: { onSwitch: () => void }) {
   useEffect(() => {
     const h = BackHandler.addEventListener("hardwareBackPress", () => {
       if (lesson || sec || conv || newChat || hr) { back(); return true; }
-      if (tab !== "home") { setTabRaw("home"); return true; }
+      if (tab !== "more") { setTabRaw("more"); return true; }
       return false;
     });
     return () => h.remove();
@@ -144,7 +143,7 @@ export function TeacherShell({ onSwitch }: { onSwitch: () => void }) {
   return (
     <FontSetContext.Provider value={READEX}>
       <View style={st.flex}>
-        {!screen && (tab === "schedule" || tab === "more" || tab === "home") ? <STopBar hideAvatar title={tab === "schedule" ? "جدولي" : tab === "home" ? "تحضير الحصص" : "الخدمات"} subtitle={tab === "schedule" ? weekRangeLabel(riyadhToday(), riyadhWeekday(new Date())) : tab === "home" ? "رصد حضور حصص اليوم" : "كل ما تحتاجه في مكان واحد"} onBell={() => showComm("notifications")} onAccount={() => setTab("account")} /> : null}
+        {!screen && (tab === "schedule" || tab === "more" || tab === "home") ? <STopBar hideAvatar title={tab === "schedule" ? "جدولي" : tab === "home" ? "تحضير الحصص" : "الرئيسية"} subtitle={tab === "schedule" ? weekRangeLabel(riyadhToday(), riyadhWeekday(new Date())) : tab === "home" ? "رصد حضور حصص اليوم" : "كل ما تحتاجه في مكان واحد"} onBell={() => showComm("notifications")} onAccount={() => setTab("account")} /> : null}
         {!screen && tab !== "schedule" && tab !== "more" && tab !== "home" ? <TTopBar name={name} school={active?.schoolName} title={tab === "account" ? "حسابي" : undefined} onBell={() => showComm("notifications")} onAccount={() => setTab("account")} /> : null}
         <View style={st.flex}>{screen ?? body}</View>
         <BottomBar items={TABS} value={tab} onChange={setTab} palette={BAR} />
