@@ -1,3 +1,4 @@
+import { registerLinkHandler } from "./lib/inAppLink";
 import React, { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, BackHandler, I18nManager, Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { StatusBar } from "expo-status-bar";
@@ -112,6 +113,13 @@ const StudentShell: React.FC<{ onSwitch: () => void }> = ({ onSwitch }) => {
     setSub(null);
     setTabRaw(t);
   };
+  useEffect(() => registerLinkHandler((d) => {
+    if (d === "chat") { setSub(null); setTabRaw("comm"); }
+    else if (d === "schedule") { setSub(null); setTabRaw("schedule"); }
+    else if (["homework", "results", "attendance", "classrooms", "pickup", "events"].includes(d)) { setTabRaw("home"); setSub(d as StudentSub); }
+    else return false;
+    return true;
+  }), []);
   useEffect(() => {
     if (tab === "home" && !sub) return;
     const h = BackHandler.addEventListener("hardwareBackPress", () => {

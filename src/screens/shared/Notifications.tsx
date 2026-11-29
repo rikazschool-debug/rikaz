@@ -1,3 +1,4 @@
+import { openNotificationLink } from "../../lib/inAppLink";
 import React, { useCallback, useEffect, useState } from "react";
 import { Linking, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { Bell, BellOff, CalendarDays, Car, Check, ClipboardCheck, FileText, Flag, Megaphone, MessageCircle, Star, TriangleAlert, Users, Video } from "../../lib/icons";
@@ -52,7 +53,7 @@ export const NotificationsList: React.FC<{ cards?: boolean; onUnread?: (n: numbe
                 accessibilityLabel={`${n.read_at ? "" : "غير مقروء، "}${n.title}`}
                 onPress={() => {
                   if (!n.read_at) void mark([n.id]);
-                  if (n.link) void Linking.openURL(n.link.startsWith("http") ? n.link : `${CONFIG.platformUrl}${n.link}`);
+                  if (n.link) openNotificationLink(n.link);
                 }}
                 style={cards ? styles.cardRow : [styles.row, styles.rowP, i > 0 && styles.rowLine]}
               >

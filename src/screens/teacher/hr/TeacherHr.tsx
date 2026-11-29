@@ -32,11 +32,11 @@ export type HrPage =
   | { k: "custody" } | { k: "pen" } | { k: "contract" }
   | { k: "docs" } | { k: "letters" } | { k: "perms" } | { k: "perf" } | { k: "ins" } | { k: "housing" };
 
-export function TeacherHr({ onBack }: { onBack: () => void }) {
+export function TeacherHr({ onBack, initial }: { onBack: () => void; initial?: HrPage }) {
   const { active } = useAuth();
   const org = active?.orgId ?? "";
   const emp = useLoad(() => fetchMyEmployment(org), [org]);
-  const [page, setPage] = useState<HrPage>({ k: "home" });
+  const [page, setPage] = useState<HrPage>(initial ?? { k: "home" });
   const home = () => setPage({ k: "home" });
 
   if (page.k === "att") return <HrAttendance org={org} onBack={home} />;

@@ -1,3 +1,5 @@
+import { registerLinkHandler } from "../../lib/inAppLink";
+import type { HrPage } from "./hr/TeacherHr";
 import React, { useEffect, useState } from "react";
 import { BackHandler, Linking, Pressable, StyleSheet, View } from "react-native";
 import { BarChart3, CalendarDays, ExternalLink, Globe, GraduationCap, LayoutGrid, LifeBuoy, MessageCircle, MessagesSquare, UserRound } from "../../lib/icons";
@@ -102,6 +104,19 @@ export function TeacherShell({ onSwitch }: { onSwitch: () => void }) {
   const back = () => { if (hr) setHr(false); else if (lesson) { setLesson(null); setRev((v) => v + 1); } else if (newChat) setNewChat(false); else { setSec(null); setConv(null); } };
   const showComm = (t: TeacherCommTab) => { setCommTab(t); setTab("comm"); };
 
+  const [hrStart, setHrStart] = useState<HrPage | undefined>(undefined);
+  useEffect(() => registerLinkHandler((d) => {
+    const HRP: Record<string, HrPage["k"]> = { "hr:leaves": "leaves", "hr:att": "att", "hr:salary": "salary", "hr:contract": "contract", "hr:docs": "docs", "hr:letters": "letters", "hr:perf": "perf", "hr:ins": "ins", "hr:custody": "custody", "hr:perms": "perms" };
+    setTab("more");
+    if (d === "chat") { setCommTab("chats"); setTabRaw("comm"); }
+    else if (d === "schedule") setTabRaw("schedule");
+    else if (d === "hr" || HRP[d]) { setHrStart(HRP[d] ? ({ k: HRP[d] } as HrPage) : undefined); setHr(true); }
+    else if (d === "lessons" || d === "attendance") setSec("lessons");
+    else if (["tasks", "meetings", "duties", "homework", "classrooms", "events", "visits", "supervision", "talent", "referral", "student_plan"].includes(d)) setSec(d as Sec);
+    else return false;
+    return true;
+  }), []);
+
   useEffect(() => {
     const h = BackHandler.addEventListener("hardwareBackPress", () => {
       if (lesson || sec || conv || newChat || hr) { back(); return true; }
@@ -120,7 +135,7 @@ export function TeacherShell({ onSwitch }: { onSwitch: () => void }) {
     const c = rows.find((x) => x.id === id);
     if (c) setConv(c);
   }} />;
-  else if (hr) screen = <TeacherHr onBack={() => setHr(false)} />;
+  else if (hr) screen = <TeacherHr key={hrStart?.k ?? "home"} initial={hrStart} onBack={() => { setHr(false); setHrStart(undefined); }} />;
   else if (sec === "lessons") screen = <TodayLessons key={rev} onBack={back} onOpen={setLesson} />;
   else if (sec === "homework") screen = <TeacherHomework onBack={back} />;
   else if (sec === "classrooms") screen = <Classrooms onBack={back} canComment={false} grid onHomework={() => setSec("homework")} />;

@@ -1,3 +1,4 @@
+import { openNotificationLink } from "./inAppLink";
 import { Platform } from "react-native";
 import * as Device from "expo-device";
 import * as Notifications from "expo-notifications";
@@ -91,8 +92,7 @@ export function listenForNotificationTaps(): () => void {
   if (Platform.OS === "web") return () => {};
   const sub = Notifications.addNotificationResponseReceivedListener((response) => {
     const data = response.notification.request.content.data as { link?: unknown } | undefined;
-    const target = notificationTarget(data?.link, CONFIG.platformUrl);
-    if (target) void Linking.openURL(target);
+    openNotificationLink(data?.link);
   });
   return () => sub.remove();
 }
