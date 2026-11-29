@@ -90,3 +90,132 @@ const styles = StyleSheet.create({
   card: { paddingVertical: SPACING.md, gap: SPACING.sm },
   stars: { flexDirection: "row", gap: SPACING.sm },
 });
+
+/* ---------- الدرجات والتقييم (موك أب 51) ---------- */
+import Svg, { Circle } from "react-native-svg";
+import { Award, BookOpen, Calculator, FlaskConical, Globe, Heart, MapPin, Pencil, Star as StarIcon, Trophy, TrendingUp } from "lucide-react-native";
+import { fetchResults, type FamilyChild } from "../../api/student";
+import { useAuth } from "../../hooks/useAuth";
+import { SCard, SChips, SSection, SSubBar, SScreen, SBadge, SWell } from "../../components/student/SKit";
+import { G } from "../../theme/guardian";
+import { useStudentQuery } from "../student/useStudentData";
+type ResultRow = { id: string; student_id: string; subject_name: string; period_name: string | null; section_name: string | null; total: number; max_total: number; published_at: string | null };
+type GradedRow = ResultRow & { total: number; max_total: number };
+
+const SUBJ_STYLE: [RegExp, unknown, string][] = [
+  [/رياضيات|حساب|جبر|هندسة/, Calculator, "#2D5BD7"],
+  [/عربية|لغتي|قراءة|نحو/, BookOpen, "#1B7A5E"],
+  [/علوم|فيزياء|كيمياء|أحياء/, FlaskConical, "#1B9E8F"],
+  [/إنجليزية|انجليزية|English/i, Globe, "#7C5CD6"],
+  [/إسلامية|قرآن|حديث|فقه|توحيد/, StarIcon, "#C2610C"],
+  [/اجتماعية|اجتماعيات|تاريخ|جغرافيا/, MapPin, "#C93B33"],
+];
+const subjStyle = (name: string, i: number): [unknown, string] => {
+  const hit = SUBJ_STYLE.find(([re]) => re.test(name));
+  if (hit) return [hit[1], hit[2]];
+  const palette = ["#2D5BD7", "#1B7A5E", "#1B9E8F", "#7C5CD6", "#C2610C", "#C93B33"];
+  return [BookOpen, palette[i % palette.length]!];
+};
+const rating = (avg: number) => (avg >= 90 ? "ممتاز" : avg >= 80 ? "جيد جداً" : avg >= 70 ? "جيد" : avg >= 60 ? "مقبول" : "يحتاج دعم");
+
+const Ring: React.FC<{ pct: number }> = ({ pct }) => {
+  const size = 116; const r = 46; const c = 2 * Math.PI * r;
+  return (
+    <View style={{ width: size, height: size, alignItems: "center", justifyContent: "center" }}>
+      <Svg width={size} height={size}>
+        <Circle cx={size / 2} cy={size / 2} r={r} stroke="#CFE8DD" strokeWidth={13} fill="none" />
+        <Circle cx={size / 2} cy={size / 2} r={r} stroke={G.primary} strokeWidth={13} fill="none" strokeDasharray={`${(c * Math.min(100, Math.max(0, pct))) / 100} ${c}`} strokeLinecap="round" rotation={-90} origin={`${size / 2}, ${size / 2}`} />
+      </Svg>
+      <View style={{ position: "absolute", alignItems: "center" }}>
+        <AppText weight="extrabold" color={G.primary} style={{ fontSize: 24, lineHeight: 30 }}>{`${Math.round(pct)}%`}</AppText>
+        <AppText variant="micro" weight="semibold" color={G.primary}>المعدل</AppText>
+      </View>
+    </View>
+  );
+};
+
+export type PreviewEval = { icon: "quiz" | "heart"; title: string; date: string; badge: string; tone: "blue" | "mint" };
+
+/** درجات الابن المنشورة (grade_results) بعرض موك أب «التقييم والدرجات». الترتيب والاتجاه وآخر التقييمات لا تُرسم إلا ببيانات حقيقية أو معاينة. */
+export const GuardianGrades: React.FC<{
+  onBack: () => void;
+  childName?: string;
+  kids?: FamilyChild[];
+  kid?: string;
+  onKid?: (id: string) => void;
+  rank?: string;
+  trend?: string;
+  heroNote?: string;
+  previewEvals?: PreviewEval[];
+  previewRows?: ResultRow[];
+}> = ({ onBack, childName, kids, kid, onKid, rank, trend, heroNote, previewEvals, previewRows }) => {
+  const { active } = useAuth();
+  const q = useStudentQuery((ctx, id) => fetchResults(active?.schoolId ?? "", id), []);
+  const rows = ((previewRows ?? q.data ?? []) as ResultRow[]).filter((r): r is GradedRow => (r.max_total ?? 0) > 0 && r.total != null);
+  const avg = rows.length ? rows.reduce((s, r) => s + (100 * r.total) / r.max_total, 0) / rows.length : 0;
+  const period = rows[0]?.period_name ?? "الفصل الدراسي الأول";
+  return (
+    <SScreen topInset>
+      <SSubBar title="التقييم والدرجات" subtitle={[childName, period].filter(Boolean).join(" · ")} onBack={onBack} />
+      {kids && kids.length > 1 && kid != null && onKid ? <SChips label="الأبناء" value={kid} onChange={onKid} items={kids.map((k) => ({ key: k.student_id, label: k.student ?? "" }))} /> : null}
+      <DataState loading={q.loading && !previewRows} error={q.error} missing={q.missing} empty={!rows.length} emptyTitle="لا توجد درجات منشورة بعد" onRetry={q.reload}>
+        <View style={{ backgroundColor: "#EAF6F1", borderWidth: 1, borderColor: "#D6ECE3", borderRadius: 28, padding: 20, overflow: "hidden", gap: 6 }}>
+          <View pointerEvents="none" style={{ position: "absolute", top: -60, start: -50, width: 170, height: 170, borderRadius: 85, backgroundColor: "#DDF0E8", opacity: 0.7 }} />
+          <View pointerEvents="none" style={{ position: "absolute", bottom: -70, end: 40, width: 150, height: 150, borderRadius: 75, backgroundColor: "#DDF0E8", opacity: 0.5 }} />
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+            <Ring pct={avg} />
+            <View style={{ flex: 1, gap: 8 }}>
+              <AppText weight="extrabold" color={G.ink} style={{ fontSize: 20, lineHeight: 28 }}>{`التقدير: ${rating(avg)}`}</AppText>
+              <AppText variant="caption" color={G.text2}>{heroNote ?? "تابع تقدم ابنك في كل مادة"}</AppText>
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+                {trend ? <SBadge label={trend} icon={TrendingUp} tone="blue" /> : null}
+                {rank ? <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}><Trophy size={15} color={G.primary} /><AppText variant="caption" weight="bold" color={G.primary}>{rank}</AppText></View> : null}
+              </View>
+            </View>
+          </View>
+        </View>
+        <SSection title="درجات المواد" />
+        <SCard style={{ borderRadius: 28, padding: 0, overflow: "hidden" }}>
+          {rows.map((r, i) => {
+            const [Icon, color] = subjStyle(r.subject_name, i) as [React.ComponentType<{ size?: number; color?: string }>, string];
+            const pct = Math.min(100, (100 * r.total) / r.max_total);
+            return (
+              <View key={r.id} style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 16, borderTopWidth: i ? 1 : 0, borderTopColor: G.border }}>
+                <View style={{ width: 56, gap: 2 }}>
+                  <AppText weight="extrabold" style={{ fontSize: 17, lineHeight: 24, color }}>{`${r.total}`}<AppText variant="caption" weight="bold" color={G.text2}>{`/${r.max_total}`}</AppText></AppText>
+                </View>
+                <View style={{ flex: 1, gap: 8 }}>
+                  <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+                    <View style={{ flex: 1 }}>
+                      <AppText weight="extrabold" color={G.ink} style={{ fontSize: 16, lineHeight: 24 }}>{r.subject_name}</AppText>
+                      {r.section_name ? <AppText variant="caption" color={G.text2}>{r.section_name}</AppText> : null}
+                    </View>
+                    <View style={{ width: 52, height: 52, borderRadius: 16, backgroundColor: `${color}1A`, alignItems: "center", justifyContent: "center" }}><Icon size={24} color={color} /></View>
+                  </View>
+                  <View style={{ height: 6, borderRadius: 3, backgroundColor: "#E2EEE9", overflow: "hidden" }}>
+                    <View style={{ height: 6, borderRadius: 3, backgroundColor: color, width: `${pct}%` }} />
+                  </View>
+                </View>
+              </View>
+            );
+          })}
+        </SCard>
+        {previewEvals?.length ? <>
+          <SSection title="آخر التقييمات" />
+          <SCard style={{ borderRadius: 28, padding: 0, overflow: "hidden" }}>
+            {previewEvals.map((e, i) => (
+              <View key={e.title} style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 16, borderTopWidth: i ? 1 : 0, borderTopColor: G.border }}>
+                <SBadge label={e.badge} tone={e.tone === "blue" ? "blue" : "mint"} />
+                <View style={{ flex: 1 }}>
+                  <AppText weight="extrabold" color={G.ink} style={{ fontSize: 16, lineHeight: 24 }}>{e.title}</AppText>
+                  <AppText variant="caption" color={G.text2}>{e.date}</AppText>
+                </View>
+                <SWell icon={e.icon === "quiz" ? Pencil : Heart} tone={e.tone === "blue" ? "blue" : "mint"} size={52} />
+              </View>
+            ))}
+          </SCard>
+        </> : null}
+      </DataState>
+    </SScreen>
+  );
+};

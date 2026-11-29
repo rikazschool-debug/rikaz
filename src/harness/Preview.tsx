@@ -36,7 +36,7 @@ import { NewHomework } from "../screens/teacher/NewHomework";
 import { NewTest } from "../screens/teacher/NewTest";
 import { TeacherVisits } from "../screens/teacher/TeacherSections";
 import { Visits, FamilyRequests } from "../screens/guardian/GuardianExtras";
-import { GuardianEvaluation } from "../screens/guardian/GuardianEvaluation";
+import { GuardianEvaluation, GuardianGrades } from "../screens/guardian/GuardianEvaluation";
 const GKIDS = [
   { student_id: "k1", guardian_id: "g1", name: "سارة", grade: "الثالث", section: "أ" },
   { student_id: "k2", guardian_id: "g1", name: "يوسف", grade: "الخامس", section: "ب" },
@@ -234,6 +234,14 @@ const TBL: Record<string, unknown> = {
   authorized_pickups: [{ id: "a1", full_name: "محمد السيد", relationship: "عم" }],
   pickup_requests: [{ id: "p1", student_id: "k1", kind: "quick", status: "approved", reason: null, pickup_name: null, planned_at: null, created_at: "2026-11-29T06:20:00Z", decision_note: null, handed_at: null, students: { full_name: "سارة" } }],
   family_requests: [{ id: "r1", kind: "data_change", status: "review", body: null, response: null, rejection_reason: null, created_at: "2026-11-29T05:05:00Z", students: { full_name: "سارة" } }, { id: "r2", kind: "withdrawal", status: "accepted", body: null, response: null, rejection_reason: null, created_at: "2026-11-14T05:05:00Z", students: { full_name: "يوسف" } }, { id: "r3", kind: "other", status: "rejected", body: null, response: null, rejection_reason: null, created_at: "2026-11-08T05:05:00Z", students: { full_name: "يوسف" } }],
+  grade_results: [
+    { id: "g1", student_id: "1", subject_name: "الرياضيات", period_name: "الفصل الدراسي الأول", section_name: "نورة العتيبي", total: 19, max_total: 20, version: 1, published_at: "2026-11-20T06:00:00Z", note: null, change_note: null },
+    { id: "g2", student_id: "1", subject_name: "اللغة العربية", period_name: "الفصل الدراسي الأول", section_name: "ريم القحطاني", total: 18, max_total: 20, version: 1, published_at: "2026-11-20T06:00:00Z", note: null, change_note: null },
+    { id: "g3", student_id: "1", subject_name: "العلوم", period_name: "الفصل الدراسي الأول", section_name: "فيصل الحربي", total: 17, max_total: 20, version: 1, published_at: "2026-11-20T06:00:00Z", note: null, change_note: null },
+    { id: "g4", student_id: "1", subject_name: "اللغة الإنجليزية", period_name: "الفصل الدراسي الأول", section_name: "هند الشهري", total: 16, max_total: 20, version: 1, published_at: "2026-11-20T06:00:00Z", note: null, change_note: null },
+    { id: "g5", student_id: "1", subject_name: "التربية الإسلامية", period_name: "الفصل الدراسي الأول", section_name: "خالد المطيري", total: 20, max_total: 20, version: 1, published_at: "2026-11-20T06:00:00Z", note: null, change_note: null },
+    { id: "g6", student_id: "1", subject_name: "الاجتماعيات", period_name: "الفصل الدراسي الأول", section_name: "سلمان الدوسري", total: 17, max_total: 20, version: 1, published_at: "2026-11-20T06:00:00Z", note: null, change_note: null },
+  ],
   courses: [{ id: "c1", section_id: "se1", year_id: "y1", subjects: { name: "الرياضيات" }, sections: { name: "3/أ" } }, { id: "c3", section_id: "se3", year_id: "y1", subjects: { name: "الرياضيات" }, sections: { name: "3/ب" } }, { id: "c2", section_id: "se2", year_id: "y1", subjects: { name: "العلوم" }, sections: { name: "2/ب" } }],
 };
 const realFetch = globalThis.fetch;
@@ -382,6 +390,7 @@ const Screen: React.FC<{ name: string }> = ({ name }) => {
   if (name === "t-vis") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><TeacherVisits onBack={noop} previewSlots={vslots} previewRows={vrows} initialPick="16:40:00" /></View></FontSetContext.Provider>;
   if (name === "g-vis") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><ScrollView><Visits kids={KIDS} onBack={noop} /></ScrollView></View></FontSetContext.Provider>;
   if (name === "g-fam") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><ScrollView><FamilyRequests kids={KIDS} onBack={noop} /></ScrollView></View></FontSetContext.Provider>;
+  if (name === "g-grades") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><StudentScope studentId="1" schoolId="1"><GuardianGrades onBack={noop} childName="سارة" kids={KIDS} kid="k1" onKid={noop} rank="الترتيب 4 من 28" trend="+3%" heroNote="أداء مستقر مع تحسن في الرياضيات" previewEvals={[{ icon: "quiz", title: "اختبار قصير · الرياضيات", date: "الأحد 22 نوفمبر", badge: "9/10", tone: "blue" }, { icon: "heart", title: "مشاركة صفية · العلوم", date: "الخميس 19 نوفمبر", badge: "ممتاز", tone: "mint" }]} /></StudentScope></View></FontSetContext.Provider>;
   if (name === "g-eval") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><GuardianEvaluation onBack={noop} /></View></FontSetContext.Provider>;
   if (name === "s-nchat") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><NewChat role="student" onBack={noop} onCreated={noop} previewContacts={CONTACTS} /></View></FontSetContext.Provider>;
   if (name === "t-nchat") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><TeacherNewChat onBack={noop} onCreated={noop} previewPicked={["g1", "g2"]} /></View></FontSetContext.Provider>;
