@@ -34,3 +34,11 @@ export const addHealthEvent = (student: string, p: Record<string, unknown>) => c
 
 export type HealthOccasion = { id: string; title: string; starts_on: string; ends_on: string; source_year: number; source_url: string; description: string; verified_at: string; recurrence_verified: boolean };
 export const fetchHealthCalendar = (school: string, year: number) => careRpc<HealthOccasion[]>("health_calendar_list", { _school: school, _year: year });
+
+/* ───────────── مشترك: الملفات الخاصة (rikaz-files) ───────────── */
+export async function storedFileUrl(path: string, name: string): Promise<string | null> {
+  const { data, error } = await supabase.storage.from("rikaz-files").createSignedUrl(path, 60, { download: name });
+  return error || !data ? null : data.signedUrl;
+}
+export const schoolDay = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Riyadh" }).format(new Date());
+export const addDaysIso = (d: string, n: number) => { const x = new Date(`${d}T12:00:00Z`); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
