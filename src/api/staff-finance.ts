@@ -168,3 +168,13 @@ export const sfCarryRuns = (org: string) => rpc<Row[]>("sf_carry_runs_list", { _
 export const sfCarryPreview = (a: { org: string; from: string; to: string; schools: string[]; dirs: string[] }) => rpc<Row[]>("sf_carry_preview", { _org: a.org, _from: a.from, _to: a.to, _schools: a.schools, _students: [], _dirs: a.dirs });
 export const sfCarryApply = (a: { org: string; from: string; to: string; schools: string[]; dirs: string[]; students: string[]; key: string; reason: string }) =>
   rpc<Row>("sf_carry_apply", { _org: a.org, _from: a.from, _to: a.to, _schools: a.schools, _students: a.students, _dirs: a.dirs, _request_key: a.key, _reason: a.reason });
+
+/* تهيئة المستحقات وطلاب لم تُنشأ مستحقاتهم (مالك المنصة فقط: _sf_guard(...,'setup') وis_org_owner في الخادم) */
+export const sfBulkPreview = (school: string, year: string, grade: string | null) => rpc<Row>("sf_bulk_preview", { _school: school, _year: year, _grade: grade, _students: null });
+export const sfBulkApply = (school: string, year: string, grade: string | null, students: string[] | null) => rpc<Row>("sf_bulk_apply", { _school: school, _year: year, _grade: grade, _students: students });
+export const sfPendingCreation = (school: string, year: string) => rpc<Row[]>("sf_pending_creation", { _school: school, _year: year });
+export const sfGrades = async (school: string): Promise<Row[]> => {
+  const { data, error } = await supabase.from("grades" as never).select("id,name,stages(name)").eq("school_id", school);
+  if (error) throw error;
+  return (data ?? []) as Row[];
+};
