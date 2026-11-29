@@ -12,18 +12,21 @@ import { useStudentProfile } from "./useStudentProfile";
 import { R, S, SHADOW } from "../../theme/student";
 import { SPACING } from "../../theme/tokens";
 
-const InfoRow: React.FC<{ icon: LucideIcon; label: string; value: string | null | undefined; ltr?: boolean; end?: React.ReactNode }> = ({ icon: Icon, label, value, ltr, end }) => (
-  <View style={styles.info} accessible accessibilityLabel={`${label}: ${value || "غير مسجل"}`}>
-    <View style={styles.infoWell}><Icon size={20} color={S.primary} /></View>
-    <View style={styles.flex}>
-      <AppText variant="caption" color={S.text2}>{label}</AppText>
-      <AppText variant="bodyStrong" weight="semibold" color={value ? S.ink : S.muted} style={ltr && value ? styles.ltr : undefined} numberOfLines={2}>
-        {value || "غير مسجل"}
-      </AppText>
+const CHIPS = [{ bg: "#DDF1EB", fg: "#0F5145" }, { bg: "#E6EEFF", fg: "#2F5BD3" }, { bg: "#EDE4FB", fg: "#7A3FD6" }, { bg: "#DDF3E8", fg: "#17855E" }];
+const InfoRow: React.FC<{ icon: LucideIcon; label: string; value: string | null | undefined; ltr?: boolean; end?: React.ReactNode; i?: number }> = ({ icon: Icon, label, value, ltr, end, i = 0 }) => {
+  const c = CHIPS[i % CHIPS.length]!;
+  return (
+    <View style={[styles.info, i > 0 && styles.infoLine]} accessible accessibilityLabel={`${label}: ${value || "غير مسجل"}`}>
+      <View style={[styles.infoWell, { backgroundColor: c.bg }]}><Icon size={22} color={c.fg} /></View>
+      <View style={styles.flex}>
+        <AppText weight="extrabold" color="#0F2A25" style={{ fontSize: 16, lineHeight: 24 }}>{label}</AppText>
+        {value ? <AppText color="#6B7F79" style={[{ fontSize: 13.5, lineHeight: 20 }, ltr ? styles.ltr : undefined]} numberOfLines={2}>{value}</AppText> : null}
+      </View>
+      {end}
+      {!value ? <View style={styles.missing}><AppText weight="bold" color="#C46A0A" style={{ fontSize: 12.5, lineHeight: 18 }}>غير مسجل</AppText></View> : null}
     </View>
-    {end}
-  </View>
-);
+  );
+};
 
 const ActionRow: React.FC<{ icon: LucideIcon; title: string; subtitle?: string; onPress: () => void; web?: boolean; tone?: "mint" | "blue" }> = ({ icon: Icon, title, subtitle, onPress, web, tone = "mint" }) => (
   <Pressable onPress={onPress} accessibilityRole={web ? "link" : "button"} accessibilityLabel={subtitle ? `${title}، ${subtitle}` : title} accessibilityHint={web ? WEB_HINT : undefined}
@@ -69,12 +72,12 @@ export const StudentAccount: React.FC<{ onSwitch: () => void }> = ({ onSwitch })
       <SSection title="الملف الشخصي" end={<AppText variant="micro" color={S.text2}>بياناتك كما سجّلتها المدرسة</AppText>} />
       {failed ? <Notice tone="warning">تعذر تحميل بعض بياناتك الآن. حاول لاحقًا.</Notice> : null}
       <View style={styles.panel}>
-        <InfoRow icon={UserRound} label="الاسم الكامل" value={name} />
-        <InfoRow icon={CircleCheck} label="الحساب" value={active?.schoolName ? `طالب — ${active.schoolName}` : "طالب"} />
-        <InfoRow icon={IdCard} label="رقم الهوية الوطنية" value={maskNationalId(profile?.national_id)} ltr end={<Lock size={16} color={S.muted} />} />
-        <InfoRow icon={Smartphone} label="الجوال" value={maskPhone(profile?.phone)} ltr />
-        <InfoRow icon={Mail} label="البريد الإلكتروني" value={email} ltr />
-        <InfoRow icon={GraduationCap} label="المرحلة / الصف / الشعبة" value={profile?.section} />
+        <InfoRow icon={UserRound} i={0} label="الاسم الكامل" value={name} />
+        <InfoRow icon={CircleCheck} i={1} label="الحساب" value={active?.schoolName ? `طالب — ${active.schoolName}` : "طالب"} />
+        <InfoRow icon={IdCard} i={2} label="رقم الهوية الوطنية" value={maskNationalId(profile?.national_id)} ltr end={<Lock size={16} color={S.muted} />} />
+        <InfoRow icon={Smartphone} i={3} label="الجوال" value={maskPhone(profile?.phone)} ltr />
+        <InfoRow icon={Mail} i={4} label="البريد الإلكتروني" value={email} ltr />
+        <InfoRow icon={GraduationCap} i={5} label="المرحلة / الصف / الشعبة" value={profile?.section} />
       </View>
       <AppText variant="micro" color={S.text2}>لتصحيح أي بيان تواصل مع إدارة المدرسة.</AppText>
 
@@ -113,7 +116,9 @@ const styles = StyleSheet.create({
   chips: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: SPACING.sm, marginTop: SPACING.sm },
   panel: { backgroundColor: S.surface, borderRadius: R.card + 8, paddingHorizontal: SPACING.lg, paddingVertical: SPACING.sm, borderWidth: 1, borderColor: S.hairline, ...SHADOW.l1 },
   info: { flexDirection: "row", alignItems: "center", gap: SPACING.md, paddingVertical: SPACING.md },
-  infoWell: { width: 48, height: 48, borderRadius: 24, backgroundColor: S.mint, alignItems: "center", justifyContent: "center" },
+  infoWell: { width: 54, height: 54, borderRadius: 18, alignItems: "center", justifyContent: "center" },
+  infoLine: { borderTopWidth: 1, borderTopColor: "#E8F0EC" },
+  missing: { backgroundColor: "#FDEBD3", borderRadius: 999, paddingHorizontal: 12, paddingVertical: 3 },
   actions: { gap: SPACING.md },
   action: { flexDirection: "row", alignItems: "center", gap: SPACING.md, backgroundColor: S.surface, borderRadius: R.card + 8, padding: SPACING.lg, minHeight: 80, borderWidth: 1, borderColor: S.hairline, ...SHADOW.l1 },
   actionWell: { width: 56, height: 56, borderRadius: 28, backgroundColor: S.mint, alignItems: "center", justifyContent: "center" },
