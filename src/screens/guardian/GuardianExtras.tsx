@@ -214,13 +214,13 @@ export const ChildFinance: React.FC<{ studentId: string; name: string; onBack: (
   const q = useLoad(() => fetchOverview(studentId), [studentId]);
   const f = q.data?.finance;
   return (
-    <SubScreen title="البيانات المالية" eyebrow={name} onBack={onBack}>
+    <SubScreen title="الرسوم والمدفوعات" eyebrow={name} onBack={onBack}>
       <DataState loading={q.loading} error={q.error} empty={!f} emptyTitle="لا توجد بيانات مالية" onRetry={q.reload}>
         {f && !f.linked ? <Notice tone="info">لم يُربط الحساب المالي لهذا الابن بعد.</Notice> : null}
         {f?.linked ? (
           <Panel style={[styles.card, { borderRadius: 28, backgroundColor: "#EAF6F0", padding: SPACING.lg, gap: SPACING.sm }]}>
             <AppText variant="label" weight="semibold" color={COLORS.mutedForeground}>المتبقي من الرسوم</AppText>
-            <AppText weight="extrabold" color="#0F2A25" style={{ fontSize: 40, lineHeight: 52 }}>{`${f.balance ?? 0} ${f.currency ?? "ر.س"}`}</AppText>
+            <AppText weight="extrabold" color="#0F2A25" style={{ fontSize: 34, lineHeight: 44 }}>{`${Number(f.balance ?? 0).toLocaleString("en-US")} ${f.currency ?? "ر.س"}`}</AppText>
             {f.synced_at ? <AppText variant="caption" color={COLORS.mutedForeground}>{`آخر تحديث ${schoolTime(f.synced_at)}`}</AppText> : null}
           </Panel>
         ) : null}
@@ -234,7 +234,7 @@ export const ChildFinance: React.FC<{ studentId: string; name: string; onBack: (
                   <AppText weight="extrabold" style={{ fontSize: 16, lineHeight: 24 }}>{p.ref ? `إيصال رقم ${p.ref}` : "دفعة"}</AppText>
                   <AppText variant="caption" color={COLORS.mutedForeground}>{schoolDate(p.paid_at)}</AppText>
                 </View>
-                <AppText weight="extrabold" style={{ fontSize: 16 }}>{`${p.amount} ${f.currency ?? "ر.س"}`}</AppText>
+                <AppText weight="extrabold" style={{ fontSize: 16 }}>{`${Number(p.amount).toLocaleString("en-US")} ${f.currency ?? "ر.س"}`}</AppText>
               </View>
             ))}
           </View></>
