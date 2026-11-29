@@ -742,7 +742,6 @@ const styles = StyleSheet.create({
 
 /* ---------- الزيارات العائلية: مواعيد المعلم المتاحة وحجوزات أولياء الأمور (الاعتماد والتعديل لدى الإدارة كما في المنصة) ---------- */
 type VSlot = { day: string; at: string; free: boolean };
-const t12 = (t: string) => { const h = Number.parseInt(t, 10); const m = t.slice(3, 5); const h12 = h % 12 || 12; return `${h12}:${m} ${h < 12 ? "ص" : "م"}`; };
 const dayName = (d: string) => { try { return new Intl.DateTimeFormat("ar-SA-u-ca-gregory", { timeZone: "Asia/Riyadh", weekday: "long" }).format(new Date(d + "T00:00:00Z")); } catch { return ""; } };
 const dayNum = (d: string) => String(Number.parseInt(d.slice(8, 10), 10));
 const tintOf = (s: string) => TINTS[[...s].reduce((x, c) => (x + c.charCodeAt(0)) % 997, 0) % TINTS.length]!;
