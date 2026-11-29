@@ -21,16 +21,16 @@ const VIEWS: { key: V; label: string }[] = [
  * الرسوم الطلابية للمفوّض له (perm student_finance.view للفرع النشط فقط).
  * شاشات الإعداد/الترحيل/الإغلاق (للمالك) غير معروضة. الخادم هو الحَكَم عبر sf_can وcaps ملف الطالب.
  */
-export const StudentFinanceScreen: React.FC<{ onBack: () => void }> = ({ onBack }) => {
+export const StudentFinanceScreen: React.FC<{ onBack: () => void; initialView?: string; initialStudent?: { id: string; collect: boolean } }> = ({ onBack, initialView, initialStudent }) => {
   const { active, perms } = useAuth();
   const school = active?.schoolId ?? "";
   const allowed = !!perms?.[SF_KEY];
   const yq = useLoad(() => (school ? academicYears(school) : Promise.resolve([])), [school]);
   const canQ = useLoad(() => (school ? sfCan(school, "view") : Promise.resolve(false)), [school]);
   const remindQ = useLoad(() => (school ? sfCan(school, "collect") : Promise.resolve(false)), [school]);
-  const [view, setView] = useState<V>("dashboard");
+  const [view, setView] = useState<V>((initialView as V) || "dashboard");
   const [yearSel, setYear] = useState("");
-  const [student, setStudent] = useState<{ id: string; collect: boolean } | null>(null);
+  const [student, setStudent] = useState<{ id: string; collect: boolean } | null>(initialStudent ?? null);
   const years = (yq.data ?? []) as { id: string; name: string; is_current?: boolean }[];
   const year = yearSel || years.find((y) => y.is_current)?.id || years[0]?.id || "";
   const yearName = years.find((y) => y.id === year)?.name ?? "";

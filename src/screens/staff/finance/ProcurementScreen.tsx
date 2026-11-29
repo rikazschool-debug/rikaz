@@ -22,11 +22,11 @@ type View = { t: "detail"; kind: Kind; id: string } | { t: "form"; kind: Kind; r
  * العهد والمشتريات (ws/13). مصدر الويب: routes/_authenticated/app/procurement.tsx.
  * الصلاحيات كلها من pc_me ومن أعلام can لكل سجل؛ لا نخمّن شيئًا محليًا.
  */
-export const ProcurementScreen: React.FC<{ onBack: () => void }> = ({ onBack }) => {
+export const ProcurementScreen: React.FC<{ onBack: () => void; initialTab?: string }> = ({ onBack, initialTab }) => {
   const { active } = useAuth();
   const org = active?.orgId ?? "";
   const meQ = useLoad(() => fetchPcMe(org), [org]);
-  const [tabSel, setTab] = useState<Tab>("summary");
+  const [tabSel, setTab] = useState<Tab>((initialTab as Tab) || "summary");
   const [view, setView] = useState<View>(null);
   const [tick, setTick] = useState(0);
   const bump = () => setTick((x) => x + 1);
