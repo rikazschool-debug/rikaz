@@ -45,7 +45,7 @@ export const GuardianHomework: React.FC<{ onBack: () => void; childName?: string
       <SHeader eyebrow={childName ?? "مذكرة الواجبات"} title="الواجبات" action={<SCircleButton icon={ChevronRight} label="رجوع" onPress={onBack}/>}/>
       {kids && kids.length > 1 && kid != null && onKid ? <GKidChips label="الأبناء" value={kid} onChange={onKid} items={kids.map((k) => ({ key: k.student_id, label: k.student ?? "" }))} /> : null}
       <SPillTabs label="النوع" value={kind} onChange={setKind} items={[{key:"homework",label:"الواجبات"},{key:"test",label:"الاختبارات"}]}/>
-      <SChips label="حالة الواجب" value={group} onChange={setGroup} items={GROUPS.map(g=>({key:g,label:G_GROUP_LABEL[g] ?? g,count:groups[g].length}))}/>
+      <SChips label="حالة الواجب" value={group} onChange={setGroup} items={GROUPS.map(g=>({key:g,label:G_GROUP_LABEL[g] ?? g,count:g==="all"?groups[g].length:undefined}))}/>
       <SSection title={kind === "test" ? "الاختبارات" : "الواجبات"} />
       <FadeIn key={`${kind}-${group}`}>
         <DataState loading={q.loading} error={q.error} missing={q.missing} empty={!rows.length} emptyTitle={kind === "test" ? "لا توجد اختبارات هنا" : "لا توجد واجبات هنا"} onRetry={q.reload}>
@@ -57,7 +57,7 @@ export const GuardianHomework: React.FC<{ onBack: () => void; childName?: string
                   {(() => { const [Ic, col] = subjectStyle(r.subject ?? "", 0) as [React.ComponentType<{ size?: number; color?: string }>, string]; return <View style={{ width: 56, height: 56, borderRadius: 16, backgroundColor: `${col}1A`, alignItems: "center", justifyContent: "center" }}><Ic size={26} color={col} /></View>; })()}
                   <View style={styles.flex}>
                     <AppText weight="extrabold" color={S.ink} style={{ fontSize: 16, lineHeight: 24 }} numberOfLines={2}>{r.title}</AppText>
-                    <AppText variant="caption" color={S.text2}>{`${r.kind === "test" ? "اختبار" : "واجب"} · ${r.subject}`}</AppText>
+                    <AppText variant="caption" color={S.text2}>{r.subject}</AppText>
                   </View>
                   <ChevronLeft size={18} color={S.text2} />
                 </View>
