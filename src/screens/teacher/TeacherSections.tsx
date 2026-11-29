@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
+import { dayMonth } from "../../lib/teacherDay";
 import { Pressable, StyleSheet, View } from "react-native";
 import { AppText, Notice } from "../../components/ui";
 import { Button, TextField, Chips, DataState, Panel, Pill, SegmentTabs, SubScreen, TC as COLORS } from "../../components/teacher/TInner";
@@ -203,6 +204,7 @@ export const TeacherSchedule: React.FC<{ onBack?: () => void }> = ({ onBack }) =
 };
 
 /* ---------- الواجبات والاختبارات ---------- */
+const hourLabel = (v: string) => { try { return new Intl.DateTimeFormat("ar-SA-u-ca-gregory-nu-latn", { timeZone: "Asia/Riyadh", hour: "numeric", minute: "2-digit" }).format(new Date(v)); } catch { return ""; } };
 const dueLabel = (v: string) => { try { return new Intl.DateTimeFormat("ar-SA-u-ca-gregory-nu-latn", { timeZone: "Asia/Riyadh", weekday: "long", day: "numeric", month: "long" }).format(new Date(v)); } catch { return ""; } };
 export const TeacherHomework: React.FC<{ onBack: () => void }> = ({ onBack }) => {
   const { active } = useAuth();
@@ -313,7 +315,7 @@ export const TeacherTasks: React.FC<{ onBack: () => void }> = ({ onBack }) => {
                   <View style={[styles.badge, { backgroundColor: badge.bg }]}><AppText weight="bold" color={badge.fg} style={{ fontSize: 12, lineHeight: 18 }}>{badge.t}</AppText></View>
                 </View>
                 <View style={styles.heroMid}>
-                  <AppText color="#6B7F79" style={{ fontSize: 14, lineHeight: 20 }}>{t.due_date ? `آخر موعد ${t.due_date}` : "بلا موعد"}</AppText>
+                  <AppText color="#6B7F79" style={{ fontSize: 14, lineHeight: 20 }}>{t.due_date ? `آخر موعد ${dayMonth(t.due_date)}` : "بلا موعد"}</AppText>
                   <AppText weight="extrabold" color="#0F5145" style={{ fontSize: 13, lineHeight: 18 }}>{`${pr}%`}</AppText>
                 </View>
                 <View style={styles.hTrack}><View style={[styles.hFill, { width: `${Math.max(pr, 3)}%`, backgroundColor: l2 ? "#E5483D" : "#0F5145" }]} /></View>
@@ -398,7 +400,7 @@ export const TeacherMeetings: React.FC<{ onBack: () => void }> = ({ onBack }) =>
           {live ? <View style={[styles.badge, { backgroundColor: "#FCE4E6" }]}><AppText weight="bold" color="#C0283A" style={{ fontSize: 12, lineHeight: 18 }}>مباشر الآن</AppText></View> : m.status !== "scheduled" ? <View style={[styles.badge, { backgroundColor: "#EEF1F0" }]}><AppText weight="bold" color="#6B7F79" style={{ fontSize: 12, lineHeight: 18 }}>{MEETING_STATUS[m.status] ?? m.status}</AppText></View> : null}
         </View>
         <View style={styles.lfoot}>
-          <AppText color="#6B7F79" style={[styles.flex, { fontSize: 13, lineHeight: 19 }]}>{[schoolTime(m.starts_at), m.duration_min ? `${m.duration_min} د` : null].filter(Boolean).join(" · ")}</AppText>
+          <AppText color="#6B7F79" style={[styles.flex, { fontSize: 13, lineHeight: 19 }]}>{[`${dueLabel(m.starts_at).replace(/^[^ ]+ /, (w) => w)} · ${hourLabel(m.starts_at)}`, m.duration_min ? `${m.duration_min} د` : null].filter(Boolean).join(" · ")}</AppText>
           {virtual && m.status === "scheduled" ? (
             <Pressable onPress={() => setRoom({ id: m.id, title: m.title })} accessibilityRole="button" style={[styles.lbtn, !live && styles.lbtnSoft]}>
               <AppText weight="extrabold" color={live ? "#FFFFFF" : "#0F5145"} style={{ fontSize: 14, lineHeight: 20 }}>{live ? "انضمام" : m.am_organizer ? "فتح الغرفة للبدء" : "فتح الغرفة"}</AppText>
