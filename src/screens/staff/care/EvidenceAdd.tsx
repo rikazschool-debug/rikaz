@@ -9,12 +9,13 @@ import { StaffActions, StaffBtn as Button } from "../../../components/staff/Staf
 import { useLoad } from "../../../hooks/useLoad";
 import { careRpc as rpc, uploadStored } from "../../../api/staff-care";
 import * as ImagePicker from "expo-image-picker";
+import { ImageManipulator, SaveFormat } from "expo-image-manipulator";
 import { pickDocuments, pickImages } from "../../shared/ChatMedia";
 import { Fld, FormBox, Note, Pick, PickList, ltr } from "./careKit";
 
 type Picked = { key: string; uri: string; name: string; mime: string; size: number };
 let editSeq = 0;
-/** صورة واحدة مع محرّر النظام (قص وتدوير) لأن تدوير البكسلات برمجيًا يحتاج حزمة أصلية غير متاحة. */
+/** صورة واحدة مع محرّر النظام (قص وتدوير)، والتدوير بعد الاختيار يتم بـ rotatePage. */
 export async function pickEdited(camera: boolean): Promise<Picked[] | "denied"> {
   const perm = camera ? await ImagePicker.requestCameraPermissionsAsync() : await ImagePicker.requestMediaLibraryPermissionsAsync();
   if (!perm.granted) return "denied";
@@ -34,6 +35,7 @@ export const PageList: React.FC<{ pages: Picked[]; setPages: (f: (x: Picked[]) =
           <StaffActions>
             <Button title="أعلى" variant="secondary" disabled={i === 0} onPress={() => move(i, -1)} />
             <Button title="أسفل" variant="secondary" disabled={i === pages.length - 1} onPress={() => move(i, 1)} />
+            <RotateButtons page={p} onRotated={async (d) => { try { const r = await rotatePage(p, d); setPages((x) => x.map((y) => (y.key === p.key ? r : y))); } catch { /* تعذّر التدوير */ } }} />
             <Button title="إزالة" variant="secondary" onPress={() => setPages((x) => x.filter((y) => y.key !== p.key))} />
           </StaffActions>
         </FormBox>
@@ -41,6 +43,19 @@ export const PageList: React.FC<{ pages: Picked[]; setPages: (f: (x: Picked[]) =
     </>
   );
 };
+/** تدوير صفحة (صورة) 90° مع الحفاظ على موضعها؛ ملفات PDF لا تُدوَّر. */
+export async function rotatePage<T extends { uri: string; name: string; mime: string }>(p: T, deg: number): Promise<T> {
+  const ctx = ImageManipulator.manipulate(p.uri); ctx.rotate(deg);
+  const img = await ctx.renderAsync(); const out = await img.saveAsync({ format: SaveFormat.JPEG, compress: 0.8 });
+  return { ...p, uri: out.uri, mime: "image/jpeg", name: p.name.replace(/\.[^.]+$/, "") + ".jpg" };
+}
+export const RotateButtons: React.FC<{ page: { uri: string; mime: string }; onRotated: (deg: number) => Promise<void> }> = ({ page, onRotated }) =>
+  page.mime.startsWith("image/") ? (
+    <>
+      <Button title="تدوير يمينًا" variant="secondary" onPress={() => void onRotated(90)} />
+      <Button title="تدوير يسارًا" variant="secondary" onPress={() => void onRotated(-90)} />
+    </>
+  ) : null;
 const TYPES = ["image/jpeg", "image/png", "image/webp", "application/pdf"];
 export const EvidenceAdd: React.FC<{ id: string; goals: string[]; sessions: { id: string; label: string }[]; busy: boolean; run: (fn: () => Promise<unknown>, ok: string) => Promise<unknown> }> = ({ id, goals, sessions, busy, run }) => {
   const [mode, setMode] = useState("upload");
