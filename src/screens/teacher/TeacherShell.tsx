@@ -18,6 +18,7 @@ import { useAuth } from "../../hooks/useAuth";
 import { FontSetContext, READEX } from "../../theme/fontSet";
 import { T, TR } from "../../theme/teacher";
 import { SPACING } from "../../theme/tokens";
+import { TeacherHomeTop } from "./TeacherHomeTop";
 import { TeacherCalendar } from "./TeacherCalendar";
 import { Classrooms } from "../shared/Classrooms";
 import { TeacherNewChat, Thread } from "../shared/Conversations";
@@ -31,7 +32,7 @@ import { EduRecords, LessonAttendance, TeacherDuties, TeacherHomework, TeacherMe
 import { GROUPS, SEC, type Sec } from "./teacherMenu";
 
 /** تبويب «الخدمات» كما في التصميم المعتمد: بحث ثم مجموعات البلاطات، ثم بطاقة بوابة الويب والدعم. */
-export const TeacherServices: React.FC<{ onSec: (s: Sec) => void; onComm: () => void; onSchedule: () => void }> = ({ onSec, onComm, onSchedule }) => {
+export const TeacherServices: React.FC<{ name?: string; onSec: (s: Sec) => void; onComm: () => void; onSchedule: () => void }> = ({ name = "المعلم", onSec, onComm, onSchedule }) => {
   const [search, setSearch] = useState("");
   const term = search.trim();
   const tile = (k: Sec) => ({ key: k as string, icon: SEC[k].icon, tone: TONES[k], title: SEC[k].label, hint: SEC[k].hint, onPress: () => onSec(k) });
@@ -49,6 +50,7 @@ export const TeacherServices: React.FC<{ onSec: (s: Sec) => void; onComm: () => 
   }).filter((g) => g.items.length);
   return (
     <SScreen>
+      <TeacherHomeTop name={name} onSec={onSec} onComm={onComm} />
       <SSearch value={search} onChange={setSearch} placeholder="ابحث عن خدمة" label="البحث في الخدمات" />
       {groups.map((g) => (
         <View key={g.title} style={st.group}>
@@ -155,7 +157,7 @@ export function TeacherShell({ onSwitch }: { onSwitch: () => void }) {
   else if (tab === "schedule") body = <TeacherTimetable key={rev} onLesson={setLesson} onDuties={() => setSec("duties")} />;
   else if (tab === "account") body = <TeacherAccount onSwitch={onSwitch} onNotifications={() => showComm("notifications")} onHr={() => setHr(true)} />;
   else if (tab === "comm") body = <SScreen><TeacherComm tab={commTab} onTab={setCommTab} onOpen={setConv} onNew={() => setNewChat(true)} /></SScreen>;
-  else body = <TeacherServices onSec={setSec} onComm={() => setTab("comm")} onSchedule={() => setTab("schedule")} />;
+  else body = <TeacherServices name={name} onSec={setSec} onComm={() => setTab("comm")} onSchedule={() => setTab("schedule")} />;
 
   return (
     <FontSetContext.Provider value={READEX}>
