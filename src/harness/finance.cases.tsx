@@ -42,6 +42,9 @@ const FORM = (edit: boolean) => ({ can_edit: edit, default_core: [{ key: "descri
 RPC["f-pc-batch"] = { ...RPC["f-pc"]!, pc_form_get: FORM(false), pc_custody_list: CUST };
 RPC["f-pc-form"] = { ...RPC["f-pc"]!, pc_form_get: FORM(true), pc_settings_log: [] }; RPC["f-pc-form"]!["pc_me"] = ME({ view: "branch", settings: "org" });
 RPC["f-pc-form-ro"] = { ...RPC["f-pc-form"]!, pc_form_get: FORM(false) };
+RPC["f-pc-rep"] = { ...RPC["f-pc"]!, pc_report: { total: 2, sums: { count: 5, net: 1200, vat: 180, total: 1380 }, rows: [{ name: "مكتبة الرياض", count: 3, tax_count: 3, net: 900, vat: 135, total: 1035 }, { name: "مؤسسة النور", count: 2, tax_count: 1, net: 300, vat: 45, total: 345 }] } };
+RPC["f-pc-rep"]!["pc_me"] = ME({ view: "branch", export: "branch" });
+RPC["f-pc-rep-off"] = { ...RPC["f-pc-rep"]!, pc_me: ME({ view: "branch" }) };
 RPC["f-pc-cust"] = RPC["f-pc"]!;
 RPC["f-sf-view"] = { ...RPC["f-sf"]!, sf_get: { ...(RPC["f-sf"]!["sf_get"] as object), caps: { collect: false, setup: false, transport: false, discount: false } } };
 const EXP = [
@@ -92,7 +95,7 @@ export default function Entry() {
   return (
     <SafeAreaProvider><View style={{ flex: 1 }} {...({ dir: "rtl" } as object)}>{ok || err ? (
       <FontSetContext.Provider value={READEX}><AuthPreviewContext.Provider value={auth}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}>
-        {NAME.startsWith("f-pc") ? <ProcurementScreen onBack={noop} {...(NAME === "f-pc-cust" ? { initialTab: "custodies" } : NAME.startsWith("f-pc-form") ? { initialTab: "settings" } : {})} {...(NAME === "f-pc-batch" ? { initialBatch: true } : {})} {...(NAME === "f-pc-ops" ? { initialDetail: { kind: "custody" as const, id: "c1" } } : {})} /> : <StudentFinanceScreen onBack={noop} {...(SFV[NAME] ? { initialView: SFV[NAME] } : {})} {...(NAME === "f-sf-file" || NAME === "f-sf-view" || NAME === "f-sf-all" ? { initialStudent: { id: "s1", collect: false } } : NAME === "f-sf-pay" ? { initialStudent: { id: "s1", collect: true } } : {})} />}
+        {NAME.startsWith("f-pc") ? <ProcurementScreen onBack={noop} {...(NAME === "f-pc-cust" ? { initialTab: "custodies" } : NAME.startsWith("f-pc-rep") ? { initialTab: "reports" } : NAME.startsWith("f-pc-form") ? { initialTab: "settings" } : {})} {...(NAME === "f-pc-batch" ? { initialBatch: true } : {})} {...(NAME === "f-pc-ops" ? { initialDetail: { kind: "custody" as const, id: "c1" } } : {})} /> : <StudentFinanceScreen onBack={noop} {...(SFV[NAME] ? { initialView: SFV[NAME] } : {})} {...(NAME === "f-sf-file" || NAME === "f-sf-view" || NAME === "f-sf-all" ? { initialStudent: { id: "s1", collect: false } } : NAME === "f-sf-pay" ? { initialStudent: { id: "s1", collect: true } } : {})} />}
       </View></AuthPreviewContext.Provider></FontSetContext.Provider>) : <View />}</View></SafeAreaProvider>
   );
 }

@@ -9,11 +9,17 @@ import { ReceiptText as Receipt } from "../../../lib/icons";
 import { useLoad } from "../../../hooks/useLoad";
 import { custodyList, expenseSave, expenseAction, expenseGet, pcForms, newKey, type PcMe, type Row } from "../../../api/staff-finance";
 import { calcLine, n2, num, sar, todayRiyadh } from "./shared";
-import { Callout } from "./ui";
+import { Attachments, Callout } from "./ui";
 
 type G = { k: string; date: string; supplier: string; invoice_no: string; description: string; category_id: string; amount: string; tax: boolean; notes: string; custom: Record<string, string>; err?: string; id?: string };
 const blank = (): G => ({ k: newKey(), date: todayRiyadh(), supplier: "", invoice_no: "", description: "", category_id: "", amount: "", tax: true, notes: "", custom: {} });
 const money = (v: string) => v.replace(/[٠-٩]/g, (c) => String("٠١٢٣٤٥٦٧٨٩".indexOf(c))).replace(/[^0-9.]/g, "");
+
+/** حقل ملف لفاتورة محفوظة كمسودة: يُرفع الملف كمرفق للفاتورة؛ ربطه بالحقل يتم من شاشة تعديل الفاتورة (اختيار من المرفقات) كما في الويب. */
+const FileField: React.FC<{ id: string; label: string }> = ({ id, label }) => {
+  const q = useLoad(() => expenseGet(id), [id]);
+  return <Attachments entity="expense" id={id} files={(q.data?.files ?? []) as Row[]} editable onChange={q.reload} label={label} />;
+};
 
 /** كشف الإدخال (ExpenseGrid في الويب): فاتورة لكل بطاقة، وكل واحدة تمر عبر pc_expense_save نفسها (الخادم يتحقق ويحسب الضريبة). الحفظ لا يرسل؛ «إنهاء وإرسال» يرسل للمراجعة. */
 export const ExpenseBatch: React.FC<{ org: string; me: PcMe; onDone: () => void; onCancel: () => void }> = ({ org, me, onDone, onCancel }) => {
@@ -24,6 +30,7 @@ export const ExpenseBatch: React.FC<{ org: string; me: PcMe; onDone: () => void;
   const shown = (k: string) => { const c = core.find((x) => x["key"] === k); return !c || !c["hidden"]; };
   const lab = (k: string, f: string) => String(core.find((x) => x["key"] === k)?.["label"] || f);
   const cfields = ((form?.["fields"] ?? []) as Row[]).filter((f) => f["type"] !== "file");
+  const fileFields = ((form?.["fields"] ?? []) as Row[]).filter((f) => f["type"] === "file");
   const ownSchools = me.schools.filter((s) => me.create_schools.includes(s.id));
   const [own, setOwn] = useState(false); const [custody, setCustody] = useState(""); const [school, setSchool] = useState(ownSchools[0]?.id ?? "");
   const [incl, setIncl] = useState(true);
@@ -80,6 +87,7 @@ export const ExpenseBatch: React.FC<{ org: string; me: PcMe; onDone: () => void;
             return f["type"] === "choice" ? <SelectField key={k} label={l} value={r.custom[k] || null} onChange={sc} placeholder="—" options={((f["options"] ?? []) as string[]).map((o) => ({ value: o, label: o }))} />
               : f["type"] === "date" ? <DateField key={k} label={l} value={r.custom[k] ?? ""} onChange={sc} />
               : <TextField key={k} label={l} value={r.custom[k] ?? ""} onChangeText={(v) => sc(f["type"] === "number" ? money(v) : v)} />; })}
+          {fileFields.map((f) => r.id ? <FileField key={String(f["key"])} id={r.id} label={`${f["label"]}${f["required"] ? " *" : ""}`} /> : <Callout key={String(f["key"])}>{`${f["label"]}: يُرفع بعد حفظ الفاتورة كمسودة.`}</Callout>)}
           {shown("notes") ? <TextField label={lab("notes", "ملاحظات")} value={r.notes} onChangeText={(v) => upd(i, { notes: v })} editable={!r.id} /> : null}
           <StaffActions>
             <Button title={r.tax ? "ضريبية" : "غير ضريبية"} variant="secondary" onPress={() => upd(i, { tax: !r.tax })} />
