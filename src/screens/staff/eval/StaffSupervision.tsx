@@ -19,10 +19,11 @@ import { ltr } from "./kit";
 import { Filler } from "./sv/Filler";
 import { PlansVisits } from "./sv/Work";
 import { TeachersDevelopment } from "./sv/Pd";
+import { LearningOutcomes } from "./sv/Lo";
 import { APPROVAL, canUse, diffSpecs, DOMAINS, filterCards, formCards, formDomain, formPurpose, PURPOSES, type FormFilter } from "./sv/forms";
 import { ACTION_LABEL, ASG_STATE, canCreate, DELEG_KIND, FORM_STATUS, fromRiyadh, missingFields, REC_STATUS, recordNo, riyadhParts, riyadhText, sourceLine, type Named, type SvAssignment, type SvDelegation, type SvForm, type SvMe, type SvRecord, type SvRecordFull, type SvRecordStatus } from "./sv/model";
 
-type Tab = "work" | "pd" | "records" | "assign" | "forms" | "deleg";
+type Tab = "work" | "pd" | "outcomes" | "records" | "assign" | "forms" | "deleg";
 const REC_TONE: Record<SvRecordStatus, StaffTone> = { draft: "muted", submitted: "blue", needs_info: "danger", approved: "mint" };
 type Pool = { supervisors: Named[]; teachers: (Named & { specialization?: string | null; course_ids?: string[] })[]; subjects: Named[]; courses: (Named & { teacher_id?: string })[] };
 type Staff = { user_id: string; school_id: string; role: string; name: string };
@@ -39,7 +40,7 @@ export const StaffSupervision: React.FC<{ onBack: () => void; initialTab?: Tab }
   const tabs = useMemo(() => {
     if (!m) return [] as { key: Tab; label: string }[];
     const anyP = m.schools.some((s) => s.principal), anyS = m.schools.some((s) => s.supervisor) || m.live.length > 0;
-    return ([["work", "الخطط والزيارات", true], ["pd", "المعلمون والتطوير", true], ["records", "السجلات الإشرافية", true], ["assign", "الإسناد الإشرافي", m.owner || anyP || anyS || m.schools.some((s) => s.can_assign)], ["forms", "مكتبة النماذج", m.owner || m.forms_admin || anyP || anyS], ["deleg", "التفويضات", m.owner]] as [Tab, string, boolean][]).filter((t) => t[2]).map(([key, label]) => ({ key, label }));
+    return ([["work", "الخطط والزيارات", true], ["pd", "المعلمون والتطوير", true], ["outcomes", "نواتج التعلم", true], ["records", "السجلات الإشرافية", true], ["assign", "الإسناد الإشرافي", m.owner || anyP || anyS || m.schools.some((s) => s.can_assign)], ["forms", "مكتبة النماذج", m.owner || m.forms_admin || anyP || anyS], ["deleg", "التفويضات", m.owner]] as [Tab, string, boolean][]).filter((t) => t[2]).map(([key, label]) => ({ key, label }));
   }, [m]);
   if (!org) return <SSubPage title="الإشراف التربوي" onBack={onBack}><Notice tone="info">اختر المؤسسة أولًا</Notice></SSubPage>;
   return (
@@ -50,6 +51,7 @@ export const StaffSupervision: React.FC<{ onBack: () => void; initialTab?: Tab }
           {tabs.length > 1 ? <SChips items={tabs} value={tab} onChange={setTab} label="أقسام الإشراف" /> : null}
           {tab === "work" ? <PlansVisits org={org} me={m} openRecord={(id) => { setOpenRec(id); setTab("records"); }} /> : null}
           {tab === "pd" ? <TeachersDevelopment org={org} me={m} /> : null}
+          {tab === "outcomes" ? <LearningOutcomes org={org} me={m} /> : null}
           {tab === "records" ? <Records key={openRec ?? "r"} org={org} me={m} use={use} initialOpen={openRec} clearUse={() => { setUse(undefined); setOpenRec(undefined); }} /> : null}
           {tab === "assign" ? <Assignments org={org} me={m} /> : null}
           {tab === "forms" ? <FormLibrary org={org} me={m} useForm={(k) => { setUse(k); setTab("records"); }} /> : null}
