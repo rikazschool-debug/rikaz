@@ -3,7 +3,7 @@ import type { Role } from "../api/types";
 /** أقسام المنصة لكل صفة إدارية، منقولة من NAV_BY_ROLE في منصة ركاز (src/lib/roles.ts). */
 export type StaffKey =
   | "academic" | "teachers" | "courses" | "students" | "guardians" | "classrooms" | "homework" | "tests" | "schedule" | "attendance" | "pickup" | "station"
-  | "admin" | "duties" | "meetings" | "circulars" | "comm_groups" | "comm_manage" | "family_visits" | "events" | "collaboration" | "reports" | "results"
+  | "admin" | "duties" | "meetings" | "circulars" | "comm_groups" | "comm_manage" | "family_visits" | "events" | "collaboration" | "reports" | "results" | "grades"
   | "visits" | "evaluation" | "health" | "student_guidance" | "gifted_care" | "remedial_plans" | "supervision" | "admissions" | "org_docs" | "school_map" | "tags"
   | "chat_settings" | "hr_training" | "family_requests" | "my_hr"
   | "procurement" | "finance" | "operations" | "maintenance" | "bus_maintenance" | "transport" | "hr" | "support" | "calls" | "automation";
@@ -32,6 +32,7 @@ export const STAFF_ITEM: Record<StaffKey, { label: string; hint: string; path: s
   collaboration: { label: "المجتمع المهني والمكتبة", hint: "التعاون وتبادل الخبرات", path: "/app/collaboration" },
   reports: { label: "منشئ التقارير", hint: "مؤشرات المدرسة", path: "/app/reports" },
   results: { label: "النتائج", hint: "الدرجات والنتائج", path: "/app/results" },
+  grades: { label: "أرشيف الدرجات الفصلية", hint: "الدرجات الفصلية", path: "/app/grades" },
   visits: { label: "الزيارات الصفية", hint: "الإشراف والمتابعة", path: "/app/visits" },
   evaluation: { label: "نظام التقييم الشامل", hint: "التقييم والمتابعة", path: "/app/evaluation" },
   health: { label: "الصحة المدرسية", hint: "الحالات الصحية", path: "/app/health" },

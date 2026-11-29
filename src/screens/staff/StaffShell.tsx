@@ -32,7 +32,7 @@ const ICON: Record<StaffKey, LucideIcon> = {
   procurement: Briefcase, finance: Briefcase, operations: Briefcase, maintenance: Briefcase, bus_maintenance: Car, transport: Car, hr: IdCard, support: MessageCircle, calls: MessageCircle, automation: Sparkles,
   academic: Network, teachers: UsersRound, courses: BookOpen, students: GraduationCap, guardians: Users, classrooms: School, homework: ClipboardList, tests: ClipboardCheck,
   schedule: CalendarDays, attendance: ScanLine, pickup: DoorOpen, station: ScanLine, admin: Briefcase, duties: ShieldCheck, meetings: UsersRound, circulars: Megaphone,
-  comm_groups: Users, comm_manage: UserCog, family_visits: CalendarDays, events: PartyPopper, collaboration: Library, reports: BarChart3, results: Award, visits: ClipboardList,
+  comm_groups: Users, comm_manage: UserCog, family_visits: CalendarDays, events: PartyPopper, collaboration: Library, reports: BarChart3, results: Award, grades: Award, visits: ClipboardList,
   evaluation: Award, health: HeartPulse, student_guidance: UsersRound, gifted_care: Sparkles, remedial_plans: BookOpen, supervision: Award, admissions: UserCheck, org_docs: FileText,
   school_map: MapPin, tags: Pin, chat_settings: MessagesSquare, hr_training: GraduationCap, family_requests: ClipboardList, my_hr: IdCard,
 };
