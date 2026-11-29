@@ -7,6 +7,8 @@ import { SelectField } from "../../components/SelectField";
 import { G, GHeader } from "../../components/guardian/GSub";
 import { StaffBtn as Button, StaffActions, StaffRow, useStaffAsk } from "../../components/staff/StaffKit";
 import { useExport } from "../../components/staff/useExport";
+import { useRowSelect } from "../../components/staff/useRowSelect";
+import { DateField } from "../../components/DateField";
 import { sharePdfTable } from "../../lib/exportFile";
 import { ReceiptText as Receipt, Wallet } from "../../lib/icons";
 import { useLoad } from "../../hooks/useLoad";
@@ -130,7 +132,7 @@ export const FamilyReceipts: React.FC<{ kids: Fin[]; startOpen?: boolean }> = ({
   const rows = (q.data ?? []).filter((r) => (!kid || r["student_id"] === kid) && (!stt || r["status"] === stt)).sort((a, b) => String(b["issued_at"]).localeCompare(String(a["issued_at"])));
   const [auto, setAuto] = useState(!!startOpen);
   const view = viewSel ?? (auto ? rows[0] ?? null : null); const setView = (r: Row | null) => { setViewSel(r); if (!r) setAuto(false); };
-  if (view) return (<><SSection title={`سند قبض ${String(view["number"])}`} /><Facts items={ReceiptLines(view)} /><StaffActions><Button title="PDF / طباعة" variant="secondary" onPress={() => void pdf(view)} /><Button title="رجوع" variant="ghost" onPress={() => setView(null)} /></StaffActions>{ask.node}</>);
+  if (view) return (<><SSection title={`سند قبض ${String(view["number"])}`} /><Facts items={ReceiptLines(view)} /><StaffActions><Button title="تصدير PDF" variant="secondary" onPress={() => void pdf(view)} /><Button title="رجوع" variant="ghost" onPress={() => setView(null)} /></StaffActions>{ask.node}</>);
   return (
     <View style={{ gap: 8 }}>
       <SSection title="سندات القبض" />
@@ -150,26 +152,40 @@ export const FamilyReceipts: React.FC<{ kids: Fin[]; startOpen?: boolean }> = ({
 };
 
 export const StatementPane: React.FC<{ fins: Fin[]; onBack: () => void }> = ({ fins, onBack }) => {
-  const [term, setTerm] = useState("0"); const [kind, setKind] = useState("");
-  const s = statementLines(fins as unknown as Record<string, unknown>[], { ...(Number(term) ? { term: Number(term) } : {}), ...(kind ? { kind } : {}) });
+  const [term, setTerm] = useState("0"); const [kind, setKind] = useState(""); const [from, setFrom] = useState(""); const [to, setTo] = useState("");
+  const s = statementLines(fins as unknown as Record<string, unknown>[], { ...(Number(term) ? { term: Number(term) } : {}), ...(kind ? { kind } : {}), ...(from ? { from } : {}), ...(to ? { to } : {}) });
   const debit = s.lines.reduce((a, l) => a + l.debit, 0), credit = s.lines.reduce((a, l) => a + l.credit, 0);
   const title = fins.length > 1 ? "كشف حساب مجمع لجميع الأبناء" : `كشف حساب ${String(fins[0]?.student["name"] ?? "")}`;
   const { exportTable, node: exportNode } = useExport();
-  const multi = fins.length > 1;
-  const closing = s.lines.at(-1)?.balance ?? s.opening;
-  const head = ["التاريخ", ...(multi ? ["الطالب"] : []), "البيان", "مدين", "دائن", "الرصيد"];
-  const doExport = () => exportTable(title, head, [...s.lines.map((l) => [l.date.slice(0, 10), ...(multi ? [l.student] : []), l.text, l.debit ? money(l.debit) : "", l.credit ? money(l.credit) : "", money(l.balance)]), [...(multi ? ["", "", "الإجمالي"] : ["", "الإجمالي"]), money(debit), money(credit), money(closing)]]);
+  const rs = useRowSelect(s.lines.length);
+  const picked = rs.pick(s.lines);
+  // نفس أعمدة تصدير الويب (التاريخ، الطالب، البيان، مدين، دائن، الرصيد) وللصفوف المحددة فقط إن وُجد تحديد
+  const head = ["التاريخ", "الطالب", "البيان", "مدين", "دائن", "الرصيد"];
+  const filters = [Number(term) ? `الفصل ${term === "1" ? "الأول" : "الثاني"}` : "", kind === "tuition" ? "الرسوم الدراسية" : kind === "transport" ? "النقل" : "", from ? `من ${from}` : "", to ? `إلى ${to}` : "", picked.length !== s.lines.length ? `حركات محددة: ${picked.length}` : ""].filter(Boolean);
+  const doExport = () => exportTable(filters.length ? `${title} (${filters.join(" · ")})` : title, head, [...picked.map((l) => [l.date.slice(0, 10), l.student, l.text, l.debit || "", l.credit || "", l.balance]), ["", "", "الإجمالي", picked.reduce((a, l) => a + l.debit, 0), picked.reduce((a, l) => a + l.credit, 0), s.closing]]);
   return (
     <View style={st.screen}>
       <GHeader title={title} onBack={onBack} />
       <ScrollView contentContainerStyle={st.content}>
-        <Facts items={[["الرصيد الافتتاحي", money(s.opening)], ["إجمالي المدين", money(debit)], ["إجمالي الدائن", money(credit)], ["الرصيد الختامي", money(s.lines.at(-1)?.balance ?? s.opening)]]} />
+        <Facts items={[["الرصيد الافتتاحي", money(s.opening)], ["إجمالي المدين", money(debit)], ["إجمالي الدائن", money(credit)], ["الرصيد الختامي", money(s.closing)]]} />
         <SelectField label="الفصل" value={term} onChange={setTerm} options={[{ value: "0", label: "الفصلان" }, { value: "1", label: "الفصل الأول" }, { value: "2", label: "الفصل الثاني" }]} />
         <SelectField label="نوع الرسوم" value={kind} onChange={setKind} options={[{ value: "", label: "كل الرسوم" }, { value: "tuition", label: "الرسوم الدراسية" }, { value: "transport", label: "النقل المدرسي" }]} />
-        <StaffActions><Button title="تصدير / طباعة الكشف" variant="secondary" onPress={() => void doExport()} /></StaffActions>
+        <DateField label="من" value={from} onChange={setFrom} placeholder="اختر التاريخ" />
+        <DateField label="إلى" value={to} onChange={setTo} placeholder="اختر التاريخ" />
+        {s.lines.length ? (
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
+            {rs.head}
+            <AppText color={G.muted} style={{ fontSize: 12, flex: 1 }}>{rs.count ? `محدد ${rs.count}: التصدير للمحدد فقط` : "تحديد الكل (التصدير لكل الحركات المعروضة)"}</AppText>
+            {rs.count ? <Button title="إلغاء" variant="ghost" onPress={rs.reset} /> : null}
+          </View>
+        ) : null}
+        <StaffActions><Button title={rs.count ? `تصدير المحدد (${rs.count})` : "تصدير الكشف (Excel / PDF / CSV)"} variant="secondary" disabled={!s.lines.length} onPress={() => void doExport()} /></StaffActions>
         {exportNode}
         {!s.lines.length ? <Callout>لا توجد حركات ضمن التصفية.</Callout> : s.lines.map((l, i) => (
-          <StaffRow key={i} icon={Receipt} tone={l.credit ? "mint" : "amber"} title={l.text} lines={[l.date.slice(0, 10), `${l.debit ? `مدين ${money(l.debit)}` : ""}${l.debit && l.credit ? " · " : ""}${l.credit ? `دائن ${money(l.credit)}` : ""} · الرصيد ${money(l.balance)}`]} />
+          <View key={i} style={{ flexDirection: "row", alignItems: "center", gap: 2 }}>
+            {rs.cell(i)}
+            <View style={{ flex: 1 }}><StaffRow icon={Receipt} tone={l.credit ? "mint" : "amber"} title={l.text} lines={[l.date.slice(0, 10), `${fins.length > 1 ? `${l.student} · ` : ""}${l.debit ? `مدين ${money(l.debit)}` : ""}${l.debit && l.credit ? " · " : ""}${l.credit ? `دائن ${money(l.credit)}` : ""} · الرصيد ${money(l.balance)}`]} /></View>
+          </View>
         ))}
         <AppText color={G.muted} style={{ fontSize: 11.5, lineHeight: 18 }}>كشف للاطلاع فقط وليس مستندًا محاسبيًا رسميًا.</AppText>
       </ScrollView>
