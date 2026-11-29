@@ -1,8 +1,11 @@
+/** عزل اتجاهي LTR: يمنع عكس ترتيب الأرقام والنقاط داخل نص عربي RTL. */
+const ltrIso = (t: string) => `\u2066${t}\u2069`;
+
 /** إخفاء جزئي لرقم الهوية والجوال في واجهة الحساب. */
 export function maskNationalId(v: string | null | undefined): string | null {
   const d = (v ?? "").replace(/\D/g, "");
-  if (d.length < 6) return d || null;
-  return `${d.slice(0, 2)}${"•".repeat(d.length - 5)}${d.slice(-3)}`;
+  if (d.length < 6) return d ? ltrIso(d) : null;
+  return ltrIso(`${d.slice(0, 2)}${"•".repeat(d.length - 5)}${d.slice(-3)}`);
 }
 
 export function maskPhone(v: string | null | undefined): string | null {
@@ -11,7 +14,7 @@ export function maskPhone(v: string | null | undefined): string | null {
   if (d.startsWith("966")) d = d.slice(3);
   if (d.startsWith("0")) d = d.slice(1);
   if (d.length < 5) return null;
-  return `+966 ${d.charAt(0)}${"•".repeat(d.length - 4)}${d.slice(-3)}`;
+  return ltrIso(`+966 ${d.charAt(0)}${"•".repeat(d.length - 4)}${d.slice(-3)}`);
 }
 
 /** تواريخ أيام الدراسة (الأحد–الخميس) للأسبوع الحالي. */
