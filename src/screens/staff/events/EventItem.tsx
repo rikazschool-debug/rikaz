@@ -248,12 +248,12 @@ export const RegChecklist: React.FC<{ it: EvtItem }> = ({ it }) => {
 
 /* ---------------- التفاصيل ---------------- */
 type ITab = "details" | "apps" | "people" | "consents" | "form" | "settings" | "log";
-export const ItemDetail: React.FC<{ id: string; onChanged: () => void; onClose: () => void }> = ({ id, onChanged, onClose }) => {
+export const ItemDetail: React.FC<{ id: string; app?: string | null; onChanged: () => void; onClose: () => void }> = ({ id, app: initialApp, onChanged, onClose }) => {
   const q = useLoad(() => evtGet(id), [id]);
-  const [tab, setTab] = useState<ITab>("details");
+  const [tab, setTab] = useState<ITab>(initialApp ? "apps" : "details");
   const [statusF, setStatusF] = useState("");
   const [editing, setEditing] = useState(false);
-  const [app, setApp] = useState<string | null>(null);
+  const [app, setApp] = useState<string | null>(initialApp ?? null);
   const { busy, run, node } = useRunner();
   const ask = useStaffAsk();
   const refresh = () => { q.reload(); onChanged(); };
