@@ -192,3 +192,10 @@ export const sfActiveStudents = async (school: string): Promise<Row[]> => {
   if (error) throw error;
   return (data ?? []) as Row[];
 };
+
+// ── الحسابات البنكية وروابط السداد (مالك المنصة؛ fin_pay_save يتحقق ويسجّل) ──
+export type PayBank = { bank: string; holder: string; iban: string };
+export type PayLink = { label: string; url: string };
+export type PaySettings = { banks: PayBank[]; links: PayLink[]; note: string | null; updated_at: string | null };
+export const finPayGet = (school: string) => rpc<PaySettings>("fin_pay_get", { _school: school });
+export const finPaySave = (school: string, p: { banks: PayBank[]; links: PayLink[]; note: string }) => rpc<unknown>("fin_pay_save", { _school: school, _p: p });
