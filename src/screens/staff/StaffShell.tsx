@@ -18,7 +18,9 @@ import { useStaffCaps } from "../../hooks/useStaffCaps";
 import { useLoad } from "../../hooks/useLoad";
 import { riyadhToday } from "../../lib/studentData";
 import { schoolDate, hm } from "../../lib/studentData";
-import { STAFF_ITEM, groupKeys, hubKeys, staffKeys, type StaffKey } from "../../lib/staffNav";
+import { useServerNav } from "../../hooks/useServerNav";
+import { applyServerNav } from "../../lib/staffCaps.serverNav";
+import { STAFF_ITEM, groupKeys, hubKeys, staffGroups, staffKeys, type StaffKey } from "../../lib/staffNav";
 import { ROLE_LABELS } from "../../api/types";
 import { FontSetContext, READEX } from "../../theme/fontSet";
 import { T } from "../../theme/teacher";
@@ -165,9 +167,11 @@ export function StaffShell({ onSwitch, ops, initialTab, initialSec }: { onSwitch
   const roleLabel = ops?.title ?? active?.title ?? ROLE_LABELS[role];
   const { apply } = useStaffCaps();
   const baseKeys = useMemo(() => apply(ops ? ops.keys : staffKeys(role, perms)), [apply, ops, role, perms]);
-  const groups = useMemo(() => groupKeys(baseKeys), [baseKeys]);
+  const srv = useServerNav(baseKeys);
+  const navKeys = useMemo(() => applyServerNav(baseKeys, srv), [baseKeys, srv]);
+  const groups = useMemo(() => groupKeys(navKeys), [navKeys]);
   const keys = useMemo(() => groups.flatMap((g) => g.keys), [groups]);
-  const hubAll = useMemo(() => hubKeys(baseKeys), [baseKeys]);
+  const hubAll = useMemo(() => hubKeys(navKeys), [navKeys]);
   const [tab, setTabRaw] = useState<Tab>(initialTab ?? "home");
   const [hr, setHr] = useState(false);
   const [hub, setHub] = useState<"hr" | "operations" | null>(null);
@@ -209,7 +213,7 @@ export function StaffShell({ onSwitch, ops, initialTab, initialSec }: { onSwitch
   }} />;
 
   let body: React.ReactNode;
-  if (tab === "account") body = <TeacherAccount staffLabel={roleLabel} onSwitch={onSwitch} onNotifications={() => showComm("notifications")} onHr={() => setHr(true)} />;
+  if (tab === "account") body = <TeacherAccount staffLabel={roleLabel} onSwitch={onSwitch} onNotifications={() => showComm("notifications")} onHr={navKeys.includes("my_hr") ? () => setHr(true) : undefined} trustHr />;
   else if (tab === "comm") body = <SScreen><TeacherComm tab={commTab} onTab={setCommTab} onOpen={setConv} onNew={() => setNewChat(true)} /></SScreen>;
   else if (tab === "more") body = <StaffServices groups={groups} onOpen={open} />;
   else body = <StaffHome name={name} role={roleLabel} keys={keys} onOpen={open} onComm={() => setTab("comm")} />;
