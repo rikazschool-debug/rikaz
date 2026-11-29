@@ -1,7 +1,8 @@
 import React, { useState } from "react";
-import { Linking, Pressable, StyleSheet, View } from "react-native";
+import { Linking, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { ChevronLeft, MessageCircle, Paperclip, Pin, School } from "lucide-react-native";
 import { SCard, SSearch, SSection, SSubPage } from "../../components/student/SKit";
+import type { SectionRoom } from "../../api/family";
 import { subjectStyle } from "../../lib/subjectStyle";
 import { AppText, Button, Notice, TextField } from "../../components/ui";
 import { DataState, IconTileBox, ListRow, Panel, SubScreen } from "../../components/StudentKit";
@@ -19,15 +20,62 @@ export const Classrooms: React.FC<{ onBack: () => void; canComment: boolean; gri
   const [v, setV] = useState<View_>({});
   if (v.room && v.subject) return <Subject subject={v.subject} canComment={canComment} onBack={() => setV({ room: v.room })} />;
   if (v.room) return <Room id={v.room} onBack={() => setV({})} onSubject={(s) => setV({ room: v.room, subject: s })} />;
-  return <Rooms onBack={onBack} grid={grid} onOpen={(room) => setV({ room })} />;
+  return <Rooms onBack={onBack} grid={grid} teacher={!canComment} onOpen={(room) => setV({ room })} />;
 };
 
 const TILE_TINTS = [["#E0F1EB", "#0F5145"], ["#E4ECFD", "#2F55C8"], ["#FFEBD3", "#B45309"], ["#EFE7FD", "#6D3FD1"]] as const;
-const Rooms: React.FC<{ onBack: () => void; onOpen: (id: string) => void; grid?: boolean }> = ({ onBack, onOpen, grid }) => {
+
+/** اسم المادة والصف من عنوان الفصل («الرياضيات · الصف 3/أ»). */
+const splitRoom = (title: string): { subject: string; section: string | null } => {
+  const parts = title.split("·").map((x) => x.trim()).filter(Boolean);
+  return parts.length > 1 ? { subject: parts[0]!, section: parts.slice(1).join(" · ") } : { subject: title, section: null };
+};
+
+/** شبكة المعلم (نموذج 20): عنوان كبير وبحث وبطاقات فصول بأيقونة المادة. */
+const TeacherRooms: React.FC<{ rooms: SectionRoom[]; onOpen: (id: string) => void; term: string; onTerm: (v: string) => void }> = ({ rooms, onOpen, term, onTerm }) => (
+  <>
+    <View style={styles.tHead}>
+      <View style={styles.flex}>
+        <AppText weight="extrabold" color="#0F2A25" accessibilityRole="header" style={{ fontSize: 26, lineHeight: 34 }}>الفصول الرقمية</AppText>
+        <AppText color="#6B7F79" style={{ fontSize: 13, lineHeight: 19 }}>شعب المواد والمنشورات</AppText>
+      </View>
+    </View>
+    <SSearch value={term} onChange={onTerm} placeholder="ابحث في الفصول والمنشورات" label="بحث في الفصول" />
+    <SSection title="فصولي" />
+    <View style={styles.tGrid}>
+      {rooms.map((r, i) => {
+        const { subject: raw, section } = splitRoom(r.title);
+        const subject = raw.replace(/^ال/, "");
+        const sty = subjectStyle(subject);
+        const Icon = sty.icon;
+        const tint = TILE_TINTS[i % TILE_TINTS.length]!;
+        return (
+          <Pressable key={r.id} onPress={() => onOpen(r.id)} accessibilityRole="button" accessibilityLabel={r.title} style={({ pressed }) => [styles.tCard, pressed && { backgroundColor: "#F4FAF7" }]}>
+            <View style={[styles.tChip, { backgroundColor: tint[0] }]}><Icon size={26} color={tint[1]} /></View>
+            <AppText weight="extrabold" color="#0F2A25" numberOfLines={1} style={{ fontSize: 16.5, lineHeight: 23 }}>{subject}</AppText>
+            {section ? <AppText color="#6B7F79" style={{ fontSize: 12.5, lineHeight: 18 }}>{section}</AppText> : null}
+            {r.posts != null ? <AppText color="#8A9C96" style={{ fontSize: 12, lineHeight: 17 }}>{`${r.posts} منشور`}</AppText> : null}
+          </Pressable>
+        );
+      })}
+    </View>
+  </>
+);
+
+const Rooms: React.FC<{ onBack: () => void; onOpen: (id: string) => void; grid?: boolean; teacher?: boolean }> = ({ onBack, onOpen, grid, teacher }) => {
   const { active } = useAuth();
   const q = useLoad(() => fetchRooms(active?.schoolId ?? ""), [active?.schoolId]);
   const [term, setTerm] = useState("");
   const rooms = (q.data ?? []).filter((r) => !term.trim() || r.title.includes(term.trim()));
+  if (grid && teacher) {
+    return (
+      <ScrollView style={styles.flex} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.tContent}>
+        <DataState loading={q.loading} error={q.error} empty={!q.data?.length} emptyTitle="لا يوجد فصل رقمي لشعبتك بعد" onRetry={q.reload}>
+          <TeacherRooms rooms={rooms} onOpen={onOpen} term={term} onTerm={setTerm} />
+        </DataState>
+      </ScrollView>
+    );
+  }
   return (
     <SSubPage title="الفصول الرقمية" subtitle="شعب المواد والمنشورات" onBack={onBack}>
       <DataState loading={q.loading} error={q.error} empty={!q.data?.length} emptyTitle="لا يوجد فصل رقمي لشعبتك بعد" onRetry={q.reload}>
@@ -42,8 +90,7 @@ const Rooms: React.FC<{ onBack: () => void; onOpen: (id: string) => void; grid?:
             </View>
             <ChevronLeft size={20} color="#8A9C96" />
           </SCard>
-        ); }) : null}
-        {grid ? null : rooms.map((r) => (
+        ); }) : rooms.map((r) => (
           <SCard key={r.id} onPress={() => onOpen(r.id)} label={r.title} style={styles.sRow}>
             <View style={[styles.sChip, { backgroundColor: "#E0F1EB" }]}><School size={26} color="#0F5145" /></View>
             <View style={styles.flex}>
@@ -203,4 +250,9 @@ const styles = StyleSheet.create({
   file: { flexDirection: "row", alignItems: "center", gap: SPACING.xs, minHeight: 40, borderWidth: 1, borderColor: COLORS.border, borderRadius: 999, paddingHorizontal: SPACING.md },
   comments: { gap: SPACING.sm, borderTopWidth: 1, borderTopColor: COLORS.border, paddingTop: SPACING.sm },
   comment: { backgroundColor: COLORS.muted, borderRadius: 10, padding: SPACING.sm },
+  tContent: { paddingHorizontal: 16, paddingTop: 18, paddingBottom: 40, gap: 16, width: "100%", maxWidth: 600, alignSelf: "center" },
+  tHead: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 4, paddingTop: 10 },
+  tGrid: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
+  tCard: { flexBasis: "47%", flexGrow: 1, backgroundColor: "#FFFFFF", borderRadius: 22, padding: 14, gap: 5, shadowColor: "#0F5145", shadowOpacity: 0.06, shadowRadius: 10, shadowOffset: { width: 0, height: 3 }, elevation: 2 },
+  tChip: { width: 54, height: 54, borderRadius: 18, alignItems: "center", justifyContent: "center", marginBottom: 6 },
 });
