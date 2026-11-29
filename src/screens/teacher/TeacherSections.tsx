@@ -13,7 +13,7 @@ import {
   changedMarks, countMarks, DUTY_STATUS, dutyActions, EDU_STATUS, EDU_TITLE, EXEC_STATUS, HW_STATUS, LESSON_STATUS, MARK_LABEL, MARK_ORDER,
   MEETING_STATUS, nextMark, PRIORITY, slotsByDay, TASK_STATUS, type EduKind, type MarkStatus,
 } from "../../lib/teacherData";
-import { BookOpen, Check, ClipboardList, Clock3, FileText, Plus, X } from "lucide-react-native";
+import { BookOpen, Check, ClipboardList, Clock3, FileText, Mic, Plus, Users, X } from "lucide-react-native";
 import { SPACING } from "../../theme/tokens";
 const TINTS = [{ bg: "#E3F2EC", fg: "#0F5145" }, { bg: "#FFEBD3", fg: "#B45309" }, { bg: "#EFE7FD", fg: "#6D3FD1" }, { bg: "#E4ECFD", fg: "#2F55C8" }, { bg: "#FCE4E6", fg: "#C0283A" }];
 import { HomeworkDetail } from "../shared/HomeworkDetail";
@@ -374,26 +374,56 @@ export const TeacherMeetings: React.FC<{ onBack: () => void }> = ({ onBack }) =>
   const { active } = useAuth();
   const q = useLoad(() => fetchMyMeetings(active?.schoolId ?? ""), [active?.schoolId]);
   const [room, setRoom] = useState<{ id: string; title: string } | null>(null);
+  const [f, setF] = useState<"all" | "today" | "next" | "past">("all");
   if (room) return <MeetingRoom meetingId={room.id} title={room.title} onBack={() => { setRoom(null); q.reload(); }} />;
-  return (
-    <SubScreen title="الاجتماعات" eyebrow="اجتماعاتي" onBack={onBack} refreshing={q.loading} onRefresh={q.reload}>
-      <DataState loading={q.loading} error={q.error} empty={!q.data?.length} emptyTitle="لا توجد اجتماعات" onRetry={q.reload}>
-        <View style={styles.list}>
-          {(q.data ?? []).map((m) => (
-            <Panel key={m.id} style={styles.card}>
-              <View style={styles.head}><AppText variant="bodyStrong" weight="extrabold" style={styles.flex} numberOfLines={2}>{m.title}</AppText><Pill label={MEETING_STATUS[m.status] ?? m.status} tone={m.status === "scheduled" ? "primary" : m.status === "cancelled" ? "danger" : "muted"} /></View>
-              <AppText variant="micro" color={COLORS.mutedForeground}>{[schoolTime(m.starts_at), m.duration_min ? `${m.duration_min} د` : null, m.mode === "virtual" ? "افتراضي" : m.location || "حضوري"].filter(Boolean).join(" · ")}</AppText>
-              {m.organizer_name ? <AppText variant="caption">{`المنظم: ${m.organizer_name}`}</AppText> : null}
-              {m.mode === "virtual" && m.status === "scheduled" ? (
-                <Button
-                  title={m.live_status === "live" ? "انضمام" : m.am_organizer ? "فتح الغرفة للبدء" : "فتح الغرفة"}
-                  variant={m.live_status === "live" ? "primary" : "secondary"}
-                  onPress={() => setRoom({ id: m.id, title: m.title })}
-                />
-              ) : null}
-            </Panel>
-          ))}
+  const today = riyadhToday();
+  const day = (m: { starts_at: string }) => new Date(new Date(m.starts_at).getTime() + 3 * 3600_000).toISOString().slice(0, 10);
+  const all = q.data ?? [];
+  const rows = all.filter((m) => f === "all" || (f === "today" ? day(m) === today : f === "next" ? day(m) > today : day(m) < today));
+  const todayRows = rows.filter((m) => day(m) === today);
+  const nextRows = rows.filter((m) => day(m) > today);
+  const pastRows = rows.filter((m) => day(m) < today);
+  const card = (m: (typeof all)[number]) => {
+    const live = m.live_status === "live";
+    const virtual = m.mode === "virtual";
+    return (
+      <View key={m.id} style={styles.lcard}>
+        <View style={styles.lrow}>
+          <View style={[styles.sicon, { width: 52, height: 52, borderRadius: 18, backgroundColor: live ? "#FCE4E6" : "#EFE7FD" }]}>{live ? <Mic size={24} color="#C0283A" /> : <Users size={24} color="#6D3FD1" />}</View>
+          <View style={styles.flex}>
+            <AppText weight="extrabold" color="#0F2A25" numberOfLines={2} style={{ fontSize: 17, lineHeight: 24 }}>{m.title}</AppText>
+            <AppText color="#6B7F79" numberOfLines={1} style={{ fontSize: 13, lineHeight: 19 }}>{[virtual ? "صوتي" : m.location || "حضوري", m.organizer_name ? `المضيف ${m.organizer_name}` : null].filter(Boolean).join(" · ")}</AppText>
+          </View>
+          {live ? <View style={[styles.badge, { backgroundColor: "#FCE4E6" }]}><AppText weight="bold" color="#C0283A" style={{ fontSize: 12, lineHeight: 18 }}>مباشر الآن</AppText></View> : m.status !== "scheduled" ? <View style={[styles.badge, { backgroundColor: "#EEF1F0" }]}><AppText weight="bold" color="#6B7F79" style={{ fontSize: 12, lineHeight: 18 }}>{MEETING_STATUS[m.status] ?? m.status}</AppText></View> : null}
         </View>
+        <View style={styles.lfoot}>
+          <AppText color="#6B7F79" style={[styles.flex, { fontSize: 13, lineHeight: 19 }]}>{[schoolTime(m.starts_at), m.duration_min ? `${m.duration_min} د` : null].filter(Boolean).join(" · ")}</AppText>
+          {virtual && m.status === "scheduled" ? (
+            <Pressable onPress={() => setRoom({ id: m.id, title: m.title })} accessibilityRole="button" style={[styles.lbtn, !live && styles.lbtnSoft]}>
+              <AppText weight="extrabold" color={live ? "#FFFFFF" : "#0F5145"} style={{ fontSize: 14, lineHeight: 20 }}>{live ? "انضمام" : m.am_organizer ? "فتح الغرفة للبدء" : "فتح الغرفة"}</AppText>
+            </Pressable>
+          ) : null}
+        </View>
+      </View>
+    );
+  };
+  const section = (t: string, list: typeof all) => list.length ? (
+    <>
+      <View style={styles.secRow}><View style={styles.secBar} /><AppText weight="extrabold" color="#0F2A25" style={{ fontSize: 17, lineHeight: 24 }}>{t}</AppText></View>
+      <View style={{ gap: 12 }}>{list.map(card)}</View>
+    </>
+  ) : null;
+  return (
+    <SubScreen title="الاجتماعات" eyebrow="مجالس القسم والإدارة" onBack={onBack} refreshing={q.loading} onRefresh={q.reload}>
+      <View style={styles.pills}>
+        {([["all", "الكل"], ["today", "اليوم"], ["next", "القادمة"], ["past", "السابقة"]] as const).map(([k, l]) => (
+          <Pressable key={k} onPress={() => setF(k)} accessibilityRole="button" accessibilityState={{ selected: f === k }} style={[styles.pill, { paddingHorizontal: 16 }, f === k && styles.pillOn]}><AppText weight="extrabold" color={f === k ? "#0F5145" : "#0F2A25"} style={{ fontSize: 15, lineHeight: 22 }}>{l}</AppText></Pressable>
+        ))}
+      </View>
+      <DataState loading={q.loading} error={q.error} empty={!rows.length} emptyTitle="لا توجد اجتماعات" onRetry={q.reload}>
+        {section("اجتماعات اليوم", todayRows)}
+        {section("الاجتماعات القادمة", nextRows)}
+        {section("الاجتماعات السابقة", pastRows)}
       </DataState>
     </SubScreen>
   );
