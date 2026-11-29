@@ -1,81 +1,139 @@
 import React, { useState } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { StatusBar } from "expo-status-bar";
+import { AlertTriangle, BarChart3 } from "lucide-react-native";
 import { AppText } from "../../components/ui";
 import { FadeIn } from "../../components/FadeIn";
-import { BackHeader, DataState, Panel, studentStyles } from "../../components/StudentKit";
+import { DataState } from "../../components/StudentKit";
+import { SCard, SPillTabs, SSection, SSubBar } from "../../components/student/SKit";
 import { fetchResults } from "../../api/student";
-import { itemValue, schoolDate } from "../../lib/studentData";
+import { itemValue, schoolDate, type ResultRow } from "../../lib/studentData";
+import { subjectStyle } from "../../lib/subjectStyle";
 import { useStudentQuery } from "./useStudentData";
-import { COLORS, SPACING } from "../../theme/tokens";
+import { S } from "../../theme/student";
 
-/** النتائج المنشورة من إدارة المدرسة فقط؛ بلا ترتيب أو تقدير نجاح ورسوب، كما في المنصة. */
-export const StudentResults: React.FC<{ onBack: () => void }> = ({ onBack }) => {
-  const insets = useSafeAreaInsets();
-  const q = useStudentQuery((schoolId, id) => fetchResults(schoolId, id));
-  const all = q.data ?? [];
-  const periods = [...new Set(all.map((r) => r.period_name))];
-  const [period, setPeriod] = useState("");
-  const rows = all.filter((r) => !period || r.period_name === period);
+const pct = (r: ResultRow) => (r.total != null && r.max_total ? (r.total / r.max_total) * 100 : null);
+const one = (n: number) => (Math.round(n * 10) / 10).toString();
+
+/** عرض الدرجات (بلا بيانات)؛ يُستعمل أيضًا للمعاينة. بلا ترتيب ولا تقدير، كما في المنصة. */
+export const ResultsView: React.FC<{ rows: ResultRow[]; periods: string[]; period: string; onPeriod: (p: string) => void }> = ({ rows, periods, period, onPeriod }) => {
+  const scored = rows.filter((r) => pct(r) != null);
+  const avg = scored.length ? scored.reduce((a, r) => a + pct(r)!, 0) / scored.length : null;
+  const top = scored.length ? scored.reduce((a, r) => (pct(r)! > pct(a)! ? r : a)) : null;
+  const low = scored.length > 1 ? scored.reduce((a, r) => (pct(r)! < pct(a)! ? r : a)) : null;
+  const needs = low != null && pct(low)! < 60;
   return (
-    <ScrollView style={studentStyles.screen} contentContainerStyle={[studentStyles.content, { paddingTop: insets.top + SPACING.md, paddingBottom: SPACING.xxxl }]}>
-      <StatusBar style="dark" />
-      <BackHeader eyebrow="المنشورة فقط" title="الدرجات والنتائج" onBack={onBack} />
-      {periods.length > 1 ? (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
-          {["", ...periods].map((p) => (
-            <AppText key={p || "all"} onPress={() => setPeriod(p)} accessibilityRole="tab" accessibilityState={{ selected: p === period }} variant="label" weight="bold"
-              color={p === period ? COLORS.primaryForeground : COLORS.mutedForeground} style={[styles.chip, p === period && styles.chipOn]}>
-              {p || "كل الفترات"}
-            </AppText>
-          ))}
-        </ScrollView>
-      ) : null}
+    <>
+      {periods.length > 1 ? <SPillTabs label="الفترة" value={period} onChange={onPeriod} items={periods.map((p) => ({ key: p, label: p }))} /> : null}
       <FadeIn key={period}>
-        <DataState loading={q.loading} error={q.error} missing={q.missing} empty={!rows.length} emptyTitle="لا توجد نتائج منشورة بعد" emptyHint="تظهر النتيجة بعد اعتمادها ونشرها من إدارة المدرسة." onRetry={q.reload}>
-          <View style={styles.list}>
-            {rows.map((r) => (
-              <Panel key={r.id} style={styles.card}>
-                <View style={styles.head}>
-                  <View style={styles.flex}>
-                    <AppText variant="bodyStrong" numberOfLines={2}>{r.subject_name}</AppText>
-                    <AppText variant="micro" color={COLORS.mutedForeground}>{`${r.period_name} · نُشرت ${schoolDate(r.published_at)}${r.version > 1 ? ` · محدّثة (إصدار ${r.version})` : ""}`}</AppText>
+        <View style={st.gap}>
+          {avg != null ? (
+            <View style={st.hero}>
+              <View style={st.ring}>
+                <AppText weight="extrabold" color="#0F5145" style={st.ringNum}>{`${one(avg)}%`}</AppText>
+                <AppText color="#4B635C" style={st.ringLbl}>المعدل</AppText>
+              </View>
+              <View style={st.heroText}>
+                <AppText weight="bold" color="#4B635C" style={{ fontSize: 15, lineHeight: 22 }}>المعدل العام</AppText>
+                <View style={st.countPill}><AppText weight="bold" color="#0F2A25" style={{ fontSize: 13, lineHeight: 20 }}>{`${scored.length} مواد`}</AppText></View>
+              </View>
+            </View>
+          ) : null}
+          {top && low ? (
+            <View style={st.pair}>
+              <View style={st.mini}>
+                <View style={[st.miniIcon, { backgroundColor: "#DDF1EB" }]}><BarChart3 size={22} color="#1B9E78" /></View>
+                <View style={st.flex}><AppText color="#6B7F79" style={st.miniLbl}>أعلى مادة</AppText><AppText weight="extrabold" color="#0F2A25" numberOfLines={1} style={st.miniVal}>{`${top.subject_name} ${one(pct(top)!)}`}</AppText></View>
+              </View>
+              <View style={st.mini}>
+                <View style={[st.miniIcon, { backgroundColor: "#FDEFD9" }]}><AlertTriangle size={22} color="#D9822B" /></View>
+                <View style={st.flex}><AppText color="#6B7F79" style={st.miniLbl}>{needs ? "تحتاج متابعة" : "أقل مادة"}</AppText><AppText weight="extrabold" color="#0F2A25" numberOfLines={1} style={st.miniVal}>{`${low.subject_name} ${one(pct(low)!)}`}</AppText></View>
+              </View>
+            </View>
+          ) : null}
+          <SSection title="نتائج المواد" />
+          {rows.map((r) => {
+            const p = pct(r);
+            const sty = subjectStyle(r.subject_name);
+            const Icon = sty.icon;
+            const isLow = low != null && r.id === low.id && needs;
+            return (
+              <SCard key={r.id} style={st.card}>
+                <View style={st.head}>
+                  <View style={[st.chip, { backgroundColor: sty.bg }]}><Icon size={26} color={sty.fg} /></View>
+                  <View style={st.flex}>
+                    <AppText weight="extrabold" color="#0F2A25" numberOfLines={2} style={st.name}>{r.subject_name}</AppText>
+                    <AppText color="#6B7F79" numberOfLines={1} style={st.sub}>{`نُشرت ${schoolDate(r.published_at)}${r.version > 1 ? ` · محدّثة (${r.version})` : ""}`}</AppText>
                   </View>
                   {r.total != null ? (
-                    <AppText variant="headline" weight="extrabold" color={COLORS.primary}>
-                      {String(r.total)}
-                      <AppText variant="caption" color={COLORS.mutedForeground}>{` / ${r.max_total}`}</AppText>
+                    <AppText weight="extrabold" color="#0F5145" style={st.score}>
+                      {String(r.total)}<AppText weight="bold" color="#6B7F79" style={st.max}>{`/${r.max_total}`}</AppText>
                     </AppText>
-                  ) : (
-                    <AppText variant="caption" color={COLORS.mutedForeground}>غير مكتمل</AppText>
-                  )}
+                  ) : <AppText color="#6B7F79" style={st.sub}>غير مكتمل</AppText>}
                 </View>
+                {p != null ? (
+                  <View style={st.track}><View style={[st.fill, { width: `${Math.min(100, Math.max(2, p))}%`, backgroundColor: isLow ? "#E59225" : "#1BA672" }]} /></View>
+                ) : null}
                 {(r.items ?? []).map((i, n) => (
-                  <View key={n} style={styles.item}>
-                    <AppText variant="caption" style={styles.flex}>{i.name}</AppText>
-                    <AppText variant="caption" weight="bold">{itemValue(i)}</AppText>
+                  <View key={n} style={st.item}>
+                    <AppText style={[st.flex, { fontSize: 14 }]} color="#475B55">{i.name}</AppText>
+                    <AppText weight="bold" color="#0F2A25" style={{ fontSize: 14 }}>{itemValue(i)}</AppText>
                   </View>
                 ))}
-                {r.note ? <AppText variant="caption" style={styles.note}>{`ملاحظة المعلم: ${r.note}`}</AppText> : null}
-                {r.change_note ? <AppText variant="micro" color={COLORS.mutedForeground}>{r.change_note}</AppText> : null}
-              </Panel>
-            ))}
-          </View>
-        </DataState>
+                {r.note ? <AppText style={st.note} color="#0F2A25">{`ملاحظة المعلم: ${r.note}`}</AppText> : null}
+                {r.change_note ? <AppText color="#6B7F79" style={st.sub}>{r.change_note}</AppText> : null}
+              </SCard>
+            );
+          })}
+        </View>
       </FadeIn>
-    </ScrollView>
+    </>
   );
 };
 
-const styles = StyleSheet.create({
+/** النتائج المنشورة من إدارة المدرسة فقط؛ بلا ترتيب أو تقدير نجاح ورسوب، كما في المنصة. */
+export const StudentResults: React.FC<{ onBack: () => void }> = ({ onBack }) => {
+  const q = useStudentQuery((schoolId, id) => fetchResults(schoolId, id));
+  const all = q.data ?? [];
+  const periods = [...new Set(all.map((r) => r.period_name))];
+  const [picked, setPicked] = useState("");
+  const period = periods.includes(picked) ? picked : periods[0] ?? "";
+  const rows = all.filter((r) => !period || r.period_name === period);
+  return (
+    <View style={st.flex}>
+      <SSubBar title="الدرجات والنتائج" subtitle={period ? `${period} · المنشورة فقط` : "المنشورة فقط"} onBack={onBack} />
+      <ScrollView style={st.flex} contentContainerStyle={st.content}>
+        <DataState loading={q.loading} error={q.error} missing={q.missing} empty={!rows.length} emptyTitle="لا توجد نتائج منشورة بعد" emptyHint="تظهر النتيجة بعد اعتمادها ونشرها من إدارة المدرسة." onRetry={q.reload}>
+          <ResultsView rows={rows} periods={periods} period={period} onPeriod={setPicked} />
+        </DataState>
+      </ScrollView>
+    </View>
+  );
+};
+
+const st = StyleSheet.create({
   flex: { flex: 1 },
-  chips: { gap: SPACING.sm, paddingVertical: 2 },
-  chip: { borderWidth: 1, borderColor: COLORS.border, backgroundColor: COLORS.card, borderRadius: 999, paddingHorizontal: SPACING.md, paddingVertical: 6, overflow: "hidden" },
-  chipOn: { backgroundColor: COLORS.primary, borderColor: COLORS.primary },
-  list: { gap: SPACING.md },
-  card: { paddingVertical: SPACING.md, gap: SPACING.xs },
-  head: { flexDirection: "row", alignItems: "center", gap: SPACING.md },
-  item: { flexDirection: "row", gap: SPACING.sm, borderTopWidth: 1, borderTopColor: COLORS.border, paddingTop: SPACING.xs },
-  note: { backgroundColor: COLORS.muted, borderRadius: 10, padding: SPACING.sm, marginTop: SPACING.xs },
+  content: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 40, gap: 18, width: "100%", maxWidth: 600, alignSelf: "center" },
+  gap: { gap: 14 },
+  hero: { flexDirection: "row", alignItems: "center", gap: 18, backgroundColor: "#E9F4EF", borderRadius: 30, padding: 22, borderWidth: 1, borderColor: "#D5E8E0" },
+  ring: { width: 118, height: 118, borderRadius: 59, borderWidth: 12, borderColor: "#D3E5DD", backgroundColor: "#F6FBF9", alignItems: "center", justifyContent: "center" },
+  ringNum: { fontSize: 22, lineHeight: 28 },
+  ringLbl: { fontSize: 12, lineHeight: 16 },
+  heroText: { flex: 1, gap: 10, alignItems: "flex-start" },
+  countPill: { backgroundColor: "#D5E8E0", borderRadius: 999, paddingHorizontal: 14, paddingVertical: 4 },
+  pair: { flexDirection: "row", gap: 12 },
+  mini: { flex: 1, flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: "#FFFFFF", borderRadius: 24, padding: 12, shadowColor: "#0F5145", shadowOpacity: 0.07, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 2 },
+  miniIcon: { width: 40, height: 40, borderRadius: 16, alignItems: "center", justifyContent: "center" },
+  miniLbl: { fontSize: 12, lineHeight: 18 },
+  miniVal: { fontSize: 13, lineHeight: 20 },
+  card: { gap: 14, borderRadius: 28, padding: 18 },
+  head: { flexDirection: "row", alignItems: "center", gap: 12 },
+  chip: { width: 56, height: 56, borderRadius: 20, alignItems: "center", justifyContent: "center" },
+  name: { fontSize: 17, lineHeight: 24 },
+  sub: { fontSize: 12.5, lineHeight: 18 },
+  score: { fontSize: 24, lineHeight: 30 },
+  max: { fontSize: 14 },
+  track: { height: 9, borderRadius: 5, backgroundColor: "#E4EEEA", overflow: "hidden", alignItems: "flex-start" },
+  fill: { height: 9, borderRadius: 5 },
+  item: { flexDirection: "row", gap: 8, borderTopWidth: 1, borderTopColor: "#EEF3F1", paddingTop: 8 },
+  note: { backgroundColor: "#F1F7F4", borderRadius: 14, padding: 12, fontSize: 14, lineHeight: 22 },
 });

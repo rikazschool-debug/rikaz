@@ -3,7 +3,7 @@ import { Pressable, ScrollView, StyleSheet, TextInput, View, type StyleProp, typ
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
 import { LinearGradient } from "expo-linear-gradient";
-import { Bell, GraduationCap, Search, UserRound, X, type LucideIcon } from "lucide-react-native";
+import { Bell, ChevronRight, GraduationCap, Search, UserRound, X, type LucideIcon } from "lucide-react-native";
 import { AppText } from "../ui";
 import { useReducedMotion } from "../../hooks/useReducedMotion";
 import { pressScale } from "../../lib/motion";
@@ -169,6 +169,32 @@ export const SSearch: React.FC<{ value: string; onChange: (v: string) => void; p
       {value ? (
         <Pressable onPress={() => onChange("")} accessibilityRole="button" accessibilityLabel="مسح البحث" hitSlop={TOUCH.hitSlop}>
           <X size={18} color={S.muted} />
+        </Pressable>
+      ) : null}
+    </View>
+  );
+};
+
+/** تنبيهات الشريط العلوي للصفحات الفرعية (غير مقروء + فتح الإشعارات). */
+export const SubChromeContext = React.createContext<{ unread?: boolean; onBell?: () => void }>({});
+
+/** رأس الصفحات الفرعية للطالب: زر رجوع أبيض يمينًا، العنوان وسطره، وجرس الإشعارات يسارًا. */
+export const SSubBar: React.FC<{ title: string; subtitle?: string; onBack: () => void }> = ({ title, subtitle, onBack }) => {
+  const insets = useSafeAreaInsets();
+  const { unread, onBell } = React.useContext(SubChromeContext);
+  return (
+    <View style={[s.topbar, { paddingTop: insets.top + SPACING.sm }]}>
+      <Pressable onPress={onBack} accessibilityRole="button" accessibilityLabel="رجوع" hitSlop={TOUCH.hitSlop} style={({ pressed }) => [s.bell, pressed && s.pressed]}>
+        <ChevronRight size={24} color="#0F2A25" />
+      </Pressable>
+      <View style={s.topTitles}>
+        <AppText weight="extrabold" color="#0F2A25" numberOfLines={1} accessibilityRole="header" style={s.topTitle}>{title}</AppText>
+        {subtitle ? <AppText color="#6B7F79" numberOfLines={1} style={s.topSub}>{subtitle}</AppText> : null}
+      </View>
+      {onBell ? (
+        <Pressable onPress={onBell} accessibilityRole="button" accessibilityLabel={unread ? "الإشعارات، يوجد غير مقروء" : "الإشعارات"} hitSlop={TOUCH.hitSlop} style={({ pressed }) => [s.bell, pressed && s.pressed]}>
+          <Bell size={24} color="#0F5145" />
+          {unread ? <View style={s.bellDot} /> : null}
         </Pressable>
       ) : null}
     </View>

@@ -21,7 +21,7 @@ import { Events } from "./screens/shared/Events";
 import { NewChat, Thread } from "./screens/shared/Conversations";
 import { NotificationsList } from "./screens/shared/Notifications";
 import { SubScreen } from "./components/StudentKit";
-import { STopBar } from "./components/student/SKit";
+import { STopBar, SubChromeContext } from "./components/student/SKit";
 import { ReadexPro_400Regular, ReadexPro_500Medium, ReadexPro_600SemiBold, ReadexPro_700Bold } from "@expo-google-fonts/readex-pro";
 import { FontSetContext, READEX } from "./theme/fontSet";
 import { S } from "./theme/student";
@@ -149,6 +149,7 @@ const StudentShell: React.FC<{ onSwitch: () => void }> = ({ onSwitch }) => {
     : undefined;
   return (
     <FontSetContext.Provider value={READEX}>
+    <SubChromeContext.Provider value={{ unread, onBell: () => setSub("notifications") }}>
     <View style={[styles.flex, { backgroundColor: S.canvas }]}>
       {!sub && tab !== "comm" ? <STopBar title={tab === "home" ? `أهلاً، ${firstName}` : STUDENT_TITLES[tab]} subtitle={subtitleFor} unread={unread} onBell={() => setSub("notifications")} onAccount={() => setTab("account")} accountActive={tab === "account"} /> : null}
       <View style={styles.flex}>
@@ -169,6 +170,7 @@ const StudentShell: React.FC<{ onSwitch: () => void }> = ({ onSwitch }) => {
       </View>
       <BottomBar items={STUDENT_TABS} value={tab} onChange={setTab} palette={STUDENT_BAR} />
     </View>
+    </SubChromeContext.Provider>
     </FontSetContext.Provider>
   );
 };
