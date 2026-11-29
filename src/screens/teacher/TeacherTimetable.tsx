@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
-import { BookOpen, CalendarDays, CheckCircle2, ChevronLeft, Coffee, MapPin, ShieldCheck, UserCheck } from "lucide-react-native";
+import { BookOpen, Calculator, CalendarDays, CheckCircle2, ChevronLeft, Coffee, MapPin, ShieldCheck, UserCheck } from "lucide-react-native";
 import { AppText, Button } from "../../components/ui";
 import { DataState } from "../../components/StudentKit";
 import { SBadge, SCard, SHeader, SPillTabs, SScreen, SSection, SWell } from "../../components/student/SKit";
@@ -19,6 +19,9 @@ type Mode = "day" | "week" | "duties";
 const BTN = { primary: T.onPrimary, primaryPressed: T.mintStrong, primaryForeground: T.primary };
 const SCHOOL_DAYS = [0, 1, 2, 3, 4];
 const addDays = (d: string, n: number) => new Date(Date.parse(d + "T00:00:00Z") + n * 864e5).toISOString().slice(0, 10);
+const c12 = (t: string | null) => { const h = Number.parseInt(t ?? "", 10); const m = (t ?? "").slice(3, 5); return Number.isNaN(h) ? "" : `${h % 12 || 12}:${m}`; };
+const mer = (t: string | null) => (Number.parseInt(t ?? "0", 10) < 12 ? "ص" : "م");
+const c12m = (t: string | null) => (t ? `${c12(t)} ${mer(t)}` : "");
 const range = (s: { start: string | null; end: string | null }) => [hm(s.start), hm(s.end)].filter(Boolean).join(" – ");
 
 /** «جدولي»: الجدول المنشور الساري (timetable_slots) مع ربط حصص اليوم بتحضيرها (la_my_lessons). */
@@ -93,7 +96,7 @@ export function TeacherTimetable({ onLesson, onDuties }: { onLesson: (l: Lesson)
           <View style={tStyles.row}>
             <View style={tStyles.flex}>
               <AppText weight="extrabold" color={T.ink} style={{ fontSize: 22, lineHeight: 30 }}>{dateLabel}</AppText>
-              <AppText variant="caption" color={T.text2}>{rows.length ? `${rows.length} حصص · من ${hm(first?.start ?? null)} إلى ${hm(last?.end ?? null)}` : "لا توجد حصص"}</AppText>
+              <AppText variant="caption" color={T.text2}>{rows.length ? `${rows.length} حصص · من ${c12m(first?.start ?? null)} إلى ${c12m(last?.end ?? null)}` : "لا توجد حصص"}</AppText>
             </View>
             <View style={st.heroIcon}><CalendarDays size={30} color={T.onPrimary} /></View>
           </View>
@@ -105,8 +108,8 @@ export function TeacherTimetable({ onLesson, onDuties }: { onLesson: (l: Lesson)
           const live = focus?.item.id === s2.id && focus?.live;
           return (
             <Pressable key={s2.id} disabled={!lesson} onPress={() => lesson && onLesson(lesson)} accessibilityRole="button" style={st.slot}>
-              <View style={st.periodCol}><View style={st.periodDot}><AppText weight="extrabold" color="#FFFFFF" style={{ fontSize: 20, lineHeight: 28 }}>{s2.sort || it.index + 1}</AppText></View><AppText variant="micro" color={T.text2}>{hm(s2.start)}</AppText></View>
-              <View style={st.subjIcon}><BookOpen size={24} color={T.primary} /></View>
+              <View style={st.periodCol}><View style={st.periodDot}><AppText weight="extrabold" color="#FFFFFF" style={{ fontSize: 20, lineHeight: 28 }}>{s2.sort || it.index + 1}</AppText></View><AppText variant="micro" color={T.text2}>{c12(s2.start)}</AppText></View>
+              <View style={st.subjIcon}>{s2.subject.includes("رياض") ? <Calculator size={24} color={T.primary} /> : <BookOpen size={24} color={T.primary} />}</View>
               <View style={tStyles.flex}>
                 <AppText weight="extrabold" color={T.ink} numberOfLines={1} style={{ fontSize: 17, lineHeight: 24 }}>{s2.subject}</AppText>
                 <AppText variant="caption" color={T.text2} numberOfLines={1}>{[s2.section, s2.room ? `قاعة ${s2.room}` : ""].filter(Boolean).join(" · ")}</AppText>
