@@ -1,0 +1,116 @@
+// Ops (ws/14): support center screen — native mirror of web route _authenticated/app/support.tsx (tabs, HoursNote, NewTicket routing).
+// Permission keys: support(view,create,assign,transfer,status,follow,followers,export,settings) + customer_service.handle (via support_caps RPC).
+// تبويب واتساب في الويب يعتمد على TanStack server functions (wa_*) غير المتاحة للتطبيق — غير مضمّن هنا (يُذكر في التقرير).
+import React, { useState } from "react";
+import { ScrollView, StyleSheet, View } from "react-native";
+import { AppText, Notice } from "../../../components/ui";
+import { StaffBtn as Button } from "../../../components/staff/StaffKit";
+import { SPillTabs } from "../../../components/student/SKit";
+import { useLoad } from "../../../hooks/useLoad";
+import { useAuth } from "../../../hooks/useAuth";
+import { supportCaps, supportSettingsRow, NO_SUPPORT_CAPS, type SupportCaps } from "../../../api/staff-ops";
+import { T } from "../../../theme/teacher";
+import { Headset, OpEmpty } from "./shared";
+import { SP_TAB_LABEL, supportTabs, type SupportTab } from "./sp-shared";
+import { SpTicketList, boxOfTab } from "./sp-list";
+import { SpOwnTicket, SpInternalTicket } from "./sp-form";
+import { SpTicketDetail } from "./sp-detail";
+import { SpInfoInbox } from "./sp-internal";
+import { SpSupportSummary } from "./sp-summary";
+import { SpSupportReports } from "./sp-reports";
+import { SpSupportSettings } from "./sp-settings";
+
+/** سطر ساعات العمل (HoursNote في الويب). */
+function SpHoursNote({ orgId }: { orgId: string | null }) {
+  const s = useLoad(() => supportSettingsRow(orgId), [orgId]);
+  if (!s.data) return null;
+  return (
+    <View style={st.hours}>
+      <AppText color={T.ink} style={{ fontSize: 13 }}>استقبال التذاكر متاح على مدار الساعة. <AppText color={T.text2} style={{ fontSize: 13 }}>ساعات عمل فريق الدعم: {s.data.work_hours}.</AppText></AppText>
+      <AppText color={T.text2} style={{ fontSize: 13 }}>{s.data.response_note} الرد ليس فوريًا.</AppText>
+    </View>
+  );
+}
+
+export function OpsSupport() {
+  const { active, session } = useAuth();
+  const role = active?.role ?? "";
+  const orgId = active?.orgId ?? null;
+  const platform = role === "platform_admin";
+  const capsQ = useLoad(() => (platform || !orgId ? Promise.resolve(NO_SUPPORT_CAPS) : supportCaps(orgId)), [platform, orgId]);
+  const [creating, setCreating] = useState(false);
+  const [creatingInternal, setCreatingInternal] = useState(false);
+  const [ticketId, setTicketId] = useState<string | null>(null);
+  const [tab, setTab] = useState<SupportTab | "settings" | null>(null);
+  const [presetStatus, setPresetStatus] = useState<string | undefined>(undefined);
+
+  if (!active || !session?.user) return <OpEmpty title="لا تملك الوصول" hint="هذا القسم لمنسوبي المدرسة والمؤسسة." />;
+  const user = session.user;
+  if (!platform && capsQ.loading && !capsQ.data) return <AppText color={T.text2} align="center" style={{ paddingVertical: 24 }}>جارٍ التحميل…</AppText>;
+  const c: SupportCaps = capsQ.data ?? NO_SUPPORT_CAPS;
+  const tabs = supportTabs(role as never, c.view.length > 0); // واتساب مستثنى في التطبيق
+  const settings = platform || c.settings;
+  const cur: SupportTab | "settings" = tab && (tab === "settings" ? settings : tabs.includes(tab as SupportTab)) ? tab : tabs[0]!;
+  const canCreate = tabs.includes("mine");
+  const internal = c.create.length > 0;
+  const desc = platform ? "تذاكر دعم المنصة من ملاك المؤسسات ومديري المدارس." : "أرسل طلب مساعدة وتابع الرد عليه.";
+
+  const openTicket = (id: string) => setTicketId(id);
+  const back = () => setTicketId(null);
+  const pick = (t: SupportTab, st2?: string) => { setPresetStatus(st2); setTab(t); };
+
+  return (
+    <ScrollView style={{ flex: 1, backgroundColor: T.muted }} contentContainerStyle={{ padding: 16, gap: 12 }} keyboardShouldPersistTaps="handled">
+      <View style={st.head}>
+        <Headset size={22} color={T.primary} />
+        <View style={{ flex: 1, gap: 2 }}>
+          <AppText weight="bold" color={T.ink} style={{ fontSize: 17 }}>الدعم والمساعدة</AppText>
+          <AppText color={T.text2} style={{ fontSize: 12.5, lineHeight: 18 }}>{desc}</AppText>
+        </View>
+        {canCreate && !ticketId && !creating ? <Button title="تذكرة جديدة" onPress={() => { setCreating(true); setCreatingInternal(false); }} /> : null}
+      </View>
+      <SpHoursNote orgId={platform ? null : orgId} />
+      {capsQ.error ? <Notice tone="error">تعذّر تحميل صلاحيات الدعم</Notice> : null}
+      {ticketId ? (
+        <SpTicketDetail id={ticketId} orgId={orgId} userId={user.id} onBack={back} />
+      ) : creating ? (
+        creatingInternal ? (
+          <SpInternalTicket orgId={orgId} role={role} branches={c.create} assignable={c.assign_new}
+            onDone={(id) => { setCreating(false); openTicket(id); }} onCancel={() => setCreating(false)} onOwn={() => setCreatingInternal(false)} />
+        ) : (
+          <SpOwnTicket orgId={orgId} schoolId={active.schoolId ?? null} role={role}
+            onDone={(id) => { setCreating(false); openTicket(id); }} onCancel={() => setCreating(false)}
+            onInternal={internal ? () => setCreatingInternal(true) : undefined} />
+        )
+      ) : (
+        <>
+          {tabs.length > 1 || settings ? (
+            <SPillTabs
+              label="أقسام الدعم"
+              items={[...tabs.map((k) => ({ key: k, label: SP_TAB_LABEL[k] })), ...(settings ? [{ key: "settings", label: "الإعدادات والتصنيفات" }] : [])]}
+              value={cur}
+              onChange={(k) => { setPresetStatus(undefined); setTab(k as SupportTab | "settings"); }}
+            />
+          ) : null}
+          {cur === "settings" ? (
+            <SpSupportSettings role={role} orgId={orgId} />
+          ) : cur === "summary" ? (
+            <SpSupportSummary role={role} orgId={orgId} schoolId={active.schoolId ?? null} onPick={pick} />
+          ) : cur === "info" ? (
+            <SpInfoInbox />
+          ) : cur === "reports" ? (
+            <SpSupportReports role={role} orgId={orgId} schoolId={active.schoolId ?? null} />
+          ) : (
+            <SpTicketList key={cur + (presetStatus ?? "")} box={boxOfTab(cur)} orgId={orgId} orgName={active.orgName ?? ""} role={role}
+              schoolId={active.schoolId ?? null} caps={c} platform={platform} open={openTicket} initialStatus={presetStatus} />
+          )}
+        </>
+      )}
+    </ScrollView>
+  );
+}
+
+const st = StyleSheet.create({
+  head: { flexDirection: "row", alignItems: "flex-start", gap: 10, backgroundColor: "#FFFFFF", borderRadius: 20, borderWidth: 1, borderColor: T.hairline, padding: 14 },
+  hours: { gap: 4, backgroundColor: "#FFFFFF", borderRadius: 16, borderWidth: 1, borderColor: T.hairline, padding: 12 },
+});

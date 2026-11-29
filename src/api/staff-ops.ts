@@ -76,5 +76,89 @@ export const mtBusLog = (bus: string) => rpc<Row[]>("mt_bus_log", { _bus: bus })
 export const mtBusSave = (id: string | null, school: string, data: Record<string, unknown>) => rpc<unknown>("mt_bus_save", { _id: id, _school: school, _data: data });
 export const mtBusSetResponsible = (bus: string, user: string | null) => rpc<unknown>("mt_bus_set_responsible", { _bus: bus, _user: user });
 /** اختيار الأشخاص (people_pick) — يستخدمه «مسؤول المركبة» في الويب (purpose: resp). */
-export const peoplePick = (p: { purpose: string; school: string | null; org: string | null; q?: string | null; limit?: number }) =>
-  rpc<Row[]>("people_pick", { _purpose: p.purpose, _school: p.school, _org: p.org, _post: null, _q: p.q ?? null, _role: null, _dept: null, _branch: null, _limit: p.limit ?? 50 });
+export const peoplePick = (p: { purpose: string; school: string | null; org: string | null; post?: string | null; q?: string | null; limit?: number }) =>
+  rpc<Row[]>("people_pick", { _purpose: p.purpose, _school: p.school, _org: p.org, _post: p.post ?? null, _q: p.q ?? null, _role: null, _dept: null, _branch: null, _limit: p.limit ?? 50 });
+
+// ---------------------------------------------------------------- support (support_*)
+// Web source: smart-school-management/src/components/support/* — permission model: support_caps RPC (perm "support" base + grants − deny).
+export type SupportBranch = { id: string; name: string };
+export type SupportCaps = {
+  view: SupportBranch[]; create: SupportBranch[]; assign: SupportBranch[]; transfer: SupportBranch[]; status: SupportBranch[];
+  follow: SupportBranch[]; followers: SupportBranch[]; export: SupportBranch[]; settings: boolean; owner: boolean; following: number; assign_new: SupportBranch[];
+};
+export const NO_SUPPORT_CAPS: SupportCaps = { view: [], create: [], assign: [], transfer: [], status: [], follow: [], followers: [], export: [], settings: false, owner: false, following: 0, assign_new: [] };
+
+export const supportCaps = async (org: string): Promise<SupportCaps> => ({ ...NO_SUPPORT_CAPS, ...(await rpc<Partial<SupportCaps>>("support_caps", { _org: org })) });
+export const supportListDetails = (args: Record<string, unknown>) => rpc<Row[]>("support_list_details", { _args: args });
+export const supportGet = (ticket: string) => rpc<Row>("support_get", { _ticket: ticket });
+export const supportAction = (ticket: string, action: string, rev: number, reason: string | null, value: string | null) =>
+  rpc<unknown>("support_action", { _ticket: ticket, _action: action, _rev: rev, _reason: reason, _value: value });
+export const supportReply = (ticket: string, body: string, key: string) => rpc<unknown>("support_reply", { _ticket: ticket, _body: body, _client_key: key });
+export const supportEditMessage = (message: string, body: string, reason: string) => rpc<unknown>("support_edit_message", { _message: message, _body: body, _reason: reason });
+export const supportMessageHistory = (message: string) => rpc<Row[]>("support_message_history", { _message: message });
+export const supportSubmit = (data: Record<string, unknown>) => rpc<string>("support_submit", { _data: data });
+export const supportFiles = (ticket: string) => rpc<Row[]>("support_files", { _ticket: ticket });
+export const supportFileCreate = async (ticket: string, f: { name: string; mime: string; size: number }) => {
+  const rows = await rpc<{ id: string; storage_path: string }[]>("create_support_file", { _ticket: ticket, _name: f.name, _mime: f.mime, _size: f.size });
+  return rows[0]!;
+};
+export const supportDraftFileCreate = async (school: string, f: { name: string; mime: string; size: number }) => {
+  const rows = await rpc<{ id: string; storage_path: string }[]>("create_support_draft_file", { _school: school, _name: f.name, _mime: f.mime, _size: f.size });
+  return rows[0]!;
+};
+export const supportFileRelease = (file: string) => rpc<unknown>("support_release_file", { _file: file });
+export const supportSetFollower = (ticket: string, user: string, on: boolean) => rpc<unknown>("support_set_follower", { _ticket: ticket, _user: user, _on: on });
+export const supportFollowerCandidates = (ticket: string, q: string) => rpc<Row[]>("support_follower_candidates", { _ticket: ticket, _q: q });
+export const supportAssignees = (school: string | null) => rpc<Row[]>("support_assignees", { _school: school });
+export const supportDeptOptions = (school: string | null) => rpc<Row[]>("support_dept_options", { _school: school });
+export const supportRouteDepartments = (school: string, ticket: string | null) => rpc<Row[]>("support_route_departments", { _school: school, _ticket: ticket });
+export const supportRouteCandidates = (school: string, dept: string | null, q: string | null, ticket: string | null) =>
+  rpc<Row[]>("support_route_candidates", { _school: school, _dept: dept, _q: q, _ticket: ticket });
+export const supportNewAssignees = (school: string) => rpc<Row[]>("support_new_assignees", { _school: school });
+export const supportSetDepartment = (ticket: string, dept: string | null, rev: number) => rpc<unknown>("support_set_department", { _ticket: ticket, _dept: dept, _rev: rev });
+export const supportEscalate = (ticket: string, title: string, body: string, key: string) => rpc<string>("support_escalate", { _ticket: ticket, _title: title, _body: body, _client_key: key });
+export const supportAddNote = (ticket: string, kind: "private" | "team", recipient: string | null, body: string, key: string) =>
+  rpc<unknown>("support_add_note", { _ticket: ticket, _kind: kind, _recipient: recipient, _body: body, _client_key: key });
+export const supportRequestInfo = (ticket: string, to: string, question: string, key: string) => rpc<unknown>("support_request_info", { _ticket: ticket, _to: to, _question: question, _client_key: key });
+export const supportInfoCancel = (req: string) => rpc<unknown>("support_info_cancel", { _req: req });
+export const supportInfoInbox = () => rpc<Row[]>("support_info_inbox", {});
+export const supportInfoAnswer = (req: string, answer: string) => rpc<unknown>("support_info_answer", { _req: req, _answer: answer });
+export const supportSummary = (school: string | null) => rpc<Row>("support_summary", { _school: school });
+export const supportStats = (school: string | null, from: string | null, to: string | null) => rpc<Row>("support_stats", { _school: school, _from: from, _to: to });
+export const supportSaveSettings = (org: string | null, s: { note: string; reopen: number; days: number[]; start: string; end: string; sla: Record<string, { response: number; resolve: number }>; escalate: string | null }) =>
+  rpc<unknown>("support_save_settings", { _org: org, _note: s.note, _reopen: s.reopen, _days: s.days, _start: s.start, _end: s.end, _sla: s.sla, _escalate: s.escalate });
+export const supportSaveCategory = (org: string | null, id: string | null, name: string, active: boolean) => rpc<unknown>("support_save_category", { _org: org, _id: id, _name: name, _active: active });
+export const supportEscalateCandidates = (org: string) => rpc<Row[]>("support_escalate_candidates", { _org: org });
+export const supportHoursList = (org: string) => rpc<{ hours: Row[]; holidays: Row[] }>("support_hours_list", { _org: org });
+export const supportHoursSave = (org: string, school: string, dept: string | null, days: number[], start: string, end: string) =>
+  rpc<unknown>("support_hours_save", { _org: org, _school: school, _dept: dept, _days: days, _start: start, _end: end });
+export const supportHoursDelete = (id: string) => rpc<unknown>("support_hours_delete", { _id: id });
+export const supportHolidaySave = (org: string, school: string | null, from: string, to: string, name: string) =>
+  rpc<unknown>("support_holiday_save", { _org: org, _school: school, _from: from, _to: to, _name: name });
+export const supportHolidayDelete = (id: string) => rpc<unknown>("support_holiday_delete", { _id: id });
+export const supportMyChildren = (school: string) => rpc<Row[]>("support_my_children", { _school: school });
+export const mqTicketCallState = (ticket: string) => rpc<string | null>("mq_ticket_call_state", { _ticket: ticket });
+
+/** إعدادات الدعم (جدول support_settings مباشرة — نفس استعلام الويب، RLS يحكم). */
+export async function supportSettingsRow(org: string | null): Promise<Row | null> {
+  let q = supabase.from("support_settings" as never).select("work_hours, response_note, reopen_days, sla, work_days, work_start, work_end, escalate_to" as never);
+  q = org ? q.eq("org_id" as never, org as never) : q.is("org_id" as never, null);
+  const { data } = await q.maybeSingle();
+  return (data ?? null) as unknown as Row | null;
+}
+/** تصنيفات الدعم (جدول support_categories مباشرة — نفس استعلام الويب). */
+export async function supportCategories(scope: "school" | "platform", org: string | null): Promise<Row[]> {
+  let q = supabase.from("support_categories" as never).select("id, name, is_active, org_id" as never).order("sort" as never).order("name" as never);
+  q = scope === "platform" ? q.is("org_id" as never, null) : q.eq("org_id" as never, org as never);
+  const { data, error } = await q;
+  if (error) throw error;
+  return (data ?? []) as unknown as Row[];
+}
+/** فروع المؤسسة (schools) كما في الويب للتقارير/التحويل. */
+export async function orgSchools(org: string, activeOnly = false): Promise<Row[]> {
+  let q = supabase.from("schools" as never).select("id, name" as never).eq("org_id" as never, org as never).order("name" as never);
+  if (activeOnly) q = q.eq("is_active" as never, true as never);
+  const { data, error } = await q;
+  if (error) throw error;
+  return (data ?? []) as unknown as Row[];
+}
