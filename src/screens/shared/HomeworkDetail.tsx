@@ -64,6 +64,8 @@ const Hero: React.FC<{ h: HwDetail }> = ({ h }) => (
   </Panel>
 );
 
+const dueFmt = (() => { try { return new Intl.DateTimeFormat("ar-SA-u-ca-gregory-nu-latn", { timeZone: "Asia/Riyadh", weekday: "long", day: "numeric", month: "long" }); } catch { return null; } })();
+const dueDay = (v: string) => { const d = new Date(v); return dueFmt && !Number.isNaN(d.getTime()) ? dueFmt.format(d).replace("،", "") : schoolTime(v); };
 const kbOf = (n?: number | null) => (n ? `${Math.max(1, Math.ceil(n / 1024))} ك.ب` : "");
 /** رأس الواجب للطالب وولي الأمر: بطاقة نعناعية بأيقونة المادة وشارات الموعد والدرجة. */
 export const HeroS: React.FC<{ h: HwDetail; tiles?: boolean }> = ({ h, tiles }) => {
@@ -82,7 +84,7 @@ export const HeroS: React.FC<{ h: HwDetail; tiles?: boolean }> = ({ h, tiles }) 
         </View>
         {tiles ? (
           <View style={styles.sTiles}>
-            <View style={styles.sTile}><AppText weight="semibold" color="#6B7F79" style={{ fontSize: 12.5, lineHeight: 18 }}>تاريخ التسليم</AppText><AppText weight="extrabold" color="#0F2A25" style={{ fontSize: 14.5, lineHeight: 22 }}>{schoolTime(h.due_at)}</AppText></View>
+            <View style={styles.sTile}><AppText weight="semibold" color="#6B7F79" style={{ fontSize: 12.5, lineHeight: 18 }}>تاريخ التسليم</AppText><AppText weight="extrabold" color="#0F2A25" style={{ fontSize: 14.5, lineHeight: 22 }}>{dueDay(h.due_at)}</AppText></View>
             <View style={styles.sTile}><AppText weight="semibold" color="#6B7F79" style={{ fontSize: 12.5, lineHeight: 18 }}>التقييم</AppText><AppText weight="extrabold" color="#0F2A25" style={{ fontSize: 14.5, lineHeight: 22 }}>{h.max_score == null ? "دون درجة" : `${h.max_score} درجات`}</AppText></View>
           </View>
         ) : null}
@@ -98,6 +100,7 @@ export const HeroS: React.FC<{ h: HwDetail; tiles?: boolean }> = ({ h, tiles }) 
           <View style={styles.sCard}><AppText color="#1E3A33" style={{ fontSize: 15, lineHeight: 28 }}>{h.instructions}</AppText></View>
         </>
       ) : null}
+      {tiles && h.files.length ? <SSection title="المرفقات" /> : null}
       {h.files.map((f) => (
         <Pressable key={f.id} accessibilityRole="link" accessibilityLabel={`فتح ${f.name}`} onPress={async () => { const u = await fileUrl(f); if (u) void Linking.openURL(u); }} style={[styles.sCard, styles.sFile]}>
           <View style={styles.sFileIcon}><FileText size={24} color="#D6453D" /></View>
