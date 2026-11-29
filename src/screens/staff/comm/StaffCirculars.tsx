@@ -5,7 +5,7 @@
  * والعرض والاطلاع والإقرار للمستلمين بلا مفتاح (صلاحية القراءة من RLS).
  */
 import React, { useEffect, useMemo, useState } from "react";
-import { Linking, Share, View } from "react-native";
+import { Linking, ScrollView, Share, View } from "react-native";
 import { CheckCircle2, Megaphone, Paperclip } from "../../../lib/icons";
 import { SBadge, SCard, SChips, SSearch, SSection, SSubPage } from "../../../components/student/SKit";
 import { AppText, TextField } from "../../../components/ui";
@@ -156,7 +156,8 @@ const CircularView: React.FC<{ c: Row; me: string | null | undefined; schoolMana
               <PreviewList rows={pub.rows} categories={audienceCategories((c["audience"] ?? {}) as Row)} />
               <StaffActions>
                 <StaffBtn title={busy ? "جارٍ النشر…" : "تأكيد النشر لهؤلاء"} disabled={busy || !pub.rows.some((r) => r["included"])} onPress={async () => {
-                  await run(() => publishCircularChecked(id, pub.fp), (n) => `نُشر إلى ${n} مستلم`, () => { setPub(null); onChanged(); });
+                  const ok = await run(() => publishCircularChecked(id, pub.fp), (n) => `نُشر إلى ${n} مستلم`, () => { setPub(null); onChanged(); });
+                  if (!ok) setPub(null);
                 }} />
                 <StaffBtn title="إلغاء" variant="ghost" onPress={() => setPub(null)} />
               </StaffActions>
@@ -254,13 +255,22 @@ const PreviewList: React.FC<{ rows: Row[]; categories?: string[] }> = ({ rows, c
   const [showExc, setShowExc] = useState(false);
   return (
     <View style={{ gap: 8 }}>
-      {categories.length > 1 ? <AppText color="#9A5B0A" style={{ fontSize: 12, lineHeight: 18 }}>{`التعميم موجّه إلى أكثر من فئة: ${categories.join("، ")}. جُمع المستلمون من كل الاختيارات ويصل لكل شخص مرة واحدة.`}</AppText> : null}
+      {categories.length > 1 ? (
+        <View style={{ borderWidth: 1, borderColor: "#E9C98A", backgroundColor: "#FFF6E3", borderRadius: 12, padding: 10 }}>
+          <AppText color="#9A5B0A" style={{ fontSize: 12, lineHeight: 18 }}>{`التعميم موجّه إلى أكثر من فئة: ${categories.join("، ")}. جُمع المستلمون من كل الاختيارات ويصل لكل شخص مرة واحدة.`}</AppText>
+        </View>
+      ) : null}
       <AppText weight="bold" color={T.ink} style={{ fontSize: 13.5 }}>{`سيصل إلى ${ltr(inc.length)} مستلم${byBranch.length > 1 ? ` — ${byBranch.map(([n, c]) => `${n}: ${ltr(c)}`).join("، ")}` : ""}`}</AppText>
-      {inc.slice(0, 200).map((r) => <Hint key={r["user_id"]}>{`${r["full_name"]} — ${r["school_name"]} — ${rolesText(r)}${r["reason"] ? ` (${r["reason"]})` : ""}`}</Hint>)}
-      {inc.length > 200 ? <Hint>{`… و${ltr(inc.length - 200)} آخرون`}</Hint> : null}
+      {inc.length > 0 ? (
+        <View style={{ borderWidth: 1, borderColor: "#DCE8E3", borderRadius: 12, maxHeight: 260, overflow: "hidden" }}>
+          <ScrollView nestedScrollEnabled style={{ padding: 10 }} contentContainerStyle={{ gap: 6, paddingBottom: 18 }}>
+            {inc.map((r) => <Hint key={r["user_id"]}>{`${r["full_name"]} — ${r["school_name"]} — ${rolesText(r)}${r["reason"] ? ` (${r["reason"]})` : ""}`}</Hint>)}
+          </ScrollView>
+        </View>
+      ) : <Hint>لا يوجد مستلمون مؤهلون.</Hint>}
       {exc.length > 0 ? (
         <>
-          <StaffActions><StaffBtn title={`مستبعدون (${exc.length})`} variant="ghost" onPress={() => setShowExc(!showExc)} /></StaffActions>
+          <StaffActions><StaffBtn title={`مستبعدون (${ltr(exc.length)})`} variant="ghost" onPress={() => setShowExc(!showExc)} /></StaffActions>
           {showExc ? exc.map((r) => <Hint key={r["user_id"]}>{`${r["full_name"]} — ${r["school_name"]}: ${r["reason"]}`}</Hint>) : null}
         </>
       ) : null}
