@@ -1,8 +1,8 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { Alert, BackHandler, Platform, RefreshControl, StyleSheet, View } from "react-native";
+import { Alert, BackHandler, Pressable, Platform, RefreshControl, StyleSheet, View } from "react-native";
 import {
   Award, Bell, BookOpen, CalendarCheck, CalendarDays, ClipboardList, DoorOpen, IdCard, LayoutGrid, LifeBuoy, LogOut, MessagesSquare,
-  PartyPopper, Repeat, School, ShieldCheck, Users, Wallet, ChevronLeft, Clock3, UserRound, type LucideIcon,
+  PartyPopper, GraduationCap, Repeat, School, ShieldCheck, Users, Wallet, ChevronLeft, Clock3, UserRound, type LucideIcon,
 } from "lucide-react-native";
 import { BottomBar, type BottomItem } from "../../components/BottomBar";
 import { AppText, Button, Notice } from "../../components/ui";
@@ -32,7 +32,8 @@ import { GuardianComm, type GuardianCommTab } from "./GuardianComm";
 import { fetchOverview } from "../../api/student";
 import { useLoad } from "../../hooks/useLoad";
 import { currentOrNext, riyadhMinutes } from "../../lib/studentDay";
-import { lessonsOn, riyadhWeekday, hm } from "../../lib/studentData";
+import { lessonsOn, riyadhWeekday, hm, riyadhToday, schoolDate } from "../../lib/studentData";
+import { TTile } from "../../components/teacher/TKit";
 
 
 export type GuardianTab = "account" | "comm" | "home" | "kids" | "more";
@@ -60,7 +61,7 @@ const SUB: Record<Exclude<Sub, "thread" | "newchat">, { label: string; hint: str
   evaluation: { label: "تقييم المعلمين", hint: "قيّم معلمي ابنك", icon: Award },
   remedial: { label: "الخطط العلاجية", hint: "خطط دعم أبنائك", icon: BookOpen },
 };
-const QUICK: (keyof typeof SUB)[] = ["attendance", "homework", "schedule", "requests", "classrooms", "visits"];
+const QUICK: (keyof typeof SUB)[] = ["attendance", "homework", "pickup", "requests", "visits", "schedule"];
 const MORE: { title: string; keys: (keyof typeof SUB)[] }[] = [
   { title: "اليوم الدراسي", keys: ["attendance", "schedule", "homework", "classrooms", "pickup"] },
   { title: "المتابعة والطلبات", keys: ["visits", "requests", "finance", "events", "evaluation", "remedial"] },
@@ -119,6 +120,7 @@ export function GuardianShell({ onSwitch }: { onSwitch: () => void }) {
   }, [tab, sub, confirm]);
 
   const name = profile?.full_name || fullName || "ولي الأمر";
+  const wkday = new Date(`${riyadhToday()}T12:00:00+03:00`).toLocaleDateString("ar-SA-u-ca-gregory-nu-latn", { weekday: "long", timeZone: "Asia/Riyadh" });
   const back = () => { setSub(null); setConv(null); };
   async function leave() { setBusy(true); setExitError(!(await signOut())); setBusy(false); }
   function askLeave() {
@@ -154,7 +156,7 @@ export function GuardianShell({ onSwitch }: { onSwitch: () => void }) {
   const showComm=(value:GuardianCommTab)=>{setCommTab(value);setTab("comm");};
 
   return <FontSetContext.Provider value={READEX}><View style={styles.flex}>
-    {!screen?<STopBar title={titles[tab]} onBell={()=>showComm("notifications")} onAccount={()=>setTab("account")} accountActive={tab==="account"}/>:null}
+    {!screen?<STopBar title={tab==="home"?name:titles[tab]} subtitle={tab==="home"?`ولي أمر · ${active?.schoolName??""}`:undefined} onBell={()=>showComm("notifications")} onAccount={()=>setTab("account")} accountActive={tab==="account"}/>:null}
     <View style={styles.flex}>{screen??(tab==="kids"&&child?<View style={styles.flex}>
       <View style={styles.academicHeader}>{childPicker}{childHeader}<SChips label="المتابعة الدراسية" value={academic} onChange={setAcademic} items={[{key:"attendance",label:"الحضور والغياب"},{key:"schedule",label:"الجدول الدراسي"},{key:"homework",label:"الواجبات والاختبارات"}]}/></View>
       <StudentScope key={child.student_id} studentId={child.student_id} schoolId={child.school_id}>{academic==="attendance"?<GuardianAttendance onBack={()=>setTab("home")}/>:academic==="schedule"?<StudentSchedule onBack={()=>setTab("home")}/>:<GuardianHomework onBack={()=>setTab("home")}/>}</StudentScope>
@@ -162,12 +164,20 @@ export function GuardianShell({ onSwitch }: { onSwitch: () => void }) {
       {failed?<><Notice tone="warning">تعذر تحميل بياناتك الآن.</Notice><Button title="إعادة المحاولة" variant="secondary" onPress={()=>setRevision(v=>v+1)}/></>:null}
       {!loading&&!failed&&!kids.length&&tab!=="account"&&tab!=="comm"?<Notice tone="info">{pending.length?"ستظهر بيانات أبنائك بعد توثيق المدرسة للعلاقة.":"لا يوجد أبناء مرتبطون بحسابك في هذه المدرسة. تواصل مع المدرسة لربطهم."}</Notice>:null}
       {tab==="home"?<>
-        <View style={[styles.hero,styles.heroLight]}><View pointerEvents="none" style={styles.circA}/><View pointerEvents="none" style={styles.circB}/><View style={styles.row}><SBadge label={active?.schoolName??"مدرستك"} tone="primary"/><View style={styles.flex}/><SBadge label={`أبنائي (${kids.length})`}/></View><View style={styles.row}><View style={[styles.avatar,{backgroundColor:G.primary}]}><AppText style={styles.initial} weight="bold" color={G.onPrimary}>{name.charAt(0)}</AppText></View><View style={styles.flex}><AppText variant="caption" color={G.text2}>مرحبًا بك مجددًا،</AppText><AppText variant="title" weight="bold" color={G.ink}>{name}</AppText><AppText variant="caption" color={G.text2}>متابعة الأداء الأكاديمي واليومي</AppText></View></View></View>
-        {childPicker}{childHeader}
-        {child?<SCard onPress={()=>{setAcademic("schedule");setTab("kids");}} label="جدول الابن" style={styles.row}><SWell icon={Clock3} round/><View style={styles.flex}><SBadge label={overview.loading?"جارٍ تحميل الجدول":next?.live?"الحصة الحالية":next?"الحصة القادمة":"الجدول الدراسي"}/><AppText variant="headline" weight="bold" color={G.ink}>{next?.slot.subject??"عرض حصص ابنك"}</AppText>{next?<AppText variant="caption" color={G.text2}>{[next.slot.teacher,`${hm(next.slot.start)} — ${hm(next.slot.end)}`].filter(Boolean).join(" · ")}</AppText>:null}</View><ChevronLeft size={20} color={G.primary}/></SCard>:null}
-        <SSection title="متابعة سريعة" icon={LayoutGrid}/><View style={styles.grid}>{QUICK.map(tile)}</View>
-        {child?<SCard onPress={()=>go("finance")} label="الرسوم والبيانات المالية" style={styles.row}><SWell icon={Wallet} round/><View style={styles.flex}><AppText variant="headline" weight="bold" color={G.ink}>الرسوم والبيانات المالية</AppText><AppText variant="caption" color={G.text2}>الرصيد والمدفوعات</AppText></View><ChevronLeft size={20} color={G.primary}/></SCard>:null}
-        <SSection title="التواصل مع المدرسة" icon={MessagesSquare}/><View style={styles.listGroup}><GRow first icon={MessagesSquare} title="التواصل والمحادثات" onPress={()=>showComm("chats")}/><GRow icon={Bell} title="الإعلانات والتعاميم المدرسية" onPress={()=>showComm("circulars")}/><GRow icon={PartyPopper} title="الأنشطة والفعاليات" onPress={()=>go("events")}/></View>
+        <View style={[styles.hero,styles.heroLight]}><View pointerEvents="none" style={styles.circA}/><View pointerEvents="none" style={styles.circB}/>
+          <View style={{flexDirection:"row",justifyContent:"flex-start"}}><SBadge label={`${wkday} ${schoolDate(riyadhToday())}`} icon={CalendarDays} tone="primary"/></View>
+          <View style={styles.row}><View style={styles.flex}><AppText variant="title" weight="bold" color={G.ink}>{`أهلاً بك، ${name.split(/\s+/)[0]}`}</AppText><AppText variant="caption" color={G.text2}>نتمنى لأبنائك يوماً دراسياً موفقاً</AppText></View><View style={{width:64,height:64,borderRadius:24,backgroundColor:G.primary,alignItems:"center",justifyContent:"center"}}><GraduationCap size={30} color={G.onPrimary}/></View></View>
+          <View style={{height:1,backgroundColor:"#CFE6DC"}}/>
+          <View style={[styles.row,{justifyContent:"space-between"}]}><View style={styles.row}><Users size={18} color={G.primary}/><AppText variant="label" weight="bold" color={G.primary}>أبنائي المسجّلون</AppText></View><AppText variant="caption" color={G.text2}>{`${kids.length} ${kids.length===1?"ابن":"أبناء"}`}</AppText></View>
+        </View>
+        {childPicker}
+        <SSection title="وصول سريع" end={<Pressable onPress={()=>setTab("more")} hitSlop={8}><AppText variant="caption" weight="semibold" color={G.primary}>جميع الخدمات</AppText></Pressable>}/>
+        <View style={styles.grid}>{QUICK.map((k)=>{const item=SUB[k];const off=!!item.child&&!child;return <TTile key={k} compact icon={item.icon} tone={k==="homework"?"amber":k==="pickup"?"danger":k==="visits"?"mint":k==="requests"?"violet":k==="schedule"?"blue":"mint"} title={item.label} hint={item.hint} onPress={off?()=>undefined:()=>go(k)}/>;})}</View>
+        {kids.length?<><SSection title="أبنائي"/>{kids.map((k)=>(
+          <SCard key={k.student_id} onPress={()=>{setSelected(k.student_id);setAcademic("attendance");setTab("kids");}} label={k.student??""} style={{gap:12,borderRadius:28}}>
+            <View style={styles.row}><View style={{width:56,height:56,borderRadius:28,backgroundColor:"#E0F1EB",alignItems:"center",justifyContent:"center"}}><AppText weight="extrabold" color={G.primary} style={{fontSize:22,lineHeight:30}}>{(k.student??"؟").trim().charAt(0)}</AppText></View><View style={styles.flex}><AppText weight="extrabold" color={G.ink} style={{fontSize:17,lineHeight:24}}>{k.student}</AppText><AppText variant="caption" color={G.text2}>{[k.grade,k.section].filter(Boolean).join(" · ")}</AppText></View><ChevronLeft size={20} color={G.primary}/></View>
+            {child?.student_id===k.student_id&&next?<View style={[styles.row,{gap:6}]}><Clock3 size={16} color={G.text2}/><AppText variant="caption" color={G.text2}>{`الحصة ${next.live?"الحالية":"القادمة"}: ${next.slot.subject}`}</AppText></View>:null}
+          </SCard>))}</>:null}
       </>:null}
       {tab==="kids"&&!child?<><SHeader title="أبنائي"/>{pending.map(k=><SCard key={k.student_id}><GRow first icon={Users} title={k.student??"بانتظار توثيق العلاقة"} subtitle="ستظهر البيانات بعد توثيق المدرسة للعلاقة"/></SCard>)}</>:null}
       {tab==="comm"?<GuardianComm tab={commTab} onTab={setCommTab} onOpen={c=>{setConv(c);setSub("thread");}} onNew={()=>setSub("newchat")}/>:null}
