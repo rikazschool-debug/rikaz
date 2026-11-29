@@ -40,7 +40,7 @@ export const GuardianAttendance: React.FC<{ onBack: () => void; childName?: stri
   return (
     <SScreen topInset>
       <StatusBar style="dark" />
-      <SSubBar title="الحضور والغياب" subtitle={childName ?? `${MONTHS[ym.m]} ${ym.y}`} onBack={onBack} />
+      <SSubBar card title="الحضور والغياب" subtitle={childName ?? `${MONTHS[ym.m]} ${ym.y}`} onBack={onBack} />
       {kids && kids.length > 1 && kid != null && onKid ? <GKidChips label="الأبناء" value={kid} onChange={onKid} items={kids.map((k) => ({ key: k.student_id, label: k.student ?? "" }))} /> : null}
       {rows.length ? <View style={styles.tiles}>{([["present","أيام الحضور",Check,G.mint,G.primary],["absent","أيام الغياب",X,G.dangerWash,G.danger],["late","مرات التأخر",Clock3,G.amberWash,G.amberText]] as const).map(([k,l,I,bg,fg])=>(
         <View key={k} style={styles.tile}><View style={[styles.tileIcon,{backgroundColor:bg}]}><I size={22} color={fg}/></View><AppText weight="extrabold" color={G.ink} style={{fontSize:28,lineHeight:36}}>{String((c[k]??0)+(k==="absent"?(c.in_school_absent??0):k==="present"?(c.late??0):0))}</AppText><AppText variant="caption" weight="semibold" color={G.text2}>{l}</AppText></View>))}</View> : null}
