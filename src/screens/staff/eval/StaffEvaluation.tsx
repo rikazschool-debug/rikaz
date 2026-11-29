@@ -13,14 +13,14 @@ import { useAuth } from "../../../hooks/useAuth";
 import { useLoad } from "../../../hooks/useLoad";
 import { T } from "../../../theme/teacher";
 import { evAny, makeEvCan, ROLE_LABEL } from "./caps";
-import { fmt, ItemBars, Kpi, KpiGrid, ltr, pctOf5, ScoreRing, scoreOf, shareTable, StarPicker, thisMonth, TrendChart } from "./kit";
+import { fmt, ItemBars, Kpi, KpiGrid, ltr, ExportHost, pctOf5, ScoreRing, scoreOf, shareTable, StarPicker, thisMonth, TrendChart } from "./kit";
 import { StaffVisits } from "./StaffVisits";
 
 type Tab = "summary" | "guardians" | "visits" | "monthly" | "forms";
 const TAB_LABEL: Record<Tab, string> = { summary: "الملخص والمؤشرات", guardians: "تقييمات أولياء الأمور", visits: "الزيارات الصفية", monthly: "التقييم الشهري", forms: "النماذج والإعدادات" };
 type Can = (k: string) => boolean;
 
-export const StaffEvaluation: React.FC<{ onBack: () => void }> = ({ onBack }) => {
+const StaffEvaluationInner: React.FC<{ onBack: () => void }> = ({ onBack }) => {
   const { active } = useAuth();
   const school = active?.schoolId ?? "";
   const role = active?.role ?? "principal";
@@ -404,3 +404,5 @@ const st = StyleSheet.create({
   dotDone: { backgroundColor: "#0F5145", borderColor: "#0F5145" },
   dotCur: { borderColor: "#0F5145" },
 });
+
+export const StaffEvaluation: React.FC<{ onBack: () => void }> = (p) => <><ExportHost /><StaffEvaluationInner {...p} /></>;
