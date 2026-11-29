@@ -31,19 +31,18 @@ const Rooms: React.FC<{ onBack: () => void; onOpen: (id: string) => void; grid?:
   return (
     <SSubPage title="الفصول الرقمية" subtitle="شعب المواد والمنشورات" onBack={onBack}>
       <DataState loading={q.loading} error={q.error} empty={!q.data?.length} emptyTitle="لا يوجد فصل رقمي لشعبتك بعد" onRetry={q.reload}>
-        <SSearch value={term} onChange={setTerm} placeholder="ابحث في الفصول والمنشورات" label="بحث في الفصول" />
+        {grid ? null : <SSearch value={term} onChange={setTerm} placeholder="ابحث في الفصول والمنشورات" label="بحث في الفصول" />}
         <SSection title="فصولي" />
-        {grid ? (
-          <View style={styles.tiles}>
-            {rooms.map((r, i) => { const [bg, fg] = TILE_TINTS[i % TILE_TINTS.length]!; return (
-              <SCard key={r.id} onPress={() => onOpen(r.id)} label={r.title} style={styles.tile}>
-                <View style={[styles.sChip, { backgroundColor: bg, width: 56, height: 56 }]}><School size={26} color={fg} /></View>
-                <AppText weight="extrabold" color="#0F2A25" numberOfLines={2} style={{ fontSize: 17, lineHeight: 24, marginTop: 6 }}>{r.title}</AppText>
-                <AppText color="#6B7F79" style={{ fontSize: 12.5, lineHeight: 20 }}>{[r.subjects != null ? `${r.subjects} مقرر` : null, r.posts != null ? `${r.posts} منشور` : null].filter(Boolean).join(" · ")}</AppText>
-              </SCard>
-            ); })}
-          </View>
-        ) : null}
+        {grid ? rooms.map((r) => { const st = subjectStyle(r.title); const Icon = st.icon; return (
+          <SCard key={r.id} onPress={() => onOpen(r.id)} label={r.title} style={styles.sRow}>
+            <View style={[styles.sChip, { backgroundColor: st.bg }]}><Icon size={26} color={st.fg} /></View>
+            <View style={styles.flex}>
+              <AppText weight="extrabold" color="#0F2A25" numberOfLines={2} style={{ fontSize: 17, lineHeight: 24 }}>{r.title}</AppText>
+              <AppText color="#6B7F79" style={{ fontSize: 13, lineHeight: 20 }}>{[r.subjects != null ? `${r.subjects} مقرر` : null, r.posts != null ? `${r.posts} منشور` : null].filter(Boolean).join(" · ")}</AppText>
+            </View>
+            <ChevronLeft size={20} color="#8A9C96" />
+          </SCard>
+        ); }) : null}
         {grid ? null : rooms.map((r) => (
           <SCard key={r.id} onPress={() => onOpen(r.id)} label={r.title} style={styles.sRow}>
             <View style={[styles.sChip, { backgroundColor: "#E0F1EB" }]}><School size={26} color="#0F5145" /></View>
