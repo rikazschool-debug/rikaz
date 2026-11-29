@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { BackHandler, Linking, Pressable, StyleSheet, View } from "react-native";
-import { CalendarDays, ExternalLink, GraduationCap, Headphones, LayoutGrid, MessagesSquare, MonitorSmartphone, UserRound } from "lucide-react-native";
+import { BarChart3, CalendarDays, ExternalLink, Globe, GraduationCap, Headphones, LayoutGrid, MessagesSquare, UserRound } from "lucide-react-native";
 import { BottomBar, type BottomItem } from "../../components/BottomBar";
 import { AppText, Notice } from "../../components/ui";
 import { openSection } from "../../components/StudentKit";
@@ -22,10 +22,60 @@ import { Events } from "../shared/Events";
 import { Collaboration } from "./Collaboration";
 import { TeacherAccount } from "./TeacherAccount";
 import { TeacherComm, type TeacherCommTab } from "./TeacherComm";
-import { TeacherHome } from "./TeacherHome";
 import { TeacherTimetable } from "./TeacherTimetable";
 import { EduRecords, LessonAttendance, TeacherDuties, TeacherHomework, TeacherMeetings, TeacherTasks, TeacherVisits, TodayLessons } from "./TeacherSections";
 import { GROUPS, SEC, type Sec } from "./teacherMenu";
+
+/** تبويب «الخدمات» كما في التصميم المعتمد: بحث ثم مجموعات البلاطات، ثم بطاقة بوابة الويب والدعم. */
+export const TeacherServices: React.FC<{ onSec: (s: Sec) => void; onComm: () => void; onSchedule: () => void }> = ({ onSec, onComm, onSchedule }) => {
+  const [search, setSearch] = useState("");
+  const term = search.trim();
+  const tile = (k: Sec) => ({ key: k as string, icon: SEC[k].icon, tone: TONES[k], title: SEC[k].label, hint: SEC[k].hint, onPress: () => onSec(k) });
+  const groups = [
+    { title: "التدريس والحصص", keys: ["classrooms", "lessons", "homework"] as Sec[] },
+    { title: "المهام المدرسية", keys: ["duties", "meetings", "tasks"] as Sec[] },
+    { title: "المتابعة والتواصل", keys: [] as Sec[], extra: [
+      { key: "reports", icon: BarChart3, tone: "amber" as const, title: "التقارير", hint: "ملخص الأداء والحضور", onPress: () => void Linking.openURL(CONFIG.platformUrl) },
+      { key: "comm", icon: MessagesSquare, tone: "violet" as const, title: "التواصل", hint: "أولياء الأمور والزملاء", onPress: onComm },
+      { key: "schedule", icon: CalendarDays, tone: "mint" as const, title: "جدولي", hint: "الجدول الأسبوعي", onPress: onSchedule },
+    ] },
+    { title: "الأنشطة والمجتمع", keys: ["visits", "events", "collab"] as Sec[] },
+    { title: "المتابعة والرعاية الطلابية", keys: ["referral", "talent", "student_plan", "supervision"] as Sec[] },
+  ].map((g) => {
+    const items = [...g.keys.map(tile), ...(g.extra ?? [])].filter((it) => !term || it.title.includes(term) || it.hint.includes(term));
+    return { title: g.title, items };
+  }).filter((g) => g.items.length);
+  return (
+    <SScreen>
+      <SSearch value={search} onChange={setSearch} placeholder="ابحث عن خدمة" label="البحث في الخدمات" />
+      {groups.map((g) => (
+        <View key={g.title} style={st.group}>
+          <SSection title={g.title} />
+          <View style={tStyles.grid}>{g.items.map((it) => <TTile key={it.key} compact icon={it.icon} tone={it.tone as never} title={it.title} hint={it.hint} onPress={it.onPress} />)}</View>
+        </View>
+      ))}
+      {term && !groups.length ? <Notice tone="info">لا توجد خدمات مطابقة</Notice> : null}
+      <View style={tStyles.heroLight}>
+        <View pointerEvents="none" style={tStyles.heroCircleA} /><View pointerEvents="none" style={tStyles.heroCircleB} />
+        <View style={tStyles.row}>
+          <View style={st.webIcon}><Globe size={26} color={T.onPrimary} /></View>
+          <View style={tStyles.flex}>
+            <AppText variant="title" weight="bold" color={T.ink}>بوابة الويب</AppText>
+            <AppText variant="caption" color={T.text2}>أدر الجداول والتقارير والدرجات من الحاسوب بشاشة أوسع</AppText>
+          </View>
+        </View>
+        <Pressable onPress={() => void Linking.openURL(CONFIG.platformUrl)} accessibilityRole="link" accessibilityLabel="فتح بوابة الويب" style={({ pressed }) => [st.webBtn, pressed && { opacity: 0.85 }]}>
+          <AppText variant="label" weight="bold" color={T.onPrimary}>فتح البوابة</AppText><ExternalLink size={16} color={T.onPrimary} />
+        </Pressable>
+      </View>
+      <SCard onPress={() => openSection("support")} label="الدعم والمساعدة" style={tStyles.row}>
+        <SWell icon={Headphones} tone="blue" round size={44} />
+        <View style={tStyles.flex}><AppText variant="bodyStrong" weight="bold" color={T.ink}>الدعم والمساعدة</AppText><AppText variant="caption" color={T.text2}>فريق ركاز يرد خلال ساعات العمل</AppText></View>
+        <View style={st.supportPill}><AppText variant="label" weight="bold" color={T.primary}>تواصل معنا</AppText></View>
+      </SCard>
+    </SScreen>
+  );
+};
 
 export type TeacherTab = "home" | "schedule" | "comm" | "more" | "account";
 const TABS: BottomItem<TeacherTab>[] = [
@@ -82,47 +132,19 @@ export function TeacherShell({ onSwitch }: { onSwitch: () => void }) {
   else if (sec) screen = <EduRecords kind={sec} onBack={back} />;
 
   const name = fullName || "المعلم";
-  const term = search.trim();
-  const groups = GROUPS.map((g) => ({ ...g, keys: g.keys.filter((k) => !term || SEC[k].label.includes(term) || SEC[k].hint.includes(term)) })).filter((g) => g.keys.length);
 
   let body: React.ReactNode;
-  if (tab === "home") body = <TeacherHome key={rev} name={name} revision={rev} onLesson={setLesson} onSec={setSec} onAll={() => setTab("more")} onSchedule={() => setTab("schedule")} />;
+  if (tab === "home") body = <SScreen><TodayLessons key={rev} embedded onOpen={setLesson} /></SScreen>;
   else if (tab === "schedule") body = <TeacherTimetable key={rev} onLesson={setLesson} onDuties={() => setSec("duties")} />;
   else if (tab === "account") body = <TeacherAccount onSwitch={onSwitch} onNotifications={() => showComm("notifications")} />;
   else if (tab === "comm") body = <SScreen><TeacherComm tab={commTab} onTab={setCommTab} onOpen={setConv} onNew={() => setNewChat(true)} /></SScreen>;
-  else body = (
-    <SScreen>
-      <SSearch value={search} onChange={setSearch} placeholder="ابحث عن خدمة" label="البحث في الخدمات" />
-      {groups.map((g) => (
-        <View key={g.title} style={st.group}>
-          <SSection title={g.title} />
-          <View style={tStyles.grid}>{g.keys.map((k) => <TTile key={k} compact icon={SEC[k].icon} tone={TONES[k]} title={SEC[k].label} hint={SEC[k].hint} onPress={() => setSec(k)} />)}</View>
-          {g.title === GROUPS[1]?.title && !term ? (
-            <View style={tStyles.heroLight}>
-              <SBadge label="بوابة المعلم المتكاملة" icon={MonitorSmartphone} tone="primary" />
-              <AppText variant="title" weight="bold" color={T.ink}>منصة ركاز ويب للمعلمين</AppText>
-              <AppText variant="caption" color={T.text2}>رصد الدرجات، التقارير، وبنك الأسئلة وبقية الأقسام المتقدمة على الويب.</AppText>
-              <Pressable onPress={() => void Linking.openURL(CONFIG.platformUrl)} accessibilityRole="link" accessibilityLabel="فتح منصة ركاز" style={({ pressed }) => [st.webBtn, pressed && { opacity: 0.85 }]}>
-                <AppText variant="label" weight="bold" color={T.onPrimary}>فتح المنصة</AppText><ExternalLink size={16} color={T.onPrimary} />
-              </Pressable>
-            </View>
-          ) : null}
-        </View>
-      ))}
-      {term && !groups.length ? <Notice tone="info">لا توجد خدمات مطابقة</Notice> : null}
-      <SCard onPress={() => openSection("support")} label="الدعم الفني والمساعدة" style={tStyles.row}>
-        <SWell icon={Headphones} round size={44} />
-        <View style={tStyles.flex}><AppText variant="bodyStrong" weight="bold" color={T.ink}>الدعم الفني والمساندة</AppText><AppText variant="caption" color={T.text2}>يفتح في منصة ركاز</AppText></View>
-        <AppText variant="label" weight="bold" color={T.secondary}>تواصل</AppText>
-      </SCard>
-    </SScreen>
-  );
+  else body = <TeacherServices onSec={setSec} onComm={() => setTab("comm")} onSchedule={() => setTab("schedule")} />;
 
   return (
     <FontSetContext.Provider value={READEX}>
       <View style={st.flex}>
-        {!screen && (tab === "schedule" || tab === "more") ? <STopBar hideAvatar title={tab === "schedule" ? "جدولي" : "الخدمات"} subtitle={tab === "schedule" ? weekRangeLabel(riyadhToday(), riyadhWeekday(new Date())) : "كل ما تحتاجه في مكان واحد"} onBell={() => showComm("notifications")} onAccount={() => setTab("account")} /> : null}
-        {!screen && tab !== "schedule" && tab !== "more" ? <TTopBar name={name} school={active?.schoolName} title={tab === "account" ? "حسابي" : undefined} onBell={() => showComm("notifications")} onAccount={() => setTab("account")} /> : null}
+        {!screen && (tab === "schedule" || tab === "more" || tab === "home") ? <STopBar hideAvatar title={tab === "schedule" ? "جدولي" : tab === "home" ? "تحضير الحصص" : "الخدمات"} subtitle={tab === "schedule" ? weekRangeLabel(riyadhToday(), riyadhWeekday(new Date())) : tab === "home" ? "رصد حضور حصص اليوم" : "كل ما تحتاجه في مكان واحد"} onBell={() => showComm("notifications")} onAccount={() => setTab("account")} /> : null}
+        {!screen && tab !== "schedule" && tab !== "more" && tab !== "home" ? <TTopBar name={name} school={active?.schoolName} title={tab === "account" ? "حسابي" : undefined} onBell={() => showComm("notifications")} onAccount={() => setTab("account")} /> : null}
         <View style={st.flex}>{screen ?? body}</View>
         <BottomBar items={TABS} value={tab} onChange={setTab} palette={BAR} />
       </View>
@@ -133,5 +155,7 @@ export function TeacherShell({ onSwitch }: { onSwitch: () => void }) {
 const st = StyleSheet.create({
   flex: { flex: 1, backgroundColor: T.canvas },
   group: { gap: SPACING.md },
+  webIcon: { width: 52, height: 52, borderRadius: 20, backgroundColor: T.primary, alignItems: "center", justifyContent: "center" },
+  supportPill: { backgroundColor: T.mint, borderRadius: TR.chip, paddingHorizontal: SPACING.lg, minHeight: 40, justifyContent: "center" },
   webBtn: { flexDirection: "row", alignItems: "center", gap: SPACING.xs, alignSelf: "flex-start", backgroundColor: T.primary, borderRadius: TR.chip, paddingHorizontal: SPACING.lg, minHeight: 44 },
 });

@@ -14,7 +14,7 @@ import {
   changedMarks, countMarks, DUTY_STATUS, dutyActions, EDU_STATUS, EDU_TITLE, EXEC_STATUS, HW_STATUS, LESSON_STATUS, MARK_LABEL, MARK_ORDER,
   MEETING_STATUS, nextMark, PRIORITY, slotsByDay, TASK_STATUS, type EduKind, type MarkStatus,
 } from "../../lib/teacherData";
-import { BookOpen, Building2, CalendarDays, Check, ChevronLeft, ClipboardList, Clock3, FileText, Flag, Mic, MoreVertical, Paperclip, Plus, ShieldCheck, UserRound, Users, X } from "lucide-react-native";
+import { BookOpen, Building2, Calculator, CalendarCheck, CalendarDays, Check, ChevronDown, ChevronLeft, ClipboardList, Clock3, FileText, Flag, Mic, MoreVertical, Paperclip, Plus, ShieldCheck, UserRound, Users, X } from "lucide-react-native";
 import { SPACING } from "../../theme/tokens";
 const TINTS = [{ bg: "#E3F2EC", fg: "#0F5145" }, { bg: "#FFEBD3", fg: "#B45309" }, { bg: "#EFE7FD", fg: "#6D3FD1" }, { bg: "#E4ECFD", fg: "#2F55C8" }, { bg: "#FCE4E6", fg: "#C0283A" }];
 import { HomeworkDetail } from "../shared/HomeworkDetail";
@@ -28,6 +28,8 @@ const OverflowBtn = () => (
   <Pressable accessibilityRole="button" accessibilityLabel="خيارات" onPress={() => undefined} style={styles.ovf}><MoreVertical size={20} color="#0F5145" /></Pressable>
 );
 const MARK_TONE: Record<MarkStatus, "success" | "danger" | "accent" | "muted"> = { present: "success", absent: "danger", late: "accent", excused: "muted" };
+const PERIOD_NUM: Record<string, string> = { "الأولى": "1", "الثانية": "2", "الثالثة": "3", "الرابعة": "4", "الخامسة": "5", "السادسة": "6", "السابعة": "7", "الثامنة": "8" };
+const t12 = (t: string | null | undefined) => { const h = Number.parseInt(t ?? "", 10); if (Number.isNaN(h)) return ""; return `${h % 12 || 12}:${(t ?? "").slice(3, 5)} ${h < 12 ? "ص" : "م"}`; };
 
 /* ---------- حصص اليوم ---------- */
 export const LessonCard: React.FC<{ l: Lesson; onOpen: (l: Lesson) => void; first?: boolean }> = ({ l, onOpen, first }) => (
@@ -51,12 +53,12 @@ export const TodayLessons: React.FC<{ onBack?: () => void; embedded?: boolean; o
     <DataState loading={q.loading} error={q.error} empty={!list.length} emptyTitle="لا توجد حصص لك اليوم" onRetry={q.reload}>
       <View style={styles.hero}>
         <View style={styles.heroTop}>
-          <View style={styles.dateChip}><AppText weight="extrabold" color="#FFFFFF" style={{ fontSize: 14, lineHeight: 20 }}>{schoolDate(today)}</AppText></View>
-          <View style={styles.heroTitle}><AppText weight="extrabold" color="#0F2A25" style={{ fontSize: 20, lineHeight: 28 }}>تحضير اليوم</AppText></View>
+          <View style={styles.heroTitle}><View style={styles.heroIcon}><CalendarCheck size={18} color="#0F5145" /></View><AppText weight="extrabold" color="#0F2A25" style={{ fontSize: 20, lineHeight: 28 }}>تحضير اليوم</AppText></View>
+          <View style={styles.dateChip}><AppText weight="extrabold" color="#FFFFFF" style={{ fontSize: 14, lineHeight: 20 }}>{`${DAY_NAMES[riyadhWeekday(new Date())] ?? ""} ${schoolDate(today)}`}</AppText></View>
         </View>
         <View style={styles.heroMid}>
+          <AppText weight="extrabold" color="#0F2A25" style={{ fontSize: 16, lineHeight: 22 }}>{`${done} من ${list.length} حصص`}</AppText>
           <AppText weight="extrabold" color="#0F5145" style={{ fontSize: 13, lineHeight: 18 }}>{`${Math.round(ratio * 100)}% مكتمل`}</AppText>
-          <AppText color="#6B7F79" style={{ fontSize: 14, lineHeight: 20 }}>{`${done} من ${list.length} حصص`}</AppText>
         </View>
         <View style={styles.hTrack}><View style={[styles.hFill, { width: `${Math.max(ratio, 0.04) * 100}%` }]} /></View>
       </View>
@@ -64,19 +66,20 @@ export const TodayLessons: React.FC<{ onBack?: () => void; embedded?: boolean; o
       <View style={{ gap: 12 }}>
         {list.map((l, i) => {
           const st2 = l.status === "approved" ? { t: "تم التحضير", bg: "#E3F2EC", fg: "#0F5145" } : l.status === "draft" ? { t: "قيد الرصد", bg: "#FFEBD3", fg: "#B45309" } : { t: "لم يبدأ", bg: "#EEF1F0", fg: "#6B7F79" };
+          const mins = l.end ? Math.max(0, Math.round((Date.parse(`1970-01-01T${l.end}`) - Date.parse(`1970-01-01T${l.start}`)) / 60000)) : 0;
           return (
             <View key={l.slot_id + (l.kind ?? "")} style={styles.lcard}>
               <View style={styles.lrow}>
                 <View style={styles.pcol}><View style={styles.pdot}><AppText weight="extrabold" color="#FFFFFF" style={{ fontSize: 18, lineHeight: 26 }}>{i + 1}</AppText></View><AppText color="#6B7F79" style={{ fontSize: 11, lineHeight: 16 }}>{hm(l.start)}</AppText></View>
-                <View style={styles.sicon}><BookOpen size={22} color="#0F5145" /></View>
+                <View style={styles.sicon}>{l.subject.includes("رياض") ? <Calculator size={22} color="#0F5145" /> : <BookOpen size={22} color="#0F5145" />}</View>
                 <View style={styles.flex}>
                   <AppText weight="extrabold" color="#0F2A25" numberOfLines={1} style={{ fontSize: 17, lineHeight: 24 }}>{l.kind === "daily" ? "التحضير اليومي" : l.subject}</AppText>
-                  <AppText color="#6B7F79" numberOfLines={1} style={{ fontSize: 13, lineHeight: 19 }}>{`${l.section}${l.substitute ? " · حصة بديلة" : ""}`}</AppText>
+                  <AppText color="#6B7F79" numberOfLines={1} style={{ fontSize: 13, lineHeight: 19 }}>{`${l.section.trim() && !l.section.includes("الصف") ? `الصف ${l.section}` : l.section}${l.substitute ? " · حصة بديلة" : ""}`}</AppText>
                 </View>
                 <View style={[styles.badge, { backgroundColor: st2.bg }]}><AppText weight="bold" color={st2.fg} style={{ fontSize: 12, lineHeight: 18 }}>{st2.t}</AppText></View>
               </View>
               <View style={styles.lfoot}>
-                <AppText color="#6B7F79" style={[styles.flex, { fontSize: 13, lineHeight: 19 }]}>{l.status === "approved" || l.status === "draft" ? [l.absent ? `${l.absent} غائب` : "", l.late ? `${l.late} متأخر` : ""].filter(Boolean).join(" · ") || "لا غياب" : "بانتظار الرصد"}</AppText>
+                <AppText color="#6B7F79" style={[styles.flex, { fontSize: 13, lineHeight: 19 }]}>{l.status === "approved" ? [l.absent ? `${l.absent} غائب` : "", l.late ? `${l.late} متأخر` : ""].filter(Boolean).join(" · ") || "لا غياب" : l.status === "draft" ? "بانتظار الرصد" : mins ? `${mins} دقيقة` : "بانتظار الرصد"}</AppText>
                 <Pressable onPress={() => onOpen(l)} accessibilityRole="button" style={[styles.lbtn, l.status === "approved" ? styles.lbtnSoft : null]}>
                   <AppText weight="extrabold" color={l.status === "approved" ? "#0F5145" : "#FFFFFF"} style={{ fontSize: 14, lineHeight: 20 }}>{l.status === "approved" ? "عرض" : l.status === "draft" ? "متابعة الرصد" : "بدء التحضير"}</AppText>
                 </Pressable>
@@ -105,6 +108,7 @@ export const LessonAttendance: React.FC<{ lesson: Lesson; onBack: () => void }> 
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ tone: "success" | "error"; text: string } | null>(null);
+  const [showAll, setShowAll] = useState(false);
   useEffect(() => { if (q.data) setMarks(Object.fromEntries(q.data.marks.map((m) => [m.student_id, m.status]))); }, [q.data]);
   const d = q.data;
   const counts = useMemo(() => countMarks(marks), [marks]);
@@ -123,8 +127,9 @@ export const LessonAttendance: React.FC<{ lesson: Lesson; onBack: () => void }> 
     } catch (e) { setMsg({ tone: "error", text: errorText(e) }); } finally { setBusy(false); }
   }
 
+  const eyebrow = lesson.kind === "daily" ? `${lesson.section} · ${lesson.period}` : [lesson.subject, lesson.section.trim() ? `الصف ${lesson.section}` : "", PERIOD_NUM[lesson.period] ? `الحصة ${PERIOD_NUM[lesson.period]}` : lesson.period, t12(lesson.start)].filter(Boolean).join(" · ");
   return (
-    <SubScreen title={lesson.kind === "daily" ? "التحضير اليومي" : lesson.subject} eyebrow={`${lesson.section} · ${lesson.period}`} onBack={onBack} refreshing={q.loading} onRefresh={q.reload}>
+    <SubScreen title={lesson.kind === "daily" ? "التحضير اليومي" : "تحضير الحصة"} eyebrow={eyebrow} onBack={onBack} refreshing={q.loading} onRefresh={q.reload}>
       {openErr ? <Notice tone="error">{openErr}</Notice> : null}
       <DataState loading={!openErr && (!id || q.loading) && !d} error={q.error} empty={!!d && !d.marks.length} emptyTitle="لا يوجد طلاب في هذه الشعبة" onRetry={q.reload}>
         {d ? (
@@ -137,11 +142,12 @@ export const LessonAttendance: React.FC<{ lesson: Lesson; onBack: () => void }> 
             {approved ? <Notice tone="success">التحضير معتمد. أي تعديل الآن يحتاج سببًا ويُسجّل في السجل.</Notice> : null}
             <View style={styles.secRow}><View style={styles.secBar} /><AppText weight="extrabold" color="#0F2A25" style={{ fontSize: 17, lineHeight: 24 }}>{`الطلاب (${d.marks.length})`}</AppText></View>
             <View style={styles.panel}>
-              {d.marks.map((m, i) => {
+              {(showAll ? d.marks : d.marks.slice(0, 9)).map((m, i) => {
                 const s2 = marks[m.student_id] ?? m.status;
                 const tint = TINTS[[...m.name].reduce((x, c) => (x + c.charCodeAt(0)) % 997, 0) % TINTS.length]!;
                 return (
-                  <View key={m.student_id} style={[styles.srow, i > 0 && styles.sborder]}>
+                  <View key={m.student_id} style={i > 0 && styles.sborder}>
+                  <View style={styles.srow}>
                     <View style={[styles.av, { backgroundColor: tint.bg }]}><AppText weight="extrabold" color={tint.fg} style={{ fontSize: 18, lineHeight: 26 }}>{m.name.trim().charAt(0)}</AppText></View>
                     <AppText weight="extrabold" color="#0F2A25" numberOfLines={1} style={[styles.flex, { fontSize: 16, lineHeight: 22 }]}>{m.name}</AppText>
                     <View style={styles.segs}>
@@ -156,8 +162,16 @@ export const LessonAttendance: React.FC<{ lesson: Lesson; onBack: () => void }> 
                       })}
                     </View>
                   </View>
+                  {m.note ? <View style={styles.noteBar}><Clock3 size={14} color="#B45309" /><AppText color="#B45309" style={{ fontSize: 12, lineHeight: 18 }}>{m.note}</AppText></View> : null}
+                  </View>
                 );
               })}
+              {!showAll && d.marks.length > 9 ? (
+                <Pressable onPress={() => setShowAll(true)} accessibilityRole="button" accessibilityLabel={`عرض باقي الطلاب (${d.marks.length - 9})`} style={[styles.srow, styles.sborder, { justifyContent: "center" }]}>
+                  <AppText weight="bold" color="#0F5145" style={{ fontSize: 14, lineHeight: 20 }}>{`عرض باقي الطلاب (${d.marks.length - 9})`}</AppText>
+                  <ChevronDown size={18} color="#0F5145" />
+                </Pressable>
+              ) : null}
             </View>
             {approved && changes.length ? <TextField label="سبب التعديل" value={reason} onChangeText={setReason} /> : null}
             {msg ? <Notice tone={msg.tone}>{msg.text}</Notice> : null}
@@ -229,9 +243,9 @@ export const TeacherHomework: React.FC<{ onBack: () => void }> = ({ onBack }) =>
   if (open) return <HomeworkDetail id={open} role="teacher" onBack={() => setOpen(null)} />;
   const reload = () => { hq.reload(); tq.reload(); };
   return (
-    <SubScreen title="الواجبات والاختبارات" eyebrow="التقييمات والتصحيح" onBack={onBack} refreshing={loading} onRefresh={reload}>
+    <SubScreen title="الواجبات والاختبارات" eyebrow="التقييمات والتصحيح" onBack={onBack} refreshing={loading} onRefresh={reload} action={<Pressable onPress={() => { setNote(null); setCreating("homework"); }} accessibilityRole="button" accessibilityLabel="واجب جديد" style={styles.addBtn}><Plus size={24} color="#FFFFFF" /></Pressable>}>
       <View style={styles.statRow}>
-        {([[nDone, "مصححة", "#2F55C8"], [nWait, "بانتظار التصحيح", "#B45309"], [nOpen, "مفتوحة", "#0F5145"]] as const).map(([n, l, c]) => (
+        {([[nDone, "مصححة", "#2F55C8"], [nWait, "بانتظار التصحيح", "#B45309"], [nOpen, "مفتوحة", "#2F55C8"]] as const).map(([n, l, c]) => (
           <View key={l} style={[styles.statTile, { paddingVertical: 18 }]}><AppText weight="extrabold" color={c} style={{ fontSize: 28, lineHeight: 36 }}>{n}</AppText><AppText color="#6B7F79" style={{ fontSize: 12, lineHeight: 18 }}>{l}</AppText></View>
         ))}
       </View>
@@ -241,7 +255,7 @@ export const TeacherHomework: React.FC<{ onBack: () => void }> = ({ onBack }) =>
       </View>
       <View style={styles.pills}>
         {([["all", "الكل"], ["homework", "الواجبات"], ["test", "الاختبارات"]] as const).map(([k, l]) => (
-          <Pressable key={k} onPress={() => setFilter(k)} accessibilityRole="button" accessibilityState={{ selected: filter === k }} style={[styles.pill, filter === k && styles.pillOn]}><AppText weight="extrabold" color={filter === k ? "#0F5145" : "#0F2A25"} style={{ fontSize: 15, lineHeight: 22 }}>{l}</AppText></Pressable>
+          <Pressable key={k} onPress={() => setFilter(k)} accessibilityRole="button" accessibilityState={{ selected: filter === k }} style={[styles.pill, filter === k && styles.pillSolid]}><AppText weight="extrabold" color={filter === k ? "#FFFFFF" : "#0F2A25"} style={{ fontSize: 15, lineHeight: 22 }}>{l}</AppText></Pressable>
         ))}
       </View>
       {note ? <Notice tone="success">{note}</Notice> : null}
@@ -250,7 +264,8 @@ export const TeacherHomework: React.FC<{ onBack: () => void }> = ({ onBack }) =>
         <View style={{ gap: 12 }}>
           {rows.map((h) => {
             const t = h.targets ?? 0; const sub = h.submitted ?? 0; const ratio = t ? sub / t : 0;
-            const badge = (h.to_grade ?? 0) > 0 ? { t: "بانتظار التصحيح", bg: "#FFEBD3", fg: "#B45309" } : h.status === "published" ? { t: "مفتوح", bg: "#E3F2EC", fg: "#0F5145" } : h.status === "scheduled" ? { t: "مجدول", bg: "#E4ECFD", fg: "#2F55C8" } : { t: HW_STATUS[h.status] ?? h.status, bg: "#EEF1F0", fg: "#6B7F79" };
+            const badge = (h.to_grade ?? 0) > 0 ? { t: "بانتظار التصحيح", bg: "#FFEBD3", fg: "#B45309" } : h.status === "published" ? { t: "مفتوح", bg: "#E3F2EC", fg: "#0F5145" } : h.status === "scheduled" ? { t: "مجدول", bg: "#EEF1F0", fg: "#6B7F79" } : h.status === "closed" ? { t: "تم التصحيح", bg: "#EEF1F0", fg: "#6B7F79" } : { t: HW_STATUS[h.status] ?? h.status, bg: "#EEF1F0", fg: "#6B7F79" };
+            const pastDue = h.due_at ? h.due_at.slice(0, 10) < riyadhToday() : false;
             const isTest = h.k === "test";
             return (
               <Pressable key={h.id} accessibilityRole="button" accessibilityLabel={h.title} onPress={() => setOpen(h.id)} style={styles.lcard}>
@@ -258,12 +273,12 @@ export const TeacherHomework: React.FC<{ onBack: () => void }> = ({ onBack }) =>
                   <View style={[styles.sicon, { backgroundColor: isTest ? "#EFE7FD" : "#FFEBD3", width: 52, height: 52, borderRadius: 18 }]}>{isTest ? <FileText size={24} color="#6D3FD1" /> : <ClipboardList size={24} color="#B45309" />}</View>
                   <View style={styles.flex}>
                     <AppText weight="extrabold" color="#0F2A25" numberOfLines={2} style={{ fontSize: 17, lineHeight: 24 }}>{h.title}</AppText>
-                    <AppText color="#6B7F79" numberOfLines={2} style={{ fontSize: 13, lineHeight: 19 }}>{[h.section ? `الصف ${h.section}` : null, h.due_at ? `التسليم ${dueLabel(h.due_at)}` : null].filter(Boolean).join(" · ")}</AppText>
+                    <AppText color="#6B7F79" numberOfLines={2} style={{ fontSize: 13, lineHeight: 19 }}>{[h.section ? `الصف ${h.section}` : null, h.due_at ? (pastDue ? `انتهى ${dayMonth(h.due_at.slice(0, 10))}` : `التسليم ${dueLabel(h.due_at)}`) : null].filter(Boolean).join(" · ")}</AppText>
                   </View>
                   <View style={[styles.badge, { backgroundColor: badge.bg }]}><AppText weight="bold" color={badge.fg} style={{ fontSize: 12, lineHeight: 18 }}>{badge.t}</AppText></View>
                 </View>
                 <View style={styles.heroMid}>
-                  <AppText color="#6B7F79" style={{ fontSize: 14, lineHeight: 20 }}>{t ? `${sub} من ${t} تسليم` : "لم يبدأ بعد"}</AppText>
+                  <AppText color="#6B7F79" style={{ fontSize: 14, lineHeight: 20 }}>{t ? `${sub} من ${t} ${h.status === "closed" ? "مصحح" : "تسليم"}` : "لم يبدأ بعد"}</AppText>
                   <AppText weight="extrabold" color="#0F5145" style={{ fontSize: 13, lineHeight: 18 }}>{`${Math.round(ratio * 100)}%`}</AppText>
                 </View>
                 <View style={styles.hTrack}><View style={[styles.hFill, { width: `${Math.max(ratio, 0.03) * 100}%` }]} /></View>
@@ -624,9 +639,12 @@ const styles = StyleSheet.create({
   dayTileOn: { backgroundColor: "#0F5145" },
   pill: { height: 44, paddingHorizontal: 22, borderRadius: 22, backgroundColor: "#FFFFFF", borderWidth: 2, borderColor: "transparent", alignItems: "center", justifyContent: "center" },
   pillOn: { borderColor: "#0F5145" },
+  pillSolid: { backgroundColor: "#0F5145", borderColor: "#0F5145" },
+  addBtn: { width: 46, height: 46, borderRadius: 23, backgroundColor: "#0F5145", alignItems: "center", justifyContent: "center" },
   hero: { backgroundColor: "#EAF6F1", borderWidth: 1, borderColor: "#D6ECE3", borderRadius: 28, padding: 20, gap: 14 },
   heroTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   heroTitle: { flexDirection: "row", alignItems: "center", gap: 8 },
+  heroIcon: { width: 32, height: 32, borderRadius: 12, backgroundColor: "#D7ECE2", alignItems: "center", justifyContent: "center" },
   dateChip: { backgroundColor: "#0F5145", borderRadius: 22, paddingHorizontal: 18, paddingVertical: 8 },
   heroMid: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   whenRow: { flexDirection: "row", alignItems: "center", gap: 6 },
@@ -649,6 +667,7 @@ const styles = StyleSheet.create({
   statIcon: { width: 40, height: 40, borderRadius: 14, alignItems: "center", justifyContent: "center", marginBottom: 4 },
   panel: { backgroundColor: "#FFFFFF", borderRadius: 28, paddingHorizontal: 14, paddingVertical: 6 },
   srow: { flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 10 },
+  noteBar: { flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: "#FFF1DB", borderRadius: 12, paddingHorizontal: 12, paddingVertical: 8, marginBottom: 10 },
   sborder: { borderTopWidth: 1, borderTopColor: "#E8EFEC" },
   av: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center" },
   segs: { flexDirection: "row", gap: 6 },
