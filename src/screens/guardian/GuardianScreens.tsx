@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Alert, BackHandler, Pressable, Platform, RefreshControl, StyleSheet, View } from "react-native";
 import {
-  Award, Bell, BookOpen, CalendarCheck, CalendarDays, ClipboardList, DoorOpen, IdCard, LayoutGrid, LifeBuoy, LogOut, MessagesSquare,
+  Award, Bell, BookOpen, CalendarCheck, CalendarDays, ClipboardList, DoorOpen, IdCard, LayoutGrid, LifeBuoy, LogOut, MessageCircle, MessagesSquare,
   Car, Megaphone, PartyPopper, GraduationCap, Mail, Phone, Repeat, School, ShieldCheck, Users, Wallet, ChevronLeft, Clock3, UserRound, type LucideIcon,
 } from "lucide-react-native";
 import { BottomBar, type BottomItem } from "../../components/BottomBar";
@@ -42,7 +42,7 @@ export type GuardianTab = "account" | "comm" | "home" | "kids" | "more";
 const TABS: BottomItem<GuardianTab>[] = [
   {key:"home",label:"أبنائي",icon:Users},
   {key:"kids",label:"الجدول",icon:CalendarCheck},
-  {key:"comm",label:"التواصل",icon:MessagesSquare},
+  {key:"comm",label:"التواصل",icon:MessageCircle},
   {key:"more",label:"الخدمات",icon:LayoutGrid},
   {key:"account",label:"حسابي",icon:UserRound},
 ];
