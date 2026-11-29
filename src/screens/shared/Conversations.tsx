@@ -1,8 +1,9 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Alert, Pressable, StyleSheet, TextInput, View } from "react-native";
-import { Briefcase, Check, Plus, Send, Users } from "lucide-react-native";
+import { Briefcase, Check, Plus, Send, Users, X } from "lucide-react-native";
 import { AppText, Button, Notice, TextField } from "../../components/ui";
 import { Chips, DataState, Panel, Pill, SubScreen } from "../../components/StudentKit";
+import { SubScreen as TSubScreen } from "../../components/teacher/TInner";
 import { GradButton } from "../../components/entry/EntryKit";
 import { SSection, SSearch } from "../../components/student/SKit";
 import {
@@ -237,32 +238,44 @@ const ROLE_AR: Record<string, string> = {
 };
 
 /** محادثة المعلم الجديدة: مع ولي أمر طالب من تكليفه الساري، أو مع زميل في مدرسته — كما في المنصة. */
-export const TeacherNewChat: React.FC<{ onBack: () => void; onCreated: (id: string) => void }> = ({ onBack, onCreated }) => {
+type GuardianRow = { guardian_id: string; full_name: string; relationship: string | null; student_id: string; student: string; section: string | null };
+export const TeacherNewChat: React.FC<{ onBack: () => void; onCreated: (id: string) => void; previewPicked?: string[] }> = ({ onBack, onCreated, previewPicked }) => {
   const { active } = useAuth();
   const school = active?.schoolId ?? "";
   const [mode, setMode] = useState<"family" | "staff">("family");
-  const [student, setStudent] = useState("");
-  const [picked, setPicked] = useState<string[]>([]);
+  const [picked, setPicked] = useState<string[]>(previewPicked ?? []);
   const [to, setTo] = useState("");
   const [search, setSearch] = useState("");
+  const [sec, setSec] = useState("");
   const [body, setBody] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const students = useLoad(() => (mode === "family" ? fetchTeacherStudents(school) : Promise.resolve([])), [mode, school]);
-  const guardians = useLoad(() => (student ? fetchFamilyContacts(student) : Promise.resolve([])), [student]);
   const staff = useLoad(() => (mode === "staff" ? fetchStaffDirectory(school) : Promise.resolve([])), [mode, school]);
   const uniq = [...new Map((students.data ?? []).map((x) => [x.student_id, x])).values()];
+  // أولياء أمور كل طلاب التكليف قائمة واحدة مسطحة كما في التصميم، مع شعبة كل طالب.
+  const guardians = useLoad(async (): Promise<GuardianRow[]> => {
+    if (mode !== "family" || !uniq.length) return [];
+    const rows = await Promise.all(uniq.map(async (x) => {
+      const gs = await fetchFamilyContacts(x.student_id).catch(() => [] as { guardian_id: string; full_name: string; relationship: string | null }[]);
+      return gs.map((g) => ({ guardian_id: g.guardian_id, full_name: g.full_name, relationship: g.relationship, student_id: x.student_id, student: x.full_name, section: x.section }));
+    }));
+    const flat = rows.flat();
+    return [...new Map(flat.map((r) => [`${r.guardian_id}:${r.student_id}`, r])).values()];
+  }, [mode, students.data]);
+  const sections = [...new Set(uniq.map((x) => x.section).filter((x): x is string => !!x))].sort((a, b) => b.localeCompare(a, "ar"));
   const term = search.trim();
-  const shownStudents = uniq.filter((x) => !term || x.full_name.includes(term));
+  const shownGuardians = (guardians.data ?? []).filter((r) => (!sec || r.section === sec) && (!term || r.full_name.includes(term) || r.student.includes(term)));
   const shownStaff = (staff.data ?? []).filter((x) => !term || x.full_name.includes(term));
+  const pickedRows = (guardians.data ?? []).filter((r) => picked.includes(r.guardian_id));
   const start = async () => {
     setBusy(true); setErr(null);
     try {
       const me = (await myUserId()) ?? "";
       let last = "";
       if (mode === "staff") last = await startDirectConversation(school, to);
-      else for (const g of picked) {
-        const id = await startFamilyConversation(student, g, me);
+      else for (const r of pickedRows) {
+        const id = await startFamilyConversation(r.student_id, r.guardian_id, me);
         last = id;
         if (body.trim()) await sendMessage(id, body.trim(), newKey()).catch(() => undefined);
       }
@@ -270,45 +283,63 @@ export const TeacherNewChat: React.FC<{ onBack: () => void; onCreated: (id: stri
       if (last) onCreated(last);
     } catch (e) { setErr(errorText(e)); } finally { setBusy(false); }
   };
-  const radio = (on: boolean) => <View style={[styles.radio, on && styles.radioOn]} />;
+  const check = (on: boolean) => <View style={[styles.gCheck, on && styles.gCheckOn]}>{on ? <Check size={16} color="#FFFFFF" strokeWidth={3} /> : null}</View>;
+  const composer = (
+    <View style={styles.newComposer}>
+      <TextInput value={body} onChangeText={setBody} placeholder="اكتب رسالتك الأولى..." placeholderTextColor="#8A9B96" style={styles.newInput} multiline maxLength={4000} />
+      <Pressable onPress={() => void start()} accessibilityRole="button" accessibilityLabel="بدء المحادثة" disabled={busy || (mode === "staff" ? !to : !picked.length)} style={({ pressed }) => [styles.newSend, (busy || (mode === "staff" ? !to : !picked.length)) && { opacity: 0.5 }, pressed && { opacity: 0.85 }]}>
+        <Send size={22} color="#FFFFFF" style={{ transform: [{ scaleX: -1 }] }} />
+      </Pressable>
+    </View>
+  );
   return (
-    <SubScreen title="محادثة جديدة" eyebrow="اختر المستلم ثم اكتب رسالتك" onBack={onBack}>
+    <TSubScreen title="محادثة جديدة" eyebrow="اختر المستلم ثم اكتب رسالتك" onBack={onBack} footer={composer}>
       <View style={{ flexDirection: "row", gap: 12 }}>{([["family", "ولي أمر طالب", "تواصل مع أسرة الطالب", Users, "#FDEFD9", "#C46A0A"], ["staff", "زميل", "معلم أو إداري", Briefcase, "#E6EEFF", "#2F5BD3"]] as const).map(([k, l, h, I, bg, fg]) => { const on = mode === k; return (
-        <Pressable key={k} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={l} onPress={() => { setMode(k); setTo(""); setPicked([]); setStudent(""); setSearch(""); }} style={[styles.kidCard, { alignItems: "flex-start", paddingHorizontal: 16 }, on && { borderColor: "#0F5145", backgroundColor: "#EAF6F0" }]}>
-          <View style={{ width: 52, height: 52, borderRadius: 16, backgroundColor: bg, alignItems: "center", justifyContent: "center" }}><I size={24} color={fg} /></View>
+        <Pressable key={k} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={l} onPress={() => { setMode(k); setTo(""); setPicked([]); setSec(""); setSearch(""); }} style={[styles.kidCard, on && { borderColor: "#0F5145", backgroundColor: "#EAF6F0" }]}>
+          <View style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: bg, alignItems: "center", justifyContent: "center" }}><I size={24} color={fg} /></View>
           <AppText weight="extrabold" color="#0F2A25" style={{ fontSize: 17, lineHeight: 24 }}>{l}</AppText>
-          <AppText variant="caption" color="#6B7F79">{h}</AppText>
-          {on ? <View style={[styles.radio, styles.radioOn, { position: "absolute", top: 12, start: 12 }]}><Check size={14} color="#fff" strokeWidth={3} /></View> : null}
+          <AppText variant="caption" color="#6B7F79" align="center">{h}</AppText>
+          {on ? <View style={[styles.gCheck, styles.gCheckOn, { position: "absolute", top: 12, end: 12 }]}><Check size={16} color="#FFFFFF" strokeWidth={3} /></View> : null}
         </Pressable>); })}</View>
       <SSearch value={search} onChange={setSearch} placeholder="ابحث بالاسم أو اسم الطالب" label="بحث بالاسم" />
       {mode === "family" ? (
         <>
-          <AppText variant="label" weight="bold">الطالب (من طلاب تكليفك الساري)</AppText>
-          <DataState loading={students.loading} error={students.error} empty={!shownStudents.length} emptyTitle="لا يوجد طلاب ضمن تكليفك الساري" onRetry={students.reload}>
+          {sections.length ? (
+            <View style={styles.chipRow}>
+              {["", ...sections].map((c) => { const on = sec === c; return (
+                <Pressable key={c || "all"} onPress={() => setSec(c)} accessibilityRole="button" accessibilityState={{ selected: on }} style={[styles.chip, on && styles.chipOn]}>
+                  <AppText weight="extrabold" color={on ? "#FFFFFF" : "#0F2A25"} style={{ fontSize: 14, lineHeight: 20 }}>{c || "الكل"}</AppText>
+                </Pressable>); })}
+            </View>
+          ) : null}
+          <View style={styles.secHead}><View style={styles.secBar} /><AppText weight="extrabold" color="#0F2A25" style={{ fontSize: 17, lineHeight: 24 }}>أولياء الأمور</AppText></View>
+          <DataState loading={students.loading || guardians.loading} error={students.error || guardians.error} empty={!shownGuardians.length} emptyTitle="لا يوجد أولياء أمور موثّقون لطلابك" onRetry={guardians.reload}>
             <Panel>
-              {shownStudents.slice(0, 60).map((x, i) => (
-                <Pressable key={x.student_id} onPress={() => { setStudent(x.student_id); setPicked([]); }} accessibilityRole="radio" accessibilityState={{ checked: student === x.student_id }} style={[styles.conv, i > 0 && styles.border]}>
-                  {radio(student === x.student_id)}
-                  <View style={styles.flex}><AppText variant="bodyStrong">{x.full_name}</AppText><AppText variant="micro" color={COLORS.mutedForeground}>{[x.section && `شعبة ${x.section}`, x.subject].filter(Boolean).join(" · ")}</AppText></View>
-                </Pressable>
-              ))}
+              {shownGuardians.slice(0, 80).map((r, i) => {
+                const on = picked.includes(r.guardian_id);
+                const tint = CT[[...r.full_name].reduce((x, c) => (x + c.charCodeAt(0)) % 997, 0) % CT.length]!;
+                return (
+                  <Pressable key={`${r.guardian_id}:${r.student_id}`} onPress={() => setPicked(on ? picked.filter((y) => y !== r.guardian_id) : [...picked, r.guardian_id])} accessibilityRole="checkbox" accessibilityState={{ checked: on }} style={[styles.conv, i > 0 && styles.border]}>
+                    <View style={[styles.gAvatar, { backgroundColor: tint.bg }]}><AppText weight="extrabold" color={tint.fg} style={{ fontSize: 18, lineHeight: 26 }}>{r.full_name.trim().charAt(0)}</AppText></View>
+                    <View style={styles.flex}><AppText variant="bodyStrong">{r.full_name}</AppText><AppText variant="micro" color={COLORS.mutedForeground}>{[`${r.relationship === "أم" ? "ولية أمر" : "ولي أمر"} ${r.student}`, r.section].filter(Boolean).join(" · ")}</AppText></View>
+                    {check(on)}
+                  </Pressable>
+                );
+              })}
             </Panel>
           </DataState>
-          {student ? (
-            <DataState loading={guardians.loading} error={guardians.error} empty={!guardians.data?.length} emptyTitle="لا يوجد ولي أمر موثّق ومخوّل بالمتابعة ولديه حساب" onRetry={guardians.reload}>
-              <AppText variant="label" weight="bold">المستلمون</AppText>
-              <Panel>
-                {(guardians.data ?? []).map((g, i) => {
-                  const on = picked.includes(g.guardian_id);
-                  return (
-                    <Pressable key={g.guardian_id} onPress={() => setPicked(on ? picked.filter((y) => y !== g.guardian_id) : [...picked, g.guardian_id])} accessibilityRole="checkbox" accessibilityState={{ checked: on }} style={[styles.conv, i > 0 && styles.border]}>
-                      {radio(on)}
-                      <View style={styles.flex}><AppText variant="bodyStrong">{g.full_name}</AppText>{g.relationship ? <AppText variant="micro" color={COLORS.mutedForeground}>{g.relationship}</AppText> : null}</View>
-                    </Pressable>
-                  );
-                })}
-              </Panel>
-            </DataState>
+          {pickedRows.length ? (
+            <View style={{ gap: 8 }}>
+              <AppText variant="label" weight="bold">{`المستلمون (${pickedRows.length})`}</AppText>
+              <View style={styles.chipRow}>
+                {pickedRows.map((r) => (
+                  <Pressable key={r.guardian_id} onPress={() => setPicked(picked.filter((y) => y !== r.guardian_id))} accessibilityRole="button" accessibilityLabel={`إزالة ${r.full_name}`} style={styles.pickChip}>
+                    <AppText weight="bold" color="#0F5145" style={{ fontSize: 13, lineHeight: 19 }}>{r.full_name}</AppText>
+                    <X size={14} color="#0F5145" />
+                  </Pressable>
+                ))}
+              </View>
+            </View>
           ) : null}
         </>
       ) : (
@@ -316,17 +347,15 @@ export const TeacherNewChat: React.FC<{ onBack: () => void; onCreated: (id: stri
           <Panel>
             {shownStaff.slice(0, 80).map((x, i) => (
               <Pressable key={x.user_id} onPress={() => setTo(x.user_id)} accessibilityRole="radio" accessibilityState={{ checked: to === x.user_id }} style={[styles.conv, i > 0 && styles.border]}>
-                {radio(to === x.user_id)}
+                {check(to === x.user_id)}
                 <View style={styles.flex}><AppText variant="bodyStrong">{x.full_name}</AppText><AppText variant="micro" color={COLORS.mutedForeground}>{[x.role && (ROLE_AR[x.role] ?? ""), x.department].filter(Boolean).join(" · ")}</AppText></View>
               </Pressable>
             ))}
           </Panel>
         </DataState>
       )}
-      <TextField label="الرسالة الأولى (اختياري)" value={body} onChangeText={setBody} multiline maxLength={4000} />
       {err ? <Notice tone="error">{err}</Notice> : null}
-      <Button title="بدء المحادثة" onPress={() => void start()} loading={busy} disabled={mode === "staff" ? !to : !picked.length} />
-    </SubScreen>
+    </TSubScreen>
   );
 };
 
@@ -336,6 +365,18 @@ export { Pill };
 const CT = [{ bg: "#EDE4FB", fg: "#7A3FD6" }, { bg: "#E6EEFF", fg: "#2F5BD3" }, { bg: "#FDEFD9", fg: "#C46A0A" }, { bg: "#FCE4EE", fg: "#C0306C" }, { bg: "#DDF1EB", fg: "#0F7A6A" }, { bg: "#FAF1D2", fg: "#A67C00" }];
 const styles = StyleSheet.create({
   step: { width: 36, height: 36, borderRadius: 18, backgroundColor: "#0F5145", alignItems: "center", justifyContent: "center" },
+  gCheck: { width: 26, height: 26, borderRadius: 13, borderWidth: 2, borderColor: "#C9D6D1", alignItems: "center", justifyContent: "center" },
+  gCheckOn: { backgroundColor: "#0F5145", borderColor: "#0F5145" },
+  gAvatar: { width: 46, height: 46, borderRadius: 23, alignItems: "center", justifyContent: "center" },
+  chipRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  chip: { height: 40, paddingHorizontal: 18, borderRadius: 20, backgroundColor: "#FFFFFF", borderWidth: 2, borderColor: "transparent", alignItems: "center", justifyContent: "center" },
+  chipOn: { backgroundColor: "#0F5145" },
+  secHead: { flexDirection: "row", alignItems: "center", gap: 10, marginTop: 4 },
+  secBar: { width: 4, height: 20, borderRadius: 3, backgroundColor: "#176B5D" },
+  pickChip: { flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: "#DFF0E8", borderRadius: 18, paddingHorizontal: 12, paddingVertical: 8 },
+  newComposer: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 16, paddingVertical: 10, backgroundColor: "#F3F9F6" },
+  newInput: { flex: 1, minHeight: 48, maxHeight: 120, borderWidth: 1.5, borderColor: "#DCE8E3", borderRadius: 26, backgroundColor: "#fff", paddingHorizontal: 18, paddingVertical: 10, fontFamily: FONTS.regular, fontSize: 15, textAlign: "right", color: COLORS.foreground },
+  newSend: { width: 52, height: 52, borderRadius: 26, backgroundColor: "#11524A", alignItems: "center", justifyContent: "center" },
   kidCard: { flex: 1, alignItems: "center", gap: 8, paddingVertical: 20, borderRadius: 28, backgroundColor: "#fff", borderWidth: 1.5, borderColor: "transparent" },
   meta: { flexDirection: "row", alignItems: "center", gap: 6 },
   time: { fontSize: 12, lineHeight: 18 },

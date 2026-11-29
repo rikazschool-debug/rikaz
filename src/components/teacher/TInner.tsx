@@ -67,7 +67,7 @@ export const DataState: React.FC<{ loading?: boolean; error?: boolean; missing?:
 };
 
 /** Inner page: floating white capsule header (back, optional leading avatar, title and subtitle, optional action) over an emerald-canvas body. */
-export const SubScreen: React.FC<{ title: string; eyebrow?: string; onBack?: () => void; children: React.ReactNode; refreshing?: boolean; onRefresh?: () => void; leading?: React.ReactNode; action?: React.ReactNode }> = ({ title, eyebrow, onBack, children, refreshing, onRefresh, leading, action }) => {
+export const SubScreen: React.FC<{ title: string; eyebrow?: string; onBack?: () => void; children: React.ReactNode; refreshing?: boolean; onRefresh?: () => void; leading?: React.ReactNode; action?: React.ReactNode; footer?: React.ReactNode }> = ({ title, eyebrow, onBack, children, refreshing, onRefresh, leading, action, footer }) => {
   const insets = useSafeAreaInsets();
   return (
     <View style={s.flex}>
@@ -92,6 +92,7 @@ export const SubScreen: React.FC<{ title: string; eyebrow?: string; onBack?: () 
         contentContainerStyle={s.content}>
         {children}
       </ScrollView>
+      {footer}
     </View>
   );
 };
@@ -100,8 +101,8 @@ const s = StyleSheet.create({
   flex: { flex: 1, backgroundColor: T.canvas },
   headWrap: { paddingHorizontal: 16, paddingBottom: 6, width: "100%", maxWidth: 600, alignSelf: "center" },
   titles: { flex: 1, alignItems: "flex-start" },
-  title: { fontSize: 17, lineHeight: 24 },
-  sub: { fontSize: 12, lineHeight: 18 },
+  title: { fontSize: 22, lineHeight: 30 },
+  sub: { fontSize: 13, lineHeight: 19 },
   headRow: { flexDirection: "row", alignItems: "center", gap: 10, padding: 8, borderRadius: 32, backgroundColor: "#FFFFFF", shadowColor: "#0F5145", shadowOpacity: 0.1, shadowRadius: 14, shadowOffset: { width: 0, height: 5 }, elevation: 4 },
   back: { width: 46, height: 46, borderRadius: 16, backgroundColor: "#E8F3EE", alignItems: "center", justifyContent: "center" },
   content: { paddingHorizontal: SPACING.lg, paddingTop: SPACING.lg, paddingBottom: SPACING.xxxl + SPACING.lg, gap: SPACING.lg, width: "100%", maxWidth: 600, alignSelf: "center" },

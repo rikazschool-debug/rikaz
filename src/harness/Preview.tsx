@@ -1,5 +1,5 @@
 import React from "react";
-import { TeacherShell } from "../screens/teacher/TeacherShell";
+import { TeacherShell, TeacherServices } from "../screens/teacher/TeacherShell";
 import { HomeworkDetail } from "../screens/shared/HomeworkDetail";
 import { Classrooms } from "../screens/shared/Classrooms";
 import { Events } from "../screens/shared/Events";
@@ -51,6 +51,99 @@ import { STopBar } from "../components/student/SKit";
 import { BottomBar } from "../components/BottomBar";
 import { GraduationCap, MessageCircle, Home, CalendarDays, MessagesSquare, LayoutGrid, UserRound } from "lucide-react-native";
 
+
+// Harness-only: fixed clock per case (null = real time).
+let FAKE_NOW: number | null = null;
+const RealDate = Date;
+class HarnessDate extends RealDate {
+  constructor(...args: unknown[]) { super(...(args.length ? args : [FAKE_NOW ?? RealDate.now()]) as []); }
+  static now() { return FAKE_NOW ?? RealDate.now(); }
+}
+(globalThis as unknown as { Date: typeof Date }).Date = HarnessDate as typeof Date;
+
+// Harness-only: per-case data overrides (keyed by case name) so each screen gets the mockup's exact sample data.
+const CASE_DATA: Record<string, { NOW?: number | null; MOCKS?: Record<string, unknown>; TBL?: Record<string, unknown> }> = {
+  "t-tt": {
+    NOW: Date.parse("2026-11-29T04:40:00.000Z"),
+    MOCKS: { la_my_lessons: [] },
+    TBL: {
+      timetable_slots: [
+        { id: "s1", day: 0, periods: { name: "الأولى", sort_order: 1, start_time: "07:30:00", end_time: "08:15:00" }, courses: { subjects: { name: "الرياضيات" } }, sections: { name: "أ", grades: { name: "الثالث" } }, rooms: { name: "12" } },
+        { id: "s2", day: 0, periods: { name: "الثانية", sort_order: 2, start_time: "08:20:00", end_time: "09:05:00" }, courses: { subjects: { name: "الرياضيات" } }, sections: { name: "ب", grades: { name: "الثالث" } }, rooms: { name: "14" } },
+        { id: "s3", day: 0, periods: { name: "الثالثة", sort_order: 3, start_time: "09:25:00", end_time: "10:10:00" }, courses: { subjects: { name: "الرياضيات" } }, sections: { name: "ج", grades: { name: "الثاني" } }, rooms: { name: "9" } },
+        { id: "s5", day: 0, periods: { name: "الخامسة", sort_order: 5, start_time: "11:10:00", end_time: "12:25:00" }, courses: { subjects: { name: "الرياضيات" } }, sections: { name: "د", grades: { name: "الأول" } }, rooms: { name: "3" } },
+      ],
+    },
+  },
+  "t-lessons": {
+    MOCKS: {
+      la_my_lessons: [
+        { slot_id: "s1", start: "07:30:00", end: "08:15:00", period: "الأولى", subject: "رياضيات", section: "3/أ", session_id: "x", status: "approved", absent: 2, late: 1 },
+        { slot_id: "s2", start: "08:20:00", end: "09:05:00", period: "الثانية", subject: "رياضيات", section: "3/ب", session_id: "y", status: "draft", absent: 0, late: 0 },
+        { slot_id: "s3", start: "09:25:00", end: "10:10:00", period: "الثالثة", subject: "رياضيات", section: "2/ج", session_id: null, status: "none", absent: 0, late: 0 },
+        { slot_id: "s4", start: "10:15:00", end: "11:00:00", period: "الرابعة", subject: "رياضيات", section: "1/ج", session_id: null, status: "none", absent: 0, late: 0 },
+        { slot_id: "s5", start: "11:10:00", end: "11:55:00", period: "الخامسة", subject: "رياضيات", section: "1/د", session_id: null, status: "none", absent: 0, late: 0 },
+      ],
+    },
+  },
+  "t-att": {
+    MOCKS: {
+      la_get: { id: "x", date: "2026-11-29", status: "draft", rev: 1, can_edit: true, subject: "رياضيات", section: "3/أ", period: "الأولى", teacher: "م", approved_at: null, marks: [
+        { student_id: "1", name: "سارة أحمد", status: "present", note: null }, { student_id: "2", name: "خالد المطيري", status: "present", note: null },
+        { student_id: "3", name: "ريم القحطاني", status: "absent", note: null }, { student_id: "4", name: "يوسف العتيبي", status: "present", note: null },
+        { student_id: "5", name: "لينا الزهراني", status: "late", note: "وصلت الساعة 7:42 ص" }, { student_id: "6", name: "فيصل الحربي", status: "present", note: null },
+        { student_id: "7", name: "نورة السبيعي", status: "present", note: null }, { student_id: "8", name: "عبدالله الشمري", status: "absent", note: null },
+        { student_id: "9", name: "مها الدوسري", status: "present", note: null }, { student_id: "10", name: "سعود الغامدي", status: "present", note: null },
+        { student_id: "11", name: "رغد العنزي", status: "present", note: null }, { student_id: "12", name: "لمى الشهري", status: "present", note: null } ] },
+    },
+  },
+  "t-hw": {
+    MOCKS: {
+      homework_list: [
+        { id: "h1", title: "حل تمارين الفصل الثالث", kind: "homework", subject: "الرياضيات", section: "3/أ", status: "published", due_at: "2026-12-01T20:00:00Z", targets: 27, submitted: 18, late: 0, to_grade: 0 },
+        { id: "h2", title: "ورقة عمل الدوال", kind: "homework", subject: "الرياضيات", section: "2/ج", status: "published", due_at: "2026-11-26T20:00:00Z", targets: 26, submitted: 25, late: 0, to_grade: 4 },
+        { id: "h3", title: "قراءة درس الفصل الرابع", kind: "homework", subject: "الرياضيات", section: "3/أ", status: "published", due_at: "2026-12-03T20:00:00Z", targets: 25, submitted: 6, late: 0, to_grade: 0 },
+        { id: "h4", title: "تدريبات المعادلات", kind: "homework", subject: "الرياضيات", section: "3/ب", status: "published", due_at: "2026-11-27T20:00:00Z", targets: 24, submitted: 24, late: 1, to_grade: 5 },
+        { id: "h5", title: "حل مسائل الجمع", kind: "homework", subject: "الرياضيات", section: "1/د", status: "published", due_at: "2026-11-25T20:00:00Z", targets: 22, submitted: 22, late: 0, to_grade: 3 },
+        { id: "h6", title: "مراجعة الجداول", kind: "homework", subject: "الرياضيات", section: "2/ج", status: "closed", due_at: "2026-11-20T20:00:00Z", targets: 26, submitted: 26, late: 0, to_grade: 0 },
+        { id: "h7", title: "واجب الكسور", kind: "homework", subject: "الرياضيات", section: "3/أ", status: "closed", due_at: "2026-11-18T20:00:00Z", targets: 27, submitted: 26, late: 0, to_grade: 0 },
+        { id: "h8", title: "تمارين القسمة", kind: "homework", subject: "الرياضيات", section: "3/ب", status: "closed", due_at: "2026-11-16T20:00:00Z", targets: 24, submitted: 24, late: 0, to_grade: 0 },
+        { id: "t1", title: "اختبار قصير: المعادلات", kind: "test", subject: "الرياضيات", section: "3/ب", status: "scheduled", due_at: "2026-12-06T07:30:00Z", targets: null, submitted: null, late: null, to_grade: null },
+        { id: "t2", title: "اختبار الوحدة الثانية", kind: "test", subject: "الرياضيات", section: "1/أ", status: "closed", due_at: "2026-11-25T08:00:00Z", targets: 27, submitted: 27, late: 0, to_grade: 0 },
+        { id: "t3", title: "اختبار قصير: الجمع", kind: "test", subject: "الرياضيات", section: "1/د", status: "published", due_at: "2026-12-02T08:00:00Z", targets: 22, submitted: 0, late: 0, to_grade: 0 },
+        { id: "t4", title: "اختبار الفصل الأول", kind: "test", subject: "الرياضيات", section: "3/أ", status: "published", due_at: "2026-11-24T08:00:00Z", targets: 27, submitted: 27, late: 0, to_grade: 6 },
+        { id: "t5", title: "اختبار قصير: القياس", kind: "test", subject: "الرياضيات", section: "2/ج", status: "published", due_at: "2026-11-23T08:00:00Z", targets: 26, submitted: 25, late: 0, to_grade: 4 },
+        { id: "t6", title: "اختبار الوحدة الأولى", kind: "test", subject: "الرياضيات", section: "3/أ", status: "closed", due_at: "2026-11-10T08:00:00Z", targets: 27, submitted: 27, late: 0, to_grade: 0 },
+        { id: "t7", title: "اختبار قصير: الأشكال", kind: "test", subject: "الرياضيات", section: "3/ب", status: "closed", due_at: "2026-11-09T08:00:00Z", targets: 24, submitted: 24, late: 0, to_grade: 0 },
+        { id: "t8", title: "اختبار قصير: الأعداد", kind: "test", subject: "الرياضيات", section: "1/أ", status: "closed", due_at: "2026-11-05T08:00:00Z", targets: 22, submitted: 22, late: 0, to_grade: 0 },
+        { id: "t9", title: "اختبار قصير: الطرح", kind: "test", subject: "الرياضيات", section: "1/د", status: "closed", due_at: "2026-11-04T08:00:00Z", targets: 21, submitted: 21, late: 0, to_grade: 0 },
+        { id: "t10", title: "اختبار قصير: الضرب", kind: "test", subject: "الرياضيات", section: "2/ج", status: "closed", due_at: "2026-11-03T08:00:00Z", targets: 26, submitted: 26, late: 0, to_grade: 0 },
+        { id: "t11", title: "اختبار قصير: الكسور", kind: "test", subject: "الرياضيات", section: "3/أ", status: "closed", due_at: "2026-11-02T08:00:00Z", targets: 27, submitted: 27, late: 0, to_grade: 0 },
+        { id: "t12", title: "اختبار تجريبي", kind: "test", subject: "الرياضيات", section: "3/ب", status: "closed", due_at: "2026-10-29T08:00:00Z", targets: 24, submitted: 24, late: 0, to_grade: 0 },
+      ],
+    },
+  },
+  "t-nchat": {
+    MOCKS: {
+      teacher_students: [
+        { student_id: "st1", full_name: "سارة", section: "3/أ", subject: "الرياضيات" },
+        { student_id: "st2", full_name: "خالد", section: "1/أ", subject: "الرياضيات" },
+        { student_id: "st3", full_name: "ريم", section: "3/ب", subject: "الرياضيات" },
+        { student_id: "st4", full_name: "يوسف", section: "3/ب", subject: "الرياضيات" },
+        { student_id: "st5", full_name: "لينا", section: "2/ج", subject: "الرياضيات" },
+      ],
+    },
+  },
+};
+// Harness-only: guardians per student for the t-nchat picker (family_contacts by _student).
+const FAMILY_CONTACTS: Record<string, unknown> = {
+  st1: [{ guardian_id: "g1", full_name: "أحمد السيد", relationship: "أب" }],
+  st2: [{ guardian_id: "g2", full_name: "فيصل الحربي", relationship: "أب" }],
+  st3: [{ guardian_id: "g3", full_name: "نورة العتيبي", relationship: "أم" }],
+  st4: [{ guardian_id: "g4", full_name: "محمد القحطاني", relationship: "أب" }],
+  st5: [{ guardian_id: "g5", full_name: "سلمى الزهراني", relationship: "أم" }],
+};
+let CURRENT_CASE = "";
 
 // Harness-only: canned REST answers so data-bound screens render without a session.
 const MOCKS: Record<string, unknown> = {
@@ -127,10 +220,20 @@ const TBL: Record<string, unknown> = {
 const realFetch = globalThis.fetch;
 globalThis.fetch = ((input: RequestInfo | URL, init?: RequestInit) => {
   const url = String(typeof input === "string" ? input : (input as Request).url ?? input);
+  const OV = CASE_DATA[CURRENT_CASE] ?? {};
   const m = url.match(/\/rest\/v1\/rpc\/(\w+)/);
-  if (m) return Promise.resolve(new Response(JSON.stringify(MOCKS[m[1]!] ?? null), { status: 200, headers: { "content-type": "application/json" } }));
+  if (m) {
+    const fn = m[1]!;
+    let body: Record<string, unknown> = {}; try { body = JSON.parse(String(init?.body ?? "{}")) as Record<string, unknown>; } catch { /* ignore */ }
+    let v: unknown = fn === "family_contacts" ? (FAMILY_CONTACTS[String(body._student ?? "")] ?? []) : ((OV.MOCKS ?? {})[fn] ?? MOCKS[fn]);
+    if (fn === "homework_list" && Array.isArray(v)) v = (v as { kind?: string }[]).filter((r) => !body._kind || r.kind === body._kind);
+    return Promise.resolve(new Response(JSON.stringify(v ?? null), { status: 200, headers: { "content-type": "application/json" } }));
+  }
   const tb = url.match(/\/rest\/v1\/(\w+)\?/);
-  if (tb && TBL[tb[1]!] !== undefined) return Promise.resolve(new Response(JSON.stringify(TBL[tb[1]!]), { status: 200, headers: { "content-type": "application/json" } }));
+  if (tb) {
+    const tv = (OV.TBL ?? {})[tb[1]!] ?? TBL[tb[1]!];
+    if (tv !== undefined) return Promise.resolve(new Response(JSON.stringify(tv), { status: 200, headers: { "content-type": "application/json" } }));
+  }
   if (/\/rest\/v1\/circulars\?/.test(url)) return Promise.resolve(new Response(JSON.stringify([
     { id: "c1", title: "اعتماد جدول الاختبارات النهائية", body: "نود إشعاركم باعتماد جدول الاختبارات النهائية للفصل الدراسي الأول، يرجى الاطلاع على التفاصيل.", status: "published", created_at: "2026-11-29T05:00:00Z", published_at: "2026-11-29T05:00:00Z", version: 1, ack_required: true, circular_recipients: [], circular_acks: [] },
     { id: "c2", title: "تنبيه بشأن الإجازة الرسمية", body: "تعلن المدرسة عن إجازة رسمية يوم الخميس القادم.", status: "published", created_at: "2026-11-27T05:00:00Z", published_at: "2026-11-27T05:00:00Z", version: 1, ack_required: false, circular_recipients: [], circular_acks: [] } ]), { status: 200, headers: { "content-type": "application/json" } }));
@@ -151,7 +254,7 @@ const slots = [
   { day: 0, period: "السابعة", sort: 7, start: "12:05:00", end: "12:50:00", subject: "الحاسب الآلي", teacher: "ماجد الشمري" },
 ];
 const bar = [
-  { key: "home", label: "الرئيسية", icon: GraduationCap }, { key: "schedule", label: "جدولي", icon: CalendarDays }, { key: "comm", label: "التواصل", icon: MessageCircle },
+  { key: "home", label: "الحصص", icon: GraduationCap }, { key: "schedule", label: "جدولي", icon: CalendarDays }, { key: "comm", label: "التواصل", icon: MessageCircle },
   { key: "more", label: "الخدمات", icon: LayoutGrid }, { key: "account", label: "حسابي", icon: UserRound },
 ];
 const BAR = { active: "#0F5145", inactive: "#7C908A", surface: "#FFFFFF" };
@@ -186,9 +289,11 @@ const nrows = [
   { id: "6", title: "تنبيه غياب", body: "غابت سارة عن الحصة الثالثة", created_at: ago(24 * 5), read_at: nowIso, link: null },
 ] as never;
 const Screen: React.FC<{ name: string }> = ({ name }) => {
+  CURRENT_CASE = name;
+  FAKE_NOW = CASE_DATA[name]?.NOW ?? null;
   if (name === "g-att") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><StudentScope studentId="1" schoolId="1"><GuardianAttendance onBack={noop} /></StudentScope></View></FontSetContext.Provider>;
   if (name === "g-fin") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><ChildFinance studentId="1" name="سارة" onBack={noop} /></View></FontSetContext.Provider>;
-  if (name === "t-tt") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><TeacherTimetable onLesson={noop} onDuties={noop} /></View></FontSetContext.Provider>;
+  if (name === "t-tt") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><STopBar hideAvatar title="جدولي" subtitle="29 نوفمبر - 3 ديسمبر" unread onBell={noop} onAccount={noop} /><View style={{ flex: 1 }}><TeacherTimetable onLesson={noop} onDuties={noop} /></View><BottomBar items={bar as never} value="schedule" onChange={noop} palette={BAR} /></View></FontSetContext.Provider>;
   if (name === "t-hw") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><TeacherHomework onBack={noop} /></View></FontSetContext.Provider>;
   if (name === "t-tasks") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><TeacherTasks onBack={noop} /></View></FontSetContext.Provider>;
   if (name === "t-meet") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><TeacherMeetings onBack={noop} /></View></FontSetContext.Provider>;
@@ -207,6 +312,7 @@ const Screen: React.FC<{ name: string }> = ({ name }) => {
   if (name === "s-rooms") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><Classrooms onBack={noop} canComment grid /></View></FontSetContext.Provider>;
   if (name === "s-events") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><Events onBack={noop} /></View></FontSetContext.Provider>;
   if (name === "g-circ") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><ScrollView><Circulars /></ScrollView></View></FontSetContext.Provider>;
+  if (name === "t-sec") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><STopBar hideAvatar title="الخدمات" subtitle="كل ما تحتاجه في مكان واحد" unread onBell={noop} onAccount={noop} /><View style={{ flex: 1 }}><TeacherServices onSec={noop} onComm={noop} onSchedule={noop} /></View><BottomBar items={bar as never} value="more" onChange={noop} palette={BAR} /></View></FontSetContext.Provider>;
   if (name === "t-tt2") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><TeacherTimetable onLesson={noop} onDuties={noop} /></View></FontSetContext.Provider>;
   if (name === "s-pickup") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><StudentPickup onBack={noop} /></View></FontSetContext.Provider>;
   if (name === "g-pickup") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><GuardianPickup onBack={noop} /></View></FontSetContext.Provider>;
@@ -223,8 +329,8 @@ const Screen: React.FC<{ name: string }> = ({ name }) => {
   if (name === "t-nchat") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><TeacherNewChat onBack={noop} onCreated={noop} /></View></FontSetContext.Provider>;
   if (name === "g-hwd") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><HomeworkDetail id="h1" role="guardian" onBack={noop} /></View></FontSetContext.Provider>;
   if (name.startsWith("g-home")) return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><GuardianShell onSwitch={noop} /></View></FontSetContext.Provider>;
-  if (name === "t-lessons") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><TodayLessons onBack={noop} onOpen={noop} /></View></FontSetContext.Provider>;
-  if (name === "t-att") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><LessonAttendance lesson={{ slot_id: "s1", start: "07:30:00", period: "الأولى", subject: "رياضيات", section: "3/أ", session_id: "x", status: "draft", absent: 0, late: 0 }} onBack={noop} /></View></FontSetContext.Provider>;
+  if (name === "t-lessons") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><STopBar hideAvatar title="تحضير الحصص" subtitle="رصد حضور حصص اليوم" unread onBell={noop} onAccount={noop} /><View style={{ flex: 1 }}><SScreen><TodayLessons embedded onOpen={noop} /></SScreen></View><BottomBar items={bar as never} value="home" onChange={noop} palette={BAR} /></View></FontSetContext.Provider>;
+  if (name === "t-att") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><LessonAttendance lesson={{ slot_id: "s1", start: "07:30:00", end: "08:15:00", period: "الأولى", subject: "رياضيات", section: "3/أ", session_id: "x", status: "draft", absent: 2, late: 1 }} onBack={noop} /></View></FontSetContext.Provider>;
   if (name === "t-comm") {
     const rows = [
       { id: "1", title: "أحمد السيد (ولي أمر)", kind: "guardian", last_body: "شكراً أستاذ، سأتابع الواجب مع سارة", last_at: new Date(Date.now() - 3600_000).toISOString(), unread: 2 },

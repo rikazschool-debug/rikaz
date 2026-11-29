@@ -9,9 +9,9 @@ import { fetchMyDuties, fetchMyLessons, fetchMyTimetable, type Lesson } from "..
 import { useAuth } from "../../hooks/useAuth";
 import { useLoad } from "../../hooks/useLoad";
 import { DAY_NAMES, hm, riyadhToday, riyadhWeekday, schoolDate } from "../../lib/studentData";
-import { riyadhMinutes } from "../../lib/studentDay";
+import { BREAK_MIN, riyadhMinutes, toMinutes } from "../../lib/studentDay";
 import { DUTY_STATUS, EXEC_STATUS, slotsByDay, type TeacherSlot } from "../../lib/teacherData";
-import { dayMonth, lessonProgress, timeState, upcoming, shortDay, weekDate, weekLoad, withBreaks } from "../../lib/teacherDay";
+import { byStart, dayMonth, lessonProgress, timeState, upcoming, shortDay, weekDate, weekLoad } from "../../lib/teacherDay";
 import { T, TR } from "../../theme/teacher";
 import { SPACING } from "../../theme/tokens";
 
@@ -78,7 +78,23 @@ export function TeacherTimetable({ onLesson, onDuties }: { onLesson: (l: Lesson)
 
   const first = rows[0]; const last = rows[rows.length - 1];
   const dateLabel = `${DAY_NAMES[day] ?? ""}، ${dayMonth(weekDate(today, wd, day))}`;
-  const items = withBreaks(rows);
+  // فجوة قصيرة بين حصتين = استراحة؛ فجوة بطول حصة أو أكثر = «حصة فارغة» برقمها الناقص، كما في التصميم.
+  const items = useMemo(() => {
+    const sorted = byStart(rows);
+    const out: ({ kind: "item"; item: TeacherSlot; index: number } | { kind: "break"; start: string; end: string; num: number } | { kind: "gap"; start: string; end: string; num: number })[] = [];
+    sorted.forEach((r, i) => {
+      out.push({ kind: "item", item: r, index: i });
+      const n = sorted[i + 1];
+      const end = toMinutes(r.end ?? null);
+      const next = toMinutes(n?.start ?? null);
+      if (n && end !== null && next !== null && next - end >= BREAK_MIN) {
+        const num = (r.sort || i + 1) + 1;
+        out.push({ kind: next - end >= 45 ? "gap" : "break", start: r.end as string, end: n.start as string, num });
+      }
+    });
+    return out;
+  }, [rows]);
+  const totalPeriods = items.filter((it) => it.kind !== "break").length;
   return (
     <SScreen refresh={<RefreshControl refreshing={q.loading} onRefresh={() => { q.reload(); lq.reload(); }} tintColor={T.primary} />}>
       <DataState loading={q.loading && !q.data} error={q.error} empty={!q.data?.length} emptyTitle="لا توجد حصص لك في الجدول المنشور" onRetry={q.reload}>
@@ -96,7 +112,7 @@ export function TeacherTimetable({ onLesson, onDuties }: { onLesson: (l: Lesson)
           <View style={tStyles.row}>
             <View style={tStyles.flex}>
               <AppText weight="extrabold" color={T.ink} style={{ fontSize: 22, lineHeight: 30 }}>{dateLabel}</AppText>
-              <AppText variant="caption" color={T.text2}>{rows.length ? `${rows.length} حصص · من ${c12m(first?.start ?? null)} إلى ${c12m(last?.end ?? null)}` : "لا توجد حصص"}</AppText>
+              <AppText variant="caption" color={T.text2}>{rows.length ? `${totalPeriods} حصص · من ${c12m(first?.start ?? null)} إلى ${c12m(last?.end ?? null)}` : "لا توجد حصص"}</AppText>
             </View>
             <View style={st.heroIcon}><CalendarDays size={30} color={T.onPrimary} /></View>
           </View>
@@ -104,6 +120,7 @@ export function TeacherTimetable({ onLesson, onDuties }: { onLesson: (l: Lesson)
         <SSection title={`حصص ${DAY_NAMES[day] ?? ""}`} />
         {rows.length ? <View style={st.list}>{items.map((it) => {
           if (it.kind === "break") return <View key={`b${it.start}`} style={st.break}><View style={st.breakIcon}><Coffee size={18} color={T.text2} /></View><AppText variant="label" color={T.text2} style={tStyles.flex}>استراحة</AppText><AppText variant="caption" color={T.text2}>{`${hm(it.start)} - ${hm(it.end)}`}</AppText></View>;
+          if (it.kind === "gap") return <View key={`g${it.start}`} style={st.break}><View style={tStyles.flex}><AppText variant="label" weight="bold" color={T.ink}>حصة فارغة</AppText><AppText variant="caption" color={T.text2}>{`${hm(it.start)} - ${hm(it.end)}`}</AppText></View><AppText variant="bodyStrong" weight="bold" color={T.text2}>{it.num}</AppText></View>;
           const s2 = it.item; const state = isToday ? timeState(s2, now) : "none"; const lesson = lessonFor(s2);
           const live = focus?.item.id === s2.id && focus?.live;
           return (
@@ -112,7 +129,7 @@ export function TeacherTimetable({ onLesson, onDuties }: { onLesson: (l: Lesson)
               <View style={st.subjIcon}>{s2.subject.includes("رياض") ? <Calculator size={24} color={T.primary} /> : <BookOpen size={24} color={T.primary} />}</View>
               <View style={tStyles.flex}>
                 <AppText weight="extrabold" color={T.ink} numberOfLines={1} style={{ fontSize: 17, lineHeight: 24 }}>{s2.subject}</AppText>
-                <AppText variant="caption" color={T.text2} numberOfLines={1}>{[s2.section, s2.room ? `قاعة ${s2.room}` : ""].filter(Boolean).join(" · ")}</AppText>
+                <AppText variant="caption" color={T.text2} numberOfLines={1}>{[s2.section.trim() ? `الصف ${s2.section}` : "", s2.room ? (s2.room.includes("قاعة") ? s2.room : `قاعة ${s2.room}`) : ""].filter(Boolean).join(" · ")}</AppText>
               </View>
               {state === "done" ? <SBadge label="انتهت" tone="muted" /> : live ? <SBadge label="جارية الآن" tone="mint" /> : isToday ? <SBadge label="قادمة" tone="blue" /> : null}
             </Pressable>
