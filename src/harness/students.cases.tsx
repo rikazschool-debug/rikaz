@@ -16,7 +16,14 @@ import { GuardianFormSheet, GuardianDetailSheet } from "../screens/staff/student
 import { BulkBar } from "../screens/staff/students/BulkBar";
 import { Sheet } from "../screens/staff/students/kit";
 
-const hash = typeof window !== "undefined" ? window.location.hash.replace("#", "") : "";
+const rawHash = typeof window !== "undefined" ? decodeURIComponent(window.location.hash.replace("#", "")) : "";
+const hash = rawHash.split("@")[0]!;
+const clickText = rawHash.split("@")[1];
+if (typeof document !== "undefined") document.documentElement.dir = "rtl"; // الـ Modal على الويب يُرسم خارج الجذر؛ على الجهاز RTL مفروض عبر I18nManager
+if (clickText && typeof window !== "undefined") setTimeout(() => {
+  const els = [...document.querySelectorAll("div")].filter((d) => d.children.length === 0 && d.textContent?.trim() === clickText);
+  const e = els[0]; if (e) { let n: HTMLElement | null = e as HTMLElement; for (let i = 0; i < 6 && n; i++) { n.dispatchEvent(new MouseEvent("click", { bubbles: true })); n = n.parentElement; } }
+}, 3500);
 const view = hash.endsWith("-view");
 const TAGS = [
   { id: "t1", name: "موهوب", color: "green", kinds: ["student", "teacher"], active: true, uses: 4 },
