@@ -24,7 +24,7 @@ export const Events: React.FC<{ onBack?: () => void; embedded?: boolean }> = ({ 
     <DataState loading={q.loading} error={q.error} onRetry={q.reload}>
       <SPillTabs label="الفعاليات" value={tab} onChange={setTab} items={[{ key: "events", label: "الفعاليات" }, { key: "courses", label: "الدورات" }, { key: "apps", label: "طلباتي" }]} />
       {tab === "events" ? (
-        q.data?.events.length ? <View style={styles.list}><SSection title="الفعاليات القادمة" />{q.data.events.map((e) => <EventCard key={`${e.id}-${e.student_id ?? ""}`} e={e} guardian={!!q.data?.guardian} onDone={q.reload} />)}</View>
+        q.data?.events.length ? <View style={styles.list}><SSection title="الفعاليات القادمة" />{q.data.events.map((e, i) => <EventCard key={`${e.id}-${e.student_id ?? ""}`} idx={i} e={e} guardian={!!q.data?.guardian} onDone={q.reload} />)}</View>
           : <DataState empty emptyTitle="لا توجد فعاليات حاليًا" />
       ) : null}
       {tab === "courses" ? (
@@ -63,7 +63,7 @@ export const Events: React.FC<{ onBack?: () => void; embedded?: boolean }> = ({ 
   return <SSubPage title="الأنشطة والفعاليات" subtitle="الفعاليات القادمة في المدرسة" onBack={onBack ?? (() => undefined)} refreshing={q.loading} onRefresh={q.reload}>{body}</SSubPage>;
 };
 
-const EventCard: React.FC<{ e: FamilyEvent; guardian: boolean; onDone: () => void }> = ({ e, guardian, onDone }) => {
+const EventCard: React.FC<{ e: FamilyEvent; idx: number; guardian: boolean; onDone: () => void }> = ({ e, idx, guardian, onDone }) => {
   const [open, setOpen] = useState(false);
   const [name, setName] = useState(e.consent?.decision ? "" : "");
   const [phone, setPhone] = useState("");
@@ -84,14 +84,14 @@ const EventCard: React.FC<{ e: FamilyEvent; guardian: boolean; onDone: () => voi
     <SCard style={styles.card}>
       <View style={styles.row}>
         {first ? (
-          <View style={[styles.date, { backgroundColor: TINTS[(e.title.length) % TINTS.length]!.bg }]}>
-            <AppText weight="extrabold" color={TINTS[(e.title.length) % TINTS.length]!.fg} style={{ fontSize: 26, lineHeight: 32 }}>{dayNum(first.starts_at)}</AppText>
-            <AppText weight="bold" color={TINTS[(e.title.length) % TINTS.length]!.fg} style={{ fontSize: 13, lineHeight: 18 }}>{monthName(first.starts_at)}</AppText>
+          <View style={[styles.date, { backgroundColor: TINTS[idx % TINTS.length]!.bg }]}>
+            <AppText weight="extrabold" color={TINTS[idx % TINTS.length]!.fg} style={{ fontSize: 26, lineHeight: 32 }}>{dayNum(first.starts_at)}</AppText>
+            <AppText weight="bold" color={TINTS[idx % TINTS.length]!.fg} style={{ fontSize: 13, lineHeight: 18 }}>{monthName(first.starts_at)}</AppText>
           </View>
         ) : null}
         <View style={styles.flex}>
           <AppText weight="extrabold" color="#0F2A25" style={{ fontSize: 17, lineHeight: 24 }}>{e.title}</AppText>
-          {[e.student, e.school, e.location].filter(Boolean).length ? <View style={styles.meta}><MapPin size={16} color="#8A9C96" /><AppText color="#6B7F79" numberOfLines={1} style={styles.metaTxt}>{[e.student, e.school, e.location].filter(Boolean).join(" · ")}</AppText></View> : null}
+          {[e.student, e.location].filter(Boolean).length ? <View style={styles.meta}><MapPin size={16} color="#8A9C96" /><AppText color="#6B7F79" numberOfLines={1} style={styles.metaTxt}>{[e.student, e.location].filter(Boolean).join(" · ")}</AppText></View> : null}
           {first ? <View style={styles.meta}><Clock size={16} color="#8A9C96" /><AppText color="#6B7F79" style={styles.metaTxt}>{timeOf(first.starts_at)}</AppText></View> : null}
         </View>
         <Pill label={e.status === "published" ? EVT_KIND[e.kind] ?? e.kind : EVT_STATUS[e.status] ?? e.status} tone={e.status === "cancelled" ? "danger" : "primary"} />
