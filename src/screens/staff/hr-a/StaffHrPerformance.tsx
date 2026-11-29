@@ -197,7 +197,7 @@ function Detail({ id, onDone }: { id: string; onDone: () => void }) {
           <TextField label="مسوغات القرار" value={res.note} onChangeText={(v) => setRes({ ...res, note: v })} />
         </FormCard>
       ) : null}
-      {(r.events ?? []).length > 0 ? <EventLog rows={r.events!.map((e) => ({ at: ridayh(e.at), label: ACT[e.action] ?? e.action, by: e.by, reason: e.reason }))} /> : null}
+      {(r.events ?? []).length > 0 ? <EventLog rows={r.events!.map((e) => ({ at: ltr(ridayh(e.at)), label: ACT[e.action] ?? e.action, by: e.by, reason: e.reason }))} /> : null}
     </>
   );
 }
