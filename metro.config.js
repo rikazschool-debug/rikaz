@@ -16,6 +16,5 @@ config.resolver.nodeModulesPaths = [
   path.resolve(projectRoot, "node_modules"),
   ...(hasWorkspaceNodeModules ? [workspaceNodeModules] : []),
 ];
-config.resolver.unstable_enableSymlinks = true;
 
 module.exports = config;
