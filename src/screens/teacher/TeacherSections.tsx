@@ -313,10 +313,10 @@ export const TeacherHomework: React.FC<{ onBack: () => void }> = ({ onBack }) =>
             return (
               <Pressable key={h.id} accessibilityRole="button" accessibilityLabel={h.title} onPress={() => setOpen(h.id)} style={[styles.lcard, { paddingVertical: 15 }]}>
                 <View style={styles.lrow}>
-                  <View style={[styles.sicon, { backgroundColor: isTest ? "#EFE7FD" : "#FFEBD3", width: 52, height: 52, borderRadius: 18 }]}>{isTest ? <FileText size={24} color="#6D3FD1" /> : <ClipboardList size={24} color="#B45309" />}</View>
+                  <View style={[styles.sicon, { backgroundColor: isTest ? "#EFE7FD" : "#FFEBD3", width: 48, height: 48, borderRadius: 16 }]}>{isTest ? <FileText size={22} color="#6D3FD1" /> : <ClipboardList size={22} color="#B45309" />}</View>
                   <View style={styles.flex}>
-                    <AppText weight="extrabold" color="#0F2A25" numberOfLines={1} style={{ fontSize: 16, lineHeight: 23 }}>{h.title}</AppText>
-                    <AppText color="#6B7F79" numberOfLines={1} style={{ fontSize: 12.5, lineHeight: 18 }}>{[h.section ? `الصف ${h.section}` : null, due].filter(Boolean).join(" · ")}</AppText>
+                    <AppText weight="extrabold" color="#0F2A25" numberOfLines={2} style={{ fontSize: 17, lineHeight: 24 }}>{h.title}</AppText>
+                    <AppText color="#6B7F79" numberOfLines={2} style={{ fontSize: 13, lineHeight: 19 }}>{[h.section ? `الصف ${h.section}` : null, due].filter(Boolean).join(" · ")}</AppText>
                   </View>
                   <View style={[styles.badge, { backgroundColor: badge.bg }]}><AppText weight="bold" color={badge.fg} style={{ fontSize: 12, lineHeight: 18 }}>{badge.t}</AppText></View>
                 </View>
