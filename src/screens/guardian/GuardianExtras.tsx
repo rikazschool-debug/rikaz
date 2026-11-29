@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Linking, StyleSheet, View } from "react-native";
+import { Linking, Pressable, StyleSheet, View } from "react-native";
 import { AppText, Button, Notice, TextField } from "../../components/ui";
 import { Chips, DataState, Panel, Pill, SubScreen } from "../../components/StudentKit";
 import {
@@ -20,6 +20,7 @@ export const Circulars: React.FC = () => {
   const q = useLoad(() => fetchCirculars(active?.schoolId ?? ""), [active?.schoolId]);
   const [open, setOpen] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
+  const [flt, setFlt] = useState("all");
   const me = q.data?.me ?? null;
   const show = (c: Circular) => {
     setOpen(open === c.id ? null : c.id);
@@ -33,12 +34,14 @@ export const Circulars: React.FC = () => {
   return (
     <DataState loading={q.loading} error={q.error} empty={!q.data?.rows.length} emptyTitle="لا توجد تعاميم" onRetry={q.reload}>
       {err ? <Notice tone="error">{err}</Notice> : null}
+      <Chips label="تصفية التعاميم" value={flt} onChange={setFlt} items={[{ key: "all", label: "الكل" }, { key: "unread", label: "غير مقروءة" }, { key: "imp", label: "تتطلب إقرارًا" }]} />
       <View style={styles.list}>
-        {(q.data?.rows ?? []).map((c) => {
+        {(q.data?.rows ?? []).filter((c) => flt === "all" || (flt === "unread" ? !!c.circular_recipients?.find((x) => x.user_id === me && !x.opened_at) : !!c.ack_required)).map((c) => {
           const unread = !!c.circular_recipients?.find((x) => x.user_id === me && !x.opened_at);
           const need = needsAck(c, me);
           return (
-            <Panel key={c.id} style={[styles.card, { borderRadius: 28, gap: SPACING.sm }]}>
+            <Pressable key={c.id} accessibilityRole="button" accessibilityLabel={c.title} onPress={() => show(c)}>
+            <Panel style={[styles.card, { borderRadius: 28, gap: SPACING.sm }]}>
               <View style={styles.row}>
                 {unread ? <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: "#1FA67A" }} /> : null}
                 <View style={styles.flex} />
@@ -50,9 +53,9 @@ export const Circulars: React.FC = () => {
               </View>
               {open === c.id ? <AppText variant="body">{c.body ?? ""}</AppText> : <AppText variant="body" color={COLORS.mutedForeground} numberOfLines={2}>{c.body ?? ""}</AppText>}
               {need ? <View style={{ flexDirection: "row" }}><Pill label="يتطلب إقرارًا" tone="danger" /></View> : null}
-              <Button title={open === c.id ? "إخفاء" : "قراءة التعميم"} variant="ghost" onPress={() => show(c)} />
               {open === c.id && need ? <Button title="أقرّ بالاطلاع" onPress={() => void ack(c)} /> : null}
             </Panel>
+            </Pressable>
           );
         })}
       </View>
