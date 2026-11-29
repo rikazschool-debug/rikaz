@@ -21,7 +21,7 @@ import {
 } from "./model/gifted";
 import { FamilyGifted, FollowupForm, NomEvidenceForm, NominationWizard, ParticipantCard, PlanEditor, ProgramForm, StudentFile, Targeting, WorkAttach, WorkForm } from "./StaffGiftedForms";
 import { calendarItems } from "./model/gifted";
-import { FormBox, Kpi, KpiGrid, Note, Pick, Sub, VIEW_ONLY, fmtDay, ltr, openLink } from "./careKit";
+import { FormBox, Kpi, KpiGrid, Note, Pick, Sub, VIEW_ONLY, fmtDay, ltr, openLink, shareTable } from "./careKit";
 
 type Tab = "board" | "nominations" | "students" | "plans" | "programs" | "works" | "reports";
 const TAB_DEFS: { key: Tab; label: string; coordOnly: boolean }[] = [
@@ -326,7 +326,7 @@ const Reports: React.FC<{ school: string }> = ({ school }) => {
     const [students, plans, progs, works] = await Promise.all([rpc<GtStudentRow[]>("gt_students", { _school: school }), rpc<Plan[]>("gt_plan_list", { _school: school }), rpc<Program[]>("gt_prog_list", { _school: school }), rpc<Work[]>("gt_work_list", { _school: school })]);
     return { students, plans, progs, works };
   }, [school]);
-  const [id, setId] = useState<ReportId>("inventory");
+  const [id, setId] = useState<ReportId>("inventory"); const { busy, run, node } = useRunner();
   const rep = d.data ? buildReport(id, d.data) : null;
   return (
     <>
@@ -335,8 +335,10 @@ const Reports: React.FC<{ school: string }> = ({ school }) => {
       {d.loading ? null : d.error ? <StaffList loading={false} error rows={[]} emptyTitle="" onRetry={d.reload} render={() => null} /> : rep ? (
         <>
           <Note>{rep.summary}</Note>
+          {node}
+          {rep.rows.length ? <Button title="مشاركة التقرير (نص CSV)" variant="secondary" disabled={busy} onPress={() => void run(async () => { await rpc("gt_export_log", { _school: school, _report: id, _format: "csv", _rows: rep.rows.length, _filters: {} }); await shareTable(`رعاية الموهوبين — ${REPORTS[id].title}`, [], rep.headers, rep.rows as (string | number | null)[][], `${REPORTS[id].def} لا يتضمن التقرير نتائج المقاييس الخارجية.`); }, "")} /> : null}
           {rep.rows.slice(0, 60).map((r, i) => <FormBox key={i}>{r.map((c, k) => (c === "" ? null : <Note key={k}>{`${rep.headers[k]}: ${c}`}</Note>))}</FormBox>)}
-          {rep.rows.length > 60 ? <Note>{`يُعرض أول 60 سطرًا من ${rep.rows.length}. التقرير الكامل والتصدير (Excel/PDF/طباعة) في نسخة الويب.`}</Note> : <Note>التصدير (Excel/PDF/طباعة) متاح في نسخة الويب.</Note>}
+          {rep.rows.length > 60 ? <Note>{`يُعرض أول 60 سطرًا من ${rep.rows.length}. التقرير الكامل يُشارك كنص CSV بالزر أعلاه (الويب يصدّر Excel وPDF وطباعة).`}</Note> : <Note>التصدير (Excel/PDF/طباعة) متاح في نسخة الويب.</Note>}
         </>
       ) : null}
     </>

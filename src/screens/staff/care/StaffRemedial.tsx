@@ -20,7 +20,7 @@ import {
   type EduKind, type EduRecord, type EduStats, type GoalDetail, type PlanData, type PlanFilter, type PlanTab, type Share, type TGoal,
 } from "./model/edu";
 import { EvidenceAdd } from "./EvidenceAdd";
-import { DateField, Fld, FormBox, Kpi, KpiGrid, Note, Pick, PickList, Sheet, Sub, Toggle, VIEW_ONLY, fmtDateTime, ltr, openLink } from "./careKit";
+import { DateField, Fld, FormBox, Kpi, KpiGrid, Note, Pick, PickList, Sheet, Sub, Toggle, VIEW_ONLY, fmtDateTime, ltr, openLink, shareTable } from "./careKit";
 
 type Kind = "student_plan" | "teacher_plan";
 type Opt = { id: string; name: string; stage_id?: string; grade_id?: string; section_id?: string };
@@ -63,6 +63,7 @@ export const StaffRemedial: React.FC<{ onBack: () => void }> = ({ onBack }) => {
 const PlanBoard: React.FC<{ school: string; kind: Kind; open: (id: string) => void; create: () => void }> = ({ school, kind, open, create }) => {
   const [f, setF] = useState<PlanFilter>(EMPTY_PLAN_FILTER);
   const [page, setPage] = useState(0); const [filt, setFilt] = useState(false);
+  const { active } = useAuth(); const { busy: exporting, run: runExp, node: expNode } = useRunner();
   const opts = useLoad(() => rpc<PlanOpts>("edu_plan_filters", { _school: school, _kind: kind }), [school, kind]);
   const stats = useLoad(() => rpc<EduStats>("edu_stats", { _school: school, _kind: kind, _f: f }), [school, kind, JSON.stringify(f)]);
   const list = useLoad(() => rpc<PlanList>("edu_find", { _school: school, _kind: kind, _f: f, _offset: page * 25, _limit: 25 }), [school, kind, JSON.stringify(f), page]);
@@ -102,7 +103,15 @@ const PlanBoard: React.FC<{ school: string; kind: Kind; open: (id: string) => vo
       {total > 25 ? (
         <StaffActions><Button title="السابق" variant="secondary" disabled={!page} onPress={() => setPage(page - 1)} /><Button title={`التالي (${ltr(`${page + 1}/${Math.ceil(total / 25)}`)})`} variant="secondary" disabled={(page + 1) * 25 >= total} onPress={() => setPage(page + 1)} /></StaffActions>
       ) : null}
-      <Note>تصدير Excel وPDF والطباعة متاحة في نسخة الويب.</Note>
+      {list.data?.can_export ? <Button title="مشاركة الجدول (نص CSV)" variant="secondary" disabled={exporting} onPress={() => void runExp(async () => {
+        const all: EduRecord[] = []; let off = 0; let tot = 0;
+        do { const rr = await rpc<PlanList>("edu_find", { _school: school, _kind: kind, _f: f, _offset: off, _limit: 500 }); tot = rr.total; all.push(...rr.rows); off += 500; if (!rr.rows.length) break; } while (off < tot);
+        const student = kind !== "teacher_plan"; const prog = (r: EduRecord) => (r.goals.length ? `الأنشطة ${r.goals_done ?? 0}/${r.goals.length} · الإتقان ${r.mastered ?? 0}/${r.goals.length}` : "—");
+        const labels = [f.tab ? PLAN_TABS[f.tab] : "كل الخطط", active?.schoolName ?? "", f.status && PLAN_STATUS[f.status], f.from && `من ${f.from}`, f.to && `إلى ${f.to}`].filter((x): x is string => !!x);
+        await shareTable(kind === "teacher_plan" ? "خطط تحسين المعلمين" : "الخطط العلاجية", labels, [student ? "الطالب" : "المعلم", "الخطة", "المقرر", student ? "المهارة" : "المجال", "المسؤول", "الحالة", "الموعد القادم", "التقدم", "آخر متابعة"], all.map((r) => [r.person, r.title, r.course ? `${r.course}${r.section_label ? ` (${r.section_label})` : ""}` : "", r.skill || (EDU_CATEGORIES[kind][r.category] ?? ""), r.responsible || r.owner_name || "", PLAN_STATUS[r.status] ?? r.status, r.next_date ?? "", prog(r), r.last_session ?? "لا جلسات"]), "تنفيذ النشاط لا يعني إتقان الهدف");
+      }, "")} /> : null}
+      {expNode}
+      <Note>التصدير نص CSV عبر المشاركة (الويب يصدّر Excel وPDF وطباعة).</Note>
       <Sheet visible={filt} title="تصفية الخطط" onClose={() => setFilt(false)}>
         {kind === "student_plan" ? (
           <>

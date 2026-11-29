@@ -8,10 +8,39 @@ import React, { useState } from "react";
 import { StaffActions, StaffBtn as Button } from "../../../components/staff/StaffKit";
 import { useLoad } from "../../../hooks/useLoad";
 import { careRpc as rpc, uploadStored } from "../../../api/staff-care";
+import * as ImagePicker from "expo-image-picker";
 import { pickDocuments, pickImages } from "../../shared/ChatMedia";
 import { Fld, FormBox, Note, Pick, PickList, ltr } from "./careKit";
 
 type Picked = { key: string; uri: string; name: string; mime: string; size: number };
+let editSeq = 0;
+/** صورة واحدة مع محرّر النظام (قص وتدوير) لأن تدوير البكسلات برمجيًا يحتاج حزمة أصلية غير متاحة. */
+export async function pickEdited(camera: boolean): Promise<Picked[] | "denied"> {
+  const perm = camera ? await ImagePicker.requestCameraPermissionsAsync() : await ImagePicker.requestMediaLibraryPermissionsAsync();
+  if (!perm.granted) return "denied";
+  const opts: ImagePicker.ImagePickerOptions = { mediaTypes: ["images"], quality: 0.7, allowsEditing: true };
+  const r = camera ? await ImagePicker.launchCameraAsync(opts) : await ImagePicker.launchImageLibraryAsync(opts);
+  if (r.canceled) return [];
+  return r.assets.map((a) => ({ key: `e${++editSeq}-${Date.now()}`, uri: a.uri, name: `صورة-${Date.now()}.jpg`, mime: a.mimeType || "image/jpeg", size: a.fileSize ?? 0 }));
+}
+/** قائمة الصفحات قبل الرفع: ترتيب (أعلى/أسفل) وإزالة. */
+export const PageList: React.FC<{ pages: Picked[]; setPages: (f: (x: Picked[]) => Picked[]) => void }> = ({ pages, setPages }) => {
+  const move = (i: number, d: number) => setPages((ps) => { const n = [...ps]; const j = i + d; if (j < 0 || j >= n.length) return ps; [n[i], n[j]] = [n[j]!, n[i]!]; return n; });
+  return (
+    <>
+      {pages.map((p, i) => (
+        <FormBox key={p.key}>
+          <Note>{`${ltr(i + 1)}. ${p.name}`}</Note>
+          <StaffActions>
+            <Button title="أعلى" variant="secondary" disabled={i === 0} onPress={() => move(i, -1)} />
+            <Button title="أسفل" variant="secondary" disabled={i === pages.length - 1} onPress={() => move(i, 1)} />
+            <Button title="إزالة" variant="secondary" onPress={() => setPages((x) => x.filter((y) => y.key !== p.key))} />
+          </StaffActions>
+        </FormBox>
+      ))}
+    </>
+  );
+};
 const TYPES = ["image/jpeg", "image/png", "image/webp", "application/pdf"];
 export const EvidenceAdd: React.FC<{ id: string; goals: string[]; sessions: { id: string; label: string }[]; busy: boolean; run: (fn: () => Promise<unknown>, ok: string) => Promise<unknown> }> = ({ id, goals, sessions, busy, run }) => {
   const [mode, setMode] = useState("upload");
@@ -42,8 +71,9 @@ export const EvidenceAdd: React.FC<{ id: string; goals: string[]; sessions: { id
             <Button title="تصوير بالكاميرا" variant="secondary" onPress={() => void pickImages(true).then(add)} />
             <Button title="اختيار صور" variant="secondary" onPress={() => void pickImages(false).then(add)} />
             <Button title="ملف PDF" variant="secondary" onPress={() => void pickDocuments().then((r) => add(r as Picked[]))} />
+            <Button title="تصوير وتحرير (تدوير/قص)" variant="secondary" onPress={() => void pickEdited(true).then(add)} />
           </StaffActions>
-          {pages.map((p, i) => <Button key={p.key} title={`${ltr(i + 1)}. ${p.name} (إزالة)`} variant="secondary" onPress={() => setPages((x) => x.filter((y) => y.key !== p.key))} />)}
+          <PageList pages={pages} setPages={setPages} />
         </>
       ) : (
         <PickList label="الواجب أو الاختبار" value={v.link} items={(links.data ?? []).map((l) => ({ id: l.id, name: `${l.type === "exam" ? "اختبار" : "واجب"}: ${l.title}` }))} empty={links.loading ? "جارٍ التحميل…" : "اختر"} onChange={(l) => setV({ ...v, link: l })} />
@@ -71,8 +101,9 @@ export const CaseAttach: React.FC<{ id: string; sessions: { id: string; label: s
         <Button title="تصوير بالكاميرا" variant="secondary" onPress={() => void pickImages(true).then(add)} />
         <Button title="اختيار صور" variant="secondary" onPress={() => void pickImages(false).then(add)} />
         <Button title="ملف PDF" variant="secondary" onPress={() => void pickDocuments().then((r) => add(r as Picked[]))} />
+            <Button title="تصوير وتحرير (تدوير/قص)" variant="secondary" onPress={() => void pickEdited(true).then(add)} />
       </StaffActions>
-      {pages.map((p, i) => <Button key={p.key} title={`${ltr(i + 1)}. ${p.name} (إزالة)`} variant="secondary" onPress={() => setPages((x) => x.filter((y) => y.key !== p.key))} />)}
+      <PageList pages={pages} setPages={setPages} />
       <Button title="حفظ المرفق" disabled={busy || v.title.trim().length < 2 || !pages.length} onPress={() => void run(async () => {
         const res = await rpc<{ files: { path: string }[] }>("edu_case_attach", { _id: id, _p: { ...v, session_id: v.session_id || null, files: pages.map((x) => ({ name: x.name, mime: x.mime, size: x.size })) } });
         let failed = 0;
