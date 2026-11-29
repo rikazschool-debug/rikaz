@@ -187,3 +187,11 @@ export const canDeleteMaterial = (author: string, me: string, role: string) => a
 export const addDays = (d: string, n: number) => new Date(Date.parse(d + "T00:00:00Z") + n * 864e5).toISOString().slice(0, 10);
 export const weekStartOf = (d: string) => addDays(d, -new Date(d + "T00:00:00Z").getUTCDay());
 export const dayName = (d: string) => GV_DAYS[new Date(d + "T00:00:00Z").getUTCDay()]!;
+
+export const TASK_STATUS: Record<string, string> = { new: "جديد", in_progress: "قيد التنفيذ", awaiting_confirmation: "بانتظار التأكيد", done: "منجز", returned: "معاد للاستكمال", cancelled: "ملغى" };
+export const EXEC_STATUS: Record<string, string> = { pending: "لم يوثق", done: "نُفذت", not_done: "تعذر التنفيذ" };
+export const MEETING_STATUS: Record<string, string> = { draft: "مسودة", scheduled: "مجدول", cancelled: "ملغى", held: "منعقد" };
+export const EVT_STATUS_TXT: Record<string, string> = { draft: "مسودة", published: "منشورة", completed: "مكتملة", cancelled: "ملغاة" };
+export const calStatusLabel = (kind: string, status: string) =>
+  (kind === "duty" ? EXEC_STATUS[status] : kind === "meeting" ? MEETING_STATUS[status] : ["task", "decision"].includes(kind) ? TASK_STATUS[status] : EVT_STATUS_TXT[status]) ?? status;
+export const kb = (n: number) => `${Math.max(1, Math.round(n / 1024))} ك.ب`;

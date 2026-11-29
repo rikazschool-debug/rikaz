@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Share, StyleSheet, View } from "react-native";
 import { ChevronDown } from "../../../lib/icons";
 import { AppText, TextField } from "../../../components/ui";
 import { StaffBtn } from "../../../components/staff/StaffKit";
@@ -8,10 +8,11 @@ import { TimeField } from "../../../components/TimeField";
 import { useChoose } from "../../../components/ChoiceSheet";
 import { SPillTabs } from "../../../components/student/SKit";
 import { T } from "../../../theme/teacher";
-import { joinLocal, splitLocal, visibleFields } from "../../../lib/staffCaps.events";
+import { ACCEPT, joinLocal, splitLocal, tableText, visibleFields } from "../../../lib/staffCaps.events";
 import { pickPeople, type Answers, type Field, type Person } from "../../../api/staff-events";
 import { DataState } from "../../../components/StudentKit";
-import { useLoad } from "../../../hooks/useLoad";
+import { errorText, useLoad } from "../../../hooks/useLoad";
+import { pickDocuments, pickImages, type PickedFile } from "../../shared/ChatMedia";
 
 /** مفتاح تبديل (لا يوجد checkbox في StaffKit). */
 export const Toggle: React.FC<{ label: string; value: boolean; onChange: (v: boolean) => void; hint?: string; disabled?: boolean }> = ({ label, value, onChange, hint, disabled }) => (
@@ -115,6 +116,7 @@ export const Mini = StaffBtn;
 export const useBoolState = (init = false): [boolean, () => void, () => void] => { const [v, set] = useState(init); return [v, () => set(true), () => set(false)]; };
 
 const s = StyleSheet.create({
+  upRow: { flexDirection: "row", alignItems: "center", gap: 6, flexWrap: "wrap", borderWidth: 1, borderColor: "#E3EEE9", borderRadius: 12, padding: 6 },
   person: { borderWidth: 1, borderColor: "#D6E3DD", borderRadius: 14, paddingHorizontal: 12, paddingVertical: 8, minHeight: 48 },
   tog: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 48, paddingVertical: 6 },
   track: { width: 46, height: 28, borderRadius: 14, backgroundColor: "#D6E3DD", padding: 3, justifyContent: "center" },
@@ -160,3 +162,64 @@ export const PersonPick: React.FC<{ purpose: "evt_staff" | "visit_host"; school:
     </View>
   );
 };
+
+/** سطر «عنوان: قيمة» (نفس Dt بالويب). */
+export const Kv: React.FC<{ k: string; v?: string | null; show?: boolean }> = ({ k, v, show = true }) => (show ? (
+  <View><AppText color={T.text2} style={{ fontSize: 11.5, lineHeight: 17 }}>{k}</AppText><AppText weight="bold" color={T.ink} style={{ fontSize: 13, lineHeight: 20 }}>{v || "—"}</AppText></View>
+) : null);
+
+/** اختيار ملفات من ورقة سفلية (بدل AttachBar الذي يستخدم Alert). */
+export function usePickFiles(onPick: (files: PickedFile[]) => void, onError: (m: string) => void): [() => void, React.ReactNode] {
+  const [choose, node] = useChoose();
+  const pick = () => choose("إضافة ملف", ["ملفات", "صورة من المعرض", "التقاط صورة"], async (v) => {
+    try {
+      if (v === "ملفات") onPick(await pickDocuments());
+      else { const r = await pickImages(v === "التقاط صورة"); if (r === "denied") onError("لا يوجد إذن للوصول إلى الكاميرا أو الصور"); else onPick(r); }
+    } catch (e) { onError(errorText(e)); }
+  });
+  return [pick, node];
+}
+
+/** حقل مرفق في نموذج التقديم: كل ملف يُجهَّز ويُرفع فورًا ويمكن إعادة محاولته أو إزالته (مثل FileField بالويب). */
+type Up = { key: string; name: string; size: number; id?: string; error?: string; busy?: boolean; file: PickedFile };
+export const UploadField: React.FC<{ f: Field; ids: string[]; onIds: (ids: string[]) => void; upload: (field: string, file: PickedFile) => Promise<string>; disabled?: boolean }> = ({ f, ids, onIds, upload, disabled }) => {
+  const [ups, setUps] = useState<Up[]>([]);
+  const [err, setErr] = useState<string | null>(null);
+  const max = f.max_files ?? 1;
+  const emit = (l: Up[]) => onIds(l.filter((x) => x.id).map((x) => x.id!));
+  const patch = (key: string, p: Partial<Up>) => setUps((l) => { const n = l.map((x) => (x.key === key ? { ...x, ...p } : x)); emit(n); return n; });
+  const run = async (u: Up) => {
+    patch(u.key, { busy: true, error: undefined });
+    try { const id = await upload(f.id, u.file); patch(u.key, { id, busy: false }); } catch (e) { patch(u.key, { busy: false, error: errorText(e) }); }
+  };
+  const [pick, node] = usePickFiles((files) => {
+    for (const file of files.slice(0, Math.max(0, max - ups.filter((x) => !x.error).length))) {
+      const u: Up = { key: file.key, name: file.name, size: file.size, file };
+      if ((f.max_mb ?? 5) * 1048576 < file.size) { setUps((l) => [...l, { ...u, error: `الحجم أكبر من ${f.max_mb ?? 5} ميغابايت` }]); continue; }
+      setUps((l) => [...l, u]); void run(u);
+    }
+  }, setErr);
+  const left = max - ups.filter((x) => !x.error).length - ids.length * 0;
+  return (
+    <View style={{ gap: 6 }}>
+      <AppText color={T.text2} style={{ fontSize: 11.5, lineHeight: 17 }}>{`المسموح: ${(f.accept ?? ["pdf", "image"]).map((a) => ACCEPT[a]).join("، ")} · حتى ${f.max_mb ?? 5} ميغابايت · ${f.max_files ?? 1} ملف كحد أقصى`}</AppText>
+      {ups.map((u) => (
+        <View key={u.key} style={s.upRow}>
+          <AppText numberOfLines={1} color={T.ink} style={{ flex: 1, fontSize: 12.5 }}>{u.name}</AppText>
+          <AppText color={u.error ? "#B3261E" : T.text2} style={{ fontSize: 11.5 }}>{u.error ?? (u.id ? "تم الرفع" : "جارٍ الرفع…")}</AppText>
+          {u.error && !u.busy && u.file.size <= (f.max_mb ?? 5) * 1048576 ? <StaffBtn title="إعادة" variant="secondary" onPress={() => void run(u)} /> : null}
+          <StaffBtn title="إزالة" variant="ghost" disabled={disabled} onPress={() => setUps((l) => { const n = l.filter((x) => x.key !== u.key); emit(n); return n; })} />
+        </View>
+      ))}
+      {left > 0 ? <StaffBtn title="إضافة ملف" variant="secondary" disabled={disabled} onPress={pick} /> : null}
+      {err ? <AppText color="#B3261E" style={{ fontSize: 12 }}>{err}</AppText> : null}
+      {node}
+    </View>
+  );
+};
+
+/** بديل التصدير: مشاركة الجدول كنص (tab-separated) عبر ورقة المشاركة؛ بدل Excel/PDF/الطباعة بالويب. */
+export const shareTable = (title: string, head: string[], rows: (string | number)[][]) => Share.share({ title, message: tableText(title, head, rows) }).then(() => undefined);
+export const ExportBtn: React.FC<{ title: string; head: string[]; rows: (string | number)[][]; disabled?: boolean }> = ({ title, head, rows, disabled }) => (
+  <StaffBtn title="مشاركة الجدول" variant="secondary" disabled={disabled || !rows.length} onPress={() => void shareTable(title, head, rows).catch(() => undefined)} />
+);
