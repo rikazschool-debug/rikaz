@@ -23,7 +23,7 @@ export type Conversation = {
   send_block?: string | null; allow_replies?: boolean | null; counterpart?: string | null; school_name?: string | null;
   my_role?: string | null; muted?: boolean | null; professional?: boolean | null; allow_attachments?: boolean | null; post_policy?: string | null; section_label?: string | null;
 };
-export type Message = { id: string; seq: number; body: string | null; mine: boolean; sender_name?: string | null; sender_label?: string | null; created_at?: string; deleted_at?: string | null; files?: ChatFile[] | null; pinned_at?: string | null; edited_at?: string | null };
+export type Message = { id: string; seq: number; body: string | null; mine: boolean; sender_name?: string | null; sender_label?: string | null; created_at?: string; deleted_at?: string | null; files?: ChatFile[] | null; pinned_at?: string | null; edited_at?: string | null; reply_to?: string | null };
 export type ChatFile = { id: string; name: string; mime?: string | null; size_bytes?: number | null; storage_path?: string | null; duration?: number | null };
 export type Contact = { user_id: string; full_name: string; label: string | null; kind?: string | null; school_name?: string | null };
 
@@ -31,7 +31,7 @@ export const fetchConversations = (schoolId: string) => rpc<Conversation[]>("my_
 export const fetchMessages = (conv: string, before: number | null = null) =>
   rpc<Message[]>("conv_messages", { _conv: conv, _before: before, _limit: 30 }).then((r) => [...(r ?? [])].sort((a, b) => a.seq - b.seq));
 export const markConversationRead = (conv: string, seq: number) => rpc<unknown>("mark_conversation_read", { _conv: conv, _seq: seq });
-export const sendMessage = (conv: string, body: string, clientId: string, files: string[] = []) => rpc<unknown>("send_message", { _conv: conv, _body: body, _client_id: clientId, _reply_to: null, _files: files });
+export const sendMessage = (conv: string, body: string, clientId: string, files: string[] = [], replyTo: string | null = null) => rpc<unknown>("send_message", { _conv: conv, _body: body, _client_id: clientId, _reply_to: replyTo, _files: files });
 
 /* ---------- مرفقات المحادثة (نفس مسار المنصة: سجل الملف ثم الرفع إلى rikaz-files) ---------- */
 const BUCKET = "rikaz-files";

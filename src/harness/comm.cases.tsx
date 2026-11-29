@@ -59,13 +59,14 @@ const KM = (id: string, seq: number, body: string, extra: Record<string, unknown
 D["k-chat"] = { rpc: {
   my_section_groups: [{ conversation_id: "cg1", section_id: "s1", section_label: "الثالث المتوسط / أ", students: 28, members: 41, post_policy: "moderators", can_manage: true, children: null, unread: 0 }],
   my_conversations: [{ id: "cg1", kind: "group", group_type: "section", title: "الثالث المتوسط / أ", status: "active", my_role: "moderator", allow_replies: true, allow_attachments: true, post_policy: "moderators", muted: true }],
-  conv_messages: [KM("m1", 1, "مرحبًا بالجميع في مجموعة الشعبة", { pinned_at: "2026-11-29T06:05:00Z" }), KM("m2", 2, "تم تحديث الجدول", { mine: true, edited_at: "2026-11-29T06:10:00Z" }), KM("m3", 3, "", { deleted_at: "2026-11-29T06:11:00Z" })],
+  conv_messages: [KM("m1", 1, "مرحبًا بالجميع في مجموعة الشعبة", { pinned_at: "2026-11-29T06:05:00Z" }), KM("m2", 2, "تم تحديث الجدول", { mine: true, edited_at: "2026-11-29T06:10:00Z", reply_to: "m1" }), KM("m4", 4, "شكرًا", { reply_to: "m0" }), KM("m3", 3, "", { deleted_at: "2026-11-29T06:11:00Z" })],
   class_group_members: [
     { user_id: "p1", full_name: "نورة العتيبي", role: "moderator", reasons: ["teacher"], removed: false, overridden: false },
     { user_id: "p2", full_name: "فيصل الحربي", role: "member", reasons: ["manual"], removed: false, overridden: true },
     { user_id: "p3", full_name: "سلمان الدوسري", role: "member", reasons: [], removed: true, override_reason: "انتقل من الشعبة" }],
   class_group_candidates: [{ user_id: "p9", full_name: "هدى القحطاني", label: "مرشدة · مدرسة الاختبار" }],
 } };
+D["k-succ"] = { rpc: { ...D["k-chat"]!.rpc, my_conversations: [{ id: "cg1", kind: "group", group_type: "course", title: "الرياضيات / الثالث", status: "archived", my_role: "member", allow_replies: true }], class_group_successor: "cg2", class_group_room: "r1" } };
 for (const k of ["k-members", "k-adding", "k-settings"]) D[k] = D["k-chat"]!;
 D["k-newchat"] = { rpc: {
   xb_get: { mode: "all", schools: [], roles: [], me: true, owner: false }, cs_comm_me: true,
@@ -111,7 +112,7 @@ const Screen: React.FC<{ name: string }> = ({ name }) => {
     case "c-hub": case "c-hub-d": return auth(<StaffHub onBack={noop} />);
     case "c-hub-forbid": return auth(<StaffHub onBack={noop} />);
     case "c-comp": case "c-comp2": return auth(<Composer org="o" k={SCOPE} id={null} onBack={noop} onClose={noop} init={name === "c-comp2" ? { title: "دعوة لحضور لقاء الأولياء", body: "ندعوكم لحضور اللقاء يوم الخميس.", t: { schools: ["1"], categories: ["guardian"], departments: [], mode: "all", users: [] } } : undefined} />);
-    case "k-chat": case "k-members": case "k-adding": case "k-settings": return auth(<ClassGroupRoom conv="cg1" school="1" onBack={noop} />);
+    case "k-succ": case "k-chat": case "k-members": case "k-adding": case "k-settings": return auth(<ClassGroupRoom conv="cg1" school="1" onBack={noop} />);
     case "k-newchat": case "k-newchat2": return auth(<TeacherNewChat onBack={noop} onCreated={noop} />);
     case "c-notice": return auth(<StaffNotice id="n1" onBack={noop} />);
     default: return <View />;
