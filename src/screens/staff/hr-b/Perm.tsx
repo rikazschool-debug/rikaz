@@ -4,26 +4,26 @@ import React, { useState } from "react";
 import { Clock } from "../../../lib/icons";
 import { StaffList, StaffRow, StaffActions, StaffBtn, useRunner, useStaffAsk } from "../../../components/staff/StaffKit";
 import { permDecide, permList, PM_KIND, PM_STATUS, LTR, mins, type PermRow } from "../../../api/staff-hr-b";
-import { Pick, Stats, toneOf, useLoad } from "./kit";
+import { Hint, Pick, toneOf, useLoad } from "./kit";
 
 export const PermQueue: React.FC<{ org: string; team?: boolean }> = ({ org, team }) => {
-  const [status, setStatus] = useState("");
+  const [status, setStatus] = useState(team ? "" : "pending_hr");
   const [kind, setKind] = useState("");
   const q = useLoad(() => permList(org, { team, status, kind }), [org, team, status, kind]);
   const ask = useStaffAsk();
   const { busy, run, node } = useRunner();
   const rows = q.data ?? [];
-  const n = (s: string) => rows.filter((r) => r.status === s).length;
   const decide = async (r: PermRow, d: "approve" | "reject") => {
     let why: string | null = null;
     if (d === "approve" && !(await ask.confirm(`الموافقة على «${r.kind_label}» لـ ${r.employee}؟`, undefined, "موافقة"))) return;
-    if (d === "reject") { why = await ask.askText({ title: "سبب الرفض", label: "السبب" }); if (!why) return; }
+    if (d === "reject") { why = await ask.askText({ title: "سبب الرفض", label: "السبب", required: true }); if (!why) return; }
     await run(() => permDecide(r.id, r.rev, d, why), d === "approve" ? "سُجّل القرار" : "رُفض الطلب", q.reload);
   };
   return (
     <>
       {ask.node}{node}
-      <Stats value={status} onPick={setStatus} items={[{ key: "pending_manager", label: "بانتظار المدير", n: n("pending_manager") }, { key: "pending_hr", label: "بانتظار الموارد", n: n("pending_hr") }, { key: "approved", label: "معتمد", n: n("approved") }]} />
+      <Hint>{team ? "موافقتك تحيل الطلب إلى الموارد البشرية." : "تعتمد الموارد البشرية بعد موافقة المدير المباشر."}</Hint>
+      <Pick label="الحالة" value={status} onChange={setStatus} options={[{ value: "", label: "كل الحالات" }, ...Object.entries(PM_STATUS).map(([v, l]) => ({ value: v, label: l }))]} />
       <Pick label="النوع" value={kind} onChange={setKind} options={[{ value: "", label: "كل الأنواع" }, ...PM_KIND.map(([v, l]) => ({ value: v, label: l }))]} />
       <StaffList loading={q.loading} error={!!q.error} rows={rows} emptyTitle="لا توجد طلبات استئذان" onRetry={q.reload} render={(r) => (
         <StaffRow key={r.id} icon={Clock} tone="amber" title={`${r.employee} · ${r.kind_label}`}
