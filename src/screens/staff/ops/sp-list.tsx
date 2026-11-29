@@ -1,18 +1,18 @@
 // Ops (ws/14): support ticket list — native mirror of web TicketList (support/support.tsx). Export: CSV via Share (الويب يصدّر xlsx/pdf).
 import React, { useMemo, useState } from "react";
-import { Share, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { SBadge, SChips, SSearch } from "../../../components/student/SKit";
 import { AppText, Notice } from "../../../components/ui";
 import { StaffBtn as Button, StaffList, StaffRow } from "../../../components/staff/StaffKit";
 import { DateField } from "../../../components/DateField";
 import { useChoose } from "../../../components/ChoiceSheet";
 import { useLoad } from "../../../hooks/useLoad";
+import { useExport } from "../../../components/staff/useExport";
 import { supportAssignees, supportCategories, supportDeptOptions, supportListDetails, type Row, type SupportCaps } from "../../../api/staff-ops";
 import { T } from "../../../theme/teacher";
 import { dd, Headset, ltr, OpEmpty, OpMore, Ticket } from "./shared";
 import { SP_PAGE, SP_PRIO, SP_STATUS, SP_TONE, spRoleLabel, topicName, type SupportTab } from "./sp-shared";
 
-const csvCell = (v: unknown) => `"${String(v ?? "").replace(/"/g, '""')}"`;
 type Box = "mine" | "assigned" | "following" | "manage";
 export const boxOfTab = (t: SupportTab): Box => (t === "manage" || t === "reports" ? "manage" : t === "assigned" ? "assigned" : t === "following" ? "following" : "mine");
 
@@ -33,6 +33,7 @@ export function SpTicketList({ box, orgId, orgName, role, schoolId, caps, platfo
   const [to, setTo] = useState("");
   const [limit, setLimit] = useState(SP_PAGE);
   const [choose, chooseNode] = useChoose();
+  const ex = useExport();
 
   const viewBranches = caps.view;
   const owner = box === "manage" && !platform && viewBranches.length > 1;
@@ -57,14 +58,10 @@ export function SpTicketList({ box, orgId, orgName, role, schoolId, caps, platfo
   const selBtn = (label: string, onPress: () => void) => <Button key={label} title={label} variant="secondary" onPress={onPress} />;
 
   const doExport = async () => {
-    try {
-      const all = (await supportListDetails(args(0, 500))).filter((r) => platform || caps.owner || exportNames.has(String(r.school_name)));
-      const head = ["الرقم", "العنوان", "الحالة", "الأولوية", "التصنيف", "الفرع", "القسم", "مقدم الطلب", "الصفة", "المسؤول", "الإنشاء", "آخر تحديث", "موعد الحل", "متأخرة", "التصنيف الرئيسي", "التصنيف الفرعي", "صاحب التواصل", "الهاتف"];
-      const filters = [q && `بحث: ${q}`, status && `الحالة: ${SP_STATUS[status] ?? "مفتوحة"}`, prio && `الأولوية: ${SP_PRIO[prio]}`, from && `من ${from}`, to && `إلى ${to}`].filter(Boolean) as string[];
-      const lines = [`تذاكر الدعم — ${orgName}`, filters.join(" · "), head.map(csvCell).join(",")]
-        .concat(all.map((r) => [r.ref, r.title, SP_STATUS[String(r.status)] ?? "", SP_PRIO[String(r.priority)] ?? "", r.category, r.school_name, r.department_name ?? "", r.requester_name, spRoleLabel(r.requester_role as string), r.assignee_name, dd(r.created_at as string), dd(r.updated_at as string), r.resolve_due ? dd(r.resolve_due as string) : "", r.overdue ? "نعم" : "", topicName(String(r.topic ?? "")), r.subtopic ?? "", r.contact_name ?? "", r.contact_phone ?? ""].map(csvCell).join(",")));
-      await Share.share({ message: "﻿" + lines.join("\n") });
-    } catch { /* أُلغيت المشاركة */ }
+    const all = (await supportListDetails(args(0, 500))).filter((r) => platform || caps.owner || exportNames.has(String(r.school_name)));
+    const head = ["الرقم", "العنوان", "الحالة", "الأولوية", "التصنيف", "الفرع", "القسم", "مقدم الطلب", "الصفة", "المسؤول", "الإنشاء", "آخر تحديث", "موعد الحل", "متأخرة", "التصنيف الرئيسي", "التصنيف الفرعي", "صاحب التواصل", "الهاتف"];
+    await ex.exportTable(`تذاكر الدعم — ${orgName}`, head,
+      all.map((r) => [r.ref, r.title, SP_STATUS[String(r.status)] ?? "", SP_PRIO[String(r.priority)] ?? "", r.category, r.school_name, r.department_name ?? "", r.requester_name, spRoleLabel(r.requester_role as string), r.assignee_name, dd(r.created_at as string), dd(r.updated_at as string), r.resolve_due ? dd(r.resolve_due as string) : "", r.overdue ? "نعم" : "", topicName(String(r.topic ?? "")), r.subtopic ?? "", r.contact_name ?? "", r.contact_phone ?? ""]));
   };
 
   return (
@@ -82,7 +79,7 @@ export function SpTicketList({ box, orgId, orgName, role, schoolId, caps, platfo
           pick("المسؤول", [["كل المسؤولين", ""], ...((assignees.data ?? []).map((a): [string, string] => [String(a.name ?? "—"), String(a.id)]))], assignee, setAssignee)) : null}
         {box === "manage" ? selBtn(`القسم: ${dept ? depts.data?.find((d) => d.id === dept)?.name ?? "—" : "الكل"}`, () =>
           pick("القسم", [["كل الأقسام", ""], ...((depts.data ?? []).map((d): [string, string] => [`${d.name}${owner && !school ? ` — ${d.school_name}` : ""}`, String(d.id)]))], dept, setDept)) : null}
-        {canExport ? selBtn("تصدير CSV", () => void doExport()) : null}
+        {canExport ? selBtn("تصدير", () => void doExport().catch(() => undefined)) : null}
       </View>
       <View style={st.dates}>
         <View style={{ flex: 1 }}><DateField label="من تاريخ" value={from} onChange={(v) => { setFrom(v); reset(); }} /></View>
@@ -114,6 +111,7 @@ export function SpTicketList({ box, orgId, orgName, role, schoolId, caps, platfo
       {rows.length < total ? <OpMore title={`عرض المزيد (${rows.length} من ${total})`} onPress={() => setLimit((n) => n + SP_PAGE)} /> : null}
       {rows.length > 0 && rows.length >= total ? <AppText variant="micro" color={T.text2} align="center">{total} تذكرة</AppText> : null}
       {chooseNode}
+      {ex.node}
     </View>
   );
 }
