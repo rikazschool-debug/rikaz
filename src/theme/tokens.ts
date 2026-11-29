@@ -60,13 +60,13 @@ export const RADIUS = {
   full: 999,
 };
 
-/** خط Cairo بأوزان منفصلة، لأن أندرويد لا يختار الوزن من fontWeight للخطوط المخصصة */
+/** خط Tajawal (خط الماكبسات المعتمد) بأوزان منفصلة، لأن أندرويد لا يختار الوزن من fontWeight للخطوط المخصصة. لا يوجد وزن 600 في Tajawal، لذا semibold يستخدم 700. */
 export const FONTS = {
-  regular: "Cairo_400Regular",
-  medium: "Cairo_500Medium",
-  semibold: "Cairo_600SemiBold",
-  bold: "Cairo_700Bold",
-  extrabold: "Cairo_800ExtraBold",
+  regular: "Tajawal_400Regular",
+  medium: "Tajawal_500Medium",
+  semibold: "Tajawal_700Bold",
+  bold: "Tajawal_700Bold",
+  extrabold: "Tajawal_800ExtraBold",
 } as const;
 
 /** ألوان شاشة الدخول مرتبطة بلوحة ركاز نفسها حتى تبقى الشاشات متناسقة. */

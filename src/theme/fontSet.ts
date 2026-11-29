@@ -1,14 +1,14 @@
 import { createContext, useContext } from "react";
 import { FONTS } from "./tokens";
 
-/** مجموعة الخطوط النشطة: Cairo افتراضيًا، وReadex Pro داخل صفحات الطالب (تصميم الطالب المعتمد). */
+/** مجموعة الخطوط النشطة: Tajawal في كل الشاشات (خط الماكبسات المعتمد). أبقينا الاسم READEX حتى لا تتغير imports الشاشات. */
 export type FontSet = Record<keyof typeof FONTS, string>;
 export const READEX: FontSet = {
-  regular: "ReadexPro_400Regular",
-  medium: "ReadexPro_500Medium",
-  semibold: "ReadexPro_600SemiBold",
-  bold: "ReadexPro_700Bold",
-  extrabold: "ReadexPro_700Bold",
+  regular: "Tajawal_400Regular",
+  medium: "Tajawal_500Medium",
+  semibold: "Tajawal_700Bold",
+  bold: "Tajawal_700Bold",
+  extrabold: "Tajawal_800ExtraBold",
 };
 export const FontSetContext = createContext<FontSet>(FONTS);
 export const useFontSet = () => useContext(FontSetContext);

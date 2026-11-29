@@ -12,8 +12,7 @@ import { StudentScope } from "../screens/student/useStudentData";
 import { GuardianAttendance } from "../screens/guardian/GuardianAttendance";
 import { ScrollView, View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
-import { Cairo_400Regular, Cairo_500Medium, Cairo_600SemiBold, Cairo_700Bold, Cairo_800ExtraBold, useFonts } from "@expo-google-fonts/cairo";
-import { ReadexPro_400Regular, ReadexPro_500Medium, ReadexPro_600SemiBold, ReadexPro_700Bold } from "@expo-google-fonts/readex-pro";
+import { Tajawal_400Regular, Tajawal_500Medium, Tajawal_700Bold, Tajawal_800ExtraBold, useFonts } from "@expo-google-fonts/tajawal";
 import { FontSetContext, READEX } from "../theme/fontSet";
 import { WelcomeView } from "../screens/PostLoginWelcome";
 import { ScheduleView } from "../screens/student/StudentSchedule";
@@ -433,7 +432,7 @@ const Screen: React.FC<{ name: string }> = ({ name }) => {
 };
 
 export default function Preview() {
-  const [ok, err] = useFonts({ Cairo_400Regular, Cairo_500Medium, Cairo_600SemiBold, Cairo_700Bold, Cairo_800ExtraBold, ReadexPro_400Regular, ReadexPro_500Medium, ReadexPro_600SemiBold, ReadexPro_700Bold });
+  const [ok, err] = useFonts({ Tajawal_400Regular, Tajawal_500Medium, Tajawal_700Bold, Tajawal_800ExtraBold });
   const name = typeof window !== "undefined" ? window.location.hash.replace("#", "").split(":")[0] : "";
   const inset = typeof window !== "undefined" && window.location.hash.split(":")[1] === "i";
   return <SafeAreaProvider><View style={{ flex: 1, paddingTop: inset ? 38 : 0 }} {...({ dir: "rtl" } as object)}>{ok || err ? <AuthProvider><Screen name={name} /></AuthProvider> : <View />}</View></SafeAreaProvider>;

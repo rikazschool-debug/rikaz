@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, BackHandler, I18nManager, Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import { SafeAreaProvider, useSafeAreaInsets } from "react-native-safe-area-context";
-import { Cairo_400Regular, Cairo_500Medium, Cairo_600SemiBold, Cairo_700Bold, Cairo_800ExtraBold, useFonts } from "@expo-google-fonts/cairo";
+import { Tajawal_400Regular, Tajawal_500Medium, Tajawal_700Bold, Tajawal_800ExtraBold, useFonts } from "@expo-google-fonts/tajawal";
 import { CalendarDays, GraduationCap, Home, MessagesSquare, LayoutGrid, MessageCircle, UserRound, type LucideIcon } from "lucide-react-native";
 import { BottomBar, type BottomItem } from "./components/BottomBar";
 import { StudentHome, type StudentSub, type StudentTab } from "./screens/student/StudentHome";
@@ -22,7 +22,6 @@ import { NewChat, Thread } from "./screens/shared/Conversations";
 import { NotificationsList } from "./screens/shared/Notifications";
 import { SubScreen } from "./components/StudentKit";
 import { SSubPage, STopBar, SubChromeContext } from "./components/student/SKit";
-import { ReadexPro_400Regular, ReadexPro_500Medium, ReadexPro_600SemiBold, ReadexPro_700Bold } from "@expo-google-fonts/readex-pro";
 import { FontSetContext, READEX } from "./theme/fontSet";
 import { S } from "./theme/student";
 import type { Conversation } from "./api/family";
@@ -224,8 +223,7 @@ const Root: React.FC = () => {
 
 export default function App() {
   const [fontsLoaded, fontError] = useFonts({
-    Cairo_400Regular, Cairo_500Medium, Cairo_600SemiBold, Cairo_700Bold, Cairo_800ExtraBold,
-    ReadexPro_400Regular, ReadexPro_500Medium, ReadexPro_600SemiBold, ReadexPro_700Bold,
+    Tajawal_400Regular, Tajawal_500Medium, Tajawal_700Bold, Tajawal_800ExtraBold,
   });
   return (
     <SafeAreaProvider>
