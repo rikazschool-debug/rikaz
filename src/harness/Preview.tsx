@@ -91,9 +91,7 @@ class HarnessDate extends RealDate {
 (globalThis as unknown as { Date: typeof Date }).Date = HarnessDate as typeof Date;
 
 // Harness-only: per-case data overrides (keyed by case name) so each screen gets the mockup's exact sample data.
-import { HR_B_CASES, hrbScreen } from "./hr-b.cases";
 const CASE_DATA: Record<string, { NOW?: number | null; MOCKS?: Record<string, unknown>; TBL?: Record<string, unknown> }> = {
-  ...HR_B_CASES,
   ...EVAL_DATA,
   "s-att": { NOW: null, MOCKS: {
     attendance_board: { expected: 412, not_yet: 6, present: 371, late: 14, pending_review: 3, absent: 5, excused: 2, in_school_absent: 1, inside: 388, early_out: 2, open_requests: 4, pending_corrections: 1 },
@@ -457,7 +455,6 @@ const Screen: React.FC<{ name: string }> = ({ name }) => {
   FAKE_NOW = CASE_DATA[name]?.NOW ?? null;
 const sctx = { key: "s", role: "principal", personName: "عبدالله الراشد", orgId: "o", orgName: "مدرسة الاختبار", schoolId: "1", schoolName: "مدرسة الاختبار", departmentId: null, title: "مدير المدرسة" }; const sauth = (n: React.ReactNode, perms: Record<string, boolean> | null = null, ctx: Record<string, unknown> = sctx) => <FontSetContext.Provider value={READEX}><AuthPreviewContext.Provider value={{ fullName: "عبدالله الراشد", contexts: [ctx], active: ctx, perms, chooseContext: async () => {}, contextsLoading: false, contextsError: false, reloadContexts: async () => {}, signOut: async () => true } as never}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}>{n}</View></AuthPreviewContext.Provider></FontSetContext.Provider>;
   { const ev = evalCase(name, sauth, noop); if (ev) return ev; }
-  if (name.startsWith("hb-")) return sauth(hrbScreen(name, noop) as React.ReactNode);
   if (name === "s-att") return sauth(<StaffAttendance onBack={noop} />);
   if (name === "s-att-view") return sauth(<StaffAttendance onBack={noop} />, { "attendance.view": true });
   if (name === "s-pk") return sauth(<StaffPickup onBack={noop} />);
