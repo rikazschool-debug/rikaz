@@ -48,6 +48,8 @@ const common = (e: boolean): Record<string, unknown> => ({
   hr_hs_history: [],
   hr_in_overview: { can_org: e, integration: "none", companies: [{ id: "c1", name: "بوبا العربية", contact: null, active: true }], policies: [{ id: "ip1", policy_no: "POL-2026-77", company_id: "c1", company: "بوبا العربية", start_date: "2026-01-01", end_date: "2026-12-31", alert_days: 60, renewal_of: null, renewed: false, state: "expiring", classes: [{ id: "k1", name: "الفئة ب", coverage: "تنويم وعيادات", annual_limit: 250000 }], members: 18 }] },
   hr_in_members: [],
+  hr_leave_get: { ...lv("1", "نورة العتيبي", "pending_hr", e), events: [{ at: "2026-11-28T06:00:00Z", action: "request", reason: null, by: "نورة العتيبي" }, { at: "2026-11-28T09:00:00Z", action: "manager:approve", reason: null, by: "أ. خالد" }] },
+  hr_pay_run_get: { ...run(e), policies: { proration: null, gosi: null, overtime: null, eos: null, unpaid_leave: null }, allow_partial_exception: false, lines: [{ id: "l1", employee_id: "e1", employee: "نورة العتيبي", employee_no: "101", school: "مدرسة الاختبار", status: "ok", items: [{ kind: "earning", label: "الراتب الأساسي", amount: 8000, source: "contract" }, { kind: "deduction", label: "التأمينات", amount: 780, source: "gosi" }], gross: 8000, deductions: 780, net: 7220, currency: "SAR", blockers: [], notes: [], exclude_reason: null, exception: null, resolution: null }], versions: [{ version: 2, by: "سارة", at: "2026-11-27T06:00:00Z" }], events: [] },
   hr_report_catalog: cat, hr_report: rep,
 });
 export const HR_B_CASES: Record<string, D> = {};
