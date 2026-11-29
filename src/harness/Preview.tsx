@@ -4,7 +4,7 @@ import { HomeworkDetail } from "../screens/shared/HomeworkDetail";
 import { Classrooms } from "../screens/shared/Classrooms";
 import { Events } from "../screens/shared/Events";
 import { Circulars } from "../screens/guardian/GuardianExtras";
-import { LoginScreen } from "../screens/LoginScreen";
+import { LoginScreen, OtpStep } from "../screens/LoginScreen";
 import { GuardianShell } from "../screens/guardian/GuardianScreens";
 import { ChildFinance } from "../screens/guardian/GuardianExtras";
 import { StudentScope } from "../screens/student/useStudentData";
@@ -181,6 +181,7 @@ const Screen: React.FC<{ name: string }> = ({ name }) => {
   if (name === "t-meet") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><TeacherMeetings onBack={noop} /></View></FontSetContext.Provider>;
   if (name === "t-edu") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><EduRecords kind={"remedial" as never} onBack={noop} /></View></FontSetContext.Provider>;
   if (name.startsWith("t-shell")) return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><TeacherShell onSwitch={noop} /></View></FontSetContext.Provider>;
+  if (name === "otp") return <OtpStep portal="guardian" state={{ nid: "1084257390", id: "x", masked: "•••••• 4821" }} onBack={noop} onResent={noop} initialCode="471" initialLeft={42} />;
   if (name === "login") return <LoginScreen />;
   if (name === "s-rooms") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><Classrooms onBack={noop} canComment grid /></View></FontSetContext.Provider>;
   if (name === "s-events") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><Events onBack={noop} /></View></FontSetContext.Provider>;
@@ -279,5 +280,6 @@ const Screen: React.FC<{ name: string }> = ({ name }) => {
 export default function Preview() {
   const [ok, err] = useFonts({ Cairo_400Regular, Cairo_500Medium, Cairo_600SemiBold, Cairo_700Bold, Cairo_800ExtraBold, ReadexPro_400Regular, ReadexPro_500Medium, ReadexPro_600SemiBold, ReadexPro_700Bold });
   const name = typeof window !== "undefined" ? window.location.hash.replace("#", "").split(":")[0] : "";
-  return <SafeAreaProvider><View style={{ flex: 1 }} {...({ dir: "rtl" } as object)}>{ok || err ? <AuthProvider><Screen name={name} /></AuthProvider> : <View />}</View></SafeAreaProvider>;
+  const inset = typeof window !== "undefined" && window.location.hash.split(":")[1] === "i";
+  return <SafeAreaProvider initialMetrics={inset ? { frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 38, left: 0, right: 0, bottom: 0 } } : undefined}><View style={{ flex: 1 }} {...({ dir: "rtl" } as object)}>{ok || err ? <AuthProvider><Screen name={name} /></AuthProvider> : <View />}</View></SafeAreaProvider>;
 }

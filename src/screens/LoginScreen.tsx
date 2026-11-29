@@ -132,12 +132,12 @@ const StudentForm: React.FC = () => {
 const pad = (n: number) => String(n).padStart(2, "0");
 
 /** الخطوة الثانية: إدخال الرمز المرسل. */
-const OtpStep: React.FC<{ portal: "guardian" | "staff"; state: { nid: string; id: string; masked: string }; onBack: () => void; onResent: (id: string, masked: string) => void }> = ({ portal, state, onBack, onResent }) => {
+export const OtpStep: React.FC<{ initialCode?: string; initialLeft?: number; portal: "guardian" | "staff"; state: { nid: string; id: string; masked: string }; onBack: () => void; onResent: (id: string, masked: string) => void }> = ({ portal, state, onBack, onResent, initialCode = "", initialLeft = RESEND_SECONDS }) => {
   const insets = useSafeAreaInsets();
-  const [code, setCode] = useState("");
+  const [code, setCode] = useState(initialCode);
   const [busy, setBusy] = useState<"send" | "verify" | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
-  const [left, setLeft] = useState(RESEND_SECONDS);
+  const [left, setLeft] = useState(initialLeft);
   const codeRef = useRef<TextInput>(null);
   useEffect(() => { setTimeout(() => codeRef.current?.focus(), 250); }, []);
   useEffect(() => {
