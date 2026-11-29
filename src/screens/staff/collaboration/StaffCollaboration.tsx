@@ -25,11 +25,11 @@ import { T } from "../../../theme/teacher";
 
 const SUP = "supervision";
 
-export const StaffCollaboration: React.FC<{ onBack: () => void }> = ({ onBack }) => {
+export const StaffCollaboration: React.FC<{ onBack: () => void; initialTab?: "community" | "library" }> = ({ onBack, initialTab }) => {
   const { active } = useAuth();
   const org = active?.orgId ?? "";
   const ok = useLoad(() => (org ? canCollaborate(org) : Promise.resolve(false)), [org]);
-  const [tab, setTab] = useState<"community" | "library">("community");
+  const [tab, setTab] = useState<"community" | "library">(initialTab ?? "community");
   const [conv, setConv] = useState<Conversation | null>(null);
   if (conv) return <Thread conv={conv} onBack={() => setConv(null)} eyebrow="المجتمع المهني" />;
   return (
@@ -44,7 +44,7 @@ export const StaffCollaboration: React.FC<{ onBack: () => void }> = ({ onBack })
   );
 };
 
-const Community: React.FC<{ org: string; open: (c: Conversation) => void }> = ({ org, open }) => {
+export const Community: React.FC<{ org: string; open: (c: Conversation) => void }> = ({ org, open }) => {
   const { busy, run, node } = useRunner();
   return (
     <SCard>
@@ -56,7 +56,7 @@ const Community: React.FC<{ org: string; open: (c: Conversation) => void }> = ({
   );
 };
 
-const Library: React.FC<{ org: string; school: string | null; role: string }> = ({ org, school, role }) => {
+export const Library: React.FC<{ org: string; school: string | null; role: string }> = ({ org, school, role }) => {
   const [cat, setCat] = useState("activities");
   const [search, setSearch] = useState("");
   const [branch, setBranch] = useState("");
@@ -130,7 +130,7 @@ const Library: React.FC<{ org: string; school: string | null; role: string }> = 
 };
 
 type EFile = { id: string; name: string; storage_path: string };
-const Editor: React.FC<{ row: Material | null; org: string; school: string | null; category: string; me: string; existing: EFile[]; onClose: () => void; onSaved: () => void }> = ({ row, org, school, category, me, existing, onClose, onSaved }) => {
+export const Editor: React.FC<{ row: Material | null; org: string; school: string | null; category: string; me: string; existing: EFile[]; onClose: () => void; onSaved: () => void }> = ({ row, org, school, category, me, existing, onClose, onSaved }) => {
   const canEdit = !row || row.author === me;
   const [title, setTitle] = useState(row?.title ?? "");
   const [desc, setDesc] = useState(row?.description ?? "");

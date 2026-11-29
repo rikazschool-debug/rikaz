@@ -48,6 +48,7 @@ export const StaffFamilyVisits: React.FC<{ onBack: () => void }> = ({ onBack }) 
       {!c ? (caps.error ? <DataState error onRetry={caps.reload} /> : <DataState loading />) : (
         <>
           <AppText color={T.text2} style={{ fontSize: 12.5, lineHeight: 19 }}>{c.guardian && !c.manage ? "اطلب زيارة للمدرسة لأحد أبنائك، وتابع الاستدعاءات والمواعيد المؤكدة." : "استدعاء أولياء الأمور، والرد على طلبات الزيارة، واستقبال الزوار. كل إجراء يتحقق منه الخادم."}</AppText>
+          {!c.manage && !c.guardian && !c.settings && !c.reception ? <Notice tone="info">عرض فقط — ليست لديك صلاحية إدارة الزيارات.</Notice> : null}
           {c.guardian || (c.manage && school) ? (
             <StaffActions>
               {c.guardian ? <StaffBtn title="طلب زيارة" onPress={() => setForm("request")} /> : null}
@@ -69,7 +70,7 @@ export const StaffFamilyVisits: React.FC<{ onBack: () => void }> = ({ onBack }) 
   );
 };
 
-const VisitCard: React.FC<{ r: GvVisit; open: (id: string) => void; side: "guardian" | "school" | null }> = ({ r, open, side }) => {
+export const VisitCard: React.FC<{ r: GvVisit; open: (id: string) => void; side: "guardian" | "school" | null }> = ({ r, open, side }) => {
   const aw = awaitingText(r, side);
   return (
     <SCard onPress={() => open(r.id)} label={r.student}>
@@ -82,7 +83,7 @@ const VisitCard: React.FC<{ r: GvVisit; open: (id: string) => void; side: "guard
   );
 };
 
-const ListTab: React.FC<{ view: "mine" | "school"; school: string | null; open: (id: string) => void; guardian: boolean }> = ({ view, school, open, guardian }) => {
+export const ListTab: React.FC<{ view: "mine" | "school"; school: string | null; open: (id: string) => void; guardian: boolean }> = ({ view, school, open, guardian }) => {
   const [q, setQ] = useState(""); const [dq, setDq] = useState(""); const [status, setStatus] = useState("");
   useEffect(() => { const t = setTimeout(() => setDq(q.trim()), 250); return () => clearTimeout(t); }, [q]);
   const list = useLoad(async () => { await gvExpireDue(view === "mine" ? null : school); return gvList(school, view, dq || null, status || null, null, null); }, [view, school, dq, status]);
@@ -103,7 +104,7 @@ const ListTab: React.FC<{ view: "mine" | "school"; school: string | null; open: 
 };
 
 type CalRow = GvVisit & { day: string; at: string; role: string };
-const CalendarTab: React.FC<{ open: (id: string) => void }> = ({ open }) => {
+export const CalendarTab: React.FC<{ open: (id: string) => void }> = ({ open }) => {
   const today = riyadhToday();
   const [anchor, setAnchor] = useState(weekStartOf(today));
   const to = addDays(anchor, 27);
@@ -141,7 +142,7 @@ const CalendarTab: React.FC<{ open: (id: string) => void }> = ({ open }) => {
   );
 };
 
-const ReceptionTab: React.FC<{ school: string; open: (id: string) => void }> = ({ school, open }) => {
+export const ReceptionTab: React.FC<{ school: string; open: (id: string) => void }> = ({ school, open }) => {
   const [q, setQ] = useState(""); const [dq, setDq] = useState("");
   useEffect(() => { const t = setTimeout(() => setDq(q.trim()), 250); return () => clearTimeout(t); }, [q]);
   const list = useLoad(() => gvList(school, "reception", dq || null, null, null, null), [school, dq]);
@@ -210,7 +211,7 @@ const SlotPicker: React.FC<{ school: string; exclude?: string; days?: number; va
 
 const Field2: React.FC<{ k: string; v?: string | null; show?: boolean }> = ({ k, v, show = true }) => (show ? <View><AppText color={T.text2} style={{ fontSize: 11.5, lineHeight: 17 }}>{k}</AppText><AppText color={T.ink} style={s.cap}>{v || "—"}</AppText></View> : null);
 
-const Detail: React.FC<{ id: string; onClose: () => void; onChanged: () => void }> = ({ id, onClose, onChanged }) => {
+export const Detail: React.FC<{ id: string; onClose: () => void; onChanged: () => void }> = ({ id, onClose, onChanged }) => {
   const q = useLoad(() => gvGet(id), [id]);
   usePoll(q.reload);
   const [mode, setMode] = useState<"" | "propose" | "confirm" | "host">("");
@@ -295,7 +296,7 @@ const Detail: React.FC<{ id: string; onClose: () => void; onChanged: () => void 
   );
 };
 
-const CallForm: React.FC<{ school: string; onClose: () => void; onDone: (id: string) => void }> = ({ school, onClose, onDone }) => {
+export const CallForm: React.FC<{ school: string; onClose: () => void; onDone: (id: string) => void }> = ({ school, onClose, onDone }) => {
   const [q, setQ] = useState(""); const [dq, setDq] = useState("");
   useEffect(() => { const t = setTimeout(() => setDq(q.trim()), 250); return () => clearTimeout(t); }, [q]);
   const [student, setStudent] = useState<{ id: string; name: string } | null>(null);
@@ -339,7 +340,7 @@ const CallForm: React.FC<{ school: string; onClose: () => void; onDone: (id: str
   );
 };
 
-const RequestForm: React.FC<{ onClose: () => void; onDone: (id: string) => void }> = ({ onClose, onDone }) => {
+export const RequestForm: React.FC<{ onClose: () => void; onDone: (id: string) => void }> = ({ onClose, onDone }) => {
   const kids = useLoad(() => gvMyChildren(), []);
   const [kid, setKid] = useState(""); const [cat, setCat] = useState("academic"); const [details, setDetails] = useState("");
   const [slot, setSlot] = useState<{ d: string; t: string } | null>(null);
@@ -370,7 +371,7 @@ const RequestForm: React.FC<{ onClose: () => void; onDone: (id: string) => void 
   );
 };
 
-const SettingsTab: React.FC<{ school: string }> = ({ school }) => {
+export const SettingsTab: React.FC<{ school: string }> = ({ school }) => {
   const q = useLoad(() => gvSettingsGet(school), [school]);
   const [f, setF] = useState<GvSettings | null>(null);
   useEffect(() => { if (q.data) setF(q.data); }, [q.data]);
