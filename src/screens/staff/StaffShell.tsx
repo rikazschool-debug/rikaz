@@ -147,15 +147,15 @@ const StaffServices: React.FC<{ groups: ReturnType<typeof groupKeys>; onOpen: (k
 
 /** نفس القشرة لكل الصفات الإدارية: مدير المدرسة، الوكيل، شؤون الطلاب، رئيس القسم، المشرف، المرشد، التوجيه الصحي، الأمن. */
 export type OpsProps = { keys: StaffKey[]; title: string | null; central: boolean };
-export function StaffShell({ onSwitch, ops }: { onSwitch: () => void; ops?: OpsProps }) {
+export function StaffShell({ onSwitch, ops, initialTab, initialSec }: { onSwitch: () => void; ops?: OpsProps; initialTab?: "home" | "more" | "comm" | "account"; initialSec?: StaffKey }) {
   const { active, fullName, perms } = useAuth();
   const role = active?.role ?? "principal";
   const roleLabel = ops?.title ?? active?.title ?? ROLE_LABELS[role];
   const groups = useMemo(() => (ops ? groupKeys(ops.keys) : staffGroups(role, perms)), [ops, role, perms]);
   const keys = useMemo(() => groups.flatMap((g) => g.keys), [groups]);
-  const [tab, setTabRaw] = useState<Tab>("home");
+  const [tab, setTabRaw] = useState<Tab>(initialTab ?? "home");
   const [hr, setHr] = useState(false);
-  const [sec, setSec] = useState<StaffKey | null>(null);
+  const [sec, setSec] = useState<StaffKey | null>(initialSec ?? null);
   const [conv, setConv] = useState<Conversation | null>(null);
   const [newChat, setNewChat] = useState(false);
   const [commTab, setCommTab] = useState<TeacherCommTab>("chats");
