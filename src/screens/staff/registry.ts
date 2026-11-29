@@ -37,6 +37,10 @@ import { StaffHealth } from "./care/StaffHealth";
 import { StaffGuidance } from "./care/StaffGuidance";
 import { StaffRemedial } from "./care/StaffRemedial";
 import { StaffGifted } from "./care/StaffGifted";
+import { StaffEvaluation } from "./eval/StaffEvaluation";
+import { StaffVisits } from "./eval/StaffVisits";
+import { StaffSupervision } from "./eval/StaffSupervision";
+import { StaffReports } from "./eval/StaffReports";
 
 /** سجل الشاشات الأصلية للأقسام الإدارية: المفتاح ← شاشة تأخذ onBack فقط وتقرأ صلاحياتها بنفسها (useStaffCan). ما ليس هنا يفتح صفحته على الويب. */
 export const NATIVE_SCREENS: Partial<Record<StaffKey, React.ComponentType<{ onBack: () => void }>>> = {
@@ -81,4 +85,8 @@ export const NATIVE_SCREENS: Partial<Record<StaffKey, React.ComponentType<{ onBa
   student_guidance: StaffGuidance,
   remedial_plans: StaffRemedial,
   gifted_care: StaffGifted,
+  evaluation: StaffEvaluation,
+  visits: StaffVisits,
+  supervision: StaffSupervision,
+  reports: StaffReports,
 };
