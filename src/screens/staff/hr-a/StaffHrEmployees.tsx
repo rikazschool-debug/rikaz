@@ -4,6 +4,7 @@
  * مفاتيح الصلاحية: hr_employees.view | create | edit | sensitive | export | print من hr_me (الخادم يحجب الحقول الحساسة).
  */
 import React, { useEffect, useState } from "react";
+import { Share } from "react-native";
 import { IdCard } from "../../../lib/icons";
 import { SChips, SSearch, SSection, SSubPage } from "../../../components/student/SKit";
 import { TextField } from "../../../components/ui";
@@ -14,12 +15,12 @@ import { useAuth } from "../../../hooks/useAuth";
 import { useLoad } from "../../../hooks/useLoad";
 import { hrCan } from "../../../lib/staffCaps.hr-a";
 import { ROLE_LABELS } from "../../../api/types";
-import { hrCandidates, hrDupCheck, hrEmployee, hrEmployeeAccount, hrEmployeeSave, hrEmployees, hrMe, hrOwners, hrProfile, hrProfileSave, hrSelfAccessSet, type HrAccount, type HrEmp, type HrMe } from "../../../api/staff-hr-a";
+import { CENTRAL, HR_DIRECTOR, TPL_LABELS, hrCatSave, hrCats, hrChildren, hrCreateLogin, hrLoginRoles, hrOpenAssets, type LoginConflict, hrCandidates, hrDupCheck, hrEmployee, hrEmployeeAccount, hrEmployeeSave, hrEmployees, hrMe, hrOwners, hrProfile, hrProfileSave, hrSelfAccessSet, type HrAccount, type HrEmp, type HrMe } from "../../../api/staff-hr-a";
 import { CAL_LABEL, GENDER, HR_FIELDS, HR_GROUPS, HR_OPTIONS, ID_TYPES, MASKED, NAME_EN_MAX, OWNER_ACC, OWNER_VAL, PROFILE_FIELDS, ID_KEYS, STATUS, cleanValue, frozen, hasIqamaProfession, passportDateErr, profileForm, profilePayload, sectionKeyRows, type HrField, type Prof } from "./fields";
-import { EventLog, FormCard, HrGate, Hint, Line, PickField, SaveCancel, Toggle, ViewOnly, ltr, stamp } from "./kit";
+import { EventLog, FormCard, HrGate, Hint, Line, PickField, SaveCancel, Toggle, ViewOnly, day, ltr, stamp } from "./kit";
 
 const ACT: Record<string, string> = { self_link: "ربط بحساب", self_unlink: "فك الربط بالحساب", self_on: "تفعيل الوصول للملف", self_off: "إيقاف الوصول للملف", create: "إنشاء", update: "تعديل", end: "إنهاء تعيين", "status:ended": "إنهاء الخدمة", "status:suspended": "إيقاف مؤقت", "status:active": "إعادة للعمل" };
-const roleLabel = (r: string) => (ROLE_LABELS as Record<string, string>)[r] ?? r;
+const roleLabel = (r: string) => (r.startsWith("tpl:") ? TPL_LABELS[r.slice(4)] ?? r.slice(4) : (ROLE_LABELS as Record<string, string>)[r] ?? r);
 const LTR_KEYS = new Set(["national_id", "id_version", "passport_no", "iban", "mid_iban", "mid_id", "phone", "email", "employee_no", "name_en", "sponsor_no"]);
 
 type Mode = { t: "list" } | { t: "add" } | { t: "one"; id: string };
@@ -45,6 +46,67 @@ export const StaffHrEmployees: React.FC<{ onBack: () => void }> = ({ onBack }) =
   );
 };
 
+function OpenAssets({ emp }: { emp: string }) {
+  const q = useLoad(() => hrOpenAssets(emp).catch(() => []), [emp]);
+  const rows = q.data ?? [];
+  if (!rows.length) return null;
+  return (
+    <FormCard title={`عهد عينية مفتوحة (${rows.length})`}>
+      <Hint tone="warn">تُستلم قبل إنهاء الخدمة؛ أي أثر مالي يمر بقرار مستقل.</Hint>
+      {rows.map((c) => <Line key={c.id} k={`${c.asset}${c.serial ? ` (${c.serial})` : ""}`} v={`${c.school} · منذ ${ltr(day(c.handed_at))}`} />)}
+    </FormCard>
+  );
+}
+
+function Children({ emp }: { emp: string }) {
+  const q = useLoad(() => hrChildren(emp).catch(() => []), [emp]);
+  const rows = q.data ?? [];
+  if (!rows.length) return null;
+  return (
+    <FormCard title={`الموظف ولي أمر — الطلاب المرتبطون (${rows.length})`}>
+      {rows.map((k) => <Line key={k.id} k={`${k.name}${k.relationship ? ` · ${k.relationship}` : ""}`} v={`${k.school}${k.section ? ` · ${k.section}` : ""}${k.verified ? "" : " · الربط غير موثّق"}`} />)}
+    </FormCard>
+  );
+}
+
+/** التصنيفات الوظيفية (hr_cat_list / hr_cat_save): وصف للوظيفة فقط ولا تمنح أي صلاحية. */
+function Categories({ org }: { org: string }) {
+  const [open, setOpen] = useState(false);
+  const q = useLoad(() => hrCats(org), [org]);
+  const [name, setName] = useState("");
+  const [edit, setEdit] = useState<{ id: string; name: string } | null>(null);
+  const { busy, run, node } = useRunner();
+  const done = () => { setName(""); setEdit(null); q.reload(); };
+  return (
+    <>
+      {node}
+      <StaffActions><Button title={`التصنيفات الوظيفية (${q.data?.length ?? 0})`} variant="secondary" onPress={() => setOpen(!open)} /></StaffActions>
+      {open ? (
+        <FormCard title="التصنيفات الوظيفية" hint="مثل: معلم، وكيل، مدير مدرسة، إداري. التصنيف منفصل عن التعيين بالمدرسة وعن دور الدخول، ولا يمنح أي صلاحية.">
+          <TextField label="تصنيف جديد" value={name} onChangeText={setName} maxLength={60} />
+          <StaffActions><Button title="إضافة" disabled={!name.trim() || busy} onPress={() => run(() => hrCatSave(org, null, name, true), "حُفظ التصنيف", done)} /></StaffActions>
+          {(q.data ?? []).map((c) => (
+            edit?.id === c.id ? (
+              <React.Fragment key={c.id}>
+                <TextField label="اسم التصنيف" value={edit.name} onChangeText={(v) => setEdit({ ...edit, name: v })} maxLength={60} />
+                <SaveCancel busy={busy} disabled={!edit.name.trim()} onCancel={() => setEdit(null)} onSave={() => run(() => hrCatSave(org, c.id, edit.name, c.is_active), "حُفظ التصنيف", done)} />
+              </React.Fragment>
+            ) : (
+              <StaffRow key={c.id} icon={IdCard} tone={c.is_active ? "mint" : "muted"} title={c.name} chips={[{ label: c.is_active ? "نشط" : "معطل", tone: c.is_active ? "mint" : "muted" }]} lines={[`${c.used} تعيين`]}>
+                <StaffActions>
+                  <Button title="تعديل" variant="secondary" onPress={() => setEdit({ id: c.id, name: c.name })} />
+                  <Button title={c.is_active ? "تعطيل" : "تفعيل"} variant="ghost" disabled={busy} onPress={() => run(() => hrCatSave(org, c.id, c.name, !c.is_active), "حُفظ التصنيف", done)} />
+                </StaffActions>
+              </StaffRow>
+            )
+          ))}
+          {!q.data?.length ? <Hint>لا توجد تصنيفات بعد.</Hint> : null}
+        </FormCard>
+      ) : null}
+    </>
+  );
+}
+
 function Workspace({ org, m, onOpen, onAdd }: { org: string; m: HrMe; onOpen: (id: string) => void; onAdd: () => void }) {
   const [q, setQ] = useState("");
   const [qd, setQd] = useState("");
@@ -58,10 +120,12 @@ function Workspace({ org, m, onOpen, onAdd }: { org: string; m: HrMe; onOpen: (i
       {!m.caps.create && !m.caps.edit ? <ViewOnly /> : null}
       <Hint>{m.org_wide ? "نطاقك: المؤسسة كاملة." : "نطاقك: موظفو المدارس المصرح لك بها حسب تعييناتهم الحالية."} {m.caps.sensitive ? "" : "رقم الهوية يظهر مختصرًا لأن البيانات الحساسة صلاحية مستقلة."}</Hint>
       {m.caps.create ? <StaffActions><Button title="إضافة موظف" onPress={onAdd} /></StaffActions> : null}
+      {m.org_wide && m.caps.edit ? <Categories org={org} /> : null}
       <SSearch value={q} onChange={setQ} placeholder="الاسم أو الرقم الوظيفي أو الوظيفة" label="بحث في الموظفين" />
       <PickField label="المدرسة" value={school} onChange={setSchool} options={[{ value: "", label: "كل المدارس" }, ...m.schools.map((s) => ({ value: s.id, label: s.name }))]} />
       <SChips label="الحالة" value={status} onChange={setStatus} items={[{ key: "", label: "كل الحالات" }, ...Object.entries(STATUS).map(([key, label]) => ({ key, label }))]} />
       <SSection title={`ملفات الموظفين ${list.loading ? "" : rows.length}`} />
+      {m.caps.export && rows.length ? <StaffActions><Button title="مشاركة القائمة كنص" variant="ghost" onPress={() => void Share.share({ message: `ملفات الموظفين (${rows.length})\n` + rows.map((r) => `${r.employee_no} | ${r.full_name} | ${r.job_title ?? "-"} | ${STATUS[r.status] ?? r.status}`).join("\n") })} /></StaffActions> : null}
       <StaffList loading={list.loading} error={list.error} rows={rows} emptyTitle="لا يوجد موظفون مطابقون" onRetry={list.reload} render={(r) => (
         <StaffRow key={r.id} icon={IdCard} tone={r.status === "active" ? "mint" : "muted"} title={r.full_name} onPress={() => onOpen(r.id)}
           chips={[{ label: STATUS[r.status] ?? r.status, tone: r.status === "active" ? "mint" : "muted" }, ...(r.has_login ? [{ label: "حساب دخول", tone: "blue" as StaffTone }] : []), ...(r.assignments?.some((a) => a.teacher_id) ? [{ label: "سجل معلم", tone: "violet" as StaffTone }] : [])]}
@@ -164,6 +228,8 @@ function Panel({ id, org, m }: { id: string; org: string; m: HrMe }) {
       <StaffActions>{canEdit && e.status !== "archived" ? <Button title="تعديل الملف" variant="secondary" disabled={prof.loading} onPress={start} /> : null}</StaffActions>
       {!canEdit ? <ViewOnly /> : null}
       {d.data.view === "hr" ? <SelfAccess e={e} org={org} canEdit={canEdit} onDone={d.reload} /> : null}
+      <OpenAssets emp={id} />
+      <Children emp={id} />
       {secs.map((s, i) => (
         <FormCard key={s.key} title={`${i + 1}. ${s.title}`}>
           {s.rows.map((r) => <Line key={r.label} k={r.label} v={r.masked && !r.value.startsWith("••••") ? <Hint>{r.value}</Hint> : r.ltr && r.value ? ltr(r.value) : r.value} />)}
@@ -305,7 +371,11 @@ function IdTypeFields({ f, set }: { f: Record<string, string>; set: (k: string, 
 
 const EMPTY = { employee_no: "", full_name: "", display_name: "", user_id: "", school_id: "", teacher_id: "", job_title: "", hire_date: "", phone: "", email: "", gender: "", national_id: "", nationality: "", birth_date: "" };
 const GROUP_TABS = [...HR_GROUPS.map((g) => g.label), "الحساب والصلاحيات", "المراجعة والتأكيد"];
-const CONFLICT_NOTE = "إنشاء حساب دخول جديد للموظف غير متاح في التطبيق (يتم من نسخة الويب). يمكن حفظ الملف بلا حساب أو ربطه بحساب موجود.";
+const CONFLICT: Record<string, string> = {
+  bad_id: "رقم الهوية/الإقامة غير صحيح (10 أرقام تبدأ بـ1 أو 2)", bad_phone: "رقم الجوال غير صحيح (05xxxxxxxx)",
+  hr_file: "رقم الهوية مسجل لملف موظف في المؤسسة", teacher: "رقم الهوية مسجل لسجل معلم", guardian: "رقم الهوية مسجل لولي أمر",
+  owner: "رقم الهوية مسجل لمالك مؤسسة", other_org: "رقم الهوية مسجل لموظف في مؤسسة أخرى", phone_used: "رقم الجوال مستخدم لحساب شخص آخر",
+};
 
 function AddEmployee({ org, m, onDone, onClose }: { org: string; m: HrMe; onDone: (id: string) => void; onClose: () => void }) {
   const cand = useLoad(() => hrCandidates(org), [org]);
@@ -313,8 +383,15 @@ function AddEmployee({ org, m, onDone, onClose }: { org: string; m: HrMe; onDone
   const [f, setF] = useState({ ...EMPTY, school_id: schools.length === 1 ? schools[0]!.id : "" });
   const [px, setPx] = useState<Record<string, string>>(() => profileForm({ sensitive: m.caps.sensitive }));
   const [tab, setTab] = useState(0);
+  const [mode, setMode] = useState<"new" | "link">("new");
+  const [base, setBase] = useState("");
+  const [conflicts, setConflicts] = useState<LoginConflict[]>([]);
   const { busy, run, node } = useRunner();
   const set = (k: string, v: string) => setF((x) => ({ ...x, [k]: v }));
+  const central = f.school_id === CENTRAL;
+  const roles = useLoad(() => (f.school_id ? hrLoginRoles(org, central ? null : f.school_id) : Promise.resolve([] as string[])), [org, f.school_id]);
+  const noId = px["id_type"] === "none";
+  const localPhone = (v: string) => { const c = cleanValue(HR_FIELDS.find((x) => x.key === "phone")!, v); return c.err ? "" : String(c.v ?? ""); };
   const setP = (k: string, v: string) => setPx((x) => ({ ...x, [k]: v }));
   const sens = m.caps.sensitive;
   const teachers = (cand.data?.teachers ?? []).filter((t) => t.school_id === f.school_id && (!t.user_id || t.user_id === f.user_id));
@@ -327,6 +404,13 @@ function AddEmployee({ org, m, onDone, onClose }: { org: string; m: HrMe; onDone
     ...(pErr ? [{ t: 1, msg: pErr }] : []),
     ...(!f.school_id ? [{ t: 2, msg: "الفرع" }] : []),
     ...(phoneErr ? [{ t: 4, msg: phoneErr }] : []),
+    ...(mode === "new" && !noId ? [
+      ...(!m.caps.sensitive ? [{ t: 6, msg: "إنشاء حساب الدخول يحتاج صلاحية «البيانات الحساسة»" }] : []),
+      ...(m.caps.sensitive && !/^[12]\d{9}$/.test(f.national_id.replace(/\D/g, "")) ? [{ t: 1, msg: "رقم الهوية / الإقامة (10 أرقام تبدأ بـ1 أو 2)" }] : []),
+      ...(!localPhone(f.phone) ? [{ t: 4, msg: "رقم الجوال المعتمد للدخول (05xxxxxxxx)" }] : []),
+      ...(!base ? [{ t: 6, msg: "دور المستخدم" }] : []),
+    ] : []),
+    ...(mode === "new" && noId && central ? [{ t: 2, msg: "ملف الإدارة المركزية بلا هوية غير ممكن" }] : []),
   ];
   const nid = f.national_id.replace(/\D/g, "");
   const dup = useLoad(() => (tab === 7 && (f.employee_no.trim() || nid) ? hrDupCheck(org, f.employee_no.trim() || null, nid || null) : Promise.resolve(null)), [org, tab, f.employee_no, nid]);
@@ -334,14 +418,23 @@ function AddEmployee({ org, m, onDone, onClose }: { org: string; m: HrMe; onDone
   const ready = !missing.length && !dupBad && !dup.loading && !dup.error;
   const submit = async () => {
     let id = "";
+    setConflicts([]);
     const ok = await run(async () => {
       const ex = profilePayload(px, sens);
       if (ex.err) throw new Error(ex.err);
-      const base: Record<string, unknown> = Object.fromEntries(Object.entries(f).filter(([, v]) => v !== ""));
-      if (f.phone) base["phone"] = cleanValue(HR_FIELDS.find((x) => x.key === "phone")!, f.phone).v;
-      id = await hrEmployeeSave(org, null, base, null);
+      if (mode === "new" && !noId) {
+        const p = Object.fromEntries(Object.entries({ ...f, user_id: "", teacher_id: "", school_id: central ? "" : f.school_id, ...(f.phone ? { phone: localPhone(f.phone) } : {}) }).filter(([, v]) => v !== "")) as Record<string, string>;
+        const r = await hrCreateLogin(org, base, p, null);
+        if (r.conflicts?.length) { setConflicts(r.conflicts); throw new Error("لم يُنشأ شيء — توجد بيانات سابقة تحتاج مراجعة"); }
+        id = r.employeeId ?? "";
+        if (id) await hrProfileSave(org, id, ex.p, null);
+        return;
+      }
+      const b: Record<string, unknown> = Object.fromEntries(Object.entries({ ...f, school_id: central ? "" : f.school_id }).filter(([, v]) => v !== ""));
+      if (f.phone) b["phone"] = localPhone(f.phone);
+      id = await hrEmployeeSave(org, null, b, null);
       await hrProfileSave(org, id, ex.p, null);
-    }, "أُضيف ملف الموظف");
+    }, mode === "new" && !noId ? "أُنشئ ملف الموظف وحساب دخوله" : "أُضيف ملف الموظف");
     if (ok && id) onDone(id);
   };
   const pickAccount = (uid: string) => {
@@ -367,7 +460,8 @@ function AddEmployee({ org, m, onDone, onClose }: { org: string; m: HrMe; onDone
         {tab === 1 ? <><BaseFields only="docs" f={f} set={set} sensitive={sens} /><ProfFields only="docs" f={px} set={setP} sensitive={sens} org={org} /></> : null}
         {tab === 2 ? (
           <>
-            <PickField label="الفرع" value={f.school_id} onChange={(v) => setF((x) => ({ ...x, school_id: v, teacher_id: "" }))} placeholder="اختر الفرع" options={schools.map((s) => ({ value: s.id, label: s.name }))} />
+            <PickField label="الفرع" value={f.school_id} onChange={(v) => { setF((x) => ({ ...x, school_id: v, teacher_id: "" })); setBase(""); }} placeholder="اختر الفرع" options={[...schools.map((s) => ({ value: s.id, label: s.name })), ...(m.owner && mode === "new" ? [{ value: CENTRAL, label: "الإدارة المركزية (بلا مدرسة)" }] : [])]} />
+            {central ? <Hint>للإدارة المركزية دور «مدير إدارة الموارد البشرية» فقط.</Hint> : null}
             <BaseFields only="job" withNo f={f} set={set} sensitive={sens} />
             <ProfFields only="job" f={px} set={setP} sensitive={sens} org={org} />
           </>
@@ -377,10 +471,20 @@ function AddEmployee({ org, m, onDone, onClose }: { org: string; m: HrMe; onDone
         {tab === 5 ? <ProfFields only="pay" f={px} set={setP} sensitive={sens} org={org} /> : null}
         {tab === 6 ? (
           <>
-            <Hint>{CONFLICT_NOTE}</Hint>
-            <PickField label="الحساب الموجود" value={f.user_id} onChange={(v) => (v ? pickAccount(v) : set("user_id", ""))} options={[{ value: "", label: "بلا حساب دخول" }, ...(cand.data?.accounts ?? []).map((a) => ({ value: a.user_id, label: `${a.name} — ${(a.schools ?? []).map((s) => s.name).join("، ")}` }))]} />
+            <PickField label="نوع الحساب" value={mode} onChange={(v) => { setMode(v as "new" | "link"); setConflicts([]); setBase(""); setF((x) => ({ ...x, user_id: "", teacher_id: "", school_id: v === "link" && x.school_id === CENTRAL ? "" : x.school_id })); }} options={[{ value: "new", label: "إنشاء حساب جديد للموظف" }, { value: "link", label: "ربط بحساب موجود" }]} />
+            <Hint>{mode === "new" ? "يدخل الموظف برقم الهوية أو الإقامة ثم رمز يصل إلى جواله المعتمد." : "لموظف لديه حساب دخول في المؤسسة من قبل، أو حفظ الملف بلا حساب."}</Hint>
+            {mode === "new" ? (
+              <>
+                {!sens ? <Hint tone="warn">إنشاء حساب الدخول يحتاج إدخال رقم الهوية، وهو صلاحية «البيانات الحساسة» غير المتاحة لك.</Hint> : null}
+                {noId ? <Hint tone="warn">نوع الهوية «لا يوجد»: لا يمكن إنشاء حساب دخول الآن، ويُحفظ ملف الموظف بلا حساب.</Hint> : null}
+                <PickField label="دور المستخدم" value={base} placeholder={f.school_id ? "اختر الدور" : "اختر الفرع أولًا (البيانات الوظيفية)"} onChange={(v) => { setBase(v); if (!f.job_title) set("job_title", roleLabel(v)); }} options={(roles.data ?? []).map((r) => ({ value: r, label: roleLabel(r) }))} />
+                <Hint>تظهر الأدوار التي يحق لك منحها فقط. لا تُمنح صلاحيات الموارد البشرية تلقائيًا.</Hint>
+              </>
+            ) : null}
+            {mode === "link" ? <><PickField label="الحساب الموجود" value={f.user_id} onChange={(v) => (v ? pickAccount(v) : set("user_id", ""))} options={[{ value: "", label: "بلا حساب دخول" }, ...(cand.data?.accounts ?? []).map((a) => ({ value: a.user_id, label: `${a.name} — ${(a.schools ?? []).map((s) => s.name).join("، ")}` }))]} />
             <PickField label="ربط بسجل معلم موجود في الفرع (اختياري)" value={f.teacher_id} onChange={(v) => (v ? pickTeacher(v) : set("teacher_id", ""))} options={[{ value: "", label: "ليس معلمًا / لا ربط" }, ...teachers.map((t) => ({ value: t.teacher_id, label: `${t.name}${t.specialization ? ` — ${t.specialization}` : ""}${t.user_id ? " (له حساب)" : ""}` }))]} />
-            <Hint>يبقى الملف الأكاديمي للمعلم كما هو؛ الربط يضيف الملف الوظيفي فقط.</Hint>
+            </> : null}
+            {mode === "link" ? <Hint>يبقى الملف الأكاديمي للمعلم كما هو؛ الربط يضيف الملف الوظيفي فقط.</Hint> : null}
           </>
         ) : null}
         {tab === 7 ? (
@@ -391,7 +495,8 @@ function AddEmployee({ org, m, onDone, onClose }: { org: string; m: HrMe; onDone
             <Line k="المسمى الوظيفي" v={f.job_title} />
             <Line k="الرقم الوظيفي" v={f.employee_no || "يُولَّد تلقائيًا"} />
             <Line k="تاريخ الالتحاق" v={f.hire_date} />
-            <Line k="نوع الحساب" v={f.user_id ? `ربط بحساب: ${accName ?? ""}` : "بلا حساب دخول"} />
+            <Line k="نوع الحساب" v={mode === "new" ? (noId ? "بلا حساب (لا توجد هوية)" : "إنشاء حساب جديد") : f.user_id ? `ربط بحساب: ${accName ?? ""}` : "بلا حساب دخول"} />
+            {mode === "new" && !noId ? <><Line k="دور المستخدم" v={base ? roleLabel(base) : ""} /><Line k="الجوال المعتمد" v={ltr(localPhone(f.phone))} /></> : null}
             <Hint>التحقق من اكتمال الحقول الإلزامية</Hint>
             {missing.length ? missing.map((x, i) => <Hint key={i} tone="danger">• {x.msg} — {GROUP_TABS[x.t]}</Hint>) : <Hint>الحقول الإلزامية مكتملة.</Hint>}
             <Hint>التحقق من عدم تكرار الرقم الوظيفي أو رقم الهوية</Hint>
@@ -404,10 +509,19 @@ function AddEmployee({ org, m, onDone, onClose }: { org: string; m: HrMe; onDone
               )}
           </>
         ) : null}
+        {conflicts.length > 0 ? (
+          <>
+            <Hint tone="danger">لم يُنشأ شيء — توجد بيانات سابقة تحتاج مراجعة:</Hint>
+            {conflicts.map((c, i) => (
+              <StaffActions key={i}><Hint tone="danger">• {CONFLICT[c.kind] ?? c.kind}</Hint>{c.employee_id ? <Button title="فتح الملف الموجود" variant="ghost" onPress={() => onDone(c.employee_id!)} /> : null}</StaffActions>
+            ))}
+            <Hint>لا يُدمج أو يُستبدل أي سجل تلقائيًا. إن كان الشخص نفسه ولديه حساب، اختر «ربط بحساب موجود» في تبويب الحساب والصلاحيات.</Hint>
+          </>
+        ) : null}
       </FormCard>
       <StaffActions>
         {tab > 0 ? <Button title="السابق" variant="secondary" onPress={() => setTab(tab - 1)} /> : null}
-        {tab < 7 ? <Button title="التالي" onPress={() => setTab(tab + 1)} /> : <Button title={busy ? "…" : "حفظ بيانات الموظف"} disabled={!ready || busy} onPress={submit} />}
+        {tab < 7 ? <Button title="التالي" onPress={() => setTab(tab + 1)} /> : <Button title={busy ? "…" : mode === "new" && !noId ? "حفظ بيانات الموظف وإنشاء الحساب" : "حفظ بيانات الموظف"} disabled={!ready || busy} onPress={submit} />}
         <Button title="إلغاء" variant="ghost" onPress={onClose} />
       </StaffActions>
     </>

@@ -15,7 +15,7 @@ import { useLoad } from "../../../hooks/useLoad";
 import { hrCan } from "../../../lib/staffCaps.hr-a";
 import { extList, rcCandidate, rcCandidates, rcCandidateSave, rcConvert, rcInterview, rcOfferAct, rcOfferSave, rcStage, rcVacancies, rcVacancyAct, rcVacancySave, type Ext, type Offer, type Vac } from "../../../api/staff-hr-a";
 import { Extensions, sar } from "./ext";
-import { FormCard, HrGate, Hint, Line, PickField, SaveCancel, ViewOnly, ltr } from "./kit";
+import { FormCard, HrGate, Hint, Line, PickField, SaveCancel, ShareText, ViewOnly, ltr } from "./kit";
 
 const VS: Record<string, string> = { requested: "احتياج بانتظار الاعتماد", open: "شاغر مفتوح", rejected: "مرفوض", filled: "مكتمل", closed: "مغلق" };
 const CS: Record<string, string> = { applied: "متقدم", screening: "قيد الفرز", shortlisted: "قائمة مختصرة", interview: "مقابلة", offer: "عرض", accepted: "قبل العرض", rejected: "مستبعد", withdrawn: "منسحب", converted: "حُوّل إلى موظف" };
@@ -73,6 +73,7 @@ function Workspace({ org, d, manage }: { org: string; d: Ext; manage: boolean })
           <TextField label="مبرر الاحتياج" value={nv.reason} onChangeText={(v) => setNv({ ...nv, reason: v })} />
         </FormCard>
       ) : null}
+      {d.recruit.export ? <ShareText title="احتياجات التوظيف" header={["المرجع", "المدرسة", "الوظيفة", "الحالة", "الشواغر", "المرشحون"]} rows={(vq.data ?? []).map((v) => [v.ref, v.school, v.job_title, VS[v.status] ?? v.status, v.seats, v.candidates])} /> : null}
       <StaffList loading={vq.loading} error={vq.error} rows={vq.data} emptyTitle="لا توجد احتياجات" onRetry={vq.reload} render={(v) => (
         <StaffRow key={v.id} icon={Users} tone={v.status === "open" ? "mint" : v.status === "requested" ? "amber" : "muted"} title={`${v.job_title} — ${v.school}`} onPress={() => setVac(vac === v.id ? null : v.id)}
           chips={[{ label: VS[v.status] ?? v.status, tone: v.status === "open" ? "mint" : v.status === "requested" ? "amber" : "muted" }]}

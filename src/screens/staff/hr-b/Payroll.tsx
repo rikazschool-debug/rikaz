@@ -32,9 +32,8 @@ const RunSheet: React.FC<{ id: string; onClose: () => void; onDone: () => void }
   const xs = r.lines.filter((l) => l.exception);
   return (
     <>
-      {ask.node}
       <FormSheet open title={`مسير ${mon(r.month)} · النسخة ${r.version}`} desc={States(r).join(" · ")} onClose={onClose} onSubmit={onClose} submitLabel="إغلاق">
-        {node}
+        {ask.node}{node}
         <StaffRow icon={Banknote} title="الإجماليات" lines={[`الموظفون ${r.totals.employees ?? 0} · الإجمالي ${sar(r.totals.gross)}`, `الاستقطاعات ${sar(r.totals.deductions)} · الصافي ${sar(r.totals.net)}`, Number(r.totals.employer_gosi ?? 0) > 0 && `حصة صاحب العمل في التأمينات (تكلفة لا تُخصم): ${sar(r.totals.employer_gosi)}`]} />
         <Hint>{(Object.keys(TOPIC_L) as Topic[]).map((t) => `${TOPIC_L[t]}: ${r.policies?.[t] ? `الإصدار ${r.policies[t]!.version}` : "غير مضبوطة"}`).join(" · ")}</Hint>
         {r.return_reason && r.status === "draft" ? <Notice tone="error">أُعيد للتعديل: {r.return_reason}</Notice> : null}

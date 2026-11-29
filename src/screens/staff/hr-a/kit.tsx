@@ -1,12 +1,12 @@
 import React from "react";
-import { Pressable, StyleSheet, Switch, View } from "react-native";
+import { Pressable, Share, StyleSheet, Switch, View } from "react-native";
 import { SBadge, SCard } from "../../../components/student/SKit";
 import { DataState } from "../../../components/StudentKit";
 import { useChoose } from "../../../components/ChoiceSheet";
 import { AppText, Notice } from "../../../components/ui";
 import { ChevronDown } from "../../../lib/icons";
 import { T } from "../../../theme/teacher";
-import { StaffBtn } from "../../../components/staff/StaffKit";
+import { StaffActions, StaffBtn } from "../../../components/staff/StaffKit";
 
 /** عزل الأرقام والجوال والهوية داخل نص عربي. */
 export const ltr = (s: string | number | null | undefined) => (s === null || s === undefined || s === "" ? "—" : `\u2066${s}\u2069`);
@@ -117,3 +117,10 @@ const st = StyleSheet.create({
   actions: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8 },
   line: { gap: 1 },
 });
+
+/** تصدير كنص عبر مشاركة النظام (بديل Excel/PDF/الطباعة في الويب): سطر لكل صف، مفصولة بـ « | ». */
+export const ShareText: React.FC<{ title: string; header: string[]; rows: (string | number | null | undefined)[][]; label?: string }> = ({ title, header, rows, label = "مشاركة القائمة كنص" }) => {
+  if (!rows.length) return null;
+  const msg = [`${title} (${rows.length})`, header.join(" | "), ...rows.map((r) => r.map((v) => (v === null || v === undefined || v === "" ? "-" : String(v))).join(" | "))].join("\n");
+  return <StaffActions><StaffBtn title={label} variant="ghost" onPress={() => void Share.share({ message: msg })} /></StaffActions>;
+};

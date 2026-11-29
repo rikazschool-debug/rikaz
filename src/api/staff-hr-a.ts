@@ -160,3 +160,26 @@ export const pfResolve = (id: string, amend: boolean, note: string, total: numbe
 /* ---------- التدريب والتطوير: ساعات التطوير المهني الموثقة (hr_.training.tsx + pd-hours.tsx) ---------- */
 export type PdHourRow = { school_id: string; school: string; user_id: string; name: string; program_id: string; program: string; mode: string; session_id: string; starts_at: string; ends_at: string; hours: number };
 export const pdHours = (org: string, from: string, to: string) => rpc<{ schools: { id: string; name: string }[]; rows: PdHourRow[] }>("sv4_hr_hours_org", { _org: org, _from: from, _to: to });
+
+/* ---------- الجولة 2: حساب دخول للموظف الجديد، التصنيفات، الأبناء، العهد ---------- */
+export const CENTRAL = "@central";
+export const HR_DIRECTOR = "tpl:مدير إدارة الموارد البشرية";
+export const TPL_LABELS: Record<string, string> = { "مسؤول صيانة مدارس": "مدير صيانة المدارس", "مسؤول صيانة باصات": "مدير صيانة الباصات", "مسؤول متابعة صيانة المدارس": "متابعة صيانة المدارس", "مسؤول مشتريات": "مسؤول المشتريات", "مسؤول متابعة صيانة الباصات": "متابعة صيانة الباصات", "مسؤول حركة النقل بالمدرسة": "مسؤول حركة النقل", "مسؤول القبول والتسجيل": "مسؤول القبول والتسجيل", "مساعد إداري": "مساعد إداري", "مدير إدارة الموارد البشرية": "مدير إدارة الموارد البشرية", "مسؤول خدمة العملاء": "مسؤول خدمة العملاء / Customer Service Agent" };
+export const hrLoginRoles = (org: string, school: string | null) => (school ? rpc<string[]>("hr_login_roles", { _org: org, _school: school }) : rpc<string[]>("hr_login_central_roles", { _org: org }));
+export type LoginConflict = { kind: string; employee_id?: string };
+export type LoginResult = { conflicts?: LoginConflict[]; employeeId?: string; userId?: string };
+/** يطابق createHrEmployeeLogin في الويب: دالة حافة (hr-create-employee-login) تنشئ الحساب مقفلًا ثم تفتحه بعد حفظ الملف. */
+export async function hrCreateLogin(org: string, base: string, p: Record<string, string>, reason: string | null): Promise<LoginResult> {
+  const { data, error } = await supabase.functions.invoke("hr-create-employee-login", { body: { orgId: org, base, p, reason } });
+  if (error) throw new Error("تعذّر الاتصال بخدمة إنشاء الحساب");
+  const r = data as (LoginResult & { error?: string }) | null;
+  if (r?.error) throw new Error(r.error);
+  return r ?? {};
+}
+export type HrCat = { id: string; name: string; is_active: boolean; used: number };
+export const hrCats = (org: string) => rpc<HrCat[]>("hr_cat_list", { _org: org });
+export const hrCatSave = (org: string, id: string | null, name: string, active: boolean) => rpc<unknown>("hr_cat_save", { _org: org, _id: id, _name: name, _active: active });
+export type HrKid = { id: string; name: string; school: string; section: string | null; relationship: string | null; verified: boolean };
+export const hrChildren = (emp: string) => rpc<HrKid[]>("hr_employee_children", { _emp: emp });
+export type HrOpenAsset = { id: string; asset: string; serial: string | null; school: string; handed_at: string };
+export const hrOpenAssets = (emp: string) => rpc<HrOpenAsset[]>("hr_asset_emp_open", { _emp: emp });

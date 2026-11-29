@@ -52,8 +52,12 @@ const cver = { id: "cv1", version: 1, status: "active", effective_from: "2026-09
 const cdet = (n: boolean) => ({ contract: { id: "c1", contract_no: "CN-2026-001", status: "active", in_force: 1, start_date: "2026-09-01", end_date: "2027-08-31", ended_on: null, school: "مدرسة الاختبار", employee_id: "e1", employee: "سعد محمد الدوسري", employee_no: "E-101" }, versions: [cver], renewals: [], can: { draft: n, approve: n, comp_view: n, comp_edit: n }, events: [{ at: "2026-08-25T08:00:00Z", action: "issue", reason: null, by: "المالك" }] });
 const mk = (n: boolean) => ({
   hr_contract_get: cdet(n), hr_doc_get: { ...drow(1, "سعد محمد الدوسري", "accepted"), versions: [dver("accepted")], self: false, can: { review: n, download: n, upload: n }, events: [] }, hr_letter_get: lrow(1, "سعد محمد الدوسري", "requested"),
-  hr_rc_candidates: [cand], hr_rc_candidate_get: candD(n), hr_pf_get: { ...pfl[0], evidence: [], sources: [{ source: "visit", ref: "x1", date: "2026-10-12", label: "زيارة صفية", summary: "ممتاز" }], events: [{ at: "2026-11-20T08:00:00Z", action: "submit", reason: null, by: "منى الشهري" }], can: { evaluate: n, review: n, publish: false, resolve: false } },
+  hr_rc_candidates: [cand], hr_rc_candidate_get: candD(n), hr_pf_get: { ...pfl[0], objection: "أرى أن تقييم التخطيط أقل من المستحق", evidence: [], sources: [{ source: "visit", ref: "x1", date: "2026-10-12", label: "زيارة صفية", summary: "ممتاز" }], events: [{ at: "2026-11-20T08:00:00Z", action: "submit", reason: null, by: "منى الشهري" }], can: { evaluate: n, review: n, publish: false, resolve: n } },
   hr_employee_get: { view: "hr", employee: emps[0], assignments: emps[0].assignments, can_edit: n, events: [] }, hr_employee_account: { has_login: false, self_access: false, roles: [], templates: [] }, hr_employee_profile_get: { sensitive: n },
+  hr_cat_list: [{ id: "k1", name: "إداري", is_active: true, used: 4 }, { id: "k2", name: "فني وخدمات", is_active: true, used: 2 }, { id: "k3", name: "قديم", is_active: false, used: 0 }],
+  hr_employee_children: [{ id: "c1", name: "ريان سعد الدوسري", school: "مدرسة الاختبار", section: "الصف الثالث / أ", relationship: "ابن", verified: true }],
+  hr_asset_emp_open: [{ id: "a1", asset: "حاسوب محمول", serial: "LT-2291", school: "مدرسة الاختبار", handed_at: "2026-09-02" }],
+  hr_login_roles: ["teacher", "supervisor", "principal"], hr_login_central_roles: ["hr_director", "accountant"],
   hr_me: me(n), hr_employee_list: emps, hr_candidates: { accounts: [], teachers: [] },
   hr_contract_caps: ccaps(n), hr_contract_list: [crow(1, "active", "سعد محمد الدوسري"), crow(2, "pending", "هند عبدالله القحطاني"), crow(3, "draft", "خالد أحمد العتيبي")], hr_template_list: [],
   hr_doc_caps: dcaps(n), hr_doc_types_list: [{ id: "t1", name: "الهوية الوطنية", needs_number: true, needs_expiry: true }], hr_doc_list: [drow(1, "سعد محمد الدوسري", "accepted"), drow(2, "هند عبدالله القحطاني", "pending")],
@@ -64,7 +68,16 @@ const NAMES = ["emp", "ctr", "doc", "let", "rec", "perf", "trn"] as const;
 const COMP = { emp: StaffHrEmployees, ctr: StaffHrContracts, doc: StaffHrDocuments, let: StaffHrLetters, rec: StaffHrRecruit, perf: StaffHrPerformance, trn: StaffHrTraining };
 export const CASES: Record<string, () => React.ReactNode> = {};
 export const DATA: Record<string, { NOW?: number | null; MOCKS?: Record<string, unknown>; TBL?: Record<string, unknown> }> = {};
+const NX = (k: number) => ["إضافة موظف", ...Array(k).fill("التالي")];
 const TAPS: Record<string, string[]> = {
+  "emp-new-2": NX(1), "emp-new-3": NX(2), "emp-new-4": NX(3), "emp-new-5": NX(4), "emp-new-8": NX(7),
+  "emp-link": ["إضافة موظف", "ربط بحساب موجود", "التالي", "التالي", "التالي", "التالي"],
+  "emp-cats": ["التصنيفات الوظيفية (3)"], "emp-kids": ["سعد محمد الدوسري"],
+  "ctr-tpl-new": ["القوالب", "قالب جديد"],
+  "perf-form": ["النماذج والدورات", "نموذج جديد"], "perf-cycle": ["النماذج والدورات", "دورة جديدة"],
+  "rec-int": ["معلم لغة إنجليزية — مدرسة الاختبار", "ريم صالح الحربي", "تسجيل مقابلة"],
+  "rec-offer": ["معلم لغة إنجليزية — مدرسة الاختبار", "ريم صالح الحربي", "إصدار جديد للعرض"],
+  "perf-resolve": ["سعد محمد الدوسري", "البت في الاعتراض"],
   "emp-new": ["إضافة موظف"], "emp-open": ["سعد محمد الدوسري"],
   "ctr-new": ["عقد جديد"], "ctr-tpl": ["القوالب"], "ctr-open": ["سعد محمد الدوسري"],
   "doc-up": ["رفع مستند"], "doc-open": ["سعد محمد الدوسري"],

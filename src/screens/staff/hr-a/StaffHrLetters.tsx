@@ -14,7 +14,7 @@ import { useAuth } from "../../../hooks/useAuth";
 import { useLoad } from "../../../hooks/useLoad";
 import { hrCan } from "../../../lib/staffCaps.hr-a";
 import { hrEmployees, letterAct, letterCaps, letterCreate, letterGet, letterList, letterPreview, letterTemplateSave, letterTemplates, type LetterCaps, type LetterRow, type LetterTpl } from "../../../api/staff-hr-a";
-import { EventLog, FormCard, HrGate, Hint, Line, PickField, SaveCancel, Tiles, Toggle, ViewOnly, ltr, stamp } from "./kit";
+import { EventLog, FormCard, HrGate, Hint, Line, PickField, SaveCancel, Tiles, Toggle, ViewOnly, ltr, stamp, ShareText } from "./kit";
 
 export const L_STATUS: Record<string, string> = { requested: "بانتظار المراجعة", approved: "معتمد — بانتظار الإصدار", returned: "أُعيد للتعديل", rejected: "مرفوض", issued: "صادر", cancelled: "ملغى", superseded: "استُبدل بتصحيح" };
 export const L_KIND: Record<string, string> = { employment: "تعريف بالعمل", salary: "تعريف بالراتب", experience: "شهادة خبرة", other: "أخرى" };
@@ -71,6 +71,7 @@ function Workspace({ org, k, canCreate, canView, onOpen, onNew, onTpl }: { org: 
           <SSearch value={q} onChange={setQ} placeholder="بحث بالاسم أو الرقم المرجعي" label="بحث في الخطابات" />
           <SChips label="الحالة" value={status} onChange={setStatus} items={[{ key: "", label: "كل الحالات" }, ...Object.entries(L_STATUS).map(([key, label]) => ({ key, label }))]} />
           <PickField label="النوع" value={template} onChange={setTemplate} options={[{ value: "", label: "كل الأنواع" }, ...(tpl.data ?? []).map((t) => ({ value: t.id, label: t.name }))]} />
+          {k.caps.export ? <ShareText title="الخطابات" header={["الرقم المرجعي", "الموظف", "النوع", "الحالة"]} rows={rows.map((r) => [r.ref_no, r.employee, r.template, r.status])} /> : null}
           <StaffList loading={list.loading} error={list.error} rows={rows} emptyTitle="لا توجد خطابات" onRetry={list.reload} render={(r) => (
             <StaffRow key={r.id} icon={FileText} tone={TONE[r.status] ?? "muted"} title={r.employee} onPress={() => onOpen(r.id)}
               chips={[{ label: L_STATUS[r.status] ?? r.status, tone: TONE[r.status] }, ...(r.has_comp ? [{ label: "يتضمن الراتب", tone: "amber" as StaffTone }] : [])]}

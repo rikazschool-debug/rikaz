@@ -13,7 +13,7 @@ import { DataState } from "../../../components/StudentKit";
 import { useAuth } from "../../../hooks/useAuth";
 import { useLoad } from "../../../hooks/useLoad";
 import { hrMe, pdHours, type PdHourRow } from "../../../api/staff-hr-a";
-import { HrGate, Hint, PickField, Tiles, ltr } from "./kit";
+import { HrGate, Hint, PickField, ShareText, Tiles, ltr } from "./kit";
 
 const MODE: Record<string, string> = { in_person: "حضوري", virtual: "عن بعد", hybrid: "مدمج" };
 const dayR = (s: string) => new Date(s).toLocaleDateString("en-CA", { timeZone: "Asia/Riyadh" });
@@ -79,6 +79,7 @@ function PdHours({ org }: { org: string }) {
         : !rows.length ? <DataState empty emptyTitle="لا توجد ساعات موثقة في هذه الفترة" emptyHint="لا يعني ذلك عدم مشاركة المعلم؛ تظهر هنا الجلسات التي ثبت حضورها فقط." />
         : (
           <>
+            <ShareText title={view === "sum" ? "ساعات التطوير المهني الموثقة: إجمالي المعلمين" : "ساعات التطوير المهني الموثقة: الجلسات"} header={view === "sum" ? ["المعلم", "الفرع", "البرامج", "الجلسات", "الساعات"] : ["المعلم", "الفرع", "البرنامج", "التاريخ", "الساعات"]} rows={view === "sum" ? totals.map((x) => [x.name, x.school, x.programs.size, x.sessions, x.hours]) : rows.map((x) => [x.name, x.school, x.program, dayR(x.starts_at), Number(x.hours)])} />
             <Tiles onPick={() => undefined} items={[{ key: "t", label: "المعلمون", n: totals.length }, { key: "s", label: "جلسات محضورة", n: totals.reduce((a, b) => a + b.sessions, 0) }, { key: "h", label: "الساعات الفعلية", n: sumH }]} />
             {view === "sum" ? (
               <StaffList loading={false} error={false} onRetry={r.reload} rows={totals} emptyTitle="لا توجد بيانات" render={(x) => <StaffRow key={x.user_id} icon={GraduationCap} tone="mint" title={x.name} lines={[x.school, `${x.programs.size} برنامج · ${x.sessions} جلسة · ${ltr(x.hours)} ساعة`]} />} />
