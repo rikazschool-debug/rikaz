@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
-import { Check, Clock, DoorOpen } from "lucide-react-native";
+import { Car, Check, Clock, DoorOpen } from "lucide-react-native";
 import { SSection, SSubPage } from "../../components/student/SKit";
 import { AppText, Button, Notice, TextField } from "../../components/ui";
 import { Chips, DataState, Panel, Pill, SegmentTabs, SubScreen } from "../../components/StudentKit";
@@ -51,110 +51,123 @@ export const StudentPickup: React.FC<{ onBack: () => void }> = ({ onBack }) => {
   );
 };
 
-type Tab = "quick" | "permission" | "mine" | "record";
 const EMPTY: Recipient = { mode: "self", person: "", delegate: { name: "", relationship: "", phone: "", id_last4: "", ack: false } };
+const WHO: [string, string][] = [["self", "ولي الأمر"], ["driver", "السائق"], ["relative", "قريب"]];
 
-/** ولي الأمر: استلام سريع، استئذان، طلباتي، سجل الحضور. */
+/** ولي الأمر: طلب استلام جديد ثم حالة آخر طلب، كما في التصميم. */
 export const GuardianPickup: React.FC<{ onBack: () => void; initialChild?: string }> = ({ onBack, initialChild }) => {
   const { active } = useAuth();
-  const [tab, setTab] = useState<Tab>("quick");
   const kids = useLoad(() => fetchPickupChildren(active?.schoolId ?? ""), [active?.schoolId]);
   const [child, setChild] = useState(initialChild ?? "");
   useEffect(() => { if (kids.data?.length && !kids.data.some((k) => k.student_id === child)) setChild(kids.data[0]!.student_id); }, [kids.data, child]);
-  const persons = useLoad(() => (child ? fetchAuthorizedPickups(child) : Promise.resolve([])), [child]);
-  const mine = useLoad(fetchMyPickupRequests, [tab === "mine"]);
+  const mine = useLoad(fetchMyPickupRequests, []);
+  const [who, setWho] = useState("self");
   const [r, setR] = useState<Recipient>(EMPTY);
-  const [reason, setReason] = useState("");
   const [time, setTime] = useState("");
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ tone: "error" | "success"; text: string } | null>(null);
   const kid = kids.data?.find((k) => k.student_id === child);
   const d = r.delegate;
   const setD = (p: Partial<Recipient["delegate"]>) => setR({ ...r, delegate: { ...d, ...p } });
-
-  const submit = async (kind: "quick" | "permission") => {
+  const pick = (k: string) => { setWho(k); setR(k === "self" ? EMPTY : { ...r, mode: "one_time", delegate: { ...d, relationship: k === "driver" ? "سائق" : d.relationship === "سائق" ? "" : d.relationship } }); };
+  const last = (mine.data ?? []).find((x) => !child || x.student_id === child);
+  const submit = async () => {
     setMsg(null);
-    const bad = recipientError(r) ?? (kind === "permission" && !reason.trim() ? "اكتب سبب الاستئذان" : null) ?? (time && !plannedAt(time, riyadhToday()) ? "اكتب الوقت بصيغة 13:30" : null);
+    const bad = recipientError(r) ?? (time && !plannedAt(time, riyadhToday()) ? "اكتب الوقت بصيغة 13:30" : null);
     if (bad) return setMsg({ tone: "error", text: bad });
     setBusy(true);
     try {
-      await submitPickup({ student: child, kind, reason: reason.trim() || null, planned: time ? plannedAt(time, riyadhToday()) : null, recipient: r });
-      setMsg({ tone: "success", text: kind === "quick" ? "أُرسل طلب الاستلام" : "قُدّم الاستئذان" });
-      setR(EMPTY); setReason(""); setTime("");
+      await submitPickup({ student: child, kind: "quick", reason: null, planned: time ? plannedAt(time, riyadhToday()) : null, recipient: r });
+      setMsg({ tone: "success", text: "أُرسل طلب الاستلام" });
+      setWho("self"); setR(EMPTY); setTime(""); mine.reload();
     } catch (e) { setMsg({ tone: "error", text: errorText(e) }); } finally { setBusy(false); }
   };
   const cancel = async (id: string) => {
     try { await cancelPickup(id, null); mine.reload(); } catch (e) { setMsg({ tone: "error", text: errorText(e) }); }
   };
-
-  const form = (kind: "quick" | "permission") => (
-    <Panel style={styles.form}>
-      <AppText variant="caption" color={COLORS.mutedForeground}>
-        {kind === "quick" ? "للاستلام عند نهاية الدوام. يتحقق الاستقبال من وصول المستلم وصلاحيته قبل التجهيز والنداء." : "للخروج أثناء الدوام؛ يُرسل للمسؤول المخول للموافقة أو الرفض بسبب."}
-      </AppText>
-      {kid && !kid.can_pickup ? <Notice tone="error">حسابك غير مخوّل باستلام هذا الابن. تواصل مع المدرسة.</Notice> : null}
-      <AppText variant="label" weight="bold">المستلم</AppText>
-      {([["self", "سأستلم بنفسي"], ["authorized", "مستلم مفوّض معتمد سابقًا"], ["one_time", "تفويض شخص آخر لهذا الطلب"]] as const).map(([m, l]) => (
-        <Pressable key={m} onPress={() => setR({ ...r, mode: m })} accessibilityRole="radio" accessibilityState={{ checked: r.mode === m }} style={styles.radioRow}>
-          <View style={[styles.radio, r.mode === m && styles.radioOn]} />
-          <AppText variant="body">{l}</AppText>
-        </Pressable>
-      ))}
-      {r.mode === "authorized" ? (
-        persons.data?.length ? <Chips label="المستلم المعتمد" value={r.person} onChange={(person) => setR({ ...r, person })} items={persons.data.map((p) => ({ key: p.id, label: `${p.full_name}${p.relationship ? ` (${p.relationship})` : ""}` }))} />
-          : <AppText variant="caption" color={COLORS.mutedForeground}>لا يوجد مستلمون معتمدون لهذا الابن.</AppText>
-      ) : null}
-      {r.mode === "one_time" ? (
-        <>
-          <TextField label="الاسم الكامل للمفوَّض" value={d.name} onChangeText={(name) => setD({ name })} />
-          <TextField label="صلة القرابة أو العلاقة" value={d.relationship} onChangeText={(relationship) => setD({ relationship })} />
-          <TextField label="رقم الجوال" value={d.phone} onChangeText={(phone) => setD({ phone })} keyboardType="phone-pad" ltr />
-          <TextField label="آخر 4 أرقام من الهوية" value={d.id_last4} onChangeText={(id_last4) => setD({ id_last4: id_last4.replace(/\D/g, "").slice(0, 4) })} keyboardType="number-pad" ltr />
-          <Pressable onPress={() => setD({ ack: !d.ack })} accessibilityRole="checkbox" accessibilityState={{ checked: d.ack }} style={styles.radioRow}>
-            <View style={[styles.box, d.ack && styles.radioOn]} />
-            <AppText variant="caption" style={styles.flex}>{`أُقرّ بتفويض هذا الشخص باستلام ${kid?.name ?? "ابني"} لهذا الطلب فقط.`}</AppText>
-          </Pressable>
-        </>
-      ) : null}
-      {kind === "permission" ? <TextField label="السبب" value={reason} onChangeText={setReason} placeholder="مثال: موعد في المستشفى" /> : null}
-      {kind === "permission" ? <TextField label="الموعد المتوقع (اختياري)" value={time} onChangeText={setTime} placeholder="13:30" keyboardType="numbers-and-punctuation" ltr /> : null}
-      <Button title={kind === "quick" ? "طلب الاستلام" : "تقديم الاستئذان"} onPress={() => void submit(kind)} loading={busy} disabled={!kid?.can_pickup} />
-    </Panel>
-  );
-
+  const ok = (st: string) => !["submitted", "under_review"].includes(st);
+  const steps = last ? [
+    { t: "تم إرسال الطلب", sub: "إلى إدارة المدرسة", at: last.created_at, done: true },
+    { t: "اعتمدت الإدارة الطلب", sub: PICKUP_STATUS[last.status] ?? last.status, at: null, done: ok(last.status) && !["rejected", "cancelled"].includes(last.status) },
+    { t: "تم التسليم لولي الأمر", sub: last.pickup_name ? `المستلم: ${last.pickup_name}` : "سيصلك إشعار فور التسليم", at: last.handed_at, done: !!last.handed_at },
+  ] : [];
   return (
-    <SubScreen title="الخروج والاستئذان" eyebrow="استلام الأبناء" onBack={onBack}>
+    <SSubPage title="الاستلام" subtitle="طلب استلام وتتبع الحالة" onBack={onBack}>
       <DataState loading={kids.loading} error={kids.error} empty={!kids.data?.length} emptyTitle="لا يوجد أبناء موثّقون في حسابك بهذه المدرسة" onRetry={kids.reload}>
-        <Chips label="الأبناء" value={child} onChange={(c) => { setChild(c); setR(EMPTY); }} items={(kids.data ?? []).map((k) => ({ key: k.student_id, label: k.name }))} />
-        <SegmentTabs label="الخروج والاستئذان" value={tab} onChange={(t) => { setTab(t); setMsg(null); }} items={[{ key: "quick", label: "استلام" }, { key: "permission", label: "استئذان" }, { key: "mine", label: "طلباتي" }, { key: "record", label: "السجل" }]} />
+        <SSection title="طلب استلام جديد" />
+        <View style={styles.reqCard}>
+          <AppText weight="bold" color="#0F2A25" style={{ fontSize: 13 }}>الابن</AppText>
+          <View style={styles.row}>{(kids.data ?? []).map((k) => (
+            <Pressable key={k.student_id} accessibilityRole="button" accessibilityState={{ selected: child === k.student_id }} onPress={() => { setChild(k.student_id); setWho("self"); setR(EMPTY); }} style={[styles.kid, child === k.student_id && styles.kidOn]}>
+              <View style={[styles.kidAv, child === k.student_id && { backgroundColor: "rgba(255,255,255,0.22)" }]}><AppText weight="extrabold" color={child === k.student_id ? "#FFFFFF" : "#0F5145"}>{k.name.slice(0, 1)}</AppText></View>
+              <AppText weight="extrabold" color={child === k.student_id ? "#FFFFFF" : "#0F2A25"} style={{ fontSize: 14 }}>{k.name.split(" ")[0]}</AppText>
+            </Pressable>
+          ))}</View>
+          {kid && !kid.can_pickup ? <Notice tone="error">حسابك غير مخوّل باستلام هذا الابن. تواصل مع المدرسة.</Notice> : null}
+          <AppText weight="bold" color="#0F2A25" style={{ fontSize: 13 }}>من سيستلم؟</AppText>
+          <View style={styles.row}>{WHO.map(([k, l]) => (
+            <Pressable key={k} accessibilityRole="button" accessibilityState={{ selected: who === k }} onPress={() => pick(k)} style={[styles.who, who === k && styles.whoOn]}>
+              <AppText weight="extrabold" color="#0F2A25" style={{ fontSize: 14 }}>{l}</AppText>
+            </Pressable>
+          ))}</View>
+          {who !== "self" ? (
+            <>
+              <TextField label="الاسم الكامل للمستلم" value={d.name} onChangeText={(name) => setD({ name })} />
+              {who === "relative" ? <TextField label="صلة القرابة" value={d.relationship} onChangeText={(relationship) => setD({ relationship })} /> : null}
+              <TextField label="رقم الجوال" value={d.phone} onChangeText={(phone) => setD({ phone })} keyboardType="phone-pad" ltr />
+              <TextField label="آخر 4 أرقام من الهوية" value={d.id_last4} onChangeText={(id_last4) => setD({ id_last4: id_last4.replace(/\D/g, "").slice(0, 4) })} keyboardType="number-pad" ltr />
+              <Pressable onPress={() => setD({ ack: !d.ack })} accessibilityRole="checkbox" accessibilityState={{ checked: d.ack }} style={styles.radioRow}>
+                <View style={[styles.box, d.ack && styles.radioOn]} />
+                <AppText variant="caption" style={styles.flex}>{`أُقرّ بتفويض هذا الشخص باستلام ${kid?.name ?? "ابني"} لهذا الطلب فقط.`}</AppText>
+              </Pressable>
+            </>
+          ) : null}
+          <TextField label="وقت الاستلام" value={time} onChangeText={setTime} placeholder="13:30" keyboardType="numbers-and-punctuation" ltr />
+        </View>
         {msg ? <Notice tone={msg.tone}>{msg.text}</Notice> : null}
-        {tab === "quick" || tab === "permission" ? form(tab) : null}
-        {tab === "mine" ? (
-          <DataState loading={mine.loading} error={mine.error} empty={!mine.data?.length} emptyTitle="لا توجد طلبات" onRetry={mine.reload}>
-            <View style={styles.list}>
-              {(mine.data ?? []).map((p) => (
-                <Panel key={p.id} style={styles.form}>
-                  <View style={styles.row}>
-                    <AppText variant="bodyStrong" style={styles.flex}>{`${p.students?.full_name ?? ""} — ${PICKUP_KIND[p.kind] ?? p.kind}`}</AppText>
-                    <Pill label={PICKUP_STATUS[p.status] ?? p.status} tone={["rejected", "cancelled"].includes(p.status) ? "muted" : p.status === "handed_over" ? "success" : "primary"} />
+        {last ? (
+          <>
+            <SSection title="حالة طلب اليوم" />
+            <View style={styles.reqCard}>
+              <View style={styles.row}>
+                <View style={styles.flex}>
+                  <AppText weight="extrabold" color="#0F2A25" style={{ fontSize: 16, lineHeight: 24 }}>{`استلام ${last.students?.full_name ?? ""}`}</AppText>
+                  <AppText color="#6B7F79" style={{ fontSize: 12.5 }}>{schoolTime(last.created_at)}</AppText>
+                </View>
+                <Pill label={PICKUP_STATUS[last.status] ?? last.status} tone={["rejected", "cancelled"].includes(last.status) ? "muted" : last.status === "handed_over" ? "success" : "primary"} />
+              </View>
+              {steps.map((st, i) => (
+                <View key={i} style={styles.tlRow}>
+                  <View style={styles.tlRail}>
+                    <View style={[styles.step, st.done && styles.stepOn]}>{st.done ? <Check size={16} color="#FFFFFF" /> : null}</View>
+                    {i < steps.length - 1 ? <View style={styles.tlLine} /> : null}
                   </View>
-                  <AppText variant="micro" color={COLORS.mutedForeground}>{`${schoolTime(p.created_at)}${p.planned_at ? ` · الموعد ${schoolTime(p.planned_at)}` : ""}`}</AppText>
-                  {p.reason ? <AppText variant="caption">{`السبب: ${p.reason}`}</AppText> : null}
-                  {p.pickup_name ? <AppText variant="caption">{`المستلم: ${p.pickup_name}`}</AppText> : null}
-                  {p.decision_note ? <AppText variant="caption" color={COLORS.mutedForeground}>{`ملاحظة المدرسة: ${p.decision_note}`}</AppText> : null}
-                  {CANCELLABLE.includes(p.status) ? <Button title="إلغاء الطلب" variant="destructive" onPress={() => void cancel(p.id)} /> : null}
-                </Panel>
+                  <View style={styles.flex}>
+                    <AppText weight="extrabold" color={st.done ? "#0F2A25" : "#9AAAA5"} style={{ fontSize: 15, lineHeight: 22 }}>{st.t}</AppText>
+                    <AppText color="#6B7F79" style={{ fontSize: 12.5, lineHeight: 18 }}>{st.sub}</AppText>
+                  </View>
+                  {st.at ? <AppText color="#6B7F79" style={{ fontSize: 12 }}>{schoolTime(st.at)}</AppText> : null}
+                </View>
               ))}
+              {CANCELLABLE.includes(last.status) ? <Button title="إلغاء الطلب" variant="destructive" onPress={() => void cancel(last.id)} /> : null}
             </View>
-          </DataState>
+          </>
         ) : null}
-        {tab === "record" ? <Timeline studentId={child || null} /> : null}
+        <Button title="إرسال طلب الاستلام" icon={Car} onPress={() => void submit()} loading={busy} disabled={!kid?.can_pickup} />
       </DataState>
-    </SubScreen>
+    </SSubPage>
   );
 };
 
 const styles = StyleSheet.create({
+  reqCard: { backgroundColor: "#FFFFFF", borderRadius: 28, padding: SPACING.lg, gap: SPACING.md },
+  kid: { flexDirection: "row", alignItems: "center", gap: 8, minHeight: 48, borderRadius: 24, backgroundColor: "#F3F9F6", paddingHorizontal: 12 },
+  kidOn: { backgroundColor: "#0F5145" },
+  kidAv: { width: 30, height: 30, borderRadius: 15, backgroundColor: "#E1F1EA", alignItems: "center", justifyContent: "center" },
+  who: { flex: 1, minHeight: 48, borderRadius: 24, borderWidth: 1.5, borderColor: "transparent", backgroundColor: "#F3F9F6", alignItems: "center", justifyContent: "center" },
+  whoOn: { borderColor: "#0F5145", backgroundColor: "#FFFFFF" },
+  step: { width: 30, height: 30, borderRadius: 15, borderWidth: 2, borderColor: "#D8E6E0", alignItems: "center", justifyContent: "center" },
+  stepOn: { backgroundColor: "#0F5145", borderColor: "#0F5145" },
   tl: { backgroundColor: "#FFFFFF", borderRadius: 28, padding: 16, gap: 4, shadowColor: "#0F5145", shadowOpacity: 0.07, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 2 },
   tlRow: { flexDirection: "row", gap: 14, alignItems: "flex-start" },
   tlRail: { alignItems: "center", width: 48 },
