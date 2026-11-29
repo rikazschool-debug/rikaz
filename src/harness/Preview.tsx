@@ -1,5 +1,5 @@
 import React from "react";
-import { TeacherShell, TeacherServices } from "../screens/teacher/TeacherShell";
+import { TeacherShell } from "../screens/teacher/TeacherShell";
 import { HomeworkDetail } from "../screens/shared/HomeworkDetail";
 import { Classrooms } from "../screens/shared/Classrooms";
 import { Events } from "../screens/shared/Events";
@@ -312,7 +312,6 @@ const Screen: React.FC<{ name: string }> = ({ name }) => {
   if (name === "s-rooms") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><Classrooms onBack={noop} canComment grid /></View></FontSetContext.Provider>;
   if (name === "s-events") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><Events onBack={noop} /></View></FontSetContext.Provider>;
   if (name === "g-circ") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><ScrollView><Circulars /></ScrollView></View></FontSetContext.Provider>;
-  if (name === "t-sec") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><STopBar hideAvatar title="الخدمات" subtitle="كل ما تحتاجه في مكان واحد" unread onBell={noop} onAccount={noop} /><View style={{ flex: 1 }}><TeacherServices onSec={noop} onComm={noop} onSchedule={noop} /></View><BottomBar items={bar as never} value="more" onChange={noop} palette={BAR} /></View></FontSetContext.Provider>;
   if (name === "t-tt2") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><TeacherTimetable onLesson={noop} onDuties={noop} /></View></FontSetContext.Provider>;
   if (name === "s-pickup") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><StudentPickup onBack={noop} /></View></FontSetContext.Provider>;
   if (name === "g-pickup") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><GuardianPickup onBack={noop} /></View></FontSetContext.Provider>;
