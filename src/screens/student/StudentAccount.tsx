@@ -11,6 +11,7 @@ import { displayableEmail } from "../../lib/identity";
 import { useStudentProfile } from "./useStudentProfile";
 import { fetchAttendance, fetchMyStudentId, fetchResults } from "../../api/student";
 import { riyadhToday } from "../../lib/studentData";
+import { Avatar } from "../../components/Avatar";
 import { useLoad } from "../../hooks/useLoad";
 import type { MyProfile } from "../../api/profile";
 import { R, S, SHADOW } from "../../theme/student";
@@ -51,7 +52,7 @@ const HeroCard: React.FC<{ name: string; subtitle: string; attendancePct: number
     <View pointerEvents="none" style={styles.heroCircA} />
     <View pointerEvents="none" style={styles.heroCircB} />
     <View style={styles.heroTop}>
-      <View style={styles.heroAvatar}><AppText weight="extrabold" color="#0F5145" style={styles.heroInitial}>{name.trim().charAt(0) || "ر"}</AppText></View>
+      <View style={styles.heroAvatar}><Avatar name={name} size={84} bg="#FFFFFF" fg="#0F5145" fontSize={44} editable /></View>
       <View style={styles.flex}>
         <AppText weight="extrabold" color="#FFFFFF" numberOfLines={2} style={{ fontSize: 22, lineHeight: 30 }}>{name}</AppText>
         <AppText color="#BFD8CF" numberOfLines={2} style={{ fontSize: 13, lineHeight: 19 }}>{subtitle}</AppText>

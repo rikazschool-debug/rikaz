@@ -261,8 +261,8 @@ export const GuardianAccount: React.FC<{ name: string; schoolName: string; schoo
   return <>
     <ProfileHero name={name} subtitle={`ولي أمر · ${schoolName}`} badge={<SBadge label="ولي الأمر" icon={ShieldCheck}/>} stats={[{label:"الأبناء المرتبطون",value:`${kids.length} ${kids.length===1?"ابن":"أبناء"}`},{label:"الرسائل غير المقروءة",value:`${unreadMsgs} ${unreadMsgs===1?"رسالة":"رسائل"}`}]}/>
     <SSection title="البيانات الشخصية"/><View style={styles.listGroup}>
-      <GRow first icon={Phone} title="رقم الجوال" subtitle={maskPhone(profile?.phone)||"غير مسجل"}/>
-      <GRow icon={Mail} tone="blue" title="البريد الإلكتروني" subtitle={profile?.email||"غير مسجل"}/>
+      <GRow first icon={Phone} title="رقم الجوال" subtitle={maskPhone(profile?.phone)||(kidsLoading&&!profile?"جارٍ التحميل…":"غير مسجل")}/>
+      <GRow icon={Mail} tone="blue" title="البريد الإلكتروني" subtitle={profile?.email||(kidsLoading&&!profile?"جارٍ التحميل…":"غير مسجل")}/>
       <GRow icon={Users} tone="violet" title="الأبناء المرتبطون" subtitle={kids.map(k=>[k.student,[k.grade,k.section].filter(Boolean).join("/")].filter(Boolean).join(" (")+((k.grade||k.section)?")":"")).filter(Boolean).join(" · ")||(kidsLoading?"جارٍ التحميل…":"لا يوجد أبناء مرتبطون")}/>
       <GRow icon={School} title="المدرسة" subtitle={schoolName||"غير مسجلة"}/>
     </View>

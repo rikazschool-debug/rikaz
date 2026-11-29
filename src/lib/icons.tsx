@@ -68,6 +68,7 @@ export const HeartHandshake = wrap(L.HeartHandshake as LucideIcon);
 export const HeartPulse = wrap(L.HeartPulse as LucideIcon);
 export const Home = wrap(L.Home as LucideIcon);
 export const IdCard = wrap(L.IdCard as LucideIcon);
+export const Camera = wrap(L.Camera as LucideIcon);
 export const ImageIcon = wrap(L.ImageIcon as LucideIcon);
 export const Inbox = wrap(L.Inbox as LucideIcon);
 export const Info = wrap(L.Info as LucideIcon);

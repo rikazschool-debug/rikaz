@@ -3,6 +3,7 @@ import { ActivityIndicator, Linking, Pressable, StyleSheet, View } from "react-n
 import Constants from "expo-constants";
 import { ChevronLeft, LogOut, ShieldCheck, Trash2, type LucideIcon } from "../../lib/icons";
 import { AppText } from "../ui";
+import { Avatar } from "../Avatar";
 import { SSection, SWell } from "../student/SKit";
 import { CONFIG } from "../../config";
 import { confirmAccountDeletion } from "../../lib/deletionPrompt";
@@ -23,7 +24,7 @@ export const ProfileHero: React.FC<{ name: string; subtitle: string; badge?: Rea
     <View pointerEvents="none" style={k.circA} />
     <View pointerEvents="none" style={k.circB} />
     <View style={k.heroTop}>
-      <View style={k.avatar}><AppText weight="bold" color={G.primary} style={k.initial}>{name.trim().charAt(0) || "ر"}</AppText></View>
+      <View style={k.avatar}><Avatar name={name} size={84} bg={G.surface} fg={G.primary} fontSize={44} editable /></View>
       <View style={k.flex}>
         <AppText variant="title" weight="bold" color={G.onPrimary} numberOfLines={2}>{name}</AppText>
         <AppText variant="caption" color={G.onPrimaryMuted} numberOfLines={2}>{subtitle}</AppText>

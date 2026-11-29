@@ -7,6 +7,7 @@ import { AppText, Button, Card, Divider, IconTile, Notice, SectionHeader, Status
 import { useAuth } from "../hooks/useAuth";
 import { ACCOUNT_KIND_LABEL, accountKind, contextLabel } from "../lib/contexts";
 import { displayableEmail } from "../lib/identity";
+import { Avatar } from "../components/Avatar";
 import { CONFIG } from "../config";
 import { confirmAccountDeletion } from "../lib/deletionPrompt";
 import { COLORS, RADIUS, SHADOWS, SPACING } from "../theme/tokens";
@@ -63,15 +64,7 @@ export const AccountScreen: React.FC<{ onSwitch: () => void }> = ({ onSwitch }) 
       <AppText variant="title">حسابي</AppText>
 
       <Card raised style={styles.profile}>
-        <View style={styles.avatar}>
-          {fullName?.trim() ? (
-            <AppText variant="title" color={COLORS.primary}>
-              {fullName.trim().charAt(0)}
-            </AppText>
-          ) : (
-            <UserRound size={30} color={COLORS.primary} />
-          )}
-        </View>
+        <Avatar name={fullName ?? ""} size={64} radius={RADIUS.lg} bg={COLORS.primaryTint} fg={COLORS.primary} fontSize={24} weight="bold" editable />
         <View style={styles.flex}>
           <AppText variant="headline" numberOfLines={2}>
             {fullName || "مستخدم ركاز"}

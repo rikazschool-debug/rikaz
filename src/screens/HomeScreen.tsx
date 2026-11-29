@@ -9,6 +9,7 @@ import { RikazLogo } from "../components/RikazLogo";
 import { useAuth } from "../hooks/useAuth";
 import { ACCOUNT_KIND_LABEL, accountKind, contextLabel } from "../lib/contexts";
 import { RoleSections } from "../components/RoleSections";
+import { Avatar } from "../components/Avatar";
 import { CONFIG } from "../config";
 import { COLORS, RADIUS, SHADOWS, SPACING, TOUCH } from "../theme/tokens";
 import { formatAuthFailure } from "../lib/authDiagnostics";
@@ -59,11 +60,7 @@ export const HomeScreen: React.FC<{ onSwitch: () => void }> = ({ onSwitch }) => 
       </View>
 
       <Card raised style={styles.profile}>
-        <View style={styles.avatar}>
-          <AppText variant="title" color={COLORS.primary}>
-            {initial(fullName)}
-          </AppText>
-        </View>
+        <Avatar name={fullName ?? ""} size={56} radius={RADIUS.lg} bg={COLORS.primaryTint} fg={COLORS.primary} fontSize={22} weight="bold" />
         <View style={styles.flex}>
           <AppText variant="headline" numberOfLines={2}>
             {fullName || "مستخدم ركاز"}
