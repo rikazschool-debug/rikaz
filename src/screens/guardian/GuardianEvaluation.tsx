@@ -111,7 +111,7 @@ const SUBJ_STYLE: [RegExp, unknown, string][] = [
   [/إسلامية|قرآن|حديث|فقه|توحيد/, StarIcon, "#C2610C"],
   [/اجتماعية|اجتماعيات|تاريخ|جغرافيا/, MapPin, "#C93B33"],
 ];
-const subjStyle = (name: string, i: number): [unknown, string] => {
+export const subjectStyle = (name: string, i: number): [unknown, string] => {
   const hit = SUBJ_STYLE.find(([re]) => re.test(name));
   if (hit) return [hit[1], hit[2]];
   const palette = ["#2D5BD7", "#1B7A5E", "#1B9E8F", "#7C5CD6", "#C2610C", "#C93B33"];
@@ -178,7 +178,7 @@ export const GuardianGrades: React.FC<{
         <SSection title="درجات المواد" />
         <SCard style={{ borderRadius: 28, padding: 0, overflow: "hidden" }}>
           {rows.map((r, i) => {
-            const [Icon, color] = subjStyle(r.subject_name, i) as [React.ComponentType<{ size?: number; color?: string }>, string];
+            const [Icon, color] = subjectStyle(r.subject_name, i) as [React.ComponentType<{ size?: number; color?: string }>, string];
             const pct = Math.min(100, (100 * r.total) / r.max_total);
             return (
               <View key={r.id} style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 16, borderTopWidth: i ? 1 : 0, borderTopColor: G.border }}>

@@ -37,6 +37,7 @@ import { NewTest } from "../screens/teacher/NewTest";
 import { TeacherVisits } from "../screens/teacher/TeacherSections";
 import { Visits, FamilyRequests } from "../screens/guardian/GuardianExtras";
 import { GuardianEvaluation, GuardianGrades } from "../screens/guardian/GuardianEvaluation";
+import { GuardianHomework } from "../screens/guardian/GuardianHomework";
 const GKIDS = [
   { student_id: "k1", guardian_id: "g1", name: "سارة", grade: "الثالث", section: "أ" },
   { student_id: "k2", guardian_id: "g1", name: "يوسف", grade: "الخامس", section: "ب" },
@@ -109,7 +110,14 @@ const CASE_DATA: Record<string, { NOW?: number | null; MOCKS?: Record<string, un
   },
   "t-hw": {
     MOCKS: {
-      homework_list: [
+      student_homework: [
+    { id: "h1", title: "حل تمارين صفحة 45", kind: "homework", subject: "الرياضيات", sub_status: "none", due_at: "2026-11-30T20:00:00Z", effective_due: "2026-11-30T20:00:00Z" },
+    { id: "h2", title: "كتابة فقرة عن الأسرة", kind: "homework", subject: "اللغة العربية", sub_status: "none", due_at: "2026-12-01T20:00:00Z", effective_due: "2026-12-01T20:00:00Z" },
+    { id: "h3", title: "حفظ سورة النبأ (10 آيات)", kind: "homework", subject: "التربية الإسلامية", sub_status: "none", due_at: "2026-11-25T20:00:00Z", effective_due: "2026-11-25T20:00:00Z" },
+    { id: "h4", title: "بحث عن دورة الماء", kind: "homework", subject: "العلوم", sub_status: "submitted", due_at: "2026-11-26T20:00:00Z", effective_due: "2026-11-26T20:00:00Z" },
+    { id: "h5", title: "قراءة قصة مصوّرة", kind: "homework", subject: "اللغة الإنجليزية", sub_status: "returned", due_at: "2026-11-24T20:00:00Z", effective_due: "2026-11-24T20:00:00Z" },
+  ],
+  homework_list: [
         { id: "h1", title: "حل تمارين الفصل الثالث", kind: "homework", subject: "الرياضيات", section: "3/أ", status: "published", due_at: "2026-12-01T20:00:00Z", targets: 27, submitted: 18, late: 0, to_grade: 0 },
         { id: "h2", title: "ورقة عمل الدوال", kind: "homework", subject: "الرياضيات", section: "2/ج", status: "published", due_at: "2026-11-26T20:00:00Z", targets: 26, submitted: 25, late: 0, to_grade: 4 },
         { id: "h3", title: "قراءة درس الفصل الرابع", kind: "homework", subject: "الرياضيات", section: "3/أ", status: "published", due_at: "2026-12-03T20:00:00Z", targets: 25, submitted: 6, late: 0, to_grade: 0 },
@@ -184,6 +192,13 @@ const MOCKS: Record<string, unknown> = {
     { id: "m2", title: "مجلس المعلمين الشهري", mode: "in_person", starts_at: "2026-11-29T09:00:00Z", duration_min: 60, location: "قاعة الاجتماعات", organizer_name: "وكيل الشؤون التعليمية", status: "scheduled", live_status: null, am_organizer: false },
     { id: "m3", title: "اجتماع الإدارة المدرسية", mode: "virtual", starts_at: "2026-11-30T08:00:00Z", duration_min: 60, location: null, organizer_name: "مدير المدرسة", status: "scheduled", live_status: null, am_organizer: false },
     { id: "m4", title: "لجنة التوجيه والإرشاد", mode: "in_person", starts_at: "2026-12-01T07:30:00Z", duration_min: 60, location: "قاعة الإرشاد", organizer_name: "رئيس اللجنة", status: "scheduled", live_status: null, am_organizer: false },
+  ],
+  student_homework: [
+    { id: "h1", title: "حل تمارين صفحة 45", kind: "homework", subject: "الرياضيات", sub_status: "none", due_at: "2026-11-30T20:00:00Z", effective_due: "2026-11-30T20:00:00Z" },
+    { id: "h2", title: "كتابة فقرة عن الأسرة", kind: "homework", subject: "اللغة العربية", sub_status: "none", due_at: "2026-12-01T20:00:00Z", effective_due: "2026-12-01T20:00:00Z" },
+    { id: "h3", title: "حفظ سورة النبأ (10 آيات)", kind: "homework", subject: "التربية الإسلامية", sub_status: "none", due_at: "2026-11-25T20:00:00Z", effective_due: "2026-11-25T20:00:00Z" },
+    { id: "h4", title: "بحث عن دورة الماء", kind: "homework", subject: "العلوم", sub_status: "submitted", due_at: "2026-11-26T20:00:00Z", effective_due: "2026-11-26T20:00:00Z" },
+    { id: "h5", title: "قراءة قصة مصوّرة", kind: "homework", subject: "اللغة الإنجليزية", sub_status: "returned", due_at: "2026-11-24T20:00:00Z", effective_due: "2026-11-24T20:00:00Z" },
   ],
   homework_list: [
     { id: "h1", title: "حل تمارين صفحة 45", kind: "homework", subject: "الرياضيات", section: "3/أ", status: "published", due_at: "2026-11-30T20:00:00Z", targets: 28, submitted: 18, late: 2, to_grade: 6 },
@@ -394,6 +409,7 @@ const Screen: React.FC<{ name: string }> = ({ name }) => {
   if (name === "g-eval") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><GuardianEvaluation onBack={noop} /></View></FontSetContext.Provider>;
   if (name === "s-nchat") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><NewChat role="student" onBack={noop} onCreated={noop} previewContacts={CONTACTS} /></View></FontSetContext.Provider>;
   if (name === "t-nchat") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><TeacherNewChat onBack={noop} onCreated={noop} previewPicked={["g1", "g2"]} /></View></FontSetContext.Provider>;
+  if (name === "g-hw") return <FontSetContext.Provider value={READEX}><SubChromeContext.Provider value={{ unread: true, onBell: noop }}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><StudentScope studentId="1" schoolId="1"><GuardianHomework onBack={noop} childName="سارة · الثالث أ" kids={KIDS} kid="k1" onKid={noop} /></StudentScope></View></SubChromeContext.Provider></FontSetContext.Provider>;
   if (name === "g-hwd") return <FontSetContext.Provider value={READEX}><SubChromeContext.Provider value={{ unread: true, onBell: noop }}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><HomeworkDetail id="h1" role="guardian" onBack={noop} /></View></SubChromeContext.Provider></FontSetContext.Provider>;
   if (name.startsWith("g-home")) return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><GuardianShell onSwitch={noop} /></View></FontSetContext.Provider>;
   if (name === "t-lessons") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><STopBar hideAvatar title="تحضير الحصص" subtitle="رصد حضور حصص اليوم" unread onBell={noop} onAccount={noop} /><View style={{ flex: 1 }}><SScreen><TodayLessons embedded onOpen={noop} /></SScreen></View><BottomBar items={bar as never} value="home" onChange={noop} palette={BAR} /></View></FontSetContext.Provider>;

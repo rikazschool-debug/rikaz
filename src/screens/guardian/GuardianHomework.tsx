@@ -11,14 +11,30 @@ import { Pressable } from "react-native";
 import { SPACING } from "../../theme/tokens";
 import { G as S } from "../../theme/guardian";
 import { SBadge, SCard, SChips, SHeader, SPillTabs, SScreen, SCircleButton, SWell } from "../../components/student/SKit";
+import { GKidChips } from "../../components/guardian/GKit";
+import { subjectStyle } from "./GuardianEvaluation";
+import { SSection } from "../../components/student/SKit";
+import { MONTHS, DAY_NAMES } from "../../lib/studentData";
+import type { FamilyChild } from "../../api/student";
 import { BookOpen, CalendarDays, ChevronLeft, ChevronRight, ClipboardCheck } from "lucide-react-native";
 
-const GROUPS: HwGroup[] = ["due", "late", "returned", "done", "all"];
+const hwDate = (iso: string | null) => {
+  if (!iso) return "";
+  const d = new Date(iso); const now = new Date();
+  const day = new Date(d.getTime() + 3 * 3600000); const today = new Date(now.getTime() + 3 * 3600000);
+  const dd = `${DAY_NAMES[day.getUTCDay()]} ${day.getUTCDate()} ${MONTHS[day.getUTCMonth()]}`;
+  const tomorrow = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate() + 1));
+  const isT = day.getUTCFullYear() === tomorrow.getUTCFullYear() && day.getUTCMonth() === tomorrow.getUTCMonth() && day.getUTCDate() === tomorrow.getUTCDate();
+  return `${isT ? "غداً " : ""}${dd}`;
+};
+const GROUPS: HwGroup[] = ["all", "due", "done", "late"];
+const G_GROUP_LABEL: Record<string, string> = { all: "الكل", due: "قيد التنفيذ", done: "مسلّمة", late: "متأخرة", returned: "أعيد للاستكمال" };
+const G_SUB: Record<string, string> = { none: "قيد التنفيذ", draft: "قيد التنفيذ", submitted: "تم التسليم", resubmitted: "تم التسليم", paper: "تم التسليم", returned: "أعيد للاستكمال" };
 
 /** الواجبات والاختبارات كما في مذكرة الواجبات بالمنصة. */
-export const GuardianHomework: React.FC<{ onBack: () => void }> = ({ onBack }) => {
+export const GuardianHomework: React.FC<{ onBack: () => void; childName?: string; kids?: FamilyChild[]; kid?: string; onKid?: (id: string) => void }> = ({ onBack, childName, kids, kid, onKid }) => {
   const [kind, setKind] = useState<"homework" | "test">("homework");
-  const [group, setGroup] = useState<HwGroup>("due");
+  const [group, setGroup] = useState<HwGroup>("all");
   const [open, setOpen] = useState<string | null>(null);
   const q = useStudentQuery((_, id) => fetchHomework(id), [open]);
   const groups = groupHomework(byKind(q.data ?? [], kind), Date.now());
@@ -26,9 +42,11 @@ export const GuardianHomework: React.FC<{ onBack: () => void }> = ({ onBack }) =
   if (open) return <HomeworkDetail id={open} role="guardian" onBack={() => setOpen(null)} />;
   return (
     <SScreen topInset>
-      <SHeader eyebrow="مذكرة الواجبات" title="الواجبات والاختبارات" action={<SCircleButton icon={ChevronRight} label="رجوع" onPress={onBack}/>}/>
+      <SHeader eyebrow={childName ?? "مذكرة الواجبات"} title="الواجبات" action={<SCircleButton icon={ChevronRight} label="رجوع" onPress={onBack}/>}/>
+      {kids && kids.length > 1 && kid != null && onKid ? <GKidChips label="الأبناء" value={kid} onChange={onKid} items={kids.map((k) => ({ key: k.student_id, label: k.student ?? "" }))} /> : null}
       <SPillTabs label="النوع" value={kind} onChange={setKind} items={[{key:"homework",label:"الواجبات"},{key:"test",label:"الاختبارات"}]}/>
-      <SChips label="حالة الواجب" value={group} onChange={setGroup} items={GROUPS.map(g=>({key:g,label:HW_GROUP_LABEL[g],count:groups[g].length}))}/>
+      <SChips label="حالة الواجب" value={group} onChange={setGroup} items={GROUPS.map(g=>({key:g,label:G_GROUP_LABEL[g] ?? g,count:groups[g].length}))}/>
+      <SSection title={kind === "test" ? "الاختبارات" : "الواجبات"} />
       <FadeIn key={`${kind}-${group}`}>
         <DataState loading={q.loading} error={q.error} missing={q.missing} empty={!rows.length} emptyTitle={kind === "test" ? "لا توجد اختبارات هنا" : "لا توجد واجبات هنا"} onRetry={q.reload}>
           <View style={styles.list}>
@@ -36,7 +54,7 @@ export const GuardianHomework: React.FC<{ onBack: () => void }> = ({ onBack }) =
               <Pressable key={r.id} accessibilityRole="button" accessibilityLabel={r.title} onPress={() => setOpen(r.id)} style={({ pressed }) => pressed && { opacity: 0.85 }}>
               <SCard style={styles.card}>
                 <View style={styles.head}>
-                  <SWell icon={r.kind === "test" ? ClipboardCheck : BookOpen} tone={r.sub_status === "returned" ? "danger" : "mint"} />
+                  {(() => { const [Ic, col] = subjectStyle(r.subject ?? "", 0) as [React.ComponentType<{ size?: number; color?: string }>, string]; return <View style={{ width: 56, height: 56, borderRadius: 16, backgroundColor: `${col}1A`, alignItems: "center", justifyContent: "center" }}><Ic size={26} color={col} /></View>; })()}
                   <View style={styles.flex}>
                     <AppText weight="extrabold" color={S.ink} style={{ fontSize: 16, lineHeight: 24 }} numberOfLines={2}>{r.title}</AppText>
                     <AppText variant="caption" color={S.text2}>{`${r.kind === "test" ? "اختبار" : "واجب"} · ${r.subject}`}</AppText>
@@ -45,10 +63,10 @@ export const GuardianHomework: React.FC<{ onBack: () => void }> = ({ onBack }) =
                 </View>
                 <View style={{ height: 1, backgroundColor: S.border }} />
                 <View style={styles.foot}>
-                  <SBadge label={SUB_STATUS[r.sub_status] ?? r.sub_status} tone={r.sub_status === "returned" ? "danger" : ["submitted", "resubmitted", "paper"].includes(r.sub_status) ? "mint" : "amber"} />
+                  <SBadge label={(r.sub_status === "none" || r.sub_status === "draft") && r.effective_due && new Date(r.effective_due).getTime() < Date.now() ? "متأخر" : G_SUB[r.sub_status] ?? SUB_STATUS[r.sub_status] ?? r.sub_status} tone={(r.sub_status === "none" || r.sub_status === "draft") && r.effective_due && new Date(r.effective_due).getTime() < Date.now() ? "danger" : r.sub_status === "returned" ? "danger" : ["submitted", "resubmitted", "paper"].includes(r.sub_status) ? "mint" : "amber"} />
                   <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
                     <CalendarDays size={16} color={S.text2} />
-                    <AppText variant="caption" weight="semibold" color={S.text2}>{`${schoolTime(r.effective_due)}${r.effective_due !== r.due_at ? " (ممدد)" : ""}`}</AppText>
+                    <AppText variant="caption" weight="semibold" color={S.text2}>{`${hwDate(r.effective_due)}${r.effective_due !== r.due_at ? " (ممدد)" : ""}`}</AppText>
                   </View>
                 </View>
                 {r.last_late ? <AppText variant="micro" color={S.danger}>سُلّم متأخرًا</AppText> : null}
