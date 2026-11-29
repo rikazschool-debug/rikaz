@@ -10,15 +10,16 @@ import { StaffGrades } from "../screens/staff/academic/StaffGrades";
 
 const noop = () => undefined;
 /** يضغط (في المتصفح فقط) أول عنصر نصّه المعطى بعد التحميل، لتصوير الأوراق السفلية. */
-const Tap: React.FC<{ text: string; nth?: number; children: React.ReactNode }> = ({ text, nth = 0, children }) => {
+const Tap: React.FC<{ text: string | string[]; children: React.ReactNode }> = ({ text, children }) => {
   React.useEffect(() => {
-    const t = setTimeout(() => {
-      if (typeof document === "undefined") return;
-      const hits = Array.from(document.querySelectorAll("div")).filter((d) => d.children.length === 0 && (d.textContent ?? "").trim() === text);
-      (hits[nth] as HTMLElement | undefined)?.click();
-    }, 2500);
-    return () => clearTimeout(t);
-  }, [text, nth]);
+    if (typeof document === "undefined") return;
+    const steps = Array.isArray(text) ? text : [text];
+    const timers = steps.map((t, i) => setTimeout(() => {
+      const hits = Array.from(document.querySelectorAll("div")).filter((d) => d.children.length === 0 && (d.textContent ?? "").trim() === t);
+      (hits[hits.length > 1 && i > 0 ? hits.length - 1 : 0] as HTMLElement | undefined)?.click();
+    }, 2500 + i * 1800));
+    return () => timers.forEach(clearTimeout);
+  }, [text]);
   return <>{children}</>;
 };
 const mk = (role: string, perms: Record<string, boolean> | null, n: React.ReactNode) => {
@@ -76,6 +77,8 @@ export const ACADEMIC_CASES: Record<string, () => React.ReactNode> = {
   "co-assign": () => mk("principal", { "course_setup.view": true, "course_setup.create": true, "course_setup.edit": true, "course_assignments.view": true, "course_assignments.assign": true, "course_assignments.approve": true, "course_assignments.cancel": true }, <Tap text="تكليف"><StaffCourses onBack={noop} /></Tap>),
   "co-add": () => mk("principal", { "course_setup.view": true, "course_setup.create": true, "course_setup.edit": true, "course_assignments.view": true }, <Tap text="إضافة مقرر"><StaffCourses onBack={noop} /></Tap>),
   "gr-sheet": () => mk("principal", {}, <Tap text="فتح"><StaffGrades onBack={noop} /></Tap>),
+  "ac-pick": () => mk("vice_principal", {}, <Tap text={["إضافة", "اختر"]}><StaffAcademic onBack={noop} /></Tap>),
+  "co-date": () => mk("principal", { "course_setup.view": true, "course_assignments.view": true, "course_assignments.assign": true }, <Tap text={["تكليف", "29 نوفمبر 2026"]}><StaffCourses onBack={noop} /></Tap>),
   "co-edit": () => mk("principal", { "course_setup.view": true, "course_setup.create": true, "course_setup.edit": true, "course_assignments.view": true, "course_assignments.assign": true, "course_assignments.approve": true, "course_assignments.cancel": true }, <StaffCourses onBack={noop} />),
   "co-view": () => mk("principal", { "course_setup.view": true, "course_assignments.view": true }, <StaffCourses onBack={noop} />),
   "res": () => mk("principal", {}, <StaffResults onBack={noop} />),
