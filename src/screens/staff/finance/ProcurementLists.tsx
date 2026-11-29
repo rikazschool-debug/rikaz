@@ -1,3 +1,4 @@
+import { useExport } from "../../../components/staff/useExport";
 import React, { useState } from "react";
 import { AlertTriangle, ClipboardList, FileText, Banknote, Wallet } from "../../../lib/icons";
 import { AppText } from "../../../components/ui";
@@ -29,8 +30,12 @@ export const CustodyList: React.FC<{ org: string; me: PcMe; canCreate: boolean; 
   const [q, setQ] = useState(""); const [from, setFrom] = useState(""); const [to, setTo] = useState("");
   const [mine, setMine] = useState(false);
   const l = useLoad(() => custodyList({ org, status: status || null, q: q || null, mine, from: from || null, to: to || null, limit: 100 }), [org, status, q, mine, from, to]);
+  const { exportTable, node: exportNode } = useExport();
+  const settled = (c: Row) => String(c.closed_at ?? c.updated_at ?? "").slice(0, 10);
   return (
     <>
+      {exportNode}
+      {closed && l.data?.rows?.length ? <StaffActions><Button title="تصدير (Excel / PDF / CSV)" variant="secondary" onPress={() => void exportTable(`أرشيف العهد المسوّاة${from || to ? ` (${from || "…"} إلى ${to || "…"})` : ""}`, ["المرجع", "الفرع", "الغرض", "المستلم", "تاريخ التسوية", "المبلغ", "المصروف المعتمد"], (l.data!.rows as Row[]).map((c) => [c.ref, c.school ?? "—", c.purpose, c.holder, day(settled(c)), Number(c.amount), Number(c.bal?.spent ?? 0)]))} /></StaffActions> : null}
       {!closed ? <SChips items={CSTAT} value={status} onChange={setStatus} label="حالة العهدة" /> : null}
       <SChips items={[{ key: "all", label: "كل ما يخصني ضمن نطاقي" }, { key: "mine", label: "عهدي أنا" }]} value={mine ? "mine" : "all"} onChange={(v) => setMine(v === "mine")} label="النطاق" />
       <Filters q={q} setQ={setQ} from={from} setFrom={setFrom} to={to} setTo={setTo} />
@@ -44,12 +49,22 @@ export const CustodyList: React.FC<{ org: string; me: PcMe; canCreate: boolean; 
   );
 };
 
-export const ExpenseList: React.FC<{ org: string; canCreate: boolean; open: Open; add: NewRec; categories: PcMe["categories"] }> = ({ org, canCreate, open, add }) => {
+export const ExpenseList: React.FC<{ org: string; canCreate: boolean; open: Open; add: NewRec; categories: PcMe["categories"]; canExport?: boolean }> = ({ org, canCreate, open, add, canExport }) => {
   const [status, setStatus] = useState("");
   const [q, setQ] = useState(""); const [from, setFrom] = useState(""); const [to, setTo] = useState("");
   const l = useLoad(() => expenseList({ org, status: status || null, q: q || null, from: from || null, to: to || null, limit: 100 }), [org, status, q, from, to]);
+  const { exportTable, node: exportNode } = useExport();
+  const { run, node: runNode } = useRunner();
+  const exp = () => run(async () => {
+    const d = await expenseList({ org, status: status || null, q: q || null, from: from || null, to: to || null, limit: 5000 });
+    await exportTable(`سجل المصروفات والفواتير${status ? ` — ${E_STATUS[status] ?? status}` : ""}${q ? ` — بحث: ${q}` : ""}${from || to ? ` (${from || "…"} إلى ${to || "…"})` : ""}`,
+      ["المرجع", "تاريخ الشراء", "العهدة", "المسجِّل", "المورد", "رقم الفاتورة", "البيان", "التصنيف", "الحالة", "قبل الضريبة", "الضريبة", "الإجمالي"],
+      [...(d.rows as Row[]).map((e) => [e.ref, day(e.purchase_date), e.custody_ref ?? "من مال الموظف", e.creator, e.supplier, e.invoice_no ?? "", e.description, e.category ?? "", E_STATUS[e.status] ?? e.status, Number(e.net), Number(e.vat), Number(e.total)]), ["", "", "", "", "", "", `الإجمالي: ${sar(d.sums?.total)} (قبل الضريبة ${sar(d.sums?.net)} + ضريبة ${sar(d.sums?.vat)})`, "", "", "", "", ""]]);
+  }, "");
   return (
     <>
+      {exportNode}{runNode}
+      {canExport && l.data?.rows?.length ? <StaffActions><Button title="تصدير (Excel / PDF / CSV)" variant="secondary" onPress={() => void exp()} /></StaffActions> : null}
       <SChips items={ESTAT} value={status} onChange={setStatus} label="حالة الفاتورة" />
       <Filters q={q} setQ={setQ} from={from} setFrom={setFrom} to={to} setTo={setTo} />
       {canCreate ? <StaffActions><Button title="تسجيل فاتورة" onPress={() => add("expense")} /></StaffActions> : null}
@@ -86,8 +101,11 @@ export const NeedList: React.FC<{ org: string; open: Open; add: NewRec }> = ({ o
   const [status, setStatus] = useState("");
   const [q, setQ] = useState(""); const [from, setFrom] = useState(""); const [to, setTo] = useState("");
   const l = useLoad(() => needList(org, { status: status || null, q: q || null, from: from || null, to: to || null }), [org, status, q, from, to]);
+  const { exportTable, node: exportNode } = useExport();
   return (
     <>
+      {exportNode}
+      {l.data?.rows?.length ? <StaffActions><Button title="تصدير (Excel / PDF / CSV)" variant="secondary" onPress={() => void exportTable(`طلبات الاحتياج${status ? ` — ${N_STATUS[status] ?? status}` : ""}${q ? ` — بحث: ${q}` : ""}${from || to ? ` (${from || "…"} إلى ${to || "…"})` : ""}`, ["المرجع", "الفرع", "الغرض", "التاريخ", "مقدّم الطلب", "المستلم", "المبلغ التقديري", "الحالة"], (l.data!.rows as Row[]).map((r) => [r.ref, r.school ?? "—", r.purpose, day(r.created_at), r.creator ?? "", r.assigned_name ?? "لم يُستلم", r.amount == null ? null : Number(r.amount), N_STATUS[r.status] ?? r.status]))} /></StaffActions> : null}
       <SChips items={NSTAT} value={status} onChange={setStatus} label="حالة الاحتياج" />
       <Filters q={q} setQ={setQ} from={from} setFrom={setFrom} to={to} setTo={setTo} />
       {l.data?.can_create !== false ? <StaffActions><Button title="احتياج جديد" onPress={() => add("need")} /></StaffActions> : null}

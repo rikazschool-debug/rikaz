@@ -10,10 +10,12 @@ import { Callout } from "./ui";
 import { SF_KEY } from "./shared";
 import { yearLabel } from "./sfLabels";
 import { StatementView } from "./StatementView";
+import { BulkSetup, PendingCreation } from "./SfOwnerTools";
+import { SfCarry } from "./SfCarry";
 import { ReportsCatalog } from "./SfReports";
 import { Accounts, AppliedList, Arrears, Buses, Dashboard, Receipts, SchoolProvider, StudentFile } from "./StudentFinanceViews";
 
-type V = "dashboard" | "accounts" | "collect" | "receipts" | "arrears" | "discounts" | "transport" | "adjustments" | "buses" | "reports" | "statements";
+type V = "dashboard" | "accounts" | "collect" | "receipts" | "arrears" | "discounts" | "transport" | "adjustments" | "buses" | "reports" | "statements" | "carry" | "bulk" | "pending";
 const VIEWS: { key: V; label: string }[] = [
   { key: "dashboard", label: "المؤشرات" }, { key: "accounts", label: "الحسابات" }, { key: "collect", label: "التحصيل" }, { key: "statements", label: "كشوف الحسابات" }, { key: "receipts", label: "سندات القبض" }, { key: "arrears", label: "المتأخرات" },
   { key: "discounts", label: "الخصومات" }, { key: "transport", label: "النقل" }, { key: "adjustments", label: "التسويات" }, { key: "buses", label: "الباصات" }, { key: "reports", label: "التقارير" },
@@ -30,6 +32,7 @@ export const StudentFinanceScreen: React.FC<{ onBack: () => void; initialView?: 
   const yq = useLoad(() => (school ? academicYears(school) : Promise.resolve([])), [school]);
   const canQ = useLoad(() => (school ? sfCan(school, "view") : Promise.resolve(false)), [school]);
   const remindQ = useLoad(() => (school ? sfCan(school, "collect") : Promise.resolve(false)), [school]);
+  const setupQ = useLoad(() => (school ? sfCan(school, "setup") : Promise.resolve(false)), [school]);
   const [view, setView] = useState<V>((initialView as V) || "dashboard");
   const [yearSel, setYear] = useState("");
   const exportQ = useLoad(() => (school ? sfCan(school, "export") : Promise.resolve(false)), [school]);
@@ -48,8 +51,8 @@ export const StudentFinanceScreen: React.FC<{ onBack: () => void; initialView?: 
   return shell(
     <SchoolProvider value={{ school }}>
       <SelectField label="العام الدراسي" value={year} onChange={setYear} options={years.map((y) => ({ value: y.id, label: `${yearLabel(y.name)}${y.is_current ? " (الحالي)" : ""}` }))} />
-      <SChips items={VIEWS} value={view} onChange={(v) => setView(v as V)} label="أقسام الرسوم" />
-      {view === "dashboard" ? <Dashboard {...p} /> : view === "accounts" ? <Accounts {...p} mode="accounts" /> : view === "collect" ? <Accounts {...p} mode="collect" /> : view === "statements" ? <Accounts {...p} mode="statements" openStatement={setStatement} />
+      <SChips items={setupQ.data ? [...VIEWS, { key: "carry" as V, label: "الأرصدة المرحّلة (مالك)" }, { key: "bulk" as V, label: "تهيئة المستحقات (مالك)" }, { key: "pending" as V, label: "لم تُنشأ مستحقاتهم (مالك)" }] : VIEWS} value={view} onChange={(v) => setView(v as V)} label="أقسام الرسوم" />
+      {view === "dashboard" ? <Dashboard {...p} /> : view === "accounts" ? <Accounts {...p} mode="accounts" /> : view === "collect" ? <Accounts {...p} mode="collect" /> : view === "bulk" && setupQ.data ? <BulkSetup school={school} year={year} /> : view === "pending" && setupQ.data ? <PendingCreation school={school} year={year} /> : view === "carry" && setupQ.data ? <SfCarry org={active?.orgId ?? ""} /> : view === "statements" ? <Accounts {...p} mode="statements" openStatement={setStatement} />
         : view === "receipts" ? <Receipts {...p} /> : view === "arrears" ? <Arrears {...p} canRemind={!!remindQ.data} /> : view === "discounts" ? <AppliedList {...p} kind="sf_discount_list" />
         : view === "transport" ? <AppliedList {...p} kind="sf_transport_accounts" /> : view === "adjustments" ? <AppliedList {...p} kind="sf_adjustments" /> : view === "reports" ? <ReportsCatalog school={school} year={year} openStudent={p.openStudent} canExport={!!exportQ.data} /> : <Buses {...p} />}
     </SchoolProvider>,
