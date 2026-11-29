@@ -28,7 +28,7 @@ export function BottomBar<K extends string>({ items, value, onChange, palette }:
   const activeColor = palette?.active ?? COLORS.primary;
   const inactive = palette?.inactive ?? INACTIVE;
   return (
-    <View pointerEvents="box-none" style={[styles.wrap, { paddingBottom: Math.max(insets.bottom, SPACING.sm) }]}>
+    <View pointerEvents="box-none" style={[styles.wrap, { paddingBottom: Math.max(insets.bottom, 6) }]}>
       <View style={[styles.bar, palette?.surface ? { backgroundColor: palette.surface } : null]} accessibilityRole="tablist">
         {items.map((it) => {
           const on = it.key === value;
@@ -36,7 +36,7 @@ export function BottomBar<K extends string>({ items, value, onChange, palette }:
           const color = on ? "#FFFFFF" : inactive;
           const inner = (
             <>
-              <Icon size={24} color={color} strokeWidth={on ? 2.2 : 1.9} />
+              <Icon size={19} color={color} strokeWidth={on ? 2.2 : 1.9} />
               <ScaledText numberOfLines={1} style={[styles.label, { color, fontFamily: on ? F.bold : F.medium }]}>{it.label}</ScaledText>
             </>
           );
@@ -68,23 +68,23 @@ export function BottomBar<K extends string>({ items, value, onChange, palette }:
 
 const INACTIVE = "#7C908A";
 const styles = StyleSheet.create({
-  wrap: { paddingHorizontal: 17, paddingTop: SPACING.xs },
+  wrap: { paddingHorizontal: 13, paddingTop: 2 },
   bar: {
     flexDirection: "row",
     alignItems: "center",
     backgroundColor: "#FFFFFF",
-    borderRadius: 36,
-    height: 72,
-    paddingHorizontal: 6,
+    borderRadius: 28,
+    height: 56,
+    paddingHorizontal: 5,
     shadowColor: "#0F5145",
     shadowOffset: { width: 0, height: 10 },
     shadowOpacity: 0.14,
     shadowRadius: 22,
     elevation: 14,
   },
-  item: { flex: 1, height: 60, alignItems: "center", justifyContent: "center" },
+  item: { flex: 1, height: 46, alignItems: "center", justifyContent: "center" },
   itemOn: { flex: 1.22 },
-  pill: { width: "100%", height: 60, borderRadius: 30, alignItems: "center", justifyContent: "center", gap: 3, overflow: "hidden" },
-  plain: { alignItems: "center", justifyContent: "center", gap: 3 },
-  label: { fontSize: 12.5, lineHeight: 18 },
+  pill: { width: "100%", height: 46, borderRadius: 23, alignItems: "center", justifyContent: "center", gap: 1, overflow: "hidden" },
+  plain: { alignItems: "center", justifyContent: "center", gap: 1 },
+  label: { fontSize: 11.5, lineHeight: 14 },
 });
