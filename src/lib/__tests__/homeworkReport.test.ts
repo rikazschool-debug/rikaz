@@ -11,3 +11,12 @@ describe("homeworkReport", () => {
     expect(toCsv([])).toBe("\uFEFF");
   });
 });
+
+import { toTable } from "../homeworkReport";
+describe("toTable (Excel/PDF)", () => {
+  it("orders columns, translates statuses and types numbers like the web", () => {
+    const t = toTable([{ "عمود": "x", "الدرجة": "9.50", "الحالة": "submitted", "الطالب": "سارة", "من": null }]);
+    expect(t.headers).toEqual(["الطالب", "الحالة", "الدرجة", "من", "عمود"]);
+    expect(t.body).toEqual([["سارة", "مسلّم", 9.5, null, "x"]]);
+  });
+});

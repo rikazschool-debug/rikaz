@@ -15,7 +15,7 @@ import {
 import { useLoad, errorText } from "../../hooks/useLoad";
 import { schoolTime } from "../../lib/studentData";
 import { hwEventText, riyadhIso } from "../../lib/homeworkRules";
-import { REPORT_LABEL, reportColumns, toCsv } from "../../lib/homeworkReport";
+import { REPORT_LABEL, reportColumns, reportNote, toTable } from "../../lib/homeworkReport";
 import { formatAcademicYear } from "../staff/academic/academicData";
 import { When } from "../teacher/NewHomework";
 import { AttachBar } from "./ChatMedia";
@@ -215,7 +215,7 @@ export const ReportBar: React.FC<{ course: string | null; kinds: string[]; note?
         <Button title="معاينة النطاق" variant="secondary" loading={busy} disabled={busy} onPress={() => void load()} />
         <Button title="تصدير (Excel / PDF / CSV)" disabled={busy} onPress={() => void (async () => {
           const r = rows ?? (await load());
-          if (r) { try { const cols = reportColumns(r); await ex.exportTable(`${REPORT_LABEL[kind] ?? kind} ${new Date().toISOString().slice(0, 10)}`, cols, r.map((x) => cols.map((c) => { const v = x[c]; return v == null ? "" : typeof v === "number" ? v : String(v); }))); } catch { setMsg({ tone: "error", text: "تعذر التصدير" }); } }
+          if (r) { try { const t = toTable(r); await ex.exportTable(`${REPORT_LABEL[kind] ?? kind} ${new Date().toISOString().slice(0, 10)}`, t.headers, t.body, [REPORT_LABEL[kind] ?? kind, reportNote(kind)]); } catch { setMsg({ tone: "error", text: "تعذر التصدير" }); } }
         })()} />
       </View>
       <AppText color="#6B7F79" style={{ fontSize: 12, lineHeight: 18 }}>{note ?? "النسبة = الدرجة ÷ الدرجة القصوى × 100؛ الواجبات دون درجة لا تدخل في النسب. لا يتضمن التقرير نصوص التسليمات أو روابط المرفقات."}</AppText>

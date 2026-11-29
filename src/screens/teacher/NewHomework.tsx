@@ -8,7 +8,8 @@ import { createHomework, fetchMyCourses, fetchRoster, type MyCourse } from "../.
 import { useAuth } from "../../hooks/useAuth";
 import { errorText, useLoad } from "../../hooks/useLoad";
 import { DAY_NAMES, riyadhToday } from "../../lib/studentData";
-import { criteriaTotal, hwFormError, hwFormFromRow, hwPayload, nextDays, riyadhIso, type HwForm } from "../../lib/homeworkRules";
+import { criteriaTotal, hwFormError, hwFormFromRow, hwPayload, nextDays, riyadhIso, usedCriteria, type HwForm } from "../../lib/homeworkRules";
+import { schoolTime } from "../../lib/studentData";
 import { SPACING } from "../../theme/tokens";
 
 const TYPES: [string, string][] = [["text", "نص"], ["file", "ملفات"], ["link", "رابط"], ["paper", "ورقي"]];
@@ -19,12 +20,14 @@ const short = (d: string) => DAY_NAMES[new Date(d + "T00:00:00Z").getUTCDay()] ?
 /** اختيار موعد بتوقيت المدرسة: يوم من الأسابيع الثلاثة القادمة ثم ساعة. */
 export const When: React.FC<{ label: string; value: { d: string; t: string } | null; onChange: (v: { d: string; t: string } | null) => void; allowNone?: string }> = ({ label, value, onChange, allowNone }) => {
   const days = nextDays(riyadhToday(), 21);
+  const dayList = value && !days.includes(value.d) ? [value.d, ...days].sort() : days;
+  const times = value && !TIMES.includes(value.t) ? [...TIMES, value.t].sort() : TIMES;
   return (
     <View style={styles.gapSm}>
       <AppText variant="label" weight="bold">{label}</AppText>
       <Chips label={label} value={value?.d ?? "none"} onChange={(d) => onChange(d === "none" ? null : { d, t: value?.t ?? "23:59" })}
-        items={[...(allowNone ? [{ key: "none", label: allowNone }] : []), ...days.map((d, i) => ({ key: d, label: i === 0 ? "اليوم" : i === 1 ? "غدًا" : `${short(d)} ${d.slice(8)}/${d.slice(5, 7)}` }))]} />
-      {value ? <Chips label={`${label} — الساعة`} value={value.t} onChange={(t) => onChange({ d: value.d, t })} items={TIMES.map((t) => ({ key: t, label: t }))} /> : null}
+        items={[...(allowNone ? [{ key: "none", label: allowNone }] : []), ...dayList.map((d) => { const i = days.indexOf(d); return { key: d, label: i === 0 ? "اليوم" : i === 1 ? "غدًا" : `${short(d)} ${d.slice(8)}/${d.slice(5, 7)}` }; })]} />
+      {value ? <Chips label={`${label} — الساعة`} value={value.t} onChange={(t) => onChange({ d: value.d, t })} items={times.map((t) => ({ key: t, label: t }))} /> : null}
     </View>
   );
 };
@@ -111,6 +114,7 @@ export const NewHomework: React.FC<{ onBack: () => void; onCreated: (id: string,
   const [subject, setSubject] = useState("");
   const [busy, setBusy] = useState<"draft" | "pub" | null>(null);
   const [err, setErr] = useState<string | null>(null);
+  const [showPreview, setShowPreview] = useState(false);
   const list = courses.data ?? [];
   const editing = !!editId;
   const curCourse = list.find((c) => c.id === f.course_id);
@@ -131,6 +135,24 @@ export const NewHomework: React.FC<{ onBack: () => void; onCreated: (id: string,
       else setErr(errorText(x));
     } finally { setBusy(null); }
   };
+  if (showPreview) {
+    const crit = usedCriteria(f);
+    return (
+      <SubScreen title="معاينة كما يراها الطالب" eyebrow={editing ? "تعديل مسودة الواجب" : "واجب جديد"} onBack={() => setShowPreview(false)}>
+        <Panel style={styles.gapSm}>
+          <AppText variant="micro" color="#6B7F79">معاينة كما يراها الطالب</AppText>
+          <AppText weight="extrabold" color="#0F2A25" style={{ fontSize: 20, lineHeight: 28 }}>{f.title || "بلا عنوان"}</AppText>
+          <AppText color="#6B7F79" style={{ fontSize: 13.5, lineHeight: 20 }}>{curCourse ? `${curCourse.subject} — الصف ${curCourse.section}` : ""}</AppText>
+          <AppText color="#0F2A25" style={{ fontSize: 14, lineHeight: 22 }}>{f.instructions}</AppText>
+          <AppText color="#0F2A25" style={{ fontSize: 13.5, lineHeight: 21 }}>{`الإتاحة: ${schoolTime(riyadhIso(f.from) ?? new Date().toISOString())} · الموعد: ${schoolTime(riyadhIso(f.due))}`}</AppText>
+          <AppText color="#0F2A25" style={{ fontSize: 13.5, lineHeight: 21 }}>{`التسليم: ${f.types.map((t) => TYPES.find((x) => x[0] === t)?.[1] ?? t).join("، ")} · ${LATE.find((x) => x[0] === f.late_policy)?.[1] ?? ""}`}</AppText>
+          <AppText color="#0F2A25" style={{ fontSize: 13.5, lineHeight: 21 }}>{`${f.graded ? `الدرجة القصوى ${f.max_score}` : "واجب دون درجة"} · المحاولات: ${f.allow_resubmit ? f.max_attempts : 1}`}</AppText>
+          {crit.map((c, i) => <AppText key={i} color="#0F2A25" style={{ fontSize: 13.5, lineHeight: 21 }}>{`• ${c.label}: ${c.max}`}</AppText>)}
+          <Button title="عودة للتعديل" variant="secondary" onPress={() => setShowPreview(false)} />
+        </Panel>
+      </SubScreen>
+    );
+  }
   return (
     <SubScreen title={editing ? "تعديل مسودة الواجب" : "واجب جديد"} eyebrow={editing ? "الأوقات بتوقيت المدرسة (الرياض)" : "أنشئ واجباً لطلاب شعبتك"} onBack={onBack}>
       <DataState loading={courses.loading || (editing && existing.loading)} error={courses.error ?? existing.error} empty={!list.length} emptyTitle="لا توجد مقررات بتكليف ساري لك" emptyHint="يُنشأ الواجب فقط على مقرر اعتُمد تكليفك فيه." onRetry={() => { courses.reload(); existing.reload(); }}>
@@ -145,9 +167,11 @@ export const NewHomework: React.FC<{ onBack: () => void; onCreated: (id: string,
           <View style={styles.flex}><Select label="الشعبة" value={f.course_id} options={sections.map((c) => ({ key: c.id, label: `الصف ${c.section}` }))} onChange={(k) => set("course_id", k)} /></View>
         </View>}
         <View style={styles.pair}>
-          <View style={styles.flex}><Select label="تاريخ التسليم" value={f.due?.d ?? ""} icon={<CalendarDays size={18} color="#0F5145" />} options={[...(f.due && !days.includes(f.due.d) ? [f.due.d] : []), ...days].map((d) => ({ key: d, label: d.replace(/-/g, "/") }))} onChange={(k) => set("due", { d: k, t: "23:59" })} /></View>
+          <View style={styles.flex}><Select label="تاريخ التسليم" value={f.due?.d ?? ""} icon={<CalendarDays size={18} color="#0F5145" />} options={[...(f.due && !days.includes(f.due.d) ? [f.due.d] : []), ...days].map((d) => ({ key: d, label: d.replace(/-/g, "/") }))} onChange={(k) => set("due", { d: k, t: f.due?.t ?? "23:59" })} /></View>
           <View style={styles.flex}><IconField label="الدرجة" icon={<Star size={18} color="#0F5145" />} value={f.max_score} onChangeText={(v) => set("max_score", v)} keyboardType="decimal-pad" /></View>
         </View>
+        {f.due ? <AppText weight="bold" color="#0F2A25" style={{ fontSize: 13, lineHeight: 20 }}>ساعة التسليم</AppText> : null}
+        {f.due ? <Chips label="ساعة التسليم" value={f.due.t} onChange={(t) => set("due", { d: f.due!.d, t })} items={(TIMES.includes(f.due.t) ? TIMES : [...TIMES, f.due.t].sort()).map((t) => ({ key: t, label: t }))} /> : null}
         <TextField label="وصف الواجب" value={f.instructions} onChangeText={(v) => set("instructions", v)} multiline maxLength={8000} />
         <AppText weight="bold" color="#0F2A25" style={{ fontSize: 13, lineHeight: 20 }}>نوع التسليم</AppText>
         <TypePills value={f.types} onChange={(v) => set("types", v)} />
@@ -194,6 +218,7 @@ export const NewHomework: React.FC<{ onBack: () => void; onCreated: (id: string,
         {err ? <Notice tone="error">{err}</Notice> : null}
         <View style={styles.pair}>
           <View style={styles.flex}><Button title={f.from && riyadhIso(f.from)! > new Date().toISOString() ? "جدولة النشر" : "نشر الواجب"} icon={Check} loading={busy === "pub"} disabled={!!busy || !f.course_id} onPress={() => void save(true)} /></View>
+          <Button title="معاينة كالطالب" variant="secondary" disabled={!!busy} onPress={() => setShowPreview(true)} />
           <Button title="حفظ مسودة" variant="secondary" loading={busy === "draft"} disabled={!!busy || !f.course_id} onPress={() => void save(false)} />
         </View>
       </DataState>
