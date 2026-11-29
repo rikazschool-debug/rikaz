@@ -100,9 +100,9 @@ export const StaffHub: React.FC<{ onBack: () => void }> = ({ onBack }) => {
   );
 };
 
-export const Composer: React.FC<{ org: string; k: BcScope; id: string | null; onBack: () => void; onClose: (id?: string) => void }> = ({ org, k, id, onBack, onClose }) => {
+export const Composer: React.FC<{ org: string; k: BcScope; id: string | null; onBack: () => void; onClose: (id?: string) => void; init?: { title: string; body: string; t: BcTarget } }> = ({ org, k, id, onBack, onClose, init }) => {
   const existing = useLoad(() => (id ? bcGet(id) : Promise.resolve(null)), [id]);
-  const [form, setForm] = useState<{ title: string; body: string; t: BcTarget; rev: number | null; id: string | null } | null>(id ? null : { title: "", body: "", t: { schools: [], categories: [], departments: [], mode: "all", users: [] }, rev: null, id: null });
+  const [form, setForm] = useState<{ title: string; body: string; t: BcTarget; rev: number | null; id: string | null } | null>(id ? null : { title: init?.title ?? "", body: init?.body ?? "", t: init?.t ?? { schools: [], categories: [], departments: [], mode: "all", users: [] }, rev: null, id: null });
   useEffect(() => { const e = existing.data; if (id && e && !form) setForm({ title: e.title, body: e.body, t: { ...e.target, departments: e.target.departments ?? [], users: e.target.users ?? [] }, rev: e.rev, id }); }, [existing.data]); // eslint-disable-line react-hooks/exhaustive-deps
   const [client] = useState(() => newClientKey());
   const [q, setQ] = useState("");
