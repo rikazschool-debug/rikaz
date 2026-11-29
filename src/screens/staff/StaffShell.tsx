@@ -24,6 +24,7 @@ import { T } from "../../theme/teacher";
 import { SPACING } from "../../theme/tokens";
 import { TeacherAccount } from "../teacher/TeacherAccount";
 import { TeacherComm, type TeacherCommTab } from "../teacher/TeacherComm";
+import { StaffAttendance } from "./StaffAttendance";
 import { TeacherHr } from "../teacher/hr/TeacherHr";
 import { TeacherNewChat, Thread } from "../shared/Conversations";
 
@@ -124,10 +125,10 @@ const StaffHome: React.FC<{ name: string; role: string; keys: StaffKey[]; onOpen
 };
 
 /** «الخدمات»: كل أقسام المنصة لهذه الصفة مجمّعة مع بحث. ما لم يُبنَ داخل التطبيق يفتح صفحته في المنصة. */
-const StaffServices: React.FC<{ role: Parameters<typeof staffGroups>[0]; onOpen: (k: StaffKey) => void }> = ({ role, onOpen }) => {
+const StaffServices: React.FC<{ role: Parameters<typeof staffGroups>[0]; perms: Record<string, boolean> | null; onOpen: (k: StaffKey) => void }> = ({ role, perms, onOpen }) => {
   const [search, setSearch] = useState("");
   const term = search.trim();
-  const groups = useMemo(() => staffGroups(role).map((g) => ({ title: g.title, keys: g.keys.filter((k) => !term || STAFF_ITEM[k].label.includes(term) || STAFF_ITEM[k].hint.includes(term)) })).filter((g) => g.keys.length), [role, term]);
+  const groups = useMemo(() => staffGroups(role, perms).map((g) => ({ title: g.title, keys: g.keys.filter((k) => !term || STAFF_ITEM[k].label.includes(term) || STAFF_ITEM[k].hint.includes(term)) })).filter((g) => g.keys.length), [role, perms, term]);
   return (
     <SScreen>
       <SSearch value={search} onChange={setSearch} placeholder="ابحث عن قسم" label="البحث في الأقسام" />
@@ -145,35 +146,40 @@ const StaffServices: React.FC<{ role: Parameters<typeof staffGroups>[0]; onOpen:
 
 /** نفس القشرة لكل الصفات الإدارية: مدير المدرسة، الوكيل، شؤون الطلاب، رئيس القسم، المشرف، المرشد، التوجيه الصحي، الأمن. */
 export function StaffShell({ onSwitch }: { onSwitch: () => void }) {
-  const { active, fullName } = useAuth();
+  const { active, fullName, perms } = useAuth();
   const role = active?.role ?? "principal";
   const roleLabel = active?.title ?? ROLE_LABELS[role];
-  const keys = useMemo(() => staffGroups(role).flatMap((g) => g.keys), [role]);
+  const keys = useMemo(() => staffGroups(role, perms).flatMap((g) => g.keys), [role, perms]);
+  const canApprove = perms ? !!perms["attendance.approve"] : ["principal", "student_affairs"].includes(role);
   const [tab, setTabRaw] = useState<Tab>("home");
   const [hr, setHr] = useState(false);
+  const [att, setAtt] = useState(false);
   const [conv, setConv] = useState<Conversation | null>(null);
   const [newChat, setNewChat] = useState(false);
   const [commTab, setCommTab] = useState<TeacherCommTab>("chats");
-  const setTab = (t: Tab) => { setHr(false); setConv(null); setNewChat(false); setTabRaw(t); };
+  const setTab = (t: Tab) => { setHr(false); setAtt(false); setConv(null); setNewChat(false); setTabRaw(t); };
   const showComm = (t: TeacherCommTab) => { setCommTab(t); setTab("comm"); };
   const open = (k: StaffKey) => {
     if (k === "my_hr") { setHr(true); return; }
+    if (k === "attendance") { setAtt(true); return; }
     openWeb(STAFF_ITEM[k].path);
   };
   useEffect(() => {
     const h = BackHandler.addEventListener("hardwareBackPress", () => {
       if (hr) { setHr(false); return true; }
+      if (att) { setAtt(false); return true; }
       if (conv) { setConv(null); return true; }
       if (newChat) { setNewChat(false); return true; }
       if (tab !== "home") { setTabRaw("home"); return true; }
       return false;
     });
     return () => h.remove();
-  }, [tab, hr, conv, newChat]);
+  }, [tab, hr, att, conv, newChat]);
 
   const name = fullName || roleLabel;
   let screen: React.ReactNode = null;
   if (hr) screen = <TeacherHr onBack={() => setHr(false)} />;
+  else if (att) screen = <StaffAttendance onBack={() => setAtt(false)} canApprove={canApprove} />;
   else if (conv) screen = <Thread conv={conv} onBack={() => setConv(null)} eyebrow={conv.kind === "family" ? `ولي أمر${conv.student_name ? ` ${conv.student_name}` : ""}` : undefined} />;
   else if (newChat) screen = <TeacherNewChat onBack={() => setNewChat(false)} onCreated={async (id) => {
     const rows = await fetchConversations(active?.schoolId ?? "").catch(() => []);
@@ -185,7 +191,7 @@ export function StaffShell({ onSwitch }: { onSwitch: () => void }) {
   let body: React.ReactNode;
   if (tab === "account") body = <TeacherAccount staffLabel={roleLabel} onSwitch={onSwitch} onNotifications={() => showComm("notifications")} onHr={() => setHr(true)} />;
   else if (tab === "comm") body = <SScreen><TeacherComm tab={commTab} onTab={setCommTab} onOpen={setConv} onNew={() => setNewChat(true)} /></SScreen>;
-  else if (tab === "more") body = <StaffServices role={role} onOpen={open} />;
+  else if (tab === "more") body = <StaffServices role={role} perms={perms} onOpen={open} />;
   else body = <StaffHome name={name} role={roleLabel} keys={keys} onOpen={open} onComm={() => setTab("comm")} />;
 
   return (

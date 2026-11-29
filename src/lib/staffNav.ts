@@ -78,12 +78,46 @@ function extras(r: Role): StaffKey[] {
   if (["principal", "vice_principal", "student_affairs", "dept_head", "supervisor", "counselor", "nurse", "security"].includes(r)) e.push("tests");
   return e;
 }
-/** كل الأدوار الإدارية تضم «ملفي الوظيفي». */
-export function staffKeys(role: Role): StaffKey[] {
-  return [...new Set<StaffKey>([...(NAV[role] ?? NAV.principal ?? []), ...extras(role), "my_hr"])];
+const anyOf = (p: Record<string, boolean> | null | undefined, keys: string[]) => keys.some((k) => p?.[k] === true);
+const ACADEMIC = ["academic_years", "academic_terms", "academic_stages", "academic_grades", "academic_sections", "academic_departments", "academic_subjects", "academic_scopes"];
+const SCHEDULE_PERMS = ["school_schedule.view", "schedule_drafts.view", "schedule_drafts.create", "schedule_drafts.edit", "schedule_drafts.generate", "schedule_drafts.publish", "schedule_drafts.revise", "schedule_day.view", "schedule_day.edit", "schedule_rooms.view", "schedule_rooms.edit", "schedule_loads.view", "schedule_loads.edit", "schedule_availability.view", "schedule_availability.edit", "schedule_requirements.view", "schedule_requirements.edit", "schedule_sub_policy.view", "schedule_sub_policy.edit", "bt_schedule.view"];
+/** الأقسام التي تضيفها صلاحيات المالك الإضافية (perm_my_school)، بنفس منطق الويب. الخادم يعيد التحقق في كل إجراء. */
+export function grantKeys(p: Record<string, boolean> | null | undefined): StaffKey[] {
+  const k: StaffKey[] = [];
+  if (!p) return k;
+  if (ACADEMIC.some((a) => anyOf(p, [`${a}.view`, `${a}.edit`]))) k.push("academic");
+  if (anyOf(p, ["course_setup.view", "course_setup.create", "course_setup.edit", "course_assignments.view", "course_assignments.assign", "course_assignments.approve", "course_assignments.cancel"])) k.push("courses");
+  if (anyOf(p, ["admin_tasks.view", "admin_tasks.create", "admin_tasks.manage", "admin_requests.view", "admin_requests.submit", "admin_requests.manage", "admin_forms.view", "admin_forms.edit"])) k.push("admin");
+  if (anyOf(p, SCHEDULE_PERMS)) k.push("schedule");
+  if (p["bt_classroom.view"]) k.push("classrooms");
+  if (p["bt_homework.view"]) k.push("homework", "tests");
+  for (const s of ["student_guidance", "gifted_care", "remedial_plans"] as const) if (anyOf(p, [`${s}.view`, `${s}.record`, `${s}.manage`])) k.push(s);
+  if (p["bt_chat_direct.use"] || p["bt_chat_groups.use"]) k.push("comm_groups");
+  if (anyOf(p, ["gate.operate", "attendance.approve", "attendance.follow", "attendance.view", "attendance.record"])) k.push("attendance");
+  if (p["gate.operate"]) k.push("station");
+  if (anyOf(p, ["org_docs.view"])) k.push("org_docs");
+  if (anyOf(p, ["school_map.view"])) k.push("school_map");
+  if (anyOf(p, ["health.view", "health.record", "health.manage"])) k.push("health");
+  if (anyOf(p, ["people.view"])) k.push("tags");
+  if (["view", "replies", "autoreply", "media"].some((a) => p[`chat_settings.${a}`])) k.push("chat_settings");
+  if (p["groups.create"]) k.push("comm_manage");
+  if (Object.entries(p).some(([key, v]) => key.startsWith("ev_") && v)) k.push("evaluation");
+  if (Object.entries(p).some(([key, v]) => key.startsWith("hr_") && v)) k.push("hr_training");
+  if (Object.entries(p).some(([key, v]) => key.startsWith("evt_") && v)) k.push("events");
+  if (anyOf(p, ["people_family.view", "people_family.edit"])) k.push("students", "guardians");
+  return k;
+}
+/** أدوات الدور التي أوقفها المالك لهذا الشخص (bt_*=false). */
+const BT_OFF: [string, StaffKey[]][] = [["bt_schedule.view", ["schedule"]], ["bt_classroom.view", ["classrooms"]], ["bt_homework.view", ["homework", "tests"]]];
+/** قائمة الأقسام = قائمة الدور + إضافات صلاحيات المالك − ما أوقفه المالك. كل الأدوار الإدارية تضم «ملفي الوظيفي». */
+export function staffKeys(role: Role, perms?: Record<string, boolean> | null): StaffKey[] {
+  const granted = grantKeys(perms);
+  let out = [...new Set<StaffKey>([...(NAV[role] ?? NAV.principal ?? []), ...extras(role), ...granted, "my_hr"])];
+  for (const [perm, ks] of BT_OFF) if (perms && perms[perm] === false) out = out.filter((k) => !ks.includes(k) || granted.includes(k));
+  return out;
 }
 /** المجموعات التي تظهر لهذه الصفة فقط (مع ترتيب المجموعة). */
-export function staffGroups(role: Role) {
-  const have = new Set(staffKeys(role));
+export function staffGroups(role: Role, perms?: Record<string, boolean> | null) {
+  const have = new Set(staffKeys(role, perms));
   return STAFF_GROUPS.map((g) => ({ title: g.title, keys: g.keys.filter((k) => have.has(k)) })).filter((g) => g.keys.length);
 }
