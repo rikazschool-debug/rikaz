@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Linking, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { Calculator, ChevronLeft, MessageCircle, Paperclip, Pin, School } from "lucide-react-native";
 import { SCard, SSearch, SSection, SSubPage } from "../../components/student/SKit";
@@ -62,10 +62,41 @@ const TeacherRooms: React.FC<{ rooms: SectionRoom[]; onOpen: (id: string) => voi
   </>
 );
 
+/** بيانات إثراء الفصل: المعلم وآخر نشاط؛ تُجلب بعد عرض القائمة ولا تحجبها، وتُترك فارغة عند التعذر. */
+type RoomMeta = { teacher: string | null; lastTitle: string | null; lastAt: string | null; lastBody: string | null };
+
+const timeOf = (v: string) => { try { return new Intl.DateTimeFormat("ar-SA-u-ca-gregory-nu-latn", { timeZone: "Asia/Riyadh", hour: "numeric", minute: "2-digit", hour12: true }).format(new Date(v)); } catch { return ""; } };
+
 const Rooms: React.FC<{ onBack: () => void; onOpen: (id: string) => void; grid?: boolean; teacher?: boolean }> = ({ onBack, onOpen, grid, teacher }) => {
   const { active } = useAuth();
   const q = useLoad(() => fetchRooms(active?.schoolId ?? ""), [active?.schoolId]);
   const [term, setTerm] = useState("");
+  const [meta, setMeta] = useState<Record<string, RoomMeta>>({});
+  useEffect(() => {
+    const list = (q.data ?? []).slice(0, 8);
+    if (!list.length) { setMeta({}); return; }
+    let alive = true;
+    void (async () => {
+      const rs = await Promise.allSettled(list.map(async (r) => {
+        const d = await fetchRoom(r.id);
+        const subj = d.subjects[0];
+        let lastTitle: string | null = null;
+        let lastAt: string | null = null;
+        let lastBody: string | null = null;
+        if (subj) {
+          const { posts } = await fetchPosts(subj.classroom_id);
+          const latest = [...posts].sort((a, b) => (a.created_at < b.created_at ? 1 : -1))[0];
+          if (latest) { lastTitle = latest.title; lastAt = latest.created_at; lastBody = latest.body ?? null; }
+        }
+        return { id: r.id, teacher: subj?.teachers[0] ?? null, lastTitle, lastAt, lastBody };
+      }));
+      if (!alive) return;
+      const m: Record<string, RoomMeta> = {};
+      for (const x of rs) if (x.status === "fulfilled") m[x.value.id] = x.value;
+      setMeta(m);
+    })();
+    return () => { alive = false; };
+  }, [q.data]);
   const rooms = (q.data ?? []).filter((r) => !term.trim() || r.title.includes(term.trim()));
   if (grid && teacher) {
     return (
@@ -76,17 +107,21 @@ const Rooms: React.FC<{ onBack: () => void; onOpen: (id: string) => void; grid?:
       </ScrollView>
     );
   }
+  const latest = grid ? Object.entries(meta).map(([roomId, m]) => ({ roomId, ...m })).filter((m) => m.lastAt != null).sort((a, b) => (a.lastAt! < b.lastAt! ? 1 : -1))[0] : undefined;
+  const latestRoom = latest ? (q.data ?? []).find((r) => r.id === latest.roomId) : undefined;
+  const latestStyle = latestRoom ? subjectStyle(latestRoom.title) : null;
   return (
     <SSubPage title="الفصول الرقمية" subtitle="شعب المواد والمنشورات" onBack={onBack}>
       <DataState loading={q.loading} error={q.error} empty={!q.data?.length} emptyTitle="لا يوجد فصل رقمي لشعبتك بعد" onRetry={q.reload}>
         {grid ? null : <SSearch value={term} onChange={setTerm} placeholder="ابحث في الفصول والمنشورات" label="بحث في الفصول" />}
         <SSection title="فصولي" />
-        {grid ? rooms.map((r) => { const st = subjectStyle(r.title, "homework"); const Icon = st.icon; return (
+        {grid ? rooms.map((r) => { const st = subjectStyle(r.title, "homework"); const Icon = st.icon; const m = meta[r.id]; return (
           <SCard key={r.id} onPress={() => onOpen(r.id)} label={r.title} style={styles.sRow}>
             <View style={[styles.sChip, { backgroundColor: st.bg }]}><Icon size={26} color={st.fg} /></View>
             <View style={styles.flex}>
               <AppText weight="extrabold" color="#0F2A25" numberOfLines={2} style={{ fontSize: 17, lineHeight: 24 }}>{r.title}</AppText>
-              <AppText color="#6B7F79" style={{ fontSize: 13, lineHeight: 20 }}>{[r.subjects != null ? `${r.subjects} مقرر` : null, r.posts != null ? `${r.posts} منشور` : null].filter(Boolean).join(" · ")}</AppText>
+              <AppText color="#6B7F79" numberOfLines={1} style={{ fontSize: 13, lineHeight: 20 }}>{m?.teacher ?? [r.subjects != null ? `${r.subjects} مقرر` : null, r.posts != null ? `${r.posts} منشور` : null].filter(Boolean).join(" · ")}</AppText>
+              {m?.lastTitle ? <AppText weight="bold" color="#0F8B7A" numberOfLines={1} style={{ fontSize: 13, lineHeight: 20 }}>{m.lastTitle}</AppText> : null}
             </View>
             <ChevronLeft size={20} color="#8A9C96" />
           </SCard>
@@ -100,6 +135,21 @@ const Rooms: React.FC<{ onBack: () => void; onOpen: (id: string) => void; grid?:
             <ChevronLeft size={20} color="#8A9C96" />
           </SCard>
         ))}
+        {latest && latestRoom && latestStyle ? (
+          <>
+            <SSection title="آخر المنشورات" end={<Pressable onPress={() => onOpen(latest.roomId)} accessibilityRole="button" accessibilityLabel="عرض كل المنشورات" hitSlop={8} style={{ flexDirection: "row", alignItems: "center", gap: 2 }}><AppText weight="bold" color="#0F8B7A" style={{ fontSize: 13, lineHeight: 20 }}>عرض الكل</AppText><ChevronLeft size={16} color="#0F8B7A" /></Pressable>} />
+            <SCard onPress={() => onOpen(latest.roomId)} label={latest.lastTitle ?? "منشور"} style={styles.sPost}>
+              <View style={styles.sPostHead}>
+                <View style={[styles.sChipSm, { backgroundColor: latestStyle.bg }]}>{React.createElement(latestStyle.icon, { size: 18, color: latestStyle.fg })}</View>
+                <View style={styles.flex}>
+                  {latest.teacher ? <AppText weight="extrabold" color="#0F2A25" numberOfLines={1} style={{ fontSize: 15, lineHeight: 22 }}>{latest.teacher}</AppText> : null}
+                  <AppText color="#6B7F79" numberOfLines={1} style={{ fontSize: 12.5, lineHeight: 18 }}>{[latestRoom.title.split("·")[0]!.trim(), latest.lastAt ? timeOf(latest.lastAt) : null].filter(Boolean).join(" · ")}</AppText>
+                </View>
+              </View>
+              <AppText color="#1E3A33" numberOfLines={3} style={{ fontSize: 14, lineHeight: 24 }}>{latest.lastBody ?? latest.lastTitle}</AppText>
+            </SCard>
+          </>
+        ) : null}
       </DataState>
     </SSubPage>
   );
@@ -237,6 +287,9 @@ const styles = StyleSheet.create({
   tiles: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
   tile: { flexBasis: "47%", flexGrow: 1, borderRadius: 28, padding: 16, gap: 6, minHeight: 168 },
   sRow: { flexDirection: "row", alignItems: "center", gap: 14, borderRadius: 28, padding: 14 },
+  sPost: { borderRadius: 28, padding: 16, gap: 10 },
+  sPostHead: { flexDirection: "row", alignItems: "center", gap: 12 },
+  sChipSm: { width: 44, height: 44, borderRadius: 15, alignItems: "center", justifyContent: "center" },
   sChip: { width: 58, height: 58, borderRadius: 20, alignItems: "center", justifyContent: "center" },
   flex: { flex: 1 },
   row: { flexDirection: "row", alignItems: "center", gap: SPACING.xs },

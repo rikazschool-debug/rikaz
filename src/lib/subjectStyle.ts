@@ -9,6 +9,7 @@ export type SubjectVariant = "home" | "homework";
 export function subjectStyle(name: string, variant: SubjectVariant = "home"): SubjectStyle {
   const n = name || "";
   if (variant === "homework") {
+    if (/إنجليز|انجليز|english/i.test(n)) return { icon: Globe, bg: "#FDE9D3", fg: "#C46A0A" };
     if (/عرب/.test(n)) return { icon: BookOpen, bg: "#EDE4FA", fg: "#6B2FD0" };
     if (/رياض|math/i.test(n)) return { icon: Calculator, bg: "#E7EEFD", fg: "#2B4FD8" };
     if (/علوم|فيزياء|كيمياء|أحياء|احياء/.test(n)) return { icon: FlaskConical, bg: "#E3F2E9", fg: "#0F7A5A" };
