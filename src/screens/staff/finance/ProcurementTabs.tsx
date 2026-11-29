@@ -10,7 +10,7 @@ import { Building2, BarChart3 } from "../../../lib/icons";
 import { useLoad } from "../../../hooks/useLoad";
 import { pcBranchOverview, pcCategorySave, pcReport, pcSettingsLog, pcSettingsSave, pcSummary, type PcMe, type Row } from "../../../api/staff-finance";
 import { C_STATUS, MOVE, day, n2, sar } from "./shared";
-import { Callout, Facts } from "./ui";
+import { Callout, Facts, shareTable } from "./ui";
 
 export const BranchOverview: React.FC<{ org: string }> = ({ org }) => {
   const q = useLoad(() => pcBranchOverview(org), [org]);
@@ -54,6 +54,11 @@ type Kind = "purchases" | "person" | "person_moves" | "settlements";
 const KINDS: { key: Kind; label: string }[] = [{ key: "purchases", label: "المشتريات" }, { key: "person", label: "أرصدة الأشخاص" }, { key: "person_moves", label: "كشف شخص" }, { key: "settlements", label: "التسويات" }];
 const GROUPS: Record<string, string> = { supplier: "المورد", category: "التصنيف", school: "الفرع", month: "الشهر" };
 
+const reportTable = (kind: string, rows: Row[]): [string[], (string | number)[][]] =>
+  kind === "purchases" ? [["الاسم", "عدد الفواتير", "قبل الضريبة", "الضريبة", "الإجمالي"], rows.map((r) => [r["name"], r["count"], r["net"], r["vat"], r["total"]])]
+  : kind === "person" ? [["الاسم", "العهد", "مفتوحة", "متأخرة", "المصروف لها", "المعتمد", "المعلّق"], rows.map((r) => [r["name"], r["count"], r["open"], r["overdue"], r["disbursed"], r["spent"], r["pending"]])]
+  : kind === "person_moves" ? [["التاريخ", "العهدة", "المرجع", "النوع", "المبلغ", "الرصيد التراكمي"], rows.map((r) => [String(r["at"] ?? "").slice(0, 10), r["custody"], r["ref"], r["kind"], r["amount"], r["running"]])]
+  : [["المرجع", "المسؤول", "الفرع", "الحالة", "المصروف لها", "المعتمد", "المعلّق", "المتبقي"], rows.map((r) => [r["ref"], r["holder"], r["school"], r["status"], r["disbursed"], r["spent"], r["pending"], r["book"]])];
 export const ReportsBlock: React.FC<{ org: string; me: PcMe }> = ({ org, me }) => {
   const [kind, setKind] = useState<Kind>("purchases"); const [group, setGroup] = useState("supplier");
   const [from, setFrom] = useState(""); const [to, setTo] = useState(""); const [school, setSchool] = useState(""); const [holder, setHolder] = useState("");
@@ -83,6 +88,7 @@ export const ReportsBlock: React.FC<{ org: string; me: PcMe }> = ({ org, me }) =
                 : kind === "person_moves" ? [`${day(r.at)} · ${r.custody} · ${r.ref}`, `${r.note ?? ""} · الرصيد التراكمي ${sar(r.running)}`]
                 : [`${r.school} · ${C_STATUS[r.status] ?? r.status}`, `المصروف لها ${sar(r.disbursed)} · المعتمد ${sar(r.spent)} · المعلّق ${sar(r.pending)}`, `المتبقي ${sar(r.book)}${r.closed_at ? ` · أُغلقت ${day(r.closed_at)}` : ""}`]} />
           ))}
+          {me.caps.export && (data.rows as Row[]).length > 0 ? <StaffActions><Button title="مشاركة التقرير (نص)" variant="secondary" onPress={() => void shareTable(`${KINDS.find((k) => k.key === kind)?.label ?? "تقرير"}${from || to ? ` (${from || "…"} إلى ${to || "…"})` : ""}`, ...reportTable(kind, data.rows as Row[]))} /></StaffActions> : null}
           {data.total > 50 ? <Callout>يعرض أول 50 سجلًا من {n2(data.total)}؛ ضيّق الفلاتر للمزيد.</Callout> : null}
         </>
       )}
