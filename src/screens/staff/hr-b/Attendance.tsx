@@ -2,13 +2,15 @@
 // مصدر الويب: routes/_authenticated/app/hr_.attendance.tsx + components/hr/attendance.tsx.
 // الصلاحيات (hr_att_caps على الخادم): hr_attendance.view | record | correct | settings | close | export.
 //  - اللوحة والتقرير: view. بصمة يدوية: can_record لكل صف. إغلاق/إعادة فتح اليوم: can_close لكل مدرسة. التصحيحات: can_decide لكل صف.
-//  - الورديات/التعيين/العطلات/الإعداد: settings (setup.can_edit). التصدير وتصدير Excel/استيراد البصمات ولوحة ADMS غير مبنية في الجوال.
+//  - الورديات/التعيين/العطلات/الإعداد: settings (setup.can_edit). لوحة ADMS وبطاقات الأجهزة في AdmsPanel وDevices (مزامنة الجسر من الويب فقط).
 import React, { useState } from "react";
 import { UserCheck } from "../../../lib/icons";
 import { SSearch } from "../../../components/student/SKit";
 import { StaffList, StaffRow, StaffActions, StaffBtn, useRunner, useStaffAsk } from "../../../components/staff/StaffKit";
 import * as Location from "expo-location";
 import { pickSheet } from "./xlsxRead";
+import { AdmsPanel } from "./AdmsPanel";
+import { LegacyDevices } from "./Devices";
 import { rpc, AT_STATUS, SOURCE, WEEKDAYS, LTR, addDays, attAssign, attAssignEnd, attAssignments, attBoard, attCaps, attClose, attCorrDecide, attCorrList, attEmpDays, attHolidayDelete, attHolidaySave, attPunchAdd, attReopen, attReport, attSettingsSave, attSetup, attShiftSave, attSiteSave, attSites, attUnassigned, dtm, latin, mins, riyadhToday, tm, type AttCaps, type BoardRow, type AttSite } from "../../../api/staff-hr-b";
 import { Block, ExportBar, DateField, FormSheet, Hint, HrPage, Pick, ReadOnlyNote, Stats, Tabs, TextField, TimeField, Toggle, toneOf, useLoad } from "./kit";
 
@@ -244,9 +246,10 @@ const Shifts: React.FC<{ org: string; k: AttCaps }> = ({ org, k }) => {
         <Block title="مصادر التسجيل" desc="الجوال معطّل افتراضيًا. كل بصمة جوال تتطلب قراءة موقع حديثة ودقيقة داخل نطاق مدرسة الموظف؛ المدرسة بلا موقع معتمد ترفض التسجيل.">
           <Toggle label="السماح للموظف بتسجيل بصمته من «حضوري»" value={d.allow_self_punch} disabled={busy} onChange={(v) => run(() => attSettingsSave(org, v, d.require_location), "حُفظ الإعداد", reload)} />
           <Sites org={org} />
-          <Hint>لوحة جسر ZKTeco (ADMS) وبطاقات الأجهزة وإنشاء أسرارها تُدار من الويب فقط.</Hint>
         </Block>
       ) : null}
+      {can ? <AdmsPanel org={org} /> : null}
+      {can ? <LegacyDevices org={org} devices={d.devices} schools={d.schools} reload={reload} /> : null}
       <FormSheet open={!!sf} title="وردية جديدة" onClose={() => setSf(null)} busy={busy} canSubmit={!!sf?.name.trim() && !!sf?.start_time && !!sf?.end_time}
         onSubmit={async () => { if (sf && (await run(() => attShiftSave(org, null, { name: sf.name, start_time: sf.start_time, end_time: sf.end_time, grace_in_min: num(sf.grace_in_min), grace_out_min: num(sf.grace_out_min), break_min: num(sf.break_min), school_id: sf.school_id || null }), "حُفظت الوردية", reload))) setSf(null); }}>
         {sf ? <>
