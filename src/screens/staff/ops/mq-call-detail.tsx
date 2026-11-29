@@ -219,7 +219,7 @@ export function MqCallDetail({ id, caps, onBack }: { id: string; caps: MqCaps; o
             <Button variant="secondary" title={`النتيجة: ${outcome}`} onPress={() => choose("النتيجة", [...MQ_OUTCOMES], (l) => setOutcome(l))} />
             <View style={st.row}>
               <View style={{ flex: 1 }}><DateField label="موعد المتابعة (اختياري)" value={dueD} onChange={setDueD} /></View>
-              <View style={{ flex: 1 }}><TimeField label="الوقت" value={dueT} onChange={setDueT} /></View>
+              <View style={{ flex: 1 }}><TimeField showLabel label="الوقت" value={dueT} onChange={setDueT} /></View>
             </View>
             <Button variant="secondary" title={who ? `المسؤول: ${(staff.data ?? []).find((p) => String(p.user_id ?? p.id) === who)?.full_name ?? (staff.data ?? []).find((p) => String(p.user_id ?? p.id) === who)?.name ?? "—"}` : "المسؤول عن المتابعة: بلا مسؤول"}
               onPress={() => choose("المسؤول عن المتابعة", ["— بلا مسؤول —", ...(staff.data ?? []).map((p) => String(p.full_name ?? p.name))], (l) => {

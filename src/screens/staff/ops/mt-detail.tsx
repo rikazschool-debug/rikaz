@@ -148,7 +148,7 @@ export function MtRequestDetail({ id, onChanged }: { id: string; onChanged: () =
       {c.work ? (
         <OpPanel title="التنفيذ">
           <DateField label="موعد الزيارة" value={visitD} onChange={setVisitD} />
-          <TimeField label="وقت الزيارة" value={visitT} onChange={setVisitT} optional />
+          <TimeField showLabel label="وقت الزيارة" value={visitT} onChange={setVisitT} optional />
           <DateField label="الإنجاز المتوقع" value={due} onChange={setDue} />
           <Button title={r.visit_at ? "إعادة الجدولة" : "تحديد الموعد"} variant="secondary" disabled={!visitD || busy} onPress={async () => {
             const reason = r.visit_at ? await ask.askText({ title: "سبب إعادة الجدولة (يُحفظ الموعد السابق)", required: true }) : null;

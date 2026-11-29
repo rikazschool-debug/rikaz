@@ -133,8 +133,8 @@ const Rules: React.FC<{ org: string; d: CsAdmin; onSaved: () => void }> = ({ org
             <View style={{ gap: 8 }}>
               <AppText variant="label">ساعات العمل (توقيت الرياض)</AppText>
               <CheckChips items={DAYS.map((n, i) => ({ key: String(i), label: n }))} value={hrs.days.map(String)} onChange={(v) => setX({ ...x, hours: { ...hrs, days: v.map(Number).sort() } })} />
-              <TimeField label="بداية الدوام" value={hrs.start} onChange={(v) => setX({ ...x, hours: { ...hrs, start: v } })} />
-              <TimeField label="نهاية الدوام" value={hrs.end} onChange={(v) => setX({ ...x, hours: { ...hrs, end: v } })} />
+              <TimeField showLabel label="بداية الدوام" value={hrs.start} onChange={(v) => setX({ ...x, hours: { ...hrs, start: v } })} />
+              <TimeField showLabel label="نهاية الدوام" value={hrs.end} onChange={(v) => setX({ ...x, hours: { ...hrs, end: v } })} />
             </View>
           ) : null}
           <ToggleRow label="مفعّلة" on={x.active ?? false} onChange={(v) => setX({ ...x, active: v })} />
@@ -161,7 +161,7 @@ const Rules: React.FC<{ org: string; d: CsAdmin; onSaved: () => void }> = ({ org
             <SelectField label="الجهة المستقبلة" value={pv.role} onChange={(v) => setPv({ ...pv, role: v })} options={STAFF_ROLES.map((r) => ({ value: r, label: roleLabel(r) }))} />
             <ToggleRow label="أول رسالة في المحادثة" on={pv.first} onChange={(v) => setPv({ ...pv, first: v })} />
             <DateField label="تاريخ التجربة (اختياري)" value={pv.date} onChange={(v) => setPv({ ...pv, date: v })} placeholder="الآن" />
-            <TimeField label="وقت التجربة (توقيت الرياض)" value={pv.time} onChange={(v) => setPv({ ...pv, time: v })} optional />
+            <TimeField showLabel label="وقت التجربة (توقيت الرياض)" value={pv.time} onChange={(v) => setPv({ ...pv, time: v })} optional />
             <StaffActions><StaffBtn title="تجربة" variant="secondary" disabled={busy} onPress={() => void run(() => csRulePreview(org, pv.school, pv.role, pv.first, pv.date ? new Date(`${pv.date}T${pv.time || "12:00"}:00+03:00`).toISOString() : null), "تمت التجربة", setRes)} /></StaffActions>
             {res ? <AppText style={{ fontSize: 13.5, lineHeight: 21 }}>{res.match ? `تنطبق «${res.rule}» — يظهر باسم «${res.label}»: ${res.body}` : "لا تنطبق أي قاعدة مفعّلة."}</AppText> : null}
           </View>

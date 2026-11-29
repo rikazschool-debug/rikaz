@@ -132,8 +132,8 @@ const DayAndRooms: React.FC<{ school: string; dayView: boolean; dayEdit: boolean
             <View style={{ gap: 10 }}>
               <Title>إضافة فترة</Title>
               <TextField label="الاسم" placeholder="الحصة الأولى" value={p.name} onChangeText={(v) => setP({ ...p, name: v })} />
-              <TimeField label="البداية" value={p.start} onChange={(v) => setP({ ...p, start: v })} />
-              <TimeField label="النهاية" value={p.end} onChange={(v) => setP({ ...p, end: v })} />
+              <TimeField showLabel label="البداية" value={p.start} onChange={(v) => setP({ ...p, start: v })} />
+              <TimeField showLabel label="النهاية" value={p.end} onChange={(v) => setP({ ...p, end: v })} />
               <SelectField label="النوع" value={p.kind} options={[{ value: "lesson", label: "حصة" }, { value: "break", label: "فسحة" }]} onChange={(v) => setP({ ...p, kind: v })} />
               <StaffActions>
                 <StaffBtn title="إضافة" disabled={busy} onPress={async () => {

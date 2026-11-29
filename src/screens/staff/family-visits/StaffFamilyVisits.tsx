@@ -389,8 +389,8 @@ export const SettingsTab: React.FC<{ school: string }> = ({ school }) => {
         <Toggle label="استقبال الزيارات مفعّل" value={f.enabled} onChange={(v) => setF({ ...f, enabled: v })} />
         <AppText weight="bold" color={T.ink} style={s.cap}>أيام الزيارة</AppText>
         {GV_DAYS.map((d, i) => <Toggle key={d} label={d} value={f.days.includes(i)} onChange={(on) => toggleDay(i, on)} />)}
-        <TimeField label="من" value={f.start_time.slice(0, 5)} onChange={(v) => setF({ ...f, start_time: v })} />
-        <TimeField label="إلى" value={f.end_time.slice(0, 5)} onChange={(v) => setF({ ...f, end_time: v })} />
+        <TimeField showLabel label="من" value={f.start_time.slice(0, 5)} onChange={(v) => setF({ ...f, start_time: v })} />
+        <TimeField showLabel label="إلى" value={f.end_time.slice(0, 5)} onChange={(v) => setF({ ...f, end_time: v })} />
         <TextField label="مدة الخانة (دقيقة)" value={String(f.slot_minutes)} keyboardType="number-pad" ltr maxLength={3} onChangeText={(v) => setF({ ...f, slot_minutes: Number(v.replace(/\D/g, "")) || 0 })} />
         <StaffActions><StaffBtn title="حفظ المواعيد" disabled={busy} onPress={() => void run(() => gvSettingsSave(school, f), "حُفظت مواعيد الزيارة", q.reload)} /></StaffActions>
       </SCard>
