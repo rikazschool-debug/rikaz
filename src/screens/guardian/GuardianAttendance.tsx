@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { StatusBar } from "expo-status-bar";
-import { ChevronLeft, ChevronRight } from "lucide-react-native";
+import { Check, ChevronLeft, ChevronRight, Clock3, X } from "lucide-react-native";
 import { AppText } from "../../components/ui";
 import { DataState } from "../../components/StudentKit";
 import { fetchAttendance } from "../../api/student";
@@ -37,7 +37,8 @@ export const GuardianAttendance: React.FC<{ onBack: () => void }> = ({ onBack })
     <SScreen topInset>
       <StatusBar style="dark" />
       <SHeader eyebrow="سجل الانضباط الأكاديمي" title="الحضور والغياب" action={<SCircleButton icon={ChevronRight} label="رجوع" onPress={onBack}/>}/>
-      {rows.length ? <View style={styles.hero}><AppText variant="caption" color={G.text2}>سجل الحضور لهذا الشهر</AppText><AppText variant="title" weight="bold" color={G.ink}>{`${MONTHS[ym.m]} ${ym.y}`}</AppText><View style={styles.summary}>{ATT_STATUSES.filter(status => c[status]).map(status => <View key={status} style={styles.heroStat}><AppText variant="headline" weight="bold" color={G.ink}>{String(c[status])}</AppText><AppText variant="micro" color={G.text2}>{ATT_LABEL[status]}</AppText></View>)}</View></View> : null}
+      {rows.length ? <View style={styles.tiles}>{([["present","أيام الحضور",Check,G.mint,G.primary],["absent","أيام الغياب",X,G.dangerWash,G.danger],["late","مرات التأخر",Clock3,G.amberWash,G.amberText]] as const).map(([k,l,I,bg,fg])=>(
+        <View key={k} style={styles.tile}><View style={[styles.tileIcon,{backgroundColor:bg}]}><I size={22} color={fg}/></View><AppText weight="extrabold" color={G.ink} style={{fontSize:28,lineHeight:36}}>{String((c[k]??0)+(k==="absent"?(c.in_school_absent??0):0))}</AppText><AppText variant="caption" weight="semibold" color={G.text2}>{l}</AppText></View>))}</View> : null}
       <SCard style={styles.panel}>
         <View style={styles.monthRow}>
           <Pressable onPress={() => move(-1)} accessibilityRole="button" accessibilityLabel="الشهر السابق" style={styles.nav}><ChevronRight size={18} color={G.ink} /></Pressable>
@@ -72,21 +73,25 @@ export const GuardianAttendance: React.FC<{ onBack: () => void }> = ({ onBack })
           {sel?.note ? <AppText variant="caption">{sel.note}</AppText> : null}
         </SCard>
       ) : null}
-      {rows.length ? (
-        <View style={styles.summary}>
-          {ATT_STATUSES.filter((s) => c[s]).map((s) => (
-            <View key={s} style={[styles.stat, { backgroundColor: TONE[s].bg }]}>
-              <AppText variant="headline" weight="extrabold" color={TONE[s].fg} align="center">{String(c[s])}</AppText>
-              <AppText variant="micro" color={TONE[s].fg} align="center" numberOfLines={2}>{ATT_LABEL[s]}</AppText>
-            </View>
-          ))}
-        </View>
-      ) : null}
+      {rows.some((r) => r.status !== "present") ? (<>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}><View style={{ width: 4, height: 24, borderRadius: 2, backgroundColor: "#1FA67A" }} /><AppText weight="extrabold" color={G.ink} style={{ fontSize: 20, lineHeight: 28 }}>سجل الأيام</AppText></View>
+        <SCard style={{ borderRadius: 28, padding: 0, overflow: "hidden" }}>
+          {rows.filter((r) => r.status !== "present").sort((x, y) => (x.date < y.date ? 1 : -1)).map((r, i) => { const t = TONE[r.status] ?? TONE.pending_review; return (
+            <View key={r.date} style={[styles.logRow, i > 0 && { borderTopWidth: 1, borderTopColor: G.border }]}>
+              <View style={[styles.tileIcon, { backgroundColor: t.bg, width: 52, height: 52, borderRadius: 16 }]}>{r.status === "late" ? <Clock3 size={22} color={t.fg} /> : <X size={22} color={t.fg} />}</View>
+              <View style={{ flex: 1 }}><AppText weight="extrabold" color={G.ink} style={{ fontSize: 16, lineHeight: 24 }}>{r.date}</AppText>{r.note ? <AppText variant="caption" color={G.text2}>{r.note}</AppText> : null}</View>
+              <SBadge label={ATT_LABEL[r.status] ?? r.status} tone={r.status === "late" ? "amber" : r.status.includes("absent") ? "danger" : "mint"} />
+            </View>); })}
+        </SCard></>) : null}
     </SScreen>
   );
 };
 
 const styles = StyleSheet.create({
+  tiles: { flexDirection: "row", gap: 10 },
+  tile: { flex: 1, alignItems: "center", gap: 4, backgroundColor: "#fff", borderRadius: 24, paddingVertical: 16 },
+  tileIcon: { width: 44, height: 44, borderRadius: 14, alignItems: "center", justifyContent: "center" },
+  logRow: { flexDirection: "row", alignItems: "center", gap: 12, padding: 14 },
   hero: { backgroundColor: "#E9F5F0", borderWidth: 1, borderColor: "#D3EBE2", borderRadius: 28, padding: SPACING.xl, gap: SPACING.md },
   heroStat: { backgroundColor: G.surface, borderRadius: 16, padding: SPACING.md, minWidth: 70, flexGrow: 1 },
   panel: { paddingVertical: SPACING.md, gap: SPACING.md },
