@@ -4,7 +4,8 @@
 import React, { useState } from "react";
 import { UserCheck } from "../../../lib/icons";
 import { StaffList, StaffRow } from "../../../components/staff/StaffKit";
-import { AT_STATUS, attTeam, LTR, leaveTeam, riyadhToday, tm, mins } from "../../../api/staff-hr-b";
+import { attTeam, LTR, leaveTeam, riyadhToday } from "../../../api/staff-hr-b";
+import { AT_STATUS, tm, mins } from "./labels";
 import { Block, HrPage, Hint, toneOf, useLoad } from "./kit";
 import { LeaveSheet, leaveRowCard } from "./Leave";
 import { PermQueue } from "./Perm";

@@ -12,3 +12,7 @@ registerDict("ar", wp1Ar);
 registerDict("en", wp1En);
 registerDict("ar", wp11ar);
 registerDict("en", wp11en);
+import { wp11bar } from "./wp11b.ar";
+import { wp11ben } from "./wp11b.en";
+registerDict("ar", wp11bar);
+registerDict("en", wp11ben);

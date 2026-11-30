@@ -3,7 +3,8 @@
 import React, { useState } from "react";
 import { Clock } from "../../../lib/icons";
 import { StaffList, StaffRow, StaffActions, StaffBtn, useRunner, useStaffAsk } from "../../../components/staff/StaffKit";
-import { permDecide, permList, PM_KIND, PM_STATUS, LTR, mins, type PermRow } from "../../../api/staff-hr-b";
+import { permDecide, permList, LTR, type PermRow } from "../../../api/staff-hr-b";
+import { PM_KIND, PM_STATUS, mins } from "./labels";
 import { Hint, Pick, toneOf, useLoad } from "./kit";
 import { t as tr } from "../../../i18n";
 

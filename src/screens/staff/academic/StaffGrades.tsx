@@ -19,6 +19,7 @@ import { T } from "../../../theme/teacher";
 import { formatAcademicYear, fmtDateTime, ltr } from "./academicData";
 import { ENTRY_STATUS } from "./StaffResults";
 import { t as tr } from "../../../i18n";
+import { getLang } from "../../../i18n/core";
 import { lz } from "../../../i18n/lz";
 
 export const GB_STATUS: Record<string, string> = lz({ not_started: "§w11.181", draft: "§w11.182", submitted: "§w11.183", returned: "§w11.184", reviewed: "§w11.153", approved: "§w11.185", published: "§w11.186" });
@@ -173,7 +174,7 @@ function Gradebook({ id, onBack }: { id: string; onBack: () => void }) {
       {g["dept_missing"] ? <Notice tone="warning">{tr("w11.266")}</Notice> : null}
       {g["return_reason"] ? <Notice tone="error">{tr("w11.267", { p0: g["return_reason"], p1: g["reopen_until"] ? tr("w11.268", { p0: fmtDateTime(g["reopen_until"]) }) : "" })}</Notice> : null}
       {exceptions.length ? <Notice tone="info">{tr("w11.269", { p0: exceptions.map((x) => tr("w11.270", { p0: x["student_name"] ?? tr("w11.271"), p1: fmtDateTime(x["expires_at"]), p2: x["reason"] })).join(" • ") })}</Notice> : null}
-      {drift.length ? <Notice tone="warning">{tr("w11.272", { length: drift.length, p1: drift.slice(0, 3).map((d) => `${d["student_name"]}/${d["item_name"]}: ${d["stored"]} ← ${d["current"] ?? tr("w11.273")}`).join("، ") })}</Notice> : null}
+      {drift.length ? <Notice tone="warning">{tr("w11.272", { length: drift.length, p1: drift.slice(0, 3).map((d) => `${d["student_name"]}/${d["item_name"]}: ${d["stored"]} ← ${d["current"] ?? tr("w11.273")}`).join(getLang() === "ar" ? "، " : ", ") })}</Notice> : null}
       <SSearch value={search} onChange={setSearch} placeholder={tr("w11.274")} label={tr("w11.275")} />
       <SChips label={tr("w11.276")} items={[{ key: "all", label: tr("w11.277", { length: students.length }) }, { key: "incomplete", label: tr("w11.278") }, { key: "complete", label: tr("w11.279") }]} value={filter} onChange={setFilter} />
       {!students.length ? <DataState empty emptyTitle={tr("w11.280")} /> : !shown.length ? <DataState empty emptyTitle={tr("w11.281")} /> : shown.map((s) => (

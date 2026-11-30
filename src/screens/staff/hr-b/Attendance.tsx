@@ -11,9 +11,11 @@ import * as Location from "expo-location";
 import { pickSheet } from "./xlsxRead";
 import { AdmsPanel } from "./AdmsPanel";
 import { LegacyDevices } from "./Devices";
-import { rpc, AT_STATUS, SOURCE, WEEKDAYS, LTR, addDays, attAssign, attAssignEnd, attAssignments, attBoard, attCaps, attClose, attCorrDecide, attCorrList, attEmpDays, attHolidayDelete, attHolidaySave, attPunchAdd, attReopen, attReport, attSettingsSave, attSetup, attShiftSave, attSiteSave, attSites, attUnassigned, dtm, latin, mins, riyadhToday, tm, type AttCaps, type BoardRow, type AttSite } from "../../../api/staff-hr-b";
+import { rpc, LTR, addDays, attAssign, attAssignEnd, attAssignments, attBoard, attCaps, attClose, attCorrDecide, attCorrList, attEmpDays, attHolidayDelete, attHolidaySave, attPunchAdd, attReopen, attReport, attSettingsSave, attSetup, attShiftSave, attSiteSave, attSites, attUnassigned, latin, riyadhToday, type AttCaps, type BoardRow, type AttSite } from "../../../api/staff-hr-b";
+import { AT_STATUS, SOURCE, WEEKDAYS, dtm, mins, tm } from "./labels";
 import { Block, ExportBar, DateField, FormSheet, Hint, HrPage, Pick, ReadOnlyNote, Stats, Tabs, TextField, TimeField, Toggle, toneOf, useLoad } from "./kit";
 import { t as tr } from "../../../i18n";
+import { getLang } from "../../../i18n/core";
 
 const EmpSheet: React.FC<{ id: string; onClose: () => void }> = ({ id, onClose }) => {
   const today = riyadhToday();
@@ -208,7 +210,7 @@ const Shifts: React.FC<{ org: string; k: AttCaps }> = ({ org, k }) => {
       {ask.node}{node}
       {!can ? <ReadOnlyNote>{tr("w11.512")}</ReadOnlyNote> : null}
       <Block title={tr("w11.513")} desc={tr("w11.514")}>
-        <Hint>{d.work_days ? d.work_days.map((x) => WEEKDAYS[x]).join("، ") : tr("w11.515")}</Hint>
+        <Hint>{d.work_days ? d.work_days.map((x) => WEEKDAYS[x]).join(getLang() === "ar" ? "، " : ", ") : tr("w11.515")}</Hint>
       </Block>
       <Block title={tr("w11.516")} desc={tr("w11.517")}>
         {can ? <StaffBtn title={tr("w11.518")} onPress={() => setSf(blank)} /> : null}

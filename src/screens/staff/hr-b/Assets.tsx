@@ -5,7 +5,8 @@ import React, { useState } from "react";
 import { Package } from "../../../lib/icons";
 import { SSearch } from "../../../components/student/SKit";
 import { StaffList, StaffRow, StaffActions, StaffBtn, useRunner, useStaffAsk } from "../../../components/staff/StaffKit";
-import { AS_CAT, AS_OUT, AS_STATUS, LTR, assetCaps, assetClose, assetHand, assetList, assetPeople, assetSave, assetSetStatus, type Asset, type AssetCaps } from "../../../api/staff-hr-b";
+import { LTR, assetCaps, assetClose, assetHand, assetList, assetPeople, assetSave, assetSetStatus, type Asset, type AssetCaps } from "../../../api/staff-hr-b";
+import { AS_CAT, AS_OUT, AS_STATUS } from "./labels";
 import { ExportBar, FormSheet, Hint, HrPage, Pick, TextField, toneOf, useLoad } from "./kit";
 import { t as tr } from "../../../i18n";
 

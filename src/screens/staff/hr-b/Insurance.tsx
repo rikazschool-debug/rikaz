@@ -4,10 +4,12 @@
 import React, { useState } from "react";
 import { ShieldCheck } from "../../../lib/icons";
 import { StaffList, StaffRow, StaffActions, StaffBtn, useRunner } from "../../../components/staff/StaffKit";
-import { IN_REL, IN_ST, LTR, extList, extPeople, inCompanySave, inMemberAdd, inMemberEnd, inMembers, inOverview, inPolicyRenew, inPolicySave, latin, riyadhToday, sar, type Ext, type InOv, type InPol } from "../../../api/staff-hr-b";
+import { LTR, extList, extPeople, inCompanySave, inMemberAdd, inMemberEnd, inMembers, inOverview, inPolicyRenew, inPolicySave, latin, riyadhToday, type Ext, type InOv, type InPol } from "../../../api/staff-hr-b";
+import { IN_REL, IN_ST, sar } from "./labels";
 import { Block, ExportBar, DateField, FormSheet, Hint, HrPage, Locked, Notice, Pick, TextField, Toggle, toneOf, useLoad } from "./kit";
 import { ExtSwitch } from "./Ext";
 import { t as tr } from "../../../i18n";
+import { getLang } from "../../../i18n/core";
 
 const Members: React.FC<{ org: string; d: Ext; policy: InPol | null; policies: InPol[] }> = ({ org, d, policy, policies }) => {
   const [st, setSt] = useState("");
@@ -78,7 +80,7 @@ const Workspace: React.FC<{ org: string; d: Ext }> = ({ org, d }) => {
         {o.can_org ? <StaffActions><StaffBtn title={tr("w11.704")} variant="secondary" onPress={() => setNc({ name: "", contact: "" })} />{o.companies.length ? <StaffBtn title={tr("w11.705")} onPress={() => setNp({ company_id: o.companies[0]!.id, policy_no: "", start_date: "", end_date: "", alert_days: "", classes: [{ name: "", coverage: "", annual_limit: "" }] })} /> : null}</StaffActions> : null}
         {o.policies.length === 0 ? <Hint>{o.can_org ? tr("w11.706") : tr("w11.707")}</Hint> : o.policies.map((p) => (
           <StaffRow key={p.id} icon={ShieldCheck} tone={pol === p.id ? "mint" : "blue"} title={`${p.company} — ${LTR(p.policy_no)}`} onPress={() => setPol(pol === p.id ? "" : p.id)} chips={[{ label: IN_ST[p.state] ?? p.state, tone: toneOf(p.state) }]}
-            lines={[tr("w11.708", { p0: LTR(p.start_date), p1: LTR(p.end_date), members: p.members, p3: p.classes.map((c) => c.name).join("، "), p4: p.renewal_of ? tr("w11.709", { renewal_of: p.renewal_of }) : "", p5: p.renewed ? tr("w11.710") : "" })]}>
+            lines={[tr("w11.708", { p0: LTR(p.start_date), p1: LTR(p.end_date), members: p.members, p3: p.classes.map((c) => c.name).join(getLang() === "ar" ? "، " : ", "), p4: p.renewal_of ? tr("w11.709", { renewal_of: p.renewal_of }) : "", p5: p.renewed ? tr("w11.710") : "" })]}>
             {o.can_org && !p.renewed && p.state !== "pending" ? <StaffActions><StaffBtn title={tr("w11.711")} variant="secondary" onPress={() => setRn({ policy: p.id, policy_no: "", start_date: p.end_date, end_date: "", carry: true })} /></StaffActions> : null}
           </StaffRow>
         ))}

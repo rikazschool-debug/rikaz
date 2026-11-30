@@ -70,7 +70,7 @@ export const TeachersListView: React.FC<{ school: string; role: Role; canWrite: 
         <FilterButton label={tr("w11.223")} options={STATUS} value={f["status"] ?? []} onChange={setFilter("status")} />
         {active ? <StaffBtn title={tr("w11.1222")} variant="ghost" onPress={() => { setF({}); setS(""); setShown(PAGE); }} /> : null}
       </View>
-      <AppText color={th.x.subtitle} style={{ fontSize: 12.5 }}>{tr("w11.1223", { length: rows.length })}</AppText>
+      <AppText color={th.x.subtitle} style={{ fontSize: 12.5 }}>{rows.length === 1 ? tr("w11.1252") : tr("w11.1223", { length: rows.length })}</AppText>
       <StaffList loading={list.loading} error={list.error} rows={rows.slice(0, shown)} emptyTitle={active ? tr("w11.1190") : tr("w11.106")} onRetry={reload} render={(r) => {
         const e = ex(r), x = st(r), idv = hrId(r) ?? x?.national_id;
         const dn = r.display_name || r.full_name;

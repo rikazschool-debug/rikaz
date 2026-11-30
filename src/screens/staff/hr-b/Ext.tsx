@@ -2,7 +2,8 @@
 import React from "react";
 import { ShieldCheck } from "../../../lib/icons";
 import { StaffRow, StaffActions, StaffBtn, useRunner, useStaffAsk } from "../../../components/staff/StaffKit";
-import { EXT_L, extSet, type Ext } from "../../../api/staff-hr-b";
+import { extSet, type Ext } from "../../../api/staff-hr-b";
+import { EXT_L } from "./labels";
 import { Block } from "./kit";
 import { t as tr } from "../../../i18n";
 

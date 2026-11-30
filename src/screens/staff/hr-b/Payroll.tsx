@@ -7,7 +7,8 @@
 import React, { useState } from "react";
 import { Banknote } from "../../../lib/icons";
 import { StaffList, StaffRow, StaffActions, StaffBtn, useRunner, useStaffAsk } from "../../../components/staff/StaffKit";
-import { ADV_STATUS, CAT_L, DEC_STATUS, HOLD_L, KIND_L, PAY_STATUS, POST_STATUS, RUN_EV, RUN_STATUS, SRC_L, TOPIC_L, LTR, advAct, advList, advSave, dt16, decAct, decList, decSave, latin, mon, moneyCaps, moneyPeople, nextMonth, payExceptionSet, payItemSave, payLineResolve, payPolicies, payPolicySave, payRunAct, payRunCreate, payRunGet, payRuns, paySettingsSave, paySetup, policySummary, sar, thisMonth, type Advance, type Dec, type MoneyCaps, type Run, type Topic } from "../../../api/staff-hr-b";
+import { LTR, advAct, advList, advSave, dt16, decAct, decList, decSave, latin, moneyCaps, moneyPeople, nextMonth, payExceptionSet, payItemSave, payLineResolve, payPolicies, payPolicySave, payRunAct, payRunCreate, payRunGet, payRuns, paySettingsSave, paySetup, thisMonth, type Advance, type Dec, type MoneyCaps, type Run, type Topic } from "../../../api/staff-hr-b";
+import { ADV_STATUS, CAT_L, DEC_STATUS, HOLD_L, KIND_L, PAY_STATUS, POST_STATUS, RUN_EV, RUN_STATUS, SRC_L, TOPIC_L, mon, policySummary, sar } from "./labels";
 import { Block, ExportBar, DateField, FormSheet, Hint, HrPage, Notice, Pick, ReadOnlyNote, Tabs, TextField, Toggle, toneOf, useLoad } from "./kit";
 import { t as tr } from "../../../i18n";
 import { lz } from "../../../i18n/lz";

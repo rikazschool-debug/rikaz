@@ -1252,4 +1252,5 @@ export const wp11en: Dict = {
   "w11.1249": "Clear",
   "w11.1250": "Connection status is not available",
   "w11.1251": "Not connected",
+  "w11.1252": "1 result",
 };

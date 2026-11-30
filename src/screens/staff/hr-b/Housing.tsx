@@ -4,10 +4,12 @@
 import React, { useState } from "react";
 import { Home } from "../../../lib/icons";
 import { StaffList, StaffRow, StaffActions, StaffBtn, useRunner } from "../../../components/staff/StaffKit";
-import { HS_END, HS_KIND, LTR, extList, extPeople, hsAssign, hsHistory, hsList, hsMove, hsPropertySave, hsUnitSave, hsVacate, latin, riyadhToday, type Ext, type HsProp, type HsUnit, type Occ } from "../../../api/staff-hr-b";
+import { LTR, extList, extPeople, hsAssign, hsHistory, hsList, hsMove, hsPropertySave, hsUnitSave, hsVacate, latin, riyadhToday, type Ext, type HsProp, type HsUnit, type Occ } from "../../../api/staff-hr-b";
+import { HS_END, HS_KIND } from "./labels";
 import { Block, ExportBar, DateField, FormSheet, Hint, HrPage, Locked, Pick, Tabs, TextField, useLoad } from "./kit";
 import { ExtSwitch } from "./Ext";
 import { t as tr } from "../../../i18n";
+import { getLang } from "../../../i18n/core";
 
 const Props: React.FC<{ org: string; d: Ext }> = ({ org, d }) => {
   const q = useLoad(() => hsList(org), [org]);
@@ -27,7 +29,7 @@ const Props: React.FC<{ org: string; d: Ext }> = ({ org, d }) => {
       <Hint>{tr("w11.620", { p0: LTR(props.length), p1: LTR(cap), p2: LTR(occ), p3: LTR(Math.max(cap - occ, 0)) })}</Hint>
       {d.housing.manage && d.housing_schools.length ? <StaffBtn title={tr("w11.621")} onPress={() => setNp({ name: "", school_id: d.housing_schools[0]!.id, kind: "building", address: "" })} /> : null}
       <ExportBar show={d.housing.export} title={tr("w11.622")} head={[tr("w11.623"), tr("w11.417"), tr("w11.409"), tr("w11.624"), tr("w11.116"), tr("w11.625"), tr("w11.626")]}
-        rows={props.flatMap((p) => p.units.map((u) => [p.name, HS_KIND[p.kind] ?? p.kind, p.school, u.label, u.capacity, u.occupants.length, u.occupants.map((o) => o.employee).join("، ")]))} notes={[tr("w11.627", { length: props.length })]} />
+        rows={props.flatMap((p) => p.units.map((u) => [p.name, HS_KIND[p.kind] ?? p.kind, p.school, u.label, u.capacity, u.occupants.length, u.occupants.map((o) => o.employee).join(getLang() === "ar" ? "، " : ", ")]))} notes={[tr("w11.627", { length: props.length })]} />
       <StaffList loading={q.loading} error={!!q.error} rows={props} emptyTitle={tr("w11.628")} onRetry={q.reload} render={(p) => (
         <Block key={p.id} title={p.name} desc={`${HS_KIND[p.kind] ?? p.kind} · ${p.school}${p.address ? ` · ${p.address}` : ""}${p.active ? "" : tr("w11.629")}`}>
           {p.can_manage ? <StaffBtn title={tr("w11.630")} variant="secondary" onPress={() => setNu({ p, label: "", capacity: "1" })} /> : null}

@@ -7,6 +7,7 @@ import { fetchPresence, type Presence } from "../../../api/staff-teachers";
 import { lastSeenText } from "../../../hooks/usePresence";
 import type { StaffTone } from "../../../components/staff/StaffKit";
 import { t as tr } from "../../../i18n";
+import { getLang } from "../../../i18n/core";
 
 /** ورقة سفلية عامة للنماذج (بدل النوافذ المنبثقة للنظام). */
 export const FormSheet: React.FC<{ visible: boolean; title: string; onClose: () => void; children: React.ReactNode }> = ({ visible, title, onClose, children }) => { const th = useTheme(); const st = useMemo(() => mk_st(th), [th]); return (
@@ -35,7 +36,7 @@ export const FilterButton: React.FC<{ label: string; options: FilterOpt[]; value
   const toggle = (v: string) => { if (!multi) { onChange([v]); setOpen(false); return; } setDraft((d) => (d.includes(v) ? d.filter((x) => x !== v) : [...d, v])); };
   return (
     <>
-      <Pressable accessibilityRole="button" accessibilityLabel={`${label}${on ? `: ${names.join("، ")}` : ""}`} onPress={() => setOpen(true)} style={[st.fbtn, on && st.fbtnOn]}>
+      <Pressable accessibilityRole="button" accessibilityLabel={`${label}${on ? `: ${names.join(getLang() === "ar" ? "، " : ", ")}` : ""}`} onPress={() => setOpen(true)} style={[st.fbtn, on && st.fbtnOn]}>
         <ChevronDown size={14} color={on ? th.x.link : (th.isDark ? "#9DB4AD" : "#4E6760")} />
         <AppText weight="bold" color={on ? th.x.link : (th.isDark ? "#9DB4AD" : "#4E6760")} numberOfLines={1} style={{ fontSize: 12.5, lineHeight: 18, maxWidth: 160 }}>{label}{on ? ` · ${multi && names.length > 1 ? `${names.length}` : names[0]}` : ""}</AppText>
       </Pressable>
