@@ -9,23 +9,28 @@ import { DateField } from "../../../components/DateField";
 import { useChoose } from "../../../components/ChoiceSheet";
 import { useLoad } from "../../../hooks/useLoad";
 import { mqCallsList, type MqCaps } from "../../../api/staff-ops";
-import { T } from "../../../theme/teacher";
+import { useTheme } from "../../../theme/ThemeProvider";
+import { useT } from "../../../i18n";
 import { dt, ltr, OpCheck, OpEmpty, OpMore, PhoneIncoming, PhoneMissed, PhoneOutgoing } from "./shared";
 import { MQ_F0, MQ_STATE, mqDur, type MqFilters } from "./mq-shared";
 
 /** اتجاه المكالمة (Dir في الويب). */
 export const MqDir: React.FC<{ r: Record<string, unknown> }> = ({ r }) => {
-  if (r.missed) return <View style={st.dir}><PhoneMissed size={14} color={T.danger} /><AppText color={T.danger} style={{ fontSize: 12 }}>فائتة</AppText></View>;
+  const tr = useT();
+  const th = useTheme();
+  if (r.missed) return <View style={st.dir}><PhoneMissed size={14} color={th.s.danger} /><AppText color={th.s.danger} style={{ fontSize: 12 }}>{tr("mq.ca.missed")}</AppText></View>;
   return r.direction === "inbound"
-    ? <View style={st.dir}><PhoneIncoming size={14} color={T.ink} /><AppText color={T.ink} style={{ fontSize: 12 }}>واردة</AppText></View>
-    : <View style={st.dir}><PhoneOutgoing size={14} color={T.ink} /><AppText color={T.ink} style={{ fontSize: 12 }}>صادرة</AppText></View>;
+    ? <View style={st.dir}><PhoneIncoming size={14} color={th.s.ink} /><AppText color={th.s.ink} style={{ fontSize: 12 }}>{tr("mq.ca.inbound")}</AppText></View>
+    : <View style={st.dir}><PhoneOutgoing size={14} color={th.s.ink} /><AppText color={th.s.ink} style={{ fontSize: 12 }}>{tr("mq.ca.outbound")}</AppText></View>;
 };
 
 /** شريط حالة المزامنة — قراءة فقط في التطبيق (المزامنة اليدوية server function في الويب). */
 export function MqSyncBar({ caps }: { caps: MqCaps }) {
+  const tr = useT();
+  const th = useTheme();
   return (
-    <AppText variant="micro" color={T.text2}>
-      آخر مزامنة مع Maqsam: {caps.sync?.at ? dt(caps.sync.at) : "لم تتم بعد"}{caps.sync?.ok === false ? " — فشلت آخر محاولة (التذاكر تعمل كالمعتاد)" : ""}
+    <AppText variant="micro" color={th.s.text2}>
+      {tr("mq.ca.sync", { at: caps.sync?.at ? dt(caps.sync.at) : tr("mq.ca.syncNever") })}{caps.sync?.ok === false ? tr("mq.ca.syncFail") : ""}
     </AppText>
   );
 }
@@ -33,6 +38,8 @@ export function MqSyncBar({ caps }: { caps: MqCaps }) {
 export function MqCallsPanel({ orgId, caps, initial, onOpen }: {
   orgId: string; caps: MqCaps; initial?: Partial<MqFilters>; onOpen: (id: string) => void;
 }) {
+  const tr = useT();
+  const th = useTheme();
   const [f, setF] = useState<MqFilters>({ ...MQ_F0, ...initial });
   const [limit, setLimit] = useState(25);
   const [choose, chooseNode] = useChoose();
@@ -48,45 +55,45 @@ export function MqCallsPanel({ orgId, caps, initial, onOpen }: {
   return (
     <View style={{ gap: 10 }}>
       <MqSyncBar caps={caps} />
-      <SSearch value={f.q} onChange={(v) => set({ q: v })} placeholder="رقم أو اسم" label="بحث في المكالمات" />
+      <SSearch value={f.q} onChange={(v) => set({ q: v })} placeholder={tr("mq.ca.searchPh")} label={tr("mq.ca.searchLabel")} />
       <View style={st.filters}>
-        {selBtn(`الفرع: ${caps.schools?.find((s) => s.id === f.school)?.name ?? "الكل"}`, () =>
-          pick("الفرع", [["كل الفروع", ""], ...((caps.schools ?? []).map((s): [string, string] => [s.name, s.id]))], f.school, "school"))}
-        {selBtn(`الموظف: ${caps.agents?.find((a) => a.id === f.agent)?.name ?? "الكل"}`, () =>
-          pick("الموظف", [["كل الموظفين", ""], ...((caps.agents ?? []).map((a): [string, string] => [a.name, a.id]))], f.agent, "agent"))}
-        {selBtn(`الاتجاه: ${f.dir === "inbound" ? "واردة" : f.dir === "outbound" ? "صادرة" : "الكل"}`, () =>
-          pick("الاتجاه", [["كل الاتجاهات", ""], ["واردة", "inbound"], ["صادرة", "outbound"]], f.dir, "dir"))}
-        {selBtn(`الحالة: ${f.kind === "answered" ? "مُجابة" : f.kind === "missed" ? "فائتة" : "الكل"}`, () =>
-          pick("الحالة", [["كل الحالات", ""], ["مُجابة", "answered"], ["فائتة", "missed"]], f.kind, "kind"))}
+        {selBtn(`${tr("sp.rp.branch")}: ${caps.schools?.find((s) => s.id === f.school)?.name ?? tr("mq.fu.all")}`, () =>
+          pick(tr("sp.rp.branch"), [[tr("sp.rp.allBranches"), ""], ...((caps.schools ?? []).map((s): [string, string] => [s.name, s.id]))], f.school, "school"))}
+        {selBtn(`${tr("mq.ca.agent")}: ${caps.agents?.find((a) => a.id === f.agent)?.name ?? tr("mq.fu.all")}`, () =>
+          pick(tr("mq.ca.agent"), [[tr("mq.ca.allAgents"), ""], ...((caps.agents ?? []).map((a): [string, string] => [a.name, a.id]))], f.agent, "agent"))}
+        {selBtn(`${tr("mq.ca.dir")}: ${f.dir === "inbound" ? tr("mq.ca.inbound") : f.dir === "outbound" ? tr("mq.ca.outbound") : tr("mq.fu.all")}`, () =>
+          pick(tr("mq.ca.dir"), [[tr("mq.ca.allDirs"), ""], [tr("mq.ca.inbound"), "inbound"], [tr("mq.ca.outbound"), "outbound"]], f.dir, "dir"))}
+        {selBtn(`${tr("mq.fu.status")}: ${f.kind === "answered" ? tr("mq.ca.answered") : f.kind === "missed" ? tr("mq.ca.missed") : tr("mq.fu.all")}`, () =>
+          pick(tr("mq.fu.status"), [[tr("au.ch.allSt"), ""], [tr("mq.ca.answered"), "answered"], [tr("mq.ca.missed"), "missed"]], f.kind, "kind"))}
       </View>
       <View style={st.dates}>
-        <View style={{ flex: 1 }}><DateField label="من تاريخ" value={f.from} onChange={(v) => set({ from: v })} /></View>
-        <View style={{ flex: 1 }}><DateField label="إلى تاريخ" value={f.to} onChange={(v) => set({ to: v })} /></View>
+        <View style={{ flex: 1 }}><DateField label={tr("sp.rp.from")} value={f.from} onChange={(v) => set({ from: v })} /></View>
+        <View style={{ flex: 1 }}><DateField label={tr("sp.rp.to")} value={f.to} onChange={(v) => set({ to: v })} /></View>
       </View>
-      <OpCheck label="للمراجعة فقط" checked={f.review} onChange={(v) => set({ review: v })} />
-      {q.error ? <Notice tone="error">تعذّر تحميل المكالمات</Notice> : null}
+      <OpCheck label={tr("mq.ca.reviewOnly")} checked={f.review} onChange={(v) => set({ review: v })} />
+      {q.error ? <Notice tone="error">{tr("mq.ca.err")}</Notice> : null}
       {!q.loading && !q.error && !rows.length ? (
-        <OpEmpty title="لا توجد مكالمات" hint="لا توجد مكالمات ضمن نطاقك والفلاتر المحددة." />
+        <OpEmpty title={tr("mq.ca.empty")} hint={tr("mq.ca.emptyHint")} />
       ) : (
         <StaffList loading={q.loading} error={q.error} rows={rows} emptyTitle="" onRetry={q.reload} render={(r) => (
           <StaffRow key={String(r.id)} icon={r.missed ? PhoneMissed : r.direction === "inbound" ? PhoneIncoming : PhoneOutgoing}
             tone={r.missed ? "danger" : "mint"}
-            title={`${ltr(r.other_number ?? "—")} · ${r.contact ?? (Number(r.match_count) > 1 ? "تطابقات متعددة" : Number(r.match_count) === 1 ? "مطابق" : "غير معروف")}`}
+            title={`${ltr(r.other_number ?? "—")} · ${r.contact ?? (Number(r.match_count) > 1 ? tr("mq.ca.multi") : Number(r.match_count) === 1 ? tr("mq.ca.matched") : tr("mq.ca.unknown"))}`}
             lines={[
               `${dt(r.started_at as string)} · ${MQ_STATE[String(r.state)] ?? r.state} · ${mqDur(Number(r.duration ?? 0))}`,
-              `${r.school ?? "للمراجعة"} · ${r.agent ?? "—"}`,
+              `${r.school ?? tr("mq.ca.forReview")} · ${r.agent ?? "—"}`,
             ]}
             chips={[
-              ...(r.missed ? [{ label: "فائتة", tone: "danger" as const }] : []),
-              ...(r.school ? [] : [{ label: "للمراجعة", tone: "amber" as const }]),
-              ...(r.tickets ? [{ label: `تذاكر: ${r.tickets}`, tone: "muted" as const }] : []),
-              ...(r.open_followups ? [{ label: "متابعة", tone: "amber" as const }] : []),
+              ...(r.missed ? [{ label: tr("mq.ca.missed"), tone: "danger" as const }] : []),
+              ...(r.school ? [] : [{ label: tr("mq.ca.forReview"), tone: "amber" as const }]),
+              ...(r.tickets ? [{ label: tr("mq.ca.tickets", { n: r.tickets }), tone: "muted" as const }] : []),
+              ...(r.open_followups ? [{ label: tr("mq.ca.followup"), tone: "amber" as const }] : []),
             ]}
             onPress={() => onOpen(String(r.id))} />
         )} />
       )}
-      {rows.length < total ? <OpMore title={`عرض المزيد (${rows.length} من ${total})`} onPress={() => setLimit((n) => n + 25)} /> : null}
-      {rows.length > 0 && rows.length >= total ? <AppText variant="micro" color={T.text2} align="center">{total} مكالمة</AppText> : null}
+      {rows.length < total ? <OpMore title={tr("mt.li.more", { shown: rows.length, total })} onPress={() => setLimit((n) => n + 25)} /> : null}
+      {rows.length > 0 && rows.length >= total ? <AppText variant="micro" color={th.s.text2} align="center">{tr("mq.ca.count", { total })}</AppText> : null}
       {chooseNode}
     </View>
   );
