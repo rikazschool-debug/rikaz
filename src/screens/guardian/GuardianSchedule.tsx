@@ -9,9 +9,11 @@ import { schoolWeek } from "../../lib/mask";
 import { DAY_NAMES, hm, lessonsOn, riyadhWeekday, type Slot } from "../../lib/studentData";
 import { planDay, riyadhMinutes, type DayItem } from "../../lib/studentDay";
 import { StudentScope, useStudentQuery } from "../student/useStudentData";
+import { t as tt } from "../../i18n";
 
 const clock = (t: string | null | undefined) => (t ? hm(t).replace(/^0/, "") : "");
 
+/** أيقونة ولون المادة في جدول ولي الأمر كما في التصميم. */
 /** أيقونة ولون المادة في جدول ولي الأمر كما في التصميم. */
 function gSubject(name: string): { icon: LucideIcon; bg: string; fg: string } {
   const n = name || "";
@@ -25,8 +27,9 @@ function gSubject(name: string): { icon: LucideIcon; bg: string; fg: string } {
   return { icon: BookOpen, bg: "#E9F4EF", fg: "#0F5145" };
 }
 
-const first = (name: string | null) => (name ?? "").trim().split(/\s+/)[0] || "؟";
+const first = (name: string | null) => (name ?? "").trim().split(/\s+/)[0] || tt("gSched.1");
 
+/** تبويب «الجدول» لولي الأمر: اختيار الابن ثم جدول يومه كما في التصميم. */
 /** تبويب «الجدول» لولي الأمر: اختيار الابن ثم جدول يومه كما في التصميم. */
 export const GuardianSchedule: React.FC<{ kids: FamilyChild[]; child: FamilyChild; onSelect: (id: string) => void }> = ({ kids, child, onSelect }) => (
   <StudentScope key={child.student_id} studentId={child.student_id} schoolId={child.school_id}>
@@ -61,6 +64,7 @@ const GuardianScheduleBody: React.FC<{ kids: FamilyChild[]; child: FamilyChild; 
 };
 
 /** عرض جدول ولي الأمر (بيانات جاهزة)؛ يُستعمل أيضًا لمعاينة التصميم. */
+/** عرض جدول ولي الأمر (بيانات جاهزة)؛ يُستعمل أيضًا لمعاينة التصميم. */
 export const GuardianScheduleView: React.FC<{
   kids: { student_id: string; student: string | null }[];
   selected: string;
@@ -77,7 +81,7 @@ export const GuardianScheduleView: React.FC<{
 }> = ({ kids, selected, onSelect, week, day, today, onDay, items, loading, error, empty, onRetry }) => (
   <SScreen>
     {kids.length > 1 ? (
-      <View style={st.kids} accessibilityRole="tablist" accessibilityLabel="الأبناء">
+      <View style={st.kids} accessibilityRole="tablist" accessibilityLabel={tt("gSched.2")}>
         {kids.map((k) => {
           const on = k.student_id === selected;
           const name = first(k.student);
@@ -90,11 +94,11 @@ export const GuardianScheduleView: React.FC<{
         })}
       </View>
     ) : null}
-    <View style={st.days} accessibilityRole="tablist" accessibilityLabel="أيام الأسبوع">
+    <View style={st.days} accessibilityRole="tablist" accessibilityLabel={tt("gSched.3")}>
       {week.map((d, i) => {
         const on = i === day;
         return (
-          <Pressable key={d.label} onPress={() => onDay(i)} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={`${DAY_NAMES[i]}${i === today ? "، اليوم" : ""}`} style={[st.dayCard, on && st.dayOn]}>
+          <Pressable key={d.label} onPress={() => onDay(i)} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={`${DAY_NAMES[i]}${i === today ? tt("gSched.4") : ""}`} style={[st.dayCard, on && st.dayOn]}>
             <AppText weight={on ? "bold" : "medium"} color={on ? "#FFFFFF" : "#304D47"} align="center" style={st.dayLabel}>{DAY_NAMES[i]}</AppText>
             <AppText weight="extrabold" color={on ? "#FFFFFF" : "#0F2A25"} align="center" style={st.dayNum}>{String(d.day)}</AppText>
           </Pressable>
@@ -103,26 +107,26 @@ export const GuardianScheduleView: React.FC<{
     </View>
     <View style={st.secRow}>
       <View style={st.secBar} />
-      <AppText weight="extrabold" color="#0F2A25" style={st.secTitle}>حصص اليوم</AppText>
+      <AppText weight="extrabold" color="#0F2A25" style={st.secTitle}>{tt("gSched.5")}</AppText>
     </View>
-    <DataState loading={loading} error={error} empty={!!empty} emptyTitle="لا يوجد جدول منشور بعد" emptyHint="يظهر الجدول بعد اعتماده ونشره من إدارة المدرسة." onRetry={onRetry}>
+    <DataState loading={loading} error={error} empty={!!empty} emptyTitle={tt("gSched.6")} emptyHint={tt("gSched.7")} onRetry={onRetry}>
       {items.length ? (
         <View style={st.list}>
           {items.map((it) =>
             it.kind === "lesson" ? (
               <GLessonCard key={`l-${it.slot.sort}-${it.slot.subject}`} slot={it.slot} state={it.state} />
             ) : (
-              <View key={`b-${it.start}`} style={st.breakRow} accessible accessibilityLabel={`فسحة ${it.minutes} دقيقة`}>
+              <View key={`b-${it.start}`} style={st.breakRow} accessible accessibilityLabel={tt("gSched.8", { minutes: it.minutes })}>
                 <View style={st.line} />
                 <Coffee size={16} color="#6B7C76" />
-                <AppText weight="bold" color="#6B7C76" style={st.breakText}>{`فسحة · ${clock(it.start)} - ${clock(it.end)}`}</AppText>
+                <AppText weight="bold" color="#6B7C76" style={st.breakText}>{tt("gSched.9", { v0: clock(it.start), v1: clock(it.end) })}</AppText>
                 <View style={st.line} />
               </View>
             ),
           )}
         </View>
       ) : (
-        <DataState empty emptyTitle="لا توجد حصص في هذا اليوم" />
+        <DataState empty emptyTitle={tt("gSched.10")} />
       )}
     </DataState>
   </SScreen>
@@ -135,7 +139,7 @@ const GLessonCard: React.FC<{ slot: Slot; state: "done" | "now" | "next" | "none
   const now = state === "now";
   const sub = [slot.teacher, slot.room].filter(Boolean).join(" · ");
   return (
-    <View style={[st.card, now && st.cardNow]} accessibilityLabel={`${slot.subject}${sub ? `، ${sub}` : ""}، ${clock(slot.start)} - ${clock(slot.end)}${done ? "، انتهت" : now ? "، الآن" : ""}`}>
+    <View style={[st.card, now && st.cardNow]} accessibilityLabel={tt("gSched.14", { subject: slot.subject, v1: sub ? tt("gSched.11", { sub }) : "", v2: clock(slot.start), v3: clock(slot.end), v4: done ? tt("gSched.12") : now ? tt("gSched.13") : "" })}>
       <View style={st.times}>
         <AppText weight="bold" color="#3F5A52" style={st.timeStart}>{clock(slot.start)}</AppText>
         <AppText color="#8AA198" style={st.timeEnd}>{clock(slot.end)}</AppText>
@@ -147,7 +151,7 @@ const GLessonCard: React.FC<{ slot: Slot; state: "done" | "now" | "next" | "none
         {sub ? <AppText color="#6B7F79" numberOfLines={1} style={st.sub}>{sub}</AppText> : null}
       </View>
       {done ? <Check size={22} color="#65C1A6" strokeWidth={3} /> : null}
-      {now ? <View style={st.nowPill}><AppText weight="bold" color="#0F5145" style={st.nowText}>الآن</AppText></View> : null}
+      {now ? <View style={st.nowPill}><AppText weight="bold" color="#0F5145" style={st.nowText}>{tt("gSched.15")}</AppText></View> : null}
     </View>
   );
 };

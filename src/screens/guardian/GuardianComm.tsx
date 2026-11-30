@@ -14,9 +14,11 @@ import { CircularDetail, Circulars } from "./GuardianExtras";
 import type { Circular } from "../../api/family";
 import { G } from "../../theme/guardian";
 import { SPACING } from "../../theme/tokens";
+import { t as tt } from "../../i18n";
 
 export type GuardianCommTab = "feed" | "circulars" | "archive";
 
+/** ألوان حروف المعلمين بالتناوب كما في التصميم. */
 /** ألوان حروف المعلمين بالتناوب كما في التصميم. */
 const LETTER_TINTS = [
   { bg: "#FCEFDD", fg: "#C9640F" },
@@ -27,6 +29,7 @@ const LETTER_TINTS = [
   { bg: "#FCEFDD", fg: "#C9630E" },
 ];
 
+/** أيقونة ولون الإشعار في القائمة الموحدة، بحسب عنوانه. */
 /** أيقونة ولون الإشعار في القائمة الموحدة، بحسب عنوانه. */
 function notifStyle(title: string): { icon: LucideIcon; bg: string; fg: string } {
   if (/تأخر|تأخير/.test(title)) return { icon: Clock3, bg: "#EEE8FB", fg: "#6A3DD0" };
@@ -39,6 +42,7 @@ type FeedItem =
   | { key: string; at: string; unread: number; title: string; body: string; conv: Conversation; tint: { bg: string; fg: string }; icon?: LucideIcon; notif?: never }
   | { key: string; at: string; unread: number; title: string; body: string; notif: NotificationRow; tint: { bg: string; fg: string }; icon: LucideIcon; conv?: never };
 
+/** تبويب التواصل لولي الأمر: الإشعارات والمحادثات في قائمة واحدة، ثم التعاميم والأرشيف. */
 /** تبويب التواصل لولي الأمر: الإشعارات والمحادثات في قائمة واحدة، ثم التعاميم والأرشيف. */
 export const GuardianComm: React.FC<{
   tab: GuardianCommTab;
@@ -72,7 +76,7 @@ export const GuardianComm: React.FC<{
       const school = c.kind !== "family";
       items.push({
         key: `c-${c.id}`, at: c.last_at ?? "", unread: c.unread ?? 0,
-        title: c.title ?? "محادثة", body: c.last_body ?? "لا رسائل بعد", conv: c,
+        title: c.title ?? tt("gComm.1"), body: c.last_body ?? tt("gComm.2"), conv: c,
         tint: school ? { bg: "#E3F1EB", fg: "#0F5145" } : LETTER_TINTS[i % LETTER_TINTS.length]!,
         icon: school ? Home : undefined,
       });
@@ -92,9 +96,9 @@ export const GuardianComm: React.FC<{
   };
 
   const chips: { key: GuardianCommTab; label: string; count?: number }[] = [
-    { key: "feed", label: "الإشعارات", count: unread || undefined },
-    { key: "circulars", label: "التعاميم", count: circCount || undefined },
-    { key: "archive", label: "الأرشيف" },
+    { key: "feed", label: tt("gComm.3"), count: unread || undefined },
+    { key: "circulars", label: tt("gComm.4"), count: circCount || undefined },
+    { key: "archive", label: tt("gComm.5") },
   ];
 
   const loading = !previewConvs && (convsLoad.loading || notifsLoad.loading);
@@ -102,9 +106,9 @@ export const GuardianComm: React.FC<{
 
   return (
     <>
-      <CommHeader title="التواصل" unread={unread} onNew={onNew} western />
-      {tab !== "circulars" ? <SSearch value={search} onChange={setSearch} placeholder="ابحث في المحادثات" label="البحث في المحادثات" /> : null}
-      <View style={st.chips} accessibilityRole="tablist" accessibilityLabel="التواصل">
+      <CommHeader title={tt("gComm.6")} unread={unread} onNew={onNew} western />
+      {tab !== "circulars" ? <SSearch value={search} onChange={setSearch} placeholder={tt("gComm.7")} label={tt("gComm.8")} /> : null}
+      <View style={st.chips} accessibilityRole="tablist" accessibilityLabel={tt("gComm.6")}>
         {chips.map((it) => {
           const on = it.key === tab;
           return (
@@ -117,8 +121,8 @@ export const GuardianComm: React.FC<{
       </View>
       {tab === "feed" ? (
         <>
-          <View style={st.secRow}><View style={st.secBar} /><AppText weight="extrabold" color={G.ink} style={st.secTitle}>الإشعارات والمحادثات</AppText></View>
-          <DataState loading={loading} error={failed} empty={!feed.length} emptyTitle={term ? "لا توجد نتائج مطابقة" : "لا توجد إشعارات أو محادثات"} onRetry={() => { convsLoad.reload(); notifsLoad.reload(); }}>
+          <View style={st.secRow}><View style={st.secBar} /><AppText weight="extrabold" color={G.ink} style={st.secTitle}>{tt("gComm.9")}</AppText></View>
+          <DataState loading={loading} error={failed} empty={!feed.length} emptyTitle={term ? tt("gComm.10") : tt("gComm.11")} onRetry={() => { convsLoad.reload(); notifsLoad.reload(); }}>
             <View style={st.card}>
               {feed.map((it, i) => {
                 const Icon = it.icon;
@@ -127,11 +131,11 @@ export const GuardianComm: React.FC<{
                     key={it.key}
                     onPress={() => (it.conv ? onOpen(it.conv) : it.notif ? openNotif(it.notif) : undefined)}
                     accessibilityRole="button"
-                    accessibilityLabel={`${it.unread ? "غير مقروء، " : ""}${it.title}`}
+                    accessibilityLabel={`${it.unread ? tt("gComm.12") : ""}${it.title}`}
                     style={({ pressed }) => [st.row, i > 0 && st.sep, pressed && { backgroundColor: "#F4FAF7" }]}
                   >
                     <View style={[st.avatar, { backgroundColor: it.tint.bg }]}>
-                      {Icon ? <Icon size={22} color={it.tint.fg} strokeWidth={2} /> : <AppText weight="extrabold" color={it.tint.fg} style={st.initial}>{it.title.replace(/^أ\.\s*/, "").trim().charAt(0) || "؟"}</AppText>}
+                      {Icon ? <Icon size={22} color={it.tint.fg} strokeWidth={2} /> : <AppText weight="extrabold" color={it.tint.fg} style={st.initial}>{it.title.replace(/^أ\.\s*/, "").trim().charAt(0) || tt("gComm.13")}</AppText>}
                     </View>
                     <View style={st.flex}>
                       <AppText weight="extrabold" color={G.ink} numberOfLines={1} style={st.rowTitle}>{it.title}</AppText>
@@ -148,7 +152,7 @@ export const GuardianComm: React.FC<{
           </DataState>
         </>
       ) : tab === "archive" ? (
-        <DataState loading={!previewConvs && convsLoad.loading} error={!previewConvs && convsLoad.error} empty={!archived.filter((c) => !term || `${c.title ?? ""} ${c.last_body ?? ""}`.includes(term)).length} emptyTitle={term ? "لا توجد نتائج مطابقة" : "الأرشيف فارغ"} onRetry={convsLoad.reload}>
+        <DataState loading={!previewConvs && convsLoad.loading} error={!previewConvs && convsLoad.error} empty={!archived.filter((c) => !term || `${c.title ?? ""} ${c.last_body ?? ""}`.includes(term)).length} emptyTitle={term ? tt("gComm.10") : tt("gComm.14")} onRetry={convsLoad.reload}>
           <ConvRows rows={archived.filter((c) => !term || `${c.title ?? ""} ${c.last_body ?? ""}`.includes(term))} onOpen={onOpen} />
         </DataState>
       ) : (

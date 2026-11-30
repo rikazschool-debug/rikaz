@@ -15,14 +15,16 @@ import { CalendarCheck, CalendarDays, Check, ChevronRight, Clock, CreditCard, Do
 import { SBadge, SChips, SSection, SWell } from "../../components/student/SKit";
 import { G, GAvatar, GCta, GHeader, GKids, GPill, GSection, GTONE, GWell, type GTone } from "../../components/guardian/GSub";
 import { COLORS, SPACING } from "../../theme/tokens";
+import { t as tt } from "../../i18n";
+import { lazy } from "../../i18n/wp7.lazy";
 
 const dmFmt = (() => { try { return new Intl.DateTimeFormat("ar-SA-u-ca-gregory-nu-latn", { timeZone: "Asia/Riyadh", day: "numeric", month: "long" }); } catch { return null; } })();
 const wdFmt = (() => { try { return new Intl.DateTimeFormat("ar-SA-u-ca-gregory-nu-latn", { timeZone: "Asia/Riyadh", weekday: "long", day: "numeric", month: "long" }); } catch { return null; } })();
 const dayMonth = (v: string) => { const d = new Date(v); return dmFmt && !Number.isNaN(d.getTime()) ? dmFmt.format(d) : schoolDate(v); };
 const weekDay = (v: string) => { const d = new Date(v.length === 10 ? `${v}T12:00:00+03:00` : v); return wdFmt && !Number.isNaN(d.getTime()) ? wdFmt.format(d) : schoolDate(v); };
 const riyadhDay = (v: string) => { try { return new Date(v).toLocaleDateString("en-CA", { timeZone: "Asia/Riyadh" }); } catch { return v.slice(0, 10); } };
-const mer = (t: string) => { const h = Number.parseInt(t, 10); return `${h % 12 || 12}:${t.slice(3, 5)} ${h < 12 ? "ص" : "م"}`; };
-const WK = ["الأحد", "الإثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
+const mer = (t: string) => { const h = Number.parseInt(t, 10); return `${h % 12 || 12}:${t.slice(3, 5)} ${h < 12 ? tt("gExtras.1") : tt("gExtras.2")}`; };
+const WK = lazy(() => ([tt("gExtras.3"), tt("gExtras.4"), tt("gExtras.5"), tt("gExtras.6"), tt("gExtras.7"), tt("gExtras.8"), tt("gExtras.9")]));
 const wk = (d: string) => WK[new Date(d + "T00:00:00Z").getUTCDay()] ?? "";
 const wdOnly = (() => { try { return new Intl.DateTimeFormat("ar-SA-u-ca-gregory-nu-latn", { timeZone: "Asia/Riyadh", weekday: "long" }); } catch { return null; } })();
 const hmFmt = (() => { try { return new Intl.DateTimeFormat("ar-SA-u-ca-gregory-nu-latn", { timeZone: "Asia/Riyadh", hour: "numeric", minute: "2-digit", hour12: true }); } catch { return null; } })();
@@ -50,13 +52,13 @@ export const Circulars: React.FC<{ onOpen?: (c: Circular, me: string | null) => 
     setOpen(open === c.id ? null : c.id);
   };
   return (
-    <DataState loading={q.loading} error={q.error} empty={!rows.length} emptyTitle="لا توجد تعاميم" onRetry={q.reload}>
+    <DataState loading={q.loading} error={q.error} empty={!rows.length} emptyTitle={tt("gExtras.10")} onRetry={q.reload}>
       {err ? <Notice tone="error">{err}</Notice> : null}
-      <SChips lg label="تصفية التعاميم" value={flt} onChange={setFlt} items={[
-        { key: "all", label: "الكل", count: rows.length || undefined },
-        { key: "unread", label: "غير مقروءة", count: rows.filter((c) => isUnreadCirc(c, me)).length || undefined },
-        { key: "imp", label: "مهمة" }]} />
-      <SSection title="التعاميم" />
+      <SChips lg label={tt("gExtras.11")} value={flt} onChange={setFlt} items={[
+        { key: "all", label: tt("gExtras.12"), count: rows.length || undefined },
+        { key: "unread", label: tt("gExtras.13"), count: rows.filter((c) => isUnreadCirc(c, me)).length || undefined },
+        { key: "imp", label: tt("gExtras.14") }]} />
+      <SSection title={tt("gExtras.15")} />
       <View style={[styles.list, { gap: SPACING.lg }]}>
         {rows.filter((c) => flt === "all" || (flt === "unread" ? isUnreadCirc(c, me) : needsAck(c, me))).map((c) => {
           const unread = isUnreadCirc(c, me);
@@ -68,13 +70,13 @@ export const Circulars: React.FC<{ onOpen?: (c: Circular, me: string | null) => 
                 <SWell icon={Megaphone} tone={need ? "amber" : "mint"} size={52} />
                 <View style={[styles.flex, { gap: 2 }]}>
                   <AppText weight="extrabold" style={{ fontSize: 16, lineHeight: 24 }}>{c.title}</AppText>
-                  <AppText color={COLORS.mutedForeground} style={{ fontSize: 12, lineHeight: 18 }}>{`إدارة المدرسة · ${dayMonth(c.published_at ?? c.created_at)}`}</AppText>
+                  <AppText color={COLORS.mutedForeground} style={{ fontSize: 12, lineHeight: 18 }}>{tt("gExtras.16", { v0: dayMonth(c.published_at ?? c.created_at) })}</AppText>
                 </View>
                 {unread ? <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: "#1FA67A" }} /> : null}
               </View>
               <AppText color={COLORS.mutedForeground} numberOfLines={open === c.id ? undefined : 2} style={{ fontSize: 13.5, lineHeight: 22 }}>{c.body ?? ""}</AppText>
-              {need ? <View style={{ flexDirection: "row", justifyContent: "flex-end" }}><SBadge label="مهم" tone="danger" icon={Info} /></View> : null}
-              {open === c.id && need && !onOpen ? <Button title="أقرّ بالاطلاع" onPress={() => void ack(c)} /> : null}
+              {need ? <View style={{ flexDirection: "row", justifyContent: "flex-end" }}><SBadge label={tt("gExtras.17")} tone="danger" icon={Info} /></View> : null}
+              {open === c.id && need && !onOpen ? <Button title={tt("gExtras.18")} onPress={() => void ack(c)} /> : null}
             </Panel>
             </Pressable>
           );
@@ -98,7 +100,7 @@ export const CircularDetail: React.FC<{ c: Circular; me: string | null; onBack?:
     <View style={{ gap: SPACING.md }}>
       {onBack ? (
         <View style={styles.row}>
-          <Pressable accessibilityRole="button" accessibilityLabel="رجوع" onPress={onBack} hitSlop={8}><ChevronRight size={24} color="#0F2A25" /></Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel={tt("gExtras.19")} onPress={onBack} hitSlop={8}><ChevronRight size={24} color="#0F2A25" /></Pressable>
           <View style={styles.flex}>
             <AppText weight="extrabold" style={{ fontSize: 17, lineHeight: 24 }}>{c.title}</AppText>
             <AppText color={COLORS.mutedForeground} style={{ fontSize: 12, lineHeight: 18 }}>{dayMonth(c.published_at ?? c.created_at)}</AppText>
@@ -112,16 +114,16 @@ export const CircularDetail: React.FC<{ c: Circular; me: string | null; onBack?:
           <AppText weight="extrabold" style={[styles.flex, { fontSize: 17, lineHeight: 25 }]}>{c.title}</AppText>
         </View>
         <View style={{ flexDirection: "row", gap: SPACING.sm }}>
-          {imp ? <SBadge label="مهم" tone="danger" icon={Info} /> : null}
-          <SBadge label="إدارة المدرسة" tone="mint" icon={School} />
-          <SBadge label="لأولياء الأمور" tone="blue" icon={Users} />
+          {imp ? <SBadge label={tt("gExtras.17")} tone="danger" icon={Info} /> : null}
+          <SBadge label={tt("gExtras.20")} tone="mint" icon={School} />
+          <SBadge label={tt("gExtras.21")} tone="blue" icon={Users} />
         </View>
       </Panel>
       <Panel style={[styles.card, { borderRadius: 28 }]}>
         <AppText weight="medium" style={{ fontSize: 14.5, lineHeight: 26 }}>{c.body ?? ""}</AppText>
       </Panel>
-      {need ? <Button title="أقرّ بالاطلاع" icon={Check} onPress={() => void ack()} /> : null}
-      {!need ? <Button title="تم الاطلاع" icon={Check} onPress={() => undefined} accessibilityHint="تم تسجيل الاطلاع" /> : null}
+      {need ? <Button title={tt("gExtras.18")} icon={Check} onPress={() => void ack()} /> : null}
+      {!need ? <Button title={tt("gExtras.22")} icon={Check} onPress={() => undefined} accessibilityHint={tt("gExtras.23")} /> : null}
     </View>
   );
 };
@@ -130,12 +132,12 @@ export const CircularDetail: React.FC<{ c: Circular; me: string | null; onBack?:
 const reqClass = (s: string) => (s === "accepted" ? "accepted" : s === "rejected" ? "rejected" : "review") as "accepted" | "rejected" | "review";
 const REQ_TONE: Record<string, GTone> = { review: GTONE.amber, accepted: GTONE.mint, rejected: GTONE.danger };
 const reqIcon = (kind: string) => (kind === "leave" ? CalendarDays : kind === "early_leave" ? DoorOpen : FileText);
-const QUICK: { k: string; label: string; icon: typeof CalendarDays; tone: GTone }[] = [
-  { k: "leave", label: "طلب إجازة", icon: CalendarDays, tone: GTONE.amber },
-  { k: "early_leave", label: "استئذان", icon: DoorOpen, tone: GTONE.teal },
-  { k: "other", label: "طلب آخر", icon: FileText, tone: GTONE.blue },
-];
-const KIND_LABEL: Record<string, string> = { leave: "طلب إجازة", early_leave: "استئذان", other: "أخرى" };
+const QUICK: { k: string; label: string; icon: typeof CalendarDays; tone: GTone }[] = lazy(() => ([
+  { k: "leave", label: tt("gExtras.24"), icon: CalendarDays, tone: GTONE.amber },
+  { k: "early_leave", label: tt("gExtras.25"), icon: DoorOpen, tone: GTONE.teal },
+  { k: "other", label: tt("gExtras.26"), icon: FileText, tone: GTONE.blue },
+]));
+const KIND_LABEL: Record<string, string> = lazy(() => ({ leave: tt("gExtras.24"), early_leave: tt("gExtras.25"), other: tt("gExtras.27") }));
 
 const reqWhen = (r: FamilyRequest) => {
   if (r.date_from) {
@@ -145,7 +147,7 @@ const reqWhen = (r: FamilyRequest) => {
   if (r.body) return r.body;
   return wdDay(r.created_at);
 };
-const reqSent = (r: FamilyRequest) => (riyadhDay(r.created_at) === riyadhToday() ? `أُرسل اليوم ${hm(r.created_at)}` : `أُرسل ${dayMonth(r.created_at)}`);
+const reqSent = (r: FamilyRequest) => (riyadhDay(r.created_at) === riyadhToday() ? tt("gExtras.28", { v0: hm(r.created_at) }) : tt("gExtras.29", { v0: dayMonth(r.created_at) }));
 
 export type FamPreview = { rows?: FamilyRequest[]; form?: boolean; kind?: string; body?: string };
 
@@ -163,18 +165,18 @@ export const FamilyRequests: React.FC<{ kids: FamilyChild[]; onBack: () => void;
   for (const r of rows) counts[reqClass(r.status)]! += 1;
   const submit = async () => {
     setBusy(true); setMsg(null);
-    try { await createFamilyRequest(kid, kind, body.trim()); setMsg({ tone: "success", text: "تم تقديم الطلب" }); setForm(false); setBody(""); q.reload(); } catch (e) { setMsg({ tone: "error", text: errorText(e) }); } finally { setBusy(false); }
+    try { await createFamilyRequest(kid, kind, body.trim()); setMsg({ tone: "success", text: tt("gExtras.30") }); setForm(false); setBody(""); q.reload(); } catch (e) { setMsg({ tone: "error", text: errorText(e) }); } finally { setBusy(false); }
   };
   return (
     <View style={styles.screen}>
-      <GHeader title={form ? "طلب جديد" : "الطلبات الأسرية"} subtitle={form ? "أرسل طلبك إلى إدارة المدرسة" : "إجازة واستئذان وطلبات أخرى"} onBack={() => (form && !preview?.form ? setForm(false) : onBack())} />
+      <GHeader title={form ? tt("gExtras.31") : tt("gExtras.32")} subtitle={form ? tt("gExtras.33") : tt("gExtras.34")} onBack={() => (form && !preview?.form ? setForm(false) : onBack())} />
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
         {msg ? <Notice tone={msg.tone}>{msg.text}</Notice> : null}
         {form ? (
           <>
-            <AppText weight="bold" color={G.ink} style={styles.label}>الابن</AppText>
+            <AppText weight="bold" color={G.ink} style={styles.label}>{tt("gExtras.35")}</AppText>
             <GKids kids={kids.map((k) => ({ id: k.student_id, name: k.student ?? "" }))} value={kid} onChange={setKid} />
-            <AppText weight="bold" color={G.ink} style={styles.label}>نوع الطلب</AppText>
+            <AppText weight="bold" color={G.ink} style={styles.label}>{tt("gExtras.36")}</AppText>
             <View style={styles.kinds}>
               {QUICK.map((t) => {
                 const on = kind === t.k;
@@ -187,7 +189,7 @@ export const FamilyRequests: React.FC<{ kids: FamilyChild[]; onBack: () => void;
                 );
               })}
             </View>
-            <AppText weight="bold" color={G.ink} style={styles.label}>سبب الطلب</AppText>
+            <AppText weight="bold" color={G.ink} style={styles.label}>{tt("gExtras.37")}</AppText>
             <TextField label="" value={body} onChangeText={setBody} multiline maxLength={4000}
               colors={{ inputBackground: "#FFFFFF", border: "#E7F0EB", foreground: G.ink, mutedForeground: G.faint }}
               inputStyle={{ borderRadius: 20, minHeight: 120, textAlignVertical: "top", paddingTop: 16, fontSize: 14, lineHeight: 24 }} />
@@ -197,10 +199,10 @@ export const FamilyRequests: React.FC<{ kids: FamilyChild[]; onBack: () => void;
             <View style={styles.hero}>
               <View style={styles.heroRow}>
                 <View style={styles.flex}>
-                  <AppText weight="extrabold" color={G.ink} style={{ fontSize: 18, lineHeight: 26 }}>طلب جديد</AppText>
-                  <AppText color={G.muted} style={{ fontSize: 12, lineHeight: 18 }}>أرسل طلبك وتابع حالته لحظة بلحظة</AppText>
+                  <AppText weight="extrabold" color={G.ink} style={{ fontSize: 18, lineHeight: 26 }}>{tt("gExtras.31")}</AppText>
+                  <AppText color={G.muted} style={{ fontSize: 12, lineHeight: 18 }}>{tt("gExtras.38")}</AppText>
                 </View>
-                <Pressable accessibilityRole="button" accessibilityLabel="طلب جديد" disabled={!kids.length} onPress={() => setForm(true)} style={styles.plus}>
+                <Pressable accessibilityRole="button" accessibilityLabel={tt("gExtras.31")} disabled={!kids.length} onPress={() => setForm(true)} style={styles.plus}>
                   <Plus size={28} color="#FFFFFF" />
                 </Pressable>
               </View>
@@ -214,15 +216,15 @@ export const FamilyRequests: React.FC<{ kids: FamilyChild[]; onBack: () => void;
               </View>
             </View>
             <View style={styles.stats}>
-              {([["review", "قيد المراجعة", "#C2610C"], ["accepted", "مقبولة", "#0F5145"], ["rejected", "مرفوضة", "#C93B33"]] as const).map(([st, label, color]) => (
+              {([["review", tt("gExtras.39"), "#C2610C"], ["accepted", tt("gExtras.40"), "#0F5145"], ["rejected", tt("gExtras.41"), "#C93B33"]] as const).map(([st, label, color]) => (
                 <View key={st} style={styles.stat}>
                   <AppText weight="extrabold" color={color} style={{ fontSize: 24, lineHeight: 32 }}>{String(counts[st])}</AppText>
                   <AppText weight="semibold" color={G.muted} style={{ fontSize: 12, lineHeight: 18 }}>{label}</AppText>
                 </View>
               ))}
             </View>
-            <GSection title="طلباتي" />
-            <DataState loading={q.loading && !preview?.rows && !q.data} error={preview?.rows ? false : q.error} empty={!rows.length} emptyTitle="لا توجد طلبات" onRetry={q.reload}>
+            <GSection title={tt("gExtras.42")} />
+            <DataState loading={q.loading && !preview?.rows && !q.data} error={preview?.rows ? false : q.error} empty={!rows.length} emptyTitle={tt("gExtras.43")} onRetry={q.reload}>
               <View style={styles.group}>
                 {rows.map((r, i) => {
                   const cls = reqClass(r.status);
@@ -233,10 +235,10 @@ export const FamilyRequests: React.FC<{ kids: FamilyChild[]; onBack: () => void;
                         <AppText weight="extrabold" color={G.ink} numberOfLines={1} style={{ fontSize: 15, lineHeight: 22 }}>{r.title ?? REQ_KIND[r.kind] ?? r.kind}</AppText>
                         <AppText color={G.muted} style={{ fontSize: 12, lineHeight: 18 }}>{`${(r.students?.full_name ?? "").split(/\s+/)[0]} · ${reqWhen(r)}`}</AppText>
                         <AppText color={G.muted} style={{ fontSize: 12, lineHeight: 18 }}>{reqSent(r)}</AppText>
-                        {r.response ? <AppText variant="caption" style={styles.note}>{`رد المدرسة: ${r.response}`}</AppText> : null}
-                        {r.rejection_reason ? <AppText variant="caption" color={COLORS.destructive}>{`سبب الرفض: ${r.rejection_reason}`}</AppText> : null}
+                        {r.response ? <AppText variant="caption" style={styles.note}>{tt("gExtras.44", { response: r.response })}</AppText> : null}
+                        {r.rejection_reason ? <AppText variant="caption" color={COLORS.destructive}>{tt("gExtras.45", { rejection_reason: r.rejection_reason })}</AppText> : null}
                       </View>
-                      <GPill label={REQ_STATUS[r.status] ?? "قيد المراجعة"} tone={REQ_TONE[cls]!} />
+                      <GPill label={REQ_STATUS[r.status] ?? tt("gExtras.39")} tone={REQ_TONE[cls]!} />
                     </View>
                   );
                 })}
@@ -246,8 +248,8 @@ export const FamilyRequests: React.FC<{ kids: FamilyChild[]; onBack: () => void;
         )}
       </ScrollView>
       {form
-        ? <GCta title="إرسال الطلب" icon={Send} onPress={() => void submit()} loading={busy} disabled={!kid || body.trim().length < 3} />
-        : <GCta title="طلب جديد" icon={Plus} onPress={() => setForm(true)} disabled={!kids.length} />}
+        ? <GCta title={tt("gExtras.46")} icon={Send} onPress={() => void submit()} loading={busy} disabled={!kid || body.trim().length < 3} />
+        : <GCta title={tt("gExtras.31")} icon={Plus} onPress={() => setForm(true)} disabled={!kids.length} />}
     </View>
   );
 };
@@ -258,7 +260,7 @@ export type VisitPreview = { visits?: Visit[]; teachers?: VisitTeacher[]; teache
 
 const visitBadge = (v: Visit): { label: string; tone: GTone } =>
   v.status === "confirmed" || v.status === "completed"
-    ? { label: "مؤكدة", tone: GTONE.mint }
+    ? { label: tt("gExtras.47"), tone: GTONE.mint }
     : ["rejected", "cancelled", "no_show", "expired"].includes(v.status)
       ? { label: VISIT_STATUS[v.status] ?? v.status, tone: GTONE.danger }
       : { label: VISIT_STATUS[v.status] ?? v.status, tone: GTONE.amber };
@@ -275,13 +277,13 @@ export const Visits: React.FC<{ kids: FamilyChild[]; onBack: () => void; preview
   void act; void visitActions;
   return (
     <View style={styles.screen}>
-      <GHeader title="الزيارات" subtitle="احجز موعداً مع المعلم" onBack={onBack} />
+      <GHeader title={tt("gExtras.48")} subtitle={tt("gExtras.49")} onBack={onBack} />
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
         {msg ? <Notice tone={msg.tone}>{msg.text}</Notice> : null}
         <DataState loading={q.loading && !preview?.visits && !q.data} error={preview?.visits ? false : q.error} empty={false} onRetry={q.reload}>
           {visits.length ? (
             <>
-              <GSection title="زيارتي القادمة" />
+              <GSection title={tt("gExtras.50")} />
               {visits.map((v) => {
                 const b = visitBadge(v);
                 const date = v.conf_date ?? v.slot_date;
@@ -289,10 +291,10 @@ export const Visits: React.FC<{ kids: FamilyChild[]; onBack: () => void; preview
                 return (
                   <View key={v.id} style={styles.visitCard}>
                     <View style={styles.row}>
-                      <GAvatar letter={(v.host ?? v.student ?? "؟").trim().slice(0, 1)} tone={GTONE.amber} size={60} />
+                      <GAvatar letter={(v.host ?? v.student ?? tt("gExtras.51")).trim().slice(0, 1)} tone={GTONE.amber} size={60} />
                       <View style={styles.flex}>
-                        <AppText weight="extrabold" color={G.ink} style={{ fontSize: 16, lineHeight: 23 }}>{v.host ?? `زيارة ${v.student ?? ""}`}</AppText>
-                        <AppText color={G.muted} style={{ fontSize: 12, lineHeight: 18 }}>{[v.host_subject ? `معلمة ${v.host_subject}` : null, v.student ? v.student.split(/\s+/)[0] : null].filter(Boolean).join(" · ")}</AppText>
+                        <AppText weight="extrabold" color={G.ink} style={{ fontSize: 16, lineHeight: 23 }}>{v.host ?? tt("gExtras.52", { v0: v.student ?? "" })}</AppText>
+                        <AppText color={G.muted} style={{ fontSize: 12, lineHeight: 18 }}>{[v.host_subject ? tt("gExtras.53", { host_subject: v.host_subject }) : null, v.student ? v.student.split(/\s+/)[0] : null].filter(Boolean).join(" · ")}</AppText>
                       </View>
                       <View style={[styles.badgeRow, { backgroundColor: b.tone.bg }]}>
                         {v.status === "confirmed" || v.status === "completed" ? <Check size={12} color={b.tone.fg} /> : null}
@@ -314,8 +316,8 @@ export const Visits: React.FC<{ kids: FamilyChild[]; onBack: () => void; preview
               })}
             </>
           ) : null}
-          <GSection title="حجز زيارة جديدة" />
-          <VisitForm kids={kids} preview={preview} onDone={() => { setMsg({ tone: "success", text: "أُرسل طلب الزيارة للمدرسة" }); q.reload(); }} />
+          <GSection title={tt("gExtras.54")} />
+          <VisitForm kids={kids} preview={preview} onDone={() => { setMsg({ tone: "success", text: tt("gExtras.55") }); q.reload(); }} />
         </DataState>
       </ScrollView>
     </View>
@@ -343,7 +345,7 @@ const VisitForm: React.FC<{ kids: FamilyChild[]; preview?: VisitPreview; onDone:
     <View style={{ gap: SPACING.md }}>
       {teachers.length ? (
         <>
-          <AppText weight="bold" color={G.ink} style={styles.label}>المعلم</AppText>
+          <AppText weight="bold" color={G.ink} style={styles.label}>{tt("gExtras.56")}</AppText>
           <View style={styles.teachers}>
             {teachers.map((t) => {
               const on = teacher === t.id;
@@ -359,8 +361,8 @@ const VisitForm: React.FC<{ kids: FamilyChild[]; preview?: VisitPreview; onDone:
           </View>
         </>
       ) : null}
-      <AppText weight="bold" color={G.ink} style={styles.label}>التاريخ</AppText>
-      <DataState loading={slots.loading} error={slots.error} empty={!allDay.length} emptyTitle="لا توجد مواعيد متاحة خلال الأسابيع القادمة" onRetry={slots.reload}>
+      <AppText weight="bold" color={G.ink} style={styles.label}>{tt("gExtras.57")}</AppText>
+      <DataState loading={slots.loading} error={slots.error} empty={!allDay.length} emptyTitle={tt("gExtras.58")} onRetry={slots.reload}>
         <View style={styles.days}>
           {allDay.map((d) => {
             const on = day === d;
@@ -375,7 +377,7 @@ const VisitForm: React.FC<{ kids: FamilyChild[]; preview?: VisitPreview; onDone:
         </View>
         {day ? (
           <>
-            <AppText weight="bold" color={G.ink} style={styles.label}>الوقت المتاح</AppText>
+            <AppText weight="bold" color={G.ink} style={styles.label}>{tt("gExtras.59")}</AppText>
             <View style={styles.slotsWrap}>
               {(slots.data ?? []).filter((x) => x.day === day).map((x) => {
                 const on = time === x.at;
@@ -390,13 +392,13 @@ const VisitForm: React.FC<{ kids: FamilyChild[]; preview?: VisitPreview; onDone:
           </>
         ) : null}
       </DataState>
-      <AppText weight="bold" color={G.ink} style={styles.label}>سبب الزيارة</AppText>
+      <AppText weight="bold" color={G.ink} style={styles.label}>{tt("gExtras.60")}</AppText>
       <TextField label="" value={details} onChangeText={setDetails}
         colors={{ inputBackground: "#FFFFFF", border: "#E7F0EB", foreground: G.ink, mutedForeground: G.faint }}
         inputStyle={{ borderRadius: 18, fontSize: 14 }} />
       {err ? <Notice tone="error">{err}</Notice> : null}
       <View style={{ height: 8 }} />
-      <GCta title="تأكيد الحجز" icon={CalendarCheck} onPress={() => void save()} loading={busy} disabled={!kid || !day || !time} />
+      <GCta title={tt("gExtras.61")} icon={CalendarCheck} onPress={() => void save()} loading={busy} disabled={!kid || !day || !time} />
     </View>
   );
 };
@@ -421,40 +423,40 @@ export const ChildFinance: React.FC<{ studentId: string; name: string; onBack: (
   const dueInst = (f?.installments ?? []).find((i) => !i.paid_at);
   return (
     <View style={styles.screen}>
-      <GHeader title="الرسوم والمدفوعات" subtitle={`${name.split(/\s+/)[0]} · العام الدراسي ${acadYear()}`} onBack={onBack} />
+      <GHeader title={tt("gExtras.62")} subtitle={tt("gExtras.63", { v0: name.split(/\s+/)[0], v1: acadYear() })} onBack={onBack} />
       <ScrollView contentContainerStyle={styles.content}>
         {kids && kids.length > 1 ? <GKids kids={kids} value={studentId} onChange={(id) => onSwitch?.(id)} /> : null}
-        <DataState loading={q.loading} error={q.error} empty={!f} emptyTitle="لا توجد بيانات مالية" onRetry={q.reload}>
-          {f && !f.linked ? <Notice tone="info">لم يُربط الحساب المالي لهذا الابن بعد.</Notice> : null}
+        <DataState loading={q.loading} error={q.error} empty={!f} emptyTitle={tt("gExtras.64")} onRetry={q.reload}>
+          {f && !f.linked ? <Notice tone="info">{tt("gExtras.65")}</Notice> : null}
           {f?.linked ? (
             <View style={styles.finHero}>
               <View style={styles.row}>
                 <View style={styles.flex}>
-                  <AppText weight="semibold" color={G.muted} style={{ fontSize: 13, lineHeight: 19 }}>المتبقي من الرسوم</AppText>
+                  <AppText weight="semibold" color={G.muted} style={{ fontSize: 13, lineHeight: 19 }}>{tt("gExtras.66")}</AppText>
                 </View>
                 {f.due ? (
                   <View style={[styles.badgeRow, { backgroundColor: GTONE.amber.bg }]}>
                     <Clock size={12} color={GTONE.amber.fg} />
-                    <AppText weight="bold" color={GTONE.amber.fg} style={{ fontSize: 11.5, lineHeight: 16 }}>{`الاستحقاق ${dayMonth(f.due)}`}</AppText>
+                    <AppText weight="bold" color={GTONE.amber.fg} style={{ fontSize: 11.5, lineHeight: 16 }}>{tt("gExtras.67", { v0: dayMonth(f.due) })}</AppText>
                   </View>
                 ) : null}
               </View>
               <View style={[styles.row, { gap: 6 }]}>
                 <AppText weight="extrabold" color={G.ink} style={{ fontSize: 32, lineHeight: 42 }}>{money(balance)}</AppText>
-                <AppText weight="bold" color={G.muted} style={{ fontSize: 14, lineHeight: 42 }}>{f.currency ?? "ر.س"}</AppText>
+                <AppText weight="bold" color={G.muted} style={{ fontSize: 14, lineHeight: 42 }}>{f.currency ?? tt("gExtras.68")}</AppText>
               </View>
               <View style={styles.track}>
                 <View style={[styles.fill, { width: total > 0 ? `${Math.min(100, Math.round((paid / total) * 100))}%` : "0%" }]} />
               </View>
               <View style={styles.row}>
-                <AppText weight="semibold" color={G.ink} style={[styles.flex, { fontSize: 12.5 }]}>{`المدفوع ${money(paid)} ${f.currency ?? "ر.س"}`}</AppText>
-                <AppText weight="semibold" color={G.muted} style={{ fontSize: 12.5 }}>{`الإجمالي ${money(total)} ${f.currency ?? "ر.س"}`}</AppText>
+                <AppText weight="semibold" color={G.ink} style={[styles.flex, { fontSize: 12.5 }]}>{tt("gExtras.69", { v0: money(paid), v1: f.currency ?? tt("gExtras.68") })}</AppText>
+                <AppText weight="semibold" color={G.muted} style={{ fontSize: 12.5 }}>{tt("gExtras.70", { v0: money(total), v1: f.currency ?? tt("gExtras.68") })}</AppText>
               </View>
             </View>
           ) : null}
           {f?.installments?.length ? (
             <>
-              <GSection title="الأقساط" />
+              <GSection title={tt("gExtras.71")} />
               <View style={styles.group}>
                 {f.installments.map((it, i) => {
                   const isPaid = !!it.paid_at;
@@ -464,12 +466,12 @@ export const ChildFinance: React.FC<{ studentId: string; name: string; onBack: (
                       <View style={styles.flex}>
                         <AppText weight="extrabold" color={G.ink} style={{ fontSize: 15, lineHeight: 22 }}>{it.title}</AppText>
                         <AppText color={G.muted} style={{ fontSize: 12, lineHeight: 18 }}>
-                          {isPaid ? dayMonth(`${String(it.paid_at).slice(0, 10)}T00:00:00Z`).replace(/^\d+\s/, "") + ` ${String(it.paid_at).slice(0, 4)}` : it.due_date ? `يستحق ${dayMonth(it.due_date)} ${String(it.due_date).slice(0, 4)}` : ""}
+                          {isPaid ? dayMonth(`${String(it.paid_at).slice(0, 10)}T00:00:00Z`).replace(/^\d+\s/, "") + ` ${String(it.paid_at).slice(0, 4)}` : it.due_date ? tt("gExtras.72", { v0: dayMonth(it.due_date), v1: String(it.due_date).slice(0, 4) }) : ""}
                         </AppText>
                       </View>
                       <View style={{ alignItems: "flex-start", gap: 4 }}>
-                        <AppText weight="extrabold" color={G.ink} style={{ fontSize: 15 }}>{`${money(it.amount)} ${f.currency ?? "ر.س"}`}</AppText>
-                        <GPill label={isPaid ? "مدفوع" : "مستحق"} tone={isPaid ? GTONE.teal : GTONE.amber} />
+                        <AppText weight="extrabold" color={G.ink} style={{ fontSize: 15 }}>{`${money(it.amount)} ${f.currency ?? tt("gExtras.68")}`}</AppText>
+                        <GPill label={isPaid ? tt("gExtras.73") : tt("gExtras.74")} tone={isPaid ? GTONE.teal : GTONE.amber} />
                       </View>
                     </View>
                   );
@@ -479,13 +481,13 @@ export const ChildFinance: React.FC<{ studentId: string; name: string; onBack: (
           ) : null}
           {f?.payments?.length ? (
             <>
-              <GSection title="سجل المدفوعات" />
+              <GSection title={tt("gExtras.75")} />
               <View style={styles.group}>
                 {f.payments.map((p, i) => (
                   <View key={i} style={[styles.reqRow, i > 0 && styles.sep]}>
                     <GWell icon={FileText} tone={GTONE.blue} size={52} />
                     <View style={styles.flex}>
-                      <AppText weight="extrabold" color={G.ink} style={{ fontSize: 15, lineHeight: 22 }}>{p.ref ? `إيصال رقم ${p.ref}` : "دفعة"}</AppText>
+                      <AppText weight="extrabold" color={G.ink} style={{ fontSize: 15, lineHeight: 22 }}>{p.ref ? tt("gExtras.76", { ref: p.ref }) : tt("gExtras.77")}</AppText>
                       <AppText color={G.muted} style={{ fontSize: 12, lineHeight: 18 }}>{[p.method, `${dayMonth(p.paid_at)} ${new Date(p.paid_at).getUTCFullYear()}`].filter(Boolean).join(" · ")}</AppText>
                     </View>
                     <Download size={22} color={G.primary} />
@@ -496,7 +498,7 @@ export const ChildFinance: React.FC<{ studentId: string; name: string; onBack: (
           ) : null}
           {f?.banks?.length ? (
             <Panel style={styles.card}>
-              <AppText variant="bodyStrong" weight="extrabold">الحسابات البنكية للمدرسة</AppText>
+              <AppText variant="bodyStrong" weight="extrabold">{tt("gExtras.78")}</AppText>
               {f.banks.map((b, i) => <AppText key={i} variant="caption" selectable>{`${b.bank} — ${b.holder}\n${b.iban}`}</AppText>)}
             </Panel>
           ) : null}
@@ -504,7 +506,7 @@ export const ChildFinance: React.FC<{ studentId: string; name: string; onBack: (
         </DataState>
       </ScrollView>
       {f?.linked && balance > 0 ? (
-        <GCta title={`سداد ${money(dueInst && !dueInst.paid_at ? dueInst.amount : balance)} ${f.currency ?? "ر.س"}`} icon={CreditCard}
+        <GCta title={tt("gExtras.79", { v0: money(dueInst && !dueInst.paid_at ? dueInst.amount : balance), v1: f.currency ?? tt("gExtras.68") })} icon={CreditCard}
           onPress={() => { const l = f.links?.[0]; if (l) void Linking.openURL(l.url); }} />
       ) : null}
     </View>
@@ -554,9 +556,10 @@ const styles = StyleSheet.create({
 });
 
 /** رعاية الموهبة للابن/الابنة: ملف الأسرة (gt_family) مع الموافقات والملاحظات. الخادم يتحقق من الربط. */
+/** رعاية الموهبة للابن/الابنة: ملف الأسرة (gt_family) مع الموافقات والملاحظات. الخادم يتحقق من الربط. */
 export const ChildGifted: React.FC<{ studentId: string; name: string; onBack: () => void; kids?: { id: string; name: string }[]; onSwitch?: (id: string) => void }> = ({ studentId, name, onBack, kids, onSwitch }) => (
   <View style={styles.screen}>
-    <GHeader title="رعاية الموهبة" subtitle={name.split(/\s+/)[0]} onBack={onBack} />
+    <GHeader title={tt("gExtras.80")} subtitle={name.split(/\s+/)[0]} onBack={onBack} />
     <ScrollView contentContainerStyle={styles.content}>
       {kids && kids.length > 1 ? <GKids kids={kids} value={studentId} onChange={(id) => onSwitch?.(id)} /> : null}
       <FamilyGifted key={studentId} studentId={studentId} />

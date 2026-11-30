@@ -18,6 +18,8 @@ import { SSection } from "../../components/student/SKit";
 import { MONTHS, DAY_NAMES } from "../../lib/studentData";
 import type { FamilyChild } from "../../api/student";
 import { BookOpen, CalendarDays, ChevronLeft, ChevronRight, ClipboardCheck } from "../../lib/icons";
+import { t as tt } from "../../i18n";
+import { lazy } from "../../i18n/wp7.lazy";
 
 const hwDate = (iso: string | null) => {
   if (!iso) return "";
@@ -26,12 +28,13 @@ const hwDate = (iso: string | null) => {
   const dd = `${DAY_NAMES[day.getUTCDay()]} ${day.getUTCDate()} ${MONTHS[day.getUTCMonth()]}`;
   const tomorrow = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate() + 1));
   const isT = day.getUTCFullYear() === tomorrow.getUTCFullYear() && day.getUTCMonth() === tomorrow.getUTCMonth() && day.getUTCDate() === tomorrow.getUTCDate();
-  return `${isT ? "غداً " : ""}${dd}`;
+  return `${isT ? tt("gHw.1") : ""}${dd}`;
 };
 const GROUPS: HwGroup[] = ["all", "due", "done", "late"];
-const G_GROUP_LABEL: Record<string, string> = { all: "الكل", due: "قيد التنفيذ", done: "مسلّمة", late: "متأخرة", returned: "أعيد للاستكمال" };
-const G_SUB: Record<string, string> = { none: "قيد التنفيذ", draft: "قيد التنفيذ", submitted: "تم التسليم", resubmitted: "تم التسليم", paper: "تم التسليم", returned: "أعيد للاستكمال" };
+const G_GROUP_LABEL: Record<string, string> = lazy(() => ({ all: tt("gHw.2"), due: tt("gHw.3"), done: tt("gHw.4"), late: tt("gHw.5"), returned: tt("gHw.6") }));
+const G_SUB: Record<string, string> = lazy(() => ({ none: tt("gHw.3"), draft: tt("gHw.3"), submitted: tt("gHw.7"), resubmitted: tt("gHw.7"), paper: tt("gHw.7"), returned: tt("gHw.6") }));
 
+/** الواجبات والاختبارات كما في مذكرة الواجبات بالمنصة. */
 /** الواجبات والاختبارات كما في مذكرة الواجبات بالمنصة. */
 export const GuardianHomework: React.FC<{ onBack: () => void; childName?: string; kids?: FamilyChild[]; kid?: string; onKid?: (id: string) => void; onMessageTeacher?: () => void }> = ({ onBack, childName, kids, kid, onKid, onMessageTeacher }) => {
   const [kind, setKind] = useState<"homework" | "test">("homework");
@@ -43,14 +46,14 @@ export const GuardianHomework: React.FC<{ onBack: () => void; childName?: string
   if (open) return <HomeworkDetail id={open} role="guardian" onBack={() => setOpen(null)} childName={childName ? childName.split("·")[0]!.trim().split(" ")[0] : undefined} onMessageTeacher={onMessageTeacher} />;
   return (
     <SScreen topInset>
-      <SHeader card eyebrow={childName ?? "مذكرة الواجبات"} title="الواجبات" action={<SCircleButton icon={ChevronRight} label="رجوع" onPress={onBack}/>}/>
-      {kids && kids.length > 1 && kid != null && onKid ? <GKidChips label="الأبناء" value={kid} onChange={onKid} items={kids.map((k) => ({ key: k.student_id, label: k.student ?? "" }))} /> : null}
-      <ReportBar course={null} kinds={["family"]} note="يشمل أبناءك الموثّقين فقط، والدرجات التي حفظها المعلم فقط." />
-      <SPillTabs label="النوع" value={kind} onChange={setKind} items={[{key:"homework",label:"الواجبات"},{key:"test",label:"الاختبارات"}]}/>
-      <SChips label="حالة الواجب" value={group} onChange={setGroup} items={GROUPS.map(g=>({key:g,label:G_GROUP_LABEL[g] ?? g,count:g==="all"?groups[g].length:undefined}))}/>
-      <SSection title={kind === "test" ? "الاختبارات" : "الواجبات"} />
+      <SHeader card eyebrow={childName ?? tt("gHw.8")} title={tt("gHw.9")} action={<SCircleButton icon={ChevronRight} label={tt("gHw.10")} onPress={onBack}/>}/>
+      {kids && kids.length > 1 && kid != null && onKid ? <GKidChips label={tt("gHw.11")} value={kid} onChange={onKid} items={kids.map((k) => ({ key: k.student_id, label: k.student ?? "" }))} /> : null}
+      <ReportBar course={null} kinds={["family"]} note={tt("gHw.12")} />
+      <SPillTabs label={tt("gHw.13")} value={kind} onChange={setKind} items={[{key:"homework",label:tt("gHw.9")},{key:"test",label:tt("gHw.14")}]}/>
+      <SChips label={tt("gHw.15")} value={group} onChange={setGroup} items={GROUPS.map(g=>({key:g,label:G_GROUP_LABEL[g] ?? g,count:g==="all"?groups[g].length:undefined}))}/>
+      <SSection title={kind === "test" ? tt("gHw.14") : tt("gHw.9")} />
       <FadeIn key={`${kind}-${group}`}>
-        <DataState loading={q.loading} error={q.error} missing={q.missing} empty={!rows.length} emptyTitle={kind === "test" ? "لا توجد اختبارات هنا" : "لا توجد واجبات هنا"} onRetry={q.reload}>
+        <DataState loading={q.loading} error={q.error} missing={q.missing} empty={!rows.length} emptyTitle={kind === "test" ? tt("gHw.16") : tt("gHw.17")} onRetry={q.reload}>
           <View style={styles.list}>
             {rows.map((r) => (
               <Pressable key={r.id} accessibilityRole="button" accessibilityLabel={r.title} onPress={() => setOpen(r.id)} style={({ pressed }) => pressed && { opacity: 0.85 }}>
@@ -65,14 +68,14 @@ export const GuardianHomework: React.FC<{ onBack: () => void; childName?: string
                 </View>
                 <View style={{ height: 1, backgroundColor: S.border }} />
                 <View style={styles.foot}>
-                  <SBadge label={(r.sub_status === "none" || r.sub_status === "draft") && r.effective_due && new Date(r.effective_due).getTime() < Date.now() ? "متأخر" : G_SUB[r.sub_status] ?? SUB_STATUS[r.sub_status] ?? r.sub_status} tone={(r.sub_status === "none" || r.sub_status === "draft") && r.effective_due && new Date(r.effective_due).getTime() < Date.now() ? "danger" : r.sub_status === "returned" ? "danger" : ["submitted", "resubmitted", "paper"].includes(r.sub_status) ? "mint" : "amber"} />
+                  <SBadge label={(r.sub_status === "none" || r.sub_status === "draft") && r.effective_due && new Date(r.effective_due).getTime() < Date.now() ? tt("gHw.18") : G_SUB[r.sub_status] ?? SUB_STATUS[r.sub_status] ?? r.sub_status} tone={(r.sub_status === "none" || r.sub_status === "draft") && r.effective_due && new Date(r.effective_due).getTime() < Date.now() ? "danger" : r.sub_status === "returned" ? "danger" : ["submitted", "resubmitted", "paper"].includes(r.sub_status) ? "mint" : "amber"} />
                   <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
                     <CalendarDays size={16} color={S.text2} />
-                    <AppText variant="caption" weight="semibold" color={S.text2}>{`${hwDate(r.effective_due)}${r.effective_due !== r.due_at ? " (ممدد)" : ""}`}</AppText>
+                    <AppText variant="caption" weight="semibold" color={S.text2}>{`${hwDate(r.effective_due)}${r.effective_due !== r.due_at ? tt("gHw.19") : ""}`}</AppText>
                   </View>
                 </View>
-                {r.last_late ? <AppText variant="micro" color={S.danger}>سُلّم متأخرًا</AppText> : null}
-                {r.removed ? <AppText variant="micro" color={S.text2}>انتقلت من الشعبة؛ يبقى للاطلاع فقط</AppText> : null}
+                {r.last_late ? <AppText variant="micro" color={S.danger}>{tt("gHw.20")}</AppText> : null}
+                {r.removed ? <AppText variant="micro" color={S.text2}>{tt("gHw.21")}</AppText> : null}
               </SCard>
               </Pressable>
             ))}

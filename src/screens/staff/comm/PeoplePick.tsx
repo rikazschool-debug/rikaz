@@ -3,6 +3,11 @@
  * الخادم (people_pick / people_pick_facets) يحدد من يظهر حسب الغرض والنطاق؛ لا يُحدَّد أحد إلا بالنقر.
  * مصدر الويب: src/components/people-picker.tsx.
  */
+/**
+ * منتقي الأشخاص (بديل PeoplePicker في الويب لغرض "group"): بحث من الخادم بأوائل حروف الاسم مع تصفية بالفئة والقسم والفرع.
+ * الخادم (people_pick / people_pick_facets) يحدد من يظهر حسب الغرض والنطاق؛ لا يُحدَّد أحد إلا بالنقر.
+ * مصدر الويب: src/components/people-picker.tsx.
+ */
 import React, { useEffect, useRef, useState } from "react";
 import { Pressable, View } from "react-native";
 import { Check, ChevronDown, X } from "../../../lib/icons";
@@ -12,8 +17,9 @@ import { StaffBtn } from "../../../components/staff/StaffKit";
 import { T } from "../../../theme/teacher";
 import { ROLE_AR, peoplePick, peoplePickByIds, peoplePickFacets, type Person, type PickScope } from "../../../api/staff-comm";
 import { Sheet } from "./common";
+import { t as tt } from "../../../i18n";
 
-const rolesLabel = (rs: string[]) => rs.map((r) => ROLE_AR[r] ?? r).join("، ");
+const rolesLabel = (rs: string[]) => rs.map((r) => ROLE_AR[r] ?? r).join(tt("ppick.1"));
 
 export const usePeopleNames = (scope: PickScope, ids: string[]) => {
   const [map, setMap] = useState<Record<string, Person>>({});
@@ -60,27 +66,27 @@ export const PeoplePick: React.FC<{ label: string; scope: PickScope; value: stri
   return (
     <View style={{ gap: 6 }}>
       <AppText variant="label">{label}</AppText>
-      <Pressable accessibilityRole="button" accessibilityLabel={`${label}: ${value.length ? `${value.length} محدد` : "اختر"}`} onPress={() => setOpen(true)} style={{ flexDirection: "row", alignItems: "center", gap: 8, minHeight: 44, borderRadius: 14, borderWidth: 1, borderColor: "#E2E8F0", backgroundColor: "#FFFFFF", paddingHorizontal: 12 }}>
-        <AppText weight="semibold" color={value.length ? T.ink : "#8A9697"} style={{ flex: 1, fontSize: 14, textAlign: "right" }}>{value.length ? `${value.length} محدد` : "اختر أشخاصًا"}</AppText>
+      <Pressable accessibilityRole="button" accessibilityLabel={`${label}: ${value.length ? tt("ppick.2", { length: value.length }) : tt("ppick.3")}`} onPress={() => setOpen(true)} style={{ flexDirection: "row", alignItems: "center", gap: 8, minHeight: 44, borderRadius: 14, borderWidth: 1, borderColor: "#E2E8F0", backgroundColor: "#FFFFFF", paddingHorizontal: 12 }}>
+        <AppText weight="semibold" color={value.length ? T.ink : "#8A9697"} style={{ flex: 1, fontSize: 14, textAlign: "right" }}>{value.length ? tt("ppick.2", { length: value.length }) : tt("ppick.4")}</AppText>
         <ChevronDown size={18} color="#0F5145" />
       </Pressable>
       {selected.length ? (
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
           {selected.map(({ id, p }) => (
-            <Pressable key={id} accessibilityRole="button" accessibilityLabel={`إزالة ${p?.full_name ?? ""}`} onPress={() => onChange(value.filter((x) => x !== id))} style={{ flexDirection: "row", alignItems: "center", gap: 4, backgroundColor: "#E6F3EE", borderRadius: 999, paddingHorizontal: 10, minHeight: 30 }}>
+            <Pressable key={id} accessibilityRole="button" accessibilityLabel={tt("ppick.5", { v0: p?.full_name ?? "" })} onPress={() => onChange(value.filter((x) => x !== id))} style={{ flexDirection: "row", alignItems: "center", gap: 4, backgroundColor: "#E6F3EE", borderRadius: 999, paddingHorizontal: 10, minHeight: 30 }}>
               <AppText color="#0F5145" style={{ fontSize: 12, lineHeight: 18 }}>{p ? `${p.full_name}${p.school_name ? ` · ${p.school_name}` : ""}` : "…"}</AppText>
               <X size={12} color="#0F5145" />
             </Pressable>
           ))}
         </View>
       ) : null}
-      <Sheet visible={open} title={label} onClose={() => setOpen(false)} footer={!single ? <View style={{ flexDirection: "row", gap: 8, paddingTop: 6 }}><StaffBtn title={`تم (${value.length})`} onPress={() => setOpen(false)} />{value.length ? <StaffBtn title="مسح التحديد" variant="ghost" onPress={() => onChange([])} /> : null}</View> : undefined}>
+      <Sheet visible={open} title={label} onClose={() => setOpen(false)} footer={!single ? <View style={{ flexDirection: "row", gap: 8, paddingTop: 6 }}><StaffBtn title={tt("ppick.6", { length: value.length })} onPress={() => setOpen(false)} />{value.length ? <StaffBtn title={tt("ppick.7")} variant="ghost" onPress={() => onChange([])} /> : null}</View> : undefined}>
         <View style={{ gap: 8 }}>
-          <TextField label="بحث بالاسم" value={q} onChangeText={setQ} placeholder="أوائل حروف الاسم" />
-          {roles.length ? <SelectField label="الفئة" value={role} onChange={setRole} options={[{ value: "", label: "كل الفئات" }, ...roles.map((r) => ({ value: r.id, label: ROLE_AR[r.id] ?? r.label }))]} /> : null}
-          {depts.length ? <SelectField label="القسم" value={dept} onChange={setDept} options={[{ value: "", label: "كل الأقسام" }, ...depts.map((r) => ({ value: r.id, label: r.label }))]} /> : null}
-          {branches.length > 1 ? <SelectField label="الفرع" value={branch} onChange={setBranch} options={[{ value: "", label: "كل الفروع" }, ...branches.map((r) => ({ value: r.id, label: r.label }))]} /> : null}
-          {err ? <AppText color="#B3261E" style={{ fontSize: 13, textAlign: "center" }}>تعذّر تحميل الأشخاص. حاول مرة أخرى.</AppText> : rows === null ? <AppText color={T.text2} style={{ fontSize: 13, textAlign: "center", padding: 10 }}>جارٍ التحميل…</AppText> : !shown.length ? <AppText color={T.text2} style={{ fontSize: 13, textAlign: "center", padding: 10 }}>لا يوجد أشخاص مطابقون ضمن النطاق</AppText> : shown.map((p) => {
+          <TextField label={tt("ppick.8")} value={q} onChangeText={setQ} placeholder={tt("ppick.9")} />
+          {roles.length ? <SelectField label={tt("ppick.10")} value={role} onChange={setRole} options={[{ value: "", label: tt("ppick.11") }, ...roles.map((r) => ({ value: r.id, label: ROLE_AR[r.id] ?? r.label }))]} /> : null}
+          {depts.length ? <SelectField label={tt("ppick.12")} value={dept} onChange={setDept} options={[{ value: "", label: tt("ppick.13") }, ...depts.map((r) => ({ value: r.id, label: r.label }))]} /> : null}
+          {branches.length > 1 ? <SelectField label={tt("ppick.14")} value={branch} onChange={setBranch} options={[{ value: "", label: tt("ppick.15") }, ...branches.map((r) => ({ value: r.id, label: r.label }))]} /> : null}
+          {err ? <AppText color="#B3261E" style={{ fontSize: 13, textAlign: "center" }}>{tt("ppick.16")}</AppText> : rows === null ? <AppText color={T.text2} style={{ fontSize: 13, textAlign: "center", padding: 10 }}>{tt("ppick.17")}</AppText> : !shown.length ? <AppText color={T.text2} style={{ fontSize: 13, textAlign: "center", padding: 10 }}>{tt("ppick.18")}</AppText> : shown.map((p) => {
             const on = value.includes(p.user_id);
             return (
               <Pressable key={p.user_id} accessibilityRole={single ? "radio" : "checkbox"} accessibilityState={{ checked: on }} accessibilityLabel={p.full_name} onPress={() => toggle(p.user_id)} style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 46, paddingHorizontal: 8, paddingVertical: 6, borderRadius: 12, backgroundColor: on ? "#EAF6F1" : undefined }}>
