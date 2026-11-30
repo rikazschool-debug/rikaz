@@ -9,6 +9,7 @@ import { errorText, useLoad } from "../../hooks/useLoad";
 import { dueLabel } from "../../lib/studentDay";
 import { SPACING } from "../../theme/tokens";
 import { tintPair } from "../../theme/palettes";
+import { dk } from "../../theme/dk";
 import { useTheme, type Theme } from "../../theme/ThemeProvider";
 import { localeOf, useT } from "../../i18n";
 import { t as tg } from "../../i18n/pure";
@@ -368,7 +369,7 @@ const mk_m = (t: Theme) => StyleSheet.create({
   chipOn: { borderColor: t.x.title, backgroundColor: t.s.surface },
   chipTxt: { fontSize: 12 },
   secRow: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 4 },
-  secBar: { width: 4, height: 18, borderRadius: 2, backgroundColor: "#0F8B7A" },
+  secBar: { width: 4, height: 18, borderRadius: 2, backgroundColor: dk(t, "#0F8B7A", "bg") },
   secTitle: { fontSize: 15 },
   card: { flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: t.s.surface, borderRadius: 22, padding: 16 },
   cardBody: { flex: 1, gap: 4 },
