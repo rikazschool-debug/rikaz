@@ -24,7 +24,6 @@ import { DataState } from "../../../components/StudentKit";
 import { useAuth } from "../../../hooks/useAuth";
 import { useLoad } from "../../../hooks/useLoad";
 import { useStaffCan } from "../../../hooks/useStaffCan";
-import { T } from "../../../theme/teacher";
 import {
   ROLE_AR, PRIORITY_LABEL, ackCircular, archiveCircular, attachCircularFile, canManageCircular, circularAudienceOptions, circularDraftPreview, circularStats, circularVersions, fetchCircularFiles, fetchCircularPublisher,
   fetchCirculars, fetchGroupOptions, fetchSchoolsOf, hubDeptPeople, myId, openCircular, previewCircularAudience, publishCircularChecked, reopenCircular, remindCircularAck, reviseCircular, saveCircular, signedFileUrl, staffDirectory, type Row,
@@ -144,7 +143,7 @@ const CircularView: React.FC<{ c: Row; me: string | null | undefined; schoolMana
         </View>
       </SCard>
       {mine?.["ack_required_version"] && c["status"] === "published" ? (acked ? (
-        <SCard><View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}><CheckCircle2 size={18} color={(th.isDark ? th.x.link : "#0F5145")} /><AppText weight="bold" color={(th.isDark ? th.x.link : "#0F5145")} style={{ fontSize: 13.5 }}>{tt("circ.51", { v0: ltr(acked["version"]) })}</AppText></View></SCard>
+        <SCard><View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}><CheckCircle2 size={18} color={th.x.link} /><AppText weight="bold" color={(th.isDark ? th.x.link : "#0F5145")} style={{ fontSize: 13.5 }}>{tt("circ.51", { v0: ltr(acked["version"]) })}</AppText></View></SCard>
       ) : (
         <SCard>
           <View style={{ gap: 10 }}>
