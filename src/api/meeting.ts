@@ -1,4 +1,5 @@
 import { supabase } from "./client";
+import { t } from "../i18n";
 import { CONFIG } from "../config";
 
 /**
@@ -31,17 +32,17 @@ const LIVE_URL = () => `${CONFIG.supabaseUrl}/functions/v1/meeting-live`;
 async function callLive<T>(body: Record<string, unknown>): Promise<T> {
   const { data } = await supabase.auth.getSession();
   const jwt = data.session?.access_token;
-  if (!jwt) throw new LiveError("انتهت الجلسة. سجّل الدخول من جديد.");
+  if (!jwt) throw new LiveError(t("meeting.sessionExpired"));
   let res: Response;
   try {
     res = await fetch(LIVE_URL(), { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${jwt}`, apikey: CONFIG.supabaseKey }, body: JSON.stringify(body) });
   } catch {
-    throw new LiveError("تعذّر الاتصال بالخادم. تحقق من الإنترنت.");
+    throw new LiveError(t("meeting.network"));
   }
   const j = (await res.json().catch(() => ({}))) as T & { error?: string; message?: string };
   if (!res.ok) {
     const m = (j as { message?: string }).message ?? "";
-    throw new LiveError(/[\u0600-\u06FF]/.test(m) ? m : "تعذّر تنفيذ الطلب. حاول مرة أخرى.");
+    throw new LiveError(/[\u0600-\u06FF]/.test(m) ? m : t("meeting.failed"));
   }
   return j;
 }
@@ -56,7 +57,7 @@ export const liveHost = (id: string, action: "mute" | "ask_unmute" | "remove" | 
 export const liveEnd = (id: string) => callLive<{ ok: boolean }>({ id, op: "action", action: "end" });
 
 /** رمز Agora قصير العمر (10 دقائق): تجديده يعيد فحص العضوية والدعوة والحالة في قاعدة البيانات. */
-export const fetchLiveToken = (id: string, kind: "join" | "renew") => callLive<LiveToken>({ id, kind }).then((t) => {
-  if (!t.token) throw new LiveError("لا يمكنك الانضمام إلى هذا الاجتماع الآن.");
-  return t;
+export const fetchLiveToken = (id: string, kind: "join" | "renew") => callLive<LiveToken>({ id, kind }).then((tok) => {
+  if (!tok.token) throw new LiveError(t("meeting.cannotJoin"));
+  return tok;
 });

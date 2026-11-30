@@ -1,4 +1,5 @@
 import { supabase } from "./client";
+import { t } from "../i18n";
 
 /**
  * الفصول الرقمية + الواجبات والاختبارات للكادر الإداري (ws/15): نفس استعلامات الويب حرفيا.
@@ -122,8 +123,8 @@ export function examAnswersText(body: string): string {
   try {
     const v = JSON.parse(body) as { form?: unknown; answers?: unknown };
     if (typeof v?.form !== "string" || !Array.isArray(v.answers)) return body;
-    const one = (a: unknown) => (Array.isArray(a) ? (a.length ? a.map((j) => String.fromCharCode(65 + Number(j))).join("، ") : "بدون إجابة") : a === null ? "غير محسومة" : String(a));
-    return `النموذج ${v.form}\n` + v.answers.map((a, i) => `${i + 1}: ${one(a)}`).join("\n");
+    const one = (a: unknown) => (Array.isArray(a) ? (a.length ? a.map((j) => String.fromCharCode(65 + Number(j))).join(t("learning.listSep")) : t("learning.noAnswer")) : a === null ? t("learning.unresolved") : String(a));
+    return `${t("learning.formLine", { form: v.form })}\n` + v.answers.map((a, i) => `${i + 1}: ${one(a)}`).join("\n");
   } catch { return body; }
 }
 

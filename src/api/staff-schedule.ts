@@ -1,4 +1,5 @@
 import { supabase } from "./client";
+import { t } from "../i18n";
 
 /**
  * الجدول المدرسي للكادر الإداري (ws/04): نفس استعلامات الويب حرفيا.
@@ -13,7 +14,13 @@ const db = supabase as any;
 const ok = <T,>(r: { data: unknown; error: unknown }): T => { if (r.error) throw r.error; return r.data as T; };
 const rpc = async <T,>(name: string, args: Record<string, unknown>): Promise<T> => ok<T>(await db.rpc(name, args));
 
-export const DAY_NAMES = ["الأحد", "الإثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
+const DAY_KEYS = ["day.sun", "day.mon", "day.tue", "day.wed", "day.thu", "day.fri", "day.sat"];
+/** أسماء الأيام تُترجم عند الوصول (الفهرسة و.map يعملان كالمعتاد). */
+export const DAY_NAMES: string[] = (() => {
+  const a = new Array<string>(7);
+  DAY_KEYS.forEach((k, i) => Object.defineProperty(a, i, { get: () => t(k), enumerable: true, configurable: true }));
+  return a;
+})();
 export const SLOT_SELECT = "id, timetable_id, day, period_id, course_id, section_id, teacher_id, room_id, pinned, periods(name, sort_order, start_time, end_time), courses(subjects(name, department_id)), sections(name, grades(name)), teachers(full_name, department_id), rooms(name)";
 
 export const todayISO = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Riyadh" }).format(new Date());
@@ -53,7 +60,7 @@ export async function fetchSlots(timetableId: string | null | undefined): Promis
 export const fetchCurrentTimetable = async (school: string, date: string): Promise<string | null> => (await rpc<string | null>("current_timetable", { _school: school, _date: date })) ?? null;
 
 export function slotLabel(s: Row) {
-  return { subject: s["courses"]?.subjects?.name ?? "مقرر", section: `${s["sections"]?.grades?.name ?? ""} / ${s["sections"]?.name ?? ""}`, teacher: s["teachers"]?.full_name ?? "", room: s["rooms"]?.name ?? "" };
+  return { subject: s["courses"]?.subjects?.name ?? t("teacher.course"), section: `${s["sections"]?.grades?.name ?? ""} / ${s["sections"]?.name ?? ""}`, teacher: s["teachers"]?.full_name ?? "", room: s["rooms"]?.name ?? "" };
 }
 /** day|period -> slots */
 export const byCell = (slots: Row[]) => { const m = new Map<string, Row[]>(); for (const s of slots) { const k = `${s["day"]}|${s["period_id"]}`; const l = m.get(k); if (l) l.push(s); else m.set(k, [s]); } return m; };

@@ -1,4 +1,5 @@
 import { supabase } from "./client";
+import { t } from "../i18n";
 
 /** واجهة بيانات قسم الطلاب وأولياء الأمور والوسوم وطلبات ولي الأمر (الإدارة).
  *  مصدر الويب: students.tsx, guardians.tsx, tags.tsx, family-requests.tsx + crud-page, person-card, bulk-bar, guardian-link-panel, guardian-quick-add, placement-history.
@@ -14,13 +15,13 @@ const pgQuote = (v: string) => `"${v.replace(/["\\]/g, "\\$&")}"`;
 const ok = async <T>(p: PromiseLike<{ data: unknown; error: unknown }>): Promise<T> => { const { data, error } = await p; if (error) throw error; return data as T; };
 const rpc = <T>(fn: string, args: Record<string, unknown>) => ok<T>(db.rpc(fn, args));
 
-export const REL: Record<string, string> = { father: "الأب", mother: "الأم", brother: "الأخ", sister: "الأخت", other: "أخرى" };
-export const STUDENT_STATUS = [{ value: "active", label: "منتظم" }, { value: "transferred", label: "منقول" }, { value: "graduated", label: "متخرج" }, { value: "withdrawn", label: "منسحب" }];
+export const REL: Record<string, string> = { get father() { return t("stu.rel.father"); }, get mother() { return t("stu.rel.mother"); }, get brother() { return t("stu.rel.brother"); }, get sister() { return t("stu.rel.sister"); }, get other() { return t("stu.rel.other"); } };
+export const STUDENT_STATUS = [{ value: "active", get label() { return t("stu.status.active"); } }, { value: "transferred", get label() { return t("stu.status.transferred"); } }, { value: "graduated", get label() { return t("stu.status.graduated"); } }, { value: "withdrawn", get label() { return t("stu.status.withdrawn"); } }];
 /** تجميع عرض فقط للحالة الأكاديمية (student-presence.ts)، وليس حضورا يوميا. */
-export const studentPresence = (s: unknown) => (s === "active" ? "موجود" : typeof s === "string" && ["transferred", "graduated", "withdrawn"].includes(s) ? "غير موجود" : "—");
+export const studentPresence = (s: unknown) => (s === "active" ? t("stu.presence.present") : typeof s === "string" && ["transferred", "graduated", "withdrawn"].includes(s) ? t("stu.presence.absent") : "—");
 /** جاهزية الدخول (people-import.ts). */
-export const studentReadiness = (r: Row) => { const m: string[] = []; if (!r["national_id"]) m.push("رقم الهوية"); if (!r["csmart_no"]) m.push("رقم C\u2011Smart"); if (r["status"] && r["status"] !== "active") m.push("الحالة غير منتظمة"); return m; };
-export const guardianReadiness = (r: Row) => { const m: string[] = []; if (!r["national_id"]) m.push("رقم الهوية"); if (!r["phone"]) m.push("الجوال المعتمد"); return m; };
+export const studentReadiness = (r: Row) => { const m: string[] = []; if (!r["national_id"]) m.push(t("stu.miss.nationalId")); if (!r["csmart_no"]) m.push(t("stu.miss.csmart")); if (r["status"] && r["status"] !== "active") m.push(t("stu.miss.statusIrregular")); return m; };
+export const guardianReadiness = (r: Row) => { const m: string[] = []; if (!r["national_id"]) m.push(t("stu.miss.nationalId")); if (!r["phone"]) m.push(t("stu.miss.phone")); return m; };
 export const maskTail = (s: string) => (s.length <= 3 ? s : "\u2022".repeat(s.length - 3) + s.slice(-3));
 const latin = (p: unknown) => String(p ?? "").replace(/[٠-٩]/g, (c) => String("٠١٢٣٤٥٦٧٨٩".indexOf(c))).replace(/[۰-۹]/g, (c) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(c)));
 export function normPhone(p: unknown): string | null {
@@ -41,9 +42,9 @@ export const fetchSchoolOrg = async (school: string) => ((await ok<Row | null>(d
 
 // ---------- الوسوم
 export type PersonKind = "teacher" | "employee" | "student" | "guardian";
-export const KIND_LABEL: Record<PersonKind, string> = { teacher: "معلمون", employee: "موظفون وإداريون", student: "طلاب", guardian: "أولياء أمور" };
-export const KIND_ONE: Record<PersonKind, string> = { teacher: "معلم", employee: "موظف", student: "طالب", guardian: "ولي أمر" };
-export const TAG_COLORS = [{ key: "slate", label: "رمادي", hex: "#64748B" }, { key: "red", label: "أحمر", hex: "#DC2626" }, { key: "amber", label: "برتقالي", hex: "#D97706" }, { key: "green", label: "أخضر", hex: "#16A34A" }, { key: "teal", label: "فيروزي", hex: "#0D9488" }, { key: "blue", label: "أزرق", hex: "#2563EB" }, { key: "violet", label: "بنفسجي", hex: "#7C3AED" }, { key: "pink", label: "وردي", hex: "#DB2777" }];
+export const KIND_LABEL: Record<PersonKind, string> = { get teacher() { return t("stu.kind.teachers"); }, get employee() { return t("stu.kind.employees"); }, get student() { return t("stu.kind.students"); }, get guardian() { return t("stu.kind.guardians"); } };
+export const KIND_ONE: Record<PersonKind, string> = { get teacher() { return t("stu.kindOne.teacher"); }, get employee() { return t("stu.kindOne.employee"); }, get student() { return t("stu.kindOne.student"); }, get guardian() { return t("stu.kindOne.guardian"); } };
+export const TAG_COLORS = [{ key: "slate", get label() { return t("stu.color.slate"); }, hex: "#64748B" }, { key: "red", get label() { return t("stu.color.red"); }, hex: "#DC2626" }, { key: "amber", get label() { return t("stu.color.amber"); }, hex: "#D97706" }, { key: "green", get label() { return t("stu.color.green"); }, hex: "#16A34A" }, { key: "teal", get label() { return t("stu.color.teal"); }, hex: "#0D9488" }, { key: "blue", get label() { return t("stu.color.blue"); }, hex: "#2563EB" }, { key: "violet", get label() { return t("stu.color.violet"); }, hex: "#7C3AED" }, { key: "pink", get label() { return t("stu.color.pink"); }, hex: "#DB2777" }];
 export type Tag = { id: string; name: string; color: string; kinds: PersonKind[]; active: boolean; uses?: number };
 export type PpCaps = { view: boolean; bulk: boolean; export: boolean; tags_assign: boolean; accounts: boolean; tags_manage: boolean };
 export const fetchPpCaps = (school: string) => rpc<PpCaps>("pp_caps", { _school: school });
@@ -99,7 +100,7 @@ export async function fetchOptions(table: "stages" | "grades" | "sections", scho
 export async function fetchContractTypes(school: string): Promise<Opt[]> {
   const data = await ok<Row[] | null>(db.from("students").select("contract_type").eq("school_id", school).limit(5000));
   const vals = [...new Set((data ?? []).map((r) => r["contract_type"]).filter((x) => x && x !== "لا يوجد"))].sort() as string[];
-  return [{ value: "__none", label: "لا يوجد" }, ...vals.map((x) => ({ value: x, label: x }))];
+  return [{ value: "__none", label: t("stu.none") }, ...vals.map((x) => ({ value: x, label: x }))];
 }
 export type StudentForm = { full_name: string; display_name: string; national_id: string; csmart_no: string; birth_date: string; gender: string; email: string; status: string };
 const nul = (v: string) => (v.trim() === "" ? null : v.trim());
@@ -141,7 +142,7 @@ export async function fetchGuardians(school: string, o: { search: string; kids: 
   return { rows: (data ?? []) as Row[], count: (count ?? 0) as number };
 }
 export const fetchGuardianTotal = async (school: string) => { const { count } = await db.from("guardians").select("id", { count: "exact", head: true }).eq("school_id", school); return (count ?? 0) as number; };
-export const MSG_STATE: Record<string, string> = { queued: "قيد الإرسال", sending: "قيد الإرسال", waiting_template: "بانتظار القالب", accepted: "أُرسلت رسالة الجوال", failed: "تعذّر — ستُعاد المحاولة", unknown: "غير مؤكد — راجع WATI", skipped: "لم يُرسل (قبل اعتماد القالب)" };
+export const MSG_STATE: Record<string, string> = { get queued() { return t("stu.msgState.queued"); }, get sending() { return t("stu.msgState.sending"); }, get waiting_template() { return t("stu.msgState.waiting_template"); }, get accepted() { return t("stu.msgState.accepted"); }, get failed() { return t("stu.msgState.failed"); }, get unknown() { return t("stu.msgState.unknown"); }, get skipped() { return t("stu.msgState.skipped"); } };
 export async function fetchOutbox(school: string): Promise<Record<string, string>> {
   try { const d = await rpc<{ guardian_id: string; status: string }[] | null>("acct_outbox_state", { _school: school }); return Object.fromEntries((d ?? []).map((m) => [m.guardian_id, m.status])); } catch { return {}; }
 }
@@ -182,7 +183,7 @@ export type AccessPreview = { records: number; with_login: number; without_login
 export const accessPreview = (school: string, kind: PersonKind, ids: string[], action: string) => rpc<AccessPreview>("pp_access_preview", { _school: school, _kind: kind, _ids: ids, _action: action });
 const uuid = () => "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (c) => { const r = (Math.random() * 16) | 0; return (c === "x" ? r : (r & 3) | 8).toString(16); });
 export const bulkRun = (school: string, kind: PersonKind, ids: string[], action: string, tag: string | null, reason: string | null) => rpc<BulkOut>("pp_bulk", { _key: uuid(), _school: school, _kind: kind, _ids: ids, _action: action, _tag: tag, _reason: reason });
-export const BULK_LABEL: Record<string, string> = { tag_add: "إسناد وسم", tag_remove: "إزالة وسم", account_off: "تعليق الوصول لهذه المدرسة", account_on: "إعادة الوصول لهذه المدرسة", org_login_off: "إيقاف الدخول على مستوى المؤسسة", org_login_on: "إعادة الدخول على مستوى المؤسسة", login_create: "إنشاء حسابات دخول", place: "التسكين" };
+export const BULK_LABEL: Record<string, string> = { get tag_add() { return t("stu.bulk.tag_add"); }, get tag_remove() { return t("stu.bulk.tag_remove"); }, get account_off() { return t("stu.bulk.account_off"); }, get account_on() { return t("stu.bulk.account_on"); }, get org_login_off() { return t("stu.bulk.org_login_off"); }, get org_login_on() { return t("stu.bulk.org_login_on"); }, get login_create() { return t("stu.bulk.login_create"); }, get place() { return t("stu.bulk.place"); } };
 /** bulk-policy.ts. login_create يحتاج دالة خادم في الويب فلا يُعرض هنا. */
 export function bulkActions(kind: PersonKind, caps: Pick<PpCaps, "tags_assign" | "accounts" | "bulk">, hasTags: boolean, canPlace: boolean) {
   return [
@@ -193,7 +194,7 @@ export function bulkActions(kind: PersonKind, caps: Pick<PpCaps, "tags_assign" |
 }
 export async function placeMany(ids: string[], section: string): Promise<BulkResult[]> {
   const out: BulkResult[] = [];
-  for (const id of new Set(ids)) { try { await placeStudent(id, section); out.push({ id, status: "ok", reason: "تم التسكين" }); } catch (e) { out.push({ id, status: "failed", reason: (e as { message?: string })?.message ?? "تعذّر" }); } }
+  for (const id of new Set(ids)) { try { await placeStudent(id, section); out.push({ id, status: "ok", reason: t("stu.placed") }); } catch (e) { out.push({ id, status: "failed", reason: (e as { message?: string })?.message ?? t("stu.failed") }); } }
   return out;
 }
 export async function resolveAllStudentIds(school: string, o: { search: string; f: StudentFilters; tagIds: string[] | null }): Promise<{ id: string; name: string }[]> {
@@ -224,8 +225,8 @@ export async function resolveAllStudentIds(school: string, o: { search: string; 
 }
 
 // ---------- طلبات ولي الأمر (إدارة)
-export const FAMILY_REQUEST_KINDS: Record<string, string> = { mother_account: "إضافة حساب دخول للأم", withdrawal: "طلب انسحاب", data_change: "طلب تعديل بيانات", other: "أخرى" };
-export const FAMILY_STATES: Record<string, string> = { processing: "جارٍ المعالجة", accepted: "مقبول", rejected: "مرفوض" };
+export const FAMILY_REQUEST_KINDS: Record<string, string> = { get mother_account() { return t("stu.famReq.mother_account"); }, get withdrawal() { return t("stu.famReq.withdrawal"); }, get data_change() { return t("stu.famReq.data_change"); }, get other() { return t("stu.famReq.other"); } };
+export const FAMILY_STATES: Record<string, string> = { get processing() { return t("stu.famState.processing"); }, get accepted() { return t("stu.famState.accepted"); }, get rejected() { return t("stu.famState.rejected"); } };
 export type AdSchool = { id: string; name: string };
 export type AdMe = { enabled?: boolean; org_level?: boolean; caps?: { view: AdSchool[]; view_branch: AdSchool[]; decide: AdSchool[]; export: AdSchool[] } };
 export const fetchAdMe = (org: string) => rpc<AdMe>("ad_me", { _org: org });
