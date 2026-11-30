@@ -12,7 +12,7 @@ export const StaffBtn: React.FC<{ title: string; onPress: () => void; variant?: 
   return (
   <Pressable accessibilityRole="button" accessibilityLabel={title} accessibilityState={{ disabled: !!disabled }} disabled={disabled} onPress={onPress}
     style={({ pressed }) => [st.btn, variant === "primary" ? st.btnP : variant === "secondary" ? st.btnS : st.btnG, (pressed || disabled) && { opacity: disabled ? 0.45 : 0.85 }]}>
-    <AppText weight="bold" color={variant === "primary" ? "#FFFFFF" : variant === "secondary" ? th.x.link : P(th, "#4E6760", th.x.chipOff)} style={{ fontSize: 13, lineHeight: 20 }}>{title}</AppText>
+    <AppText weight="bold" color={variant === "primary" ? th.s.onPrimary : variant === "secondary" ? th.x.link : P(th, "#4E6760", th.x.chipOff)} style={{ fontSize: 13, lineHeight: 20 }}>{title}</AppText>
   </Pressable>
   );
 };
@@ -124,7 +124,7 @@ const mk_st = (t: Theme) => StyleSheet.create({
   actions: { marginTop: 10 },
   actionRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8 },
   fill: { flex: 1 },
-  backdrop: { flex: 1, backgroundColor: "rgba(15,42,37,0.45)", justifyContent: "flex-end" },
+  backdrop: { flex: 1, backgroundColor: P(t, "rgba(15,42,37,0.45)", t.c.overlay), justifyContent: "flex-end" },
   sheet: { backgroundColor: t.s.surface, borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingHorizontal: 18, paddingTop: 10, paddingBottom: 22, gap: 12 },
   grab: { alignSelf: "center", width: 44, height: 5, borderRadius: 3, backgroundColor: P(t, "#D6E3DD", t.s.border) },
 });
