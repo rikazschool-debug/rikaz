@@ -1,16 +1,18 @@
+import { tr } from "../../../i18n/tr";
+import { lazy } from "../../../i18n/lazyobj";
 /** قواعد استيراد أولياء الأمور ومطابقة العقود (web: lib/people-import.ts + lib/contract-match.ts). مختبَرة في __tests__/importLib.test.ts. */
 export type Field = { key: string; label: string; required?: boolean; hint: string; syn: string[] };
-export const GUARDIAN_FIELDS: Field[] = [
-  { key: "full_name", label: "اسم ولي الأمر", required: true, hint: "مطلوب", syn: ["اسم ولي الأمر", "ولي الأمر", "اسم ولي الامر", "الاسم"] },
-  { key: "display_name", label: "الاسم المعروض", hint: "اختياري — يُملأ تلقائيًا بالاسم الأول والأخير، ويجب ألا يتكرر لشخص آخر في المؤسسة", syn: ["الاسم المعروض", "اسم العرض", "display name"] },
-  { key: "national_id", label: "هوية ولي الأمر أو إقامته", required: true, hint: "مطلوب — 10 أرقام، يُكتب نصًا", syn: ["هوية ولي الأمر أو إقامته", "هوية ولي الأمر", "رقم هوية ولي الأمر", "هوية ولي الامر", "رقم الهوية"] },
-  { key: "phone", label: "الجوال المعتمد", required: true, hint: "مطلوب — 05XXXXXXXX، يُرسل إليه رمز الدخول", syn: ["الجوال المعتمد", "جوال ولي الأمر", "الجوال", "رقم الجوال", "جوال ولي الامر"] },
-  { key: "email", label: "البريد (اختياري)", hint: "اختياري", syn: ["البريد (اختياري)", "البريد", "البريد الإلكتروني"] },
-  { key: "relationship", label: "صلة القرابة", hint: "أب / أم / أخ / أخت / أخرى", syn: ["صلة القرابة", "القرابة", "صلة ولي الأمر"] },
-  { key: "student_nid", label: "هوية الابن", hint: "هوية الابن أو رقمه في C‑Smart (أحدهما على الأقل)", syn: ["هوية الابن", "هوية الطالب", "رقم هوية الطالب"] },
-  { key: "student_csmart", label: "رقم الابن في C‑Smart", hint: "يُكتب نصًا وتُحفظ الأصفار الأولى", syn: ["رقم الابن في C‑Smart", "رقم الطالب الداخلي", "رقم C-Smart", "C-Smart"] },
-  { key: "school", label: "مدرسة الابن", hint: "اسم المدرسة كما في ركاز — يجب أن تطابق المدرسة الحالية", syn: ["مدرسة الابن", "المدرسة", "مدرسة الطالب"] },
-];
+export const GUARDIAN_FIELDS: Field[] = lazy(() => ([
+  { key: "full_name", label: tr("wp5.importLib.1"), required: true, hint: tr("wp5.importLib.2"), syn: ["اسم ولي الأمر", "ولي الأمر", "اسم ولي الامر", "الاسم"] },
+  { key: "display_name", label: tr("wp5.importLib.6"), hint: tr("wp5.importLib.7"), syn: ["الاسم المعروض", "اسم العرض", "display name"] },
+  { key: "national_id", label: tr("wp5.importLib.9"), required: true, hint: tr("wp5.importLib.10"), syn: ["هوية ولي الأمر أو إقامته", "هوية ولي الأمر", "رقم هوية ولي الأمر", "هوية ولي الامر", "رقم الهوية"] },
+  { key: "phone", label: tr("wp5.importLib.15"), required: true, hint: tr("wp5.importLib.16"), syn: ["الجوال المعتمد", "جوال ولي الأمر", "الجوال", "رقم الجوال", "جوال ولي الامر"] },
+  { key: "email", label: tr("wp5.importLib.21"), hint: tr("wp5.importLib.22"), syn: ["البريد (اختياري)", "البريد", "البريد الإلكتروني"] },
+  { key: "relationship", label: tr("wp5.importLib.25"), hint: tr("wp5.importLib.26"), syn: ["صلة القرابة", "القرابة", "صلة ولي الأمر"] },
+  { key: "student_nid", label: tr("wp5.importLib.29"), hint: tr("wp5.importLib.30"), syn: ["هوية الابن", "هوية الطالب", "رقم هوية الطالب"] },
+  { key: "student_csmart", label: tr("wp5.importLib.33"), hint: tr("wp5.importLib.34"), syn: ["رقم الابن في C‑Smart", "رقم الطالب الداخلي", "رقم C-Smart", "C-Smart"] },
+  { key: "school", label: tr("wp5.importLib.37"), hint: tr("wp5.importLib.38"), syn: ["مدرسة الابن", "المدرسة", "مدرسة الطالب"] },
+]));
 
 export const norm = (s: unknown): string => String(s ?? "").replace(/[\u064B-\u0652\u0640]/g, "").replace(/[أإآ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه").replace(/[:：]/g, "").replace(/\s+/g, " ").trim().toLowerCase();
 export const latinDigits = (s: unknown): string => String(s ?? "").replace(/[\u0660-\u0669]/g, (c) => String(c.charCodeAt(0) - 0x0660)).replace(/[\u06F0-\u06F9]/g, (c) => String(c.charCodeAt(0) - 0x06f0));
@@ -28,7 +30,7 @@ export function normPhone(p: unknown): string | null {
   return null;
 }
 export const isNationalId = (s: string) => /^[12]\d{9}$/.test(s);
-const REL: Record<string, string> = { [norm("أب")]: "father", [norm("الأب")]: "father", [norm("والد")]: "father", [norm("أم")]: "mother", [norm("الأم")]: "mother", [norm("والدة")]: "mother", [norm("أخ")]: "brother", [norm("أخت")]: "sister", [norm("أخرى")]: "other" };
+const REL: Record<string, string> = { [norm("أب")]: "father", [norm("الأب")]: "father", [norm("والد")]: "father", [norm("أم")]: "mother", [norm("الأم")]: "mother", [norm("والدة")]: "mother", [norm("أخ")]: "brother", [norm("أخت")]: "sister", [norm("أخرى")]: "other" , father: "father", mother: "mother", brother: "brother", sister: "sister", other: "other", parent: "father", guardian: "father" };
 export const relCode = (s: unknown): string => { const r = norm(s); return r ? REL[r] ?? "" : "father"; };
 
 export type RawRow = { sheet: string; line: number; values: Record<string, string> };
@@ -39,7 +41,7 @@ const HAS_AR = /[\u0600-\u06FF]/;
 /** صف العناوين (سطر أو سطران) الأكثر مطابقة؛ عمود الاسم لازم. */
 function findHeader(g: (string | null)[][], fields: Field[]) {
   const syn = new Map<string, string>();
-  for (const f of fields) for (const s of f.syn) syn.set(norm(s), f.key);
+  for (const f of fields) { syn.set(norm(f.label), f.key); for (const s of f.syn) syn.set(norm(s), f.key); }
   let best: { row: number; depth: number; map: Record<string, number>; width: number; heads: string[] } | null = null;
   const lim = Math.min(g.length, 60);
   for (let r = 0; r < lim; r++) for (const depth of [1, 2]) {
@@ -78,11 +80,11 @@ export function parseGuardianSheets(sheets: Sheet[], override?: Record<string, n
       const prev = rows[rows.length - 1]?.values;
       const echo = !!prev && !!values["national_id"] && prev["national_id"] === values["national_id"];
       if (!values["full_name"] || !HAS_AR.test(values["full_name"])) { if (!keyed || echo) continue; values["full_name"] = HAS_AR.test(values["full_name"] ?? "") ? values["full_name"]! : ""; }
-      if (fields.some((f) => norm(values[f.key]) === norm(f.label))) continue;
+      if (fields.some((f) => [f.label, ...f.syn].some((x) => norm(values[f.key]) === norm(x)))) continue;
       rows.push({ sheet: sh.name, line: r + 1, values });
     }
   }
-  if (!count) problems.push("لم يُعثر على صف عناوين معروف (يلزم عمود الاسم وعمود آخر على الأقل)");
+  if (!count) problems.push(tr("wp5.importLib.53"));
   return { rows, mapping, heads, width, sheets: count, problems };
 }
 
@@ -96,17 +98,17 @@ export function checkGuardianRows(rows: RawRow[], schoolName: string): GuardianC
     const snid = latinDigits(v["student_nid"]).replace(/\D/g, "");
     const scs = normCsmart(v["student_csmart"]);
     const rel = relCode(v["relationship"]);
-    if (!(v["full_name"] ?? "").trim()) e.push("اسم ولي الأمر مطلوب");
-    if (!isNationalId(nid)) e.push("هوية ولي الأمر 10 أرقام تبدأ بـ1 أو 2");
-    if (!ph) e.push("الجوال المعتمد غير صالح (05XXXXXXXX)");
-    if (!rel) e.push("صلة القرابة: أب / أم / أخ / أخت / أخرى");
-    if (snid && !isNationalId(snid)) e.push("هوية الابن 10 أرقام");
-    if (scs === "") e.push("رقم C‑Smart غير صالح");
-    if (!snid && !scs) e.push("أدخل هوية الابن أو رقمه في C‑Smart");
-    if ((v["school"] ?? "").trim() && norm(v["school"]) !== norm(schoolName)) e.push(`المدرسة «${v["school"]}» ليست المدرسة الحالية — استورد صفوفها من مدرستها`);
-    if (nid && ph) { const p = phoneOf.get(nid); if (p && p !== ph) e.push("ولي الأمر نفسه بجوالين مختلفين في الملف"); phoneOf.set(nid, ph); }
+    if (!(v["full_name"] ?? "").trim()) e.push(tr("wp5.importLib.54"));
+    if (!isNationalId(nid)) e.push(tr("wp5.importLib.55"));
+    if (!ph) e.push(tr("wp5.importLib.56"));
+    if (!rel) e.push(tr("wp5.importLib.57"));
+    if (snid && !isNationalId(snid)) e.push(tr("wp5.importLib.58"));
+    if (scs === "") e.push(tr("wp5.importLib.59"));
+    if (!snid && !scs) e.push(tr("wp5.importLib.60"));
+    if ((v["school"] ?? "").trim() && norm(v["school"]) !== norm(schoolName)) e.push(tr("wp5.importLib.61", { v0: v["school"] }));
+    if (nid && ph) { const p = phoneOf.get(nid); if (p && p !== ph) e.push(tr("wp5.importLib.62")); phoneOf.set(nid, ph); }
     const pair = `${nid}|${snid || scs}`;
-    if (nid && (snid || scs)) { if (pairs.has(pair)) e.push("العلاقة نفسها مكررة في الملف"); pairs.add(pair); }
+    if (nid && (snid || scs)) { if (pairs.has(pair)) e.push(tr("wp5.importLib.63")); pairs.add(pair); }
     return { errors: e, payload: { full_name: (v["full_name"] ?? "").replace(/\s+/g, " ").trim(), display_name: (v["display_name"] ?? "").replace(/\s+/g, " ").trim(), national_id: nid, phone: ph ?? "", email: (v["email"] ?? "").trim(), relationship: rel, student_nid: snid, student_csmart: scs ?? "" } };
   });
 }

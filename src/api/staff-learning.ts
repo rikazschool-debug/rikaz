@@ -1,5 +1,7 @@
+import { getLang, localeOf } from "../i18n/core";
 import { supabase } from "./client";
 
+import { tr } from "../i18n/tr";
 /**
  * الفصول الرقمية + الواجبات والاختبارات للكادر الإداري (ws/15): نفس استعلامات الويب حرفيا.
  * المصدر: smart-school-management routes/app/classrooms.index.tsx, classrooms.section.$id.tsx, homework.index.tsx,
@@ -15,8 +17,7 @@ const ok = <T,>(r: { data: unknown; error: unknown }): T => { if (r.error) throw
 const rpc = async <T,>(name: string, args: Record<string, unknown>): Promise<T> => ok<T>(await db.rpc(name, args));
 
 /** وقت الرياض بصيغة الويب (ar-SA ميلادي، أرقام لاتينية، تاريخ متوسط + وقت قصير). */
-const fmt = new Intl.DateTimeFormat("ar-SA-u-ca-gregory-nu-latn", { timeZone: "Asia/Riyadh", dateStyle: "medium", timeStyle: "short" });
-export const schoolTime = (v: string | null | undefined) => (v ? fmt.format(new Date(v)) : "—");
+export const schoolTime = (v: string | null | undefined) => (v ? new Intl.DateTimeFormat(localeOf(getLang(), true), { timeZone: "Asia/Riyadh", dateStyle: "medium", timeStyle: "short" }).format(new Date(v)) : "—");
 
 /* ---------- الفصول الرقمية ---------- */
 export type SectionRoomRow = { id: string; title: string; stage?: string | null; grade?: string | null; section?: string | null; year?: string | null; subjects?: number | null; teachers?: number | null; students?: number | null; posts?: number | null; mine?: boolean | null };
@@ -122,8 +123,8 @@ export function examAnswersText(body: string): string {
   try {
     const v = JSON.parse(body) as { form?: unknown; answers?: unknown };
     if (typeof v?.form !== "string" || !Array.isArray(v.answers)) return body;
-    const one = (a: unknown) => (Array.isArray(a) ? (a.length ? a.map((j) => String.fromCharCode(65 + Number(j))).join("، ") : "بدون إجابة") : a === null ? "غير محسومة" : String(a));
-    return `النموذج ${v.form}\n` + v.answers.map((a, i) => `${i + 1}: ${one(a)}`).join("\n");
+    const one = (a: unknown) => (Array.isArray(a) ? (a.length ? a.map((j) => String.fromCharCode(65 + Number(j))).join(tr("wp5b.staff-learning.1")) : tr("wp5b.staff-learning.2")) : a === null ? tr("wp5b.staff-learning.3") : String(a));
+    return tr("wp5b.staff-learning.4", { form: v.form }) + v.answers.map((a, i) => `${i + 1}: ${one(a)}`).join("\n");
   } catch { return body; }
 }
 

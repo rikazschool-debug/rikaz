@@ -12,7 +12,9 @@ import { CT_KEYS, ctHeaderMap, sha256Hex, type CtKey } from "./importLib";
 import { pickWorkbook } from "./pickSheet";
 import { ltr } from "./kit";
 
-const LABEL: Record<CtKey, string> = { nid: "رقم الهوية / الإقامة", status: "حالة العقد", type: "نوع العقد", year: "العام الدراسي (اختياري)" };
+import { tr } from "../../../i18n/tr";
+import { lazy } from "../../../i18n/lazyobj";
+const LABEL: Record<CtKey, string> = lazy(() => ({ nid: tr("wp5.ContractMatch.1"), status: tr("wp5.ContractMatch.2"), type: tr("wp5.ContractMatch.3"), year: tr("wp5.ContractMatch.4") }));
 const show = (s: CtSide) => [s.year, s.status, s.type].map((x) => x ?? "—").join(" · ");
 
 export function ContractMatch({ school, onClose, onDone, initial }: { school: string; onClose: () => void; onDone: () => void; initial?: { name: string; grid: string[][] } }) {
@@ -41,15 +43,15 @@ export function ContractMatch({ school, onClose, onDone, initial }: { school: st
     try {
       const w = await pickWorkbook(); if (!w) return;
       const g = w.sheets[0]!.txt.map((r) => r.map((c) => String(c ?? "")));
-      if (!g.length) throw new Error("الملف فارغ");
+      if (!g.length) throw new Error(tr("wp5.ContractMatch.5"));
       const f = ctHeaderMap(g);
       setGrid(g); setFname(w.name); setHdr(f.row); setMap(f.map);
-    } catch (e) { setMsg({ tone: "error", t: e instanceof Error ? e.message : "تعذّرت قراءة الملف" }); }
+    } catch (e) { setMsg({ tone: "error", t: e instanceof Error ? e.message : tr("wp5.ContractMatch.6") }); }
   };
   const preview = async () => {
-    if (!year) return setMsg({ tone: "error", t: "اختر العام الدراسي" });
-    if (map.nid === undefined || map.status === undefined || map.type === undefined) return setMsg({ tone: "error", t: "حدّد أعمدة الهوية وحالة العقد ونوع العقد" });
-    if (!rows.length) return setMsg({ tone: "error", t: "الملف فارغ — لا توجد صفوف بعد العناوين" });
+    if (!year) return setMsg({ tone: "error", t: tr("wp5.ContractMatch.7") });
+    if (map.nid === undefined || map.status === undefined || map.type === undefined) return setMsg({ tone: "error", t: tr("wp5.ContractMatch.8") });
+    if (!rows.length) return setMsg({ tone: "error", t: tr("wp5.ContractMatch.9") });
     setOkMsg(null);
     if (await run(async () => { setPlan(await ctPreview(school, year, rows)); setFull(false); }, "")) setMsg(null);
   };
@@ -58,7 +60,7 @@ export function ContractMatch({ school, onClose, onDone, initial }: { school: st
     if (await run(async () => {
       const hash = sha256Hex(JSON.stringify(rows.map((r) => [r.nid, r.status, r.type, r.year])));
       const d = await ctApply(school, year, rows, hash, full);
-      setOkMsg(d?.already ? "هذا الكشف اعتُمد سابقًا لنفس العام — لم يتغير شيء" : `اعتُمدت المطابقة: ${d.matched} مطابق، ${d.missing} غير موجود في الكشف`);
+      setOkMsg(d?.already ? tr("wp5.ContractMatch.10") : tr("wp5.ContractMatch.11", { matched: d.matched, missing: d.missing }));
       reset(); setPlan(null); onDone();
     }, "")) setMsg(null);
   };
@@ -69,57 +71,57 @@ export function ContractMatch({ school, onClose, onDone, initial }: { school: st
   const blocked = !plan || plan.empty || plan.year_mismatch.length > 0 || (changedX.length > 0 && !full) || changedM.length + changedX.length === 0;
   const yearName = info.data?.years.find((y) => y.id === year)?.name;
   const schoolName = info.data?.name ?? "…";
-  const colOpts = [{ value: "", label: "—" }, ...(grid?.[hdr] ?? []).map((h, i) => ({ value: String(i), label: h || `عمود ${i + 1}` }))];
+  const colOpts = [{ value: "", label: "—" }, ...(grid?.[hdr] ?? []).map((h, i) => ({ value: String(i), label: h || tr("wp5.ContractMatch.12", { v0: i + 1 }) }))];
 
   return (
-    <SSubPage title="مطابقة العقود" onBack={onClose}>
+    <SSubPage title={tr("wp5.ContractMatch.47")} onBack={onClose}>
       {node}
       {okMsg ? <Notice tone="success">{okMsg}</Notice> : null}
-      <FormCard title="المدرسة والعام">
-        <Line k="المدرسة" v={schoolName} />
-        <PickField label="العام الدراسي" value={year} placeholder="اختر العام" options={(info.data?.years ?? []).map((y) => ({ value: y.id, label: `${y.name}${y.is_current ? " (الحالي)" : ""}` }))} onChange={(v) => { setYear(v); setPlan(null); }} />
-        {info.data && !info.data.years.length ? <Hint tone="danger">لا توجد أعوام دراسية لهذه المدرسة — أضفها من «الإعداد الأكاديمي».</Hint> : null}
+      <FormCard title={tr("wp5.ContractMatch.18")}>
+        <Line k={tr("wp5.ContractMatch.13")} v={schoolName} />
+        <PickField label={tr("wp5.ContractMatch.14")} value={year} placeholder={tr("wp5.ContractMatch.15")} options={(info.data?.years ?? []).map((y) => ({ value: y.id, label: `${y.name}${y.is_current ? tr("wp5.ContractMatch.16") : ""}` }))} onChange={(v) => { setYear(v); setPlan(null); }} />
+        {info.data && !info.data.years.length ? <Hint tone="danger">{tr("wp5.ContractMatch.17")}</Hint> : null}
       </FormCard>
-      <FormCard title="ملف كشف العقود" hint="من منصة مدارس، افتح حسابات الطلاب، وحدّد العام الدراسي المطلوب، ثم صدّر كشف الطلاب الكامل للمدرسة. اختر نفس العام الدراسي هنا وارفع ملف Excel لمطابقة العقود برقم الهوية أو الإقامة.">
-        <StaffActions><StaffBtn title={fname ? "تغيير الملف" : "اختيار ملف Excel"} disabled={busy} onPress={() => void pick()} /></StaffActions>
+      <FormCard title={tr("wp5.ContractMatch.21")} hint={tr("wp5.ContractMatch.22")}>
+        <StaffActions><StaffBtn title={fname ? tr("wp5.ContractMatch.19") : tr("wp5.ContractMatch.20")} disabled={busy} onPress={() => void pick()} /></StaffActions>
         {fname ? <Hint>{fname}</Hint> : null}
       </FormCard>
       {grid ? (
-        <FormCard title="أعمدة الملف" hint={map.nid === undefined ? "لم يُتعرّف على العناوين، حدّدها يدويًا" : undefined}>
-          <PickField label="صف العناوين" value={String(hdr)} options={grid.slice(0, 15).map((_, i) => ({ value: String(i), label: String(i + 1) }))} onChange={(v) => { setHdr(+v); setPlan(null); }} />
+        <FormCard title={tr("wp5.ContractMatch.26")} hint={map.nid === undefined ? tr("wp5.ContractMatch.27") : undefined}>
+          <PickField label={tr("wp5.ContractMatch.23")} value={String(hdr)} options={grid.slice(0, 15).map((_, i) => ({ value: String(i), label: String(i + 1) }))} onChange={(v) => { setHdr(+v); setPlan(null); }} />
           {CT_KEYS.map((k) => (
             <PickField key={k} label={LABEL[k]} value={map[k] === undefined ? "" : String(map[k])} options={colOpts} onChange={(v) => { setMap({ ...map, [k]: v === "" ? undefined : +v }); setPlan(null); }} />
           ))}
-          <Hint>{`${rows.length} صفًا بعد العناوين`}</Hint>
-          <StaffActions><StaffBtn title="معاينة المطابقة" disabled={busy} onPress={() => void preview()} /></StaffActions>
+          <Hint>{tr("wp5.ContractMatch.24", { length: rows.length })}</Hint>
+          <StaffActions><StaffBtn title={tr("wp5.ContractMatch.25")} disabled={busy} onPress={() => void preview()} /></StaffActions>
         </FormCard>
       ) : null}
       {plan ? (
         <View style={{ gap: 12 }}>
-          <Notice tone="info">{`النطاق: ${schoolName} — العام ${yearName ?? ""} (كل طلاب المدرسة؛ غير الموجودين = الطلاب المنتظمون فقط)`}</Notice>
-          {plan.empty ? <Notice tone="warning">الملف فارغ أو لا يحتوي أرقام هوية — لا يمكن الاعتماد.</Notice> : null}
-          {plan.year_mismatch.length > 0 ? <Notice tone="warning">{`العام في الملف (${plan.year_mismatch.join("، ")}) لا يطابق العام المختار (${plan.year}) — الاعتماد موقوف.`}</Notice> : null}
-          <Tiles onPick={() => undefined} items={[{ key: "m", label: "مطابقون", n: plan.matched.length }, { key: "x", label: "غير موجودين في الملف", n: plan.missing.length }, { key: "u", label: "هويات غير موجودة في ركاز", n: plan.unknown.length }, { key: "p", label: "أخطاء للمراجعة", n: plan.problems.length + plan.no_id_rows, warn: plan.problems.length + plan.no_id_rows > 0 }]} />
-          {newer.length > 0 ? <Notice tone="warning">{`تنبيه: ${newer.length} طالب لديهم بيانات عقد من عام أحدث — لن تُستبدل بهذا الكشف: ${newer.map((m) => m.name).join("، ")}`}</Notice> : null}
+          <Notice tone="info">{tr("wp5.ContractMatch.28", { schoolName, v1: yearName ?? "" })}</Notice>
+          {plan.empty ? <Notice tone="warning">{tr("wp5.ContractMatch.29")}</Notice> : null}
+          {plan.year_mismatch.length > 0 ? <Notice tone="warning">{tr("wp5.ContractMatch.31", { v0: plan.year_mismatch.join(tr("wp5.ContractMatch.30")), year: plan.year })}</Notice> : null}
+          <Tiles onPick={() => undefined} items={[{ key: "m", label: tr("wp5.ContractMatch.32"), n: plan.matched.length }, { key: "x", label: tr("wp5.ContractMatch.33"), n: plan.missing.length }, { key: "u", label: tr("wp5.ContractMatch.34"), n: plan.unknown.length }, { key: "p", label: tr("wp5.ContractMatch.35"), n: plan.problems.length + plan.no_id_rows, warn: plan.problems.length + plan.no_id_rows > 0 }]} />
+          {newer.length > 0 ? <Notice tone="warning">{tr("wp5.ContractMatch.36", { length: newer.length, v1: newer.map((m) => m.name).join(tr("wp5.ContractMatch.30")) })}</Notice> : null}
           {plan.problems.length > 0 ? (
-            <FormCard title="أخطاء (لن تُطبّق على أصحابها)">
-              {plan.problems.map((p, i) => <Hint key={i}>{`سطر ${p.line}: ${ltr(p.nid)} — ${p.why}`}</Hint>)}
+            <FormCard title={tr("wp5.ContractMatch.38")}>
+              {plan.problems.map((p, i) => <Hint key={i}>{tr("wp5.ContractMatch.37", { line: p.line, v1: ltr(p.nid), why: p.why })}</Hint>)}
             </FormCard>
           ) : null}
           {plan.unknown.length > 0 ? (
-            <FormCard title="هويات غير موجودة في ركاز (لن يُنشأ طالب)">
-              {plan.unknown.map((p, i) => <Hint key={i}>{`سطر ${p.line}: ${ltr(p.nid)}`}</Hint>)}
+            <FormCard title={tr("wp5.ContractMatch.40")}>
+              {plan.unknown.map((p, i) => <Hint key={i}>{tr("wp5.ContractMatch.39", { line: p.line, v1: ltr(p.nid) })}</Hint>)}
             </FormCard>
           ) : null}
           {changedM.length + changedX.length > 0 ? (
-            <FormCard title="التغييرات (قبل ← بعد)" hint="العام · الحالة · النوع">
+            <FormCard title={tr("wp5.ContractMatch.42")} hint={tr("wp5.ContractMatch.43")}>
               {changedM.map((m) => <Line key={m.id} k={m.name} v={`${show(m.old)}  ←  ${show(m.new)}`} />)}
-              {changedX.map((m) => <Line key={m.id} k={m.name} v={`${show(m.old)}  ←  يحتاج تحديث · لا يوجد · لا يوجد`} />)}
+              {changedX.map((m) => <Line key={m.id} k={m.name} v={tr("wp5.ContractMatch.41", { v0: show(m.old) })} />)}
             </FormCard>
           ) : null}
-          {changedX.length > 0 ? <Toggle label={`أؤكد أن هذا الملف هو الكشف الكامل لـ${schoolName} للعام ${yearName ?? ""}. سيتغير ${changedX.length} طالب إلى «يحتاج تحديث / لا يوجد».`} value={full} onChange={setFull} /> : null}
-          {changedM.length + changedX.length === 0 && !plan.empty ? <Hint>لا يوجد ما يتغير.</Hint> : null}
-          <StaffActions><StaffBtn title={`اعتماد المطابقة (${changedM.length + changedX.length} طالب)`} disabled={blocked || busy} onPress={() => void apply()} /></StaffActions>
+          {changedX.length > 0 ? <Toggle label={tr("wp5.ContractMatch.44", { schoolName, v1: yearName ?? "", length: changedX.length })} value={full} onChange={setFull} /> : null}
+          {changedM.length + changedX.length === 0 && !plan.empty ? <Hint>{tr("wp5.ContractMatch.45")}</Hint> : null}
+          <StaffActions><StaffBtn title={tr("wp5.ContractMatch.46", { v0: changedM.length + changedX.length })} disabled={blocked || busy} onPress={() => void apply()} /></StaffActions>
         </View>
       ) : null}
     </SSubPage>
