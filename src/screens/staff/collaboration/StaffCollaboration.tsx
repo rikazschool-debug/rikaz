@@ -18,7 +18,8 @@ import { useAuth } from "../../../hooks/useAuth";
 import { useLoad, errorText } from "../../../hooks/useLoad";
 import { Thread } from "../../shared/Conversations";
 import { PendingList, pickDocuments, pickImages, type PickedFile } from "../../shared/ChatMedia";
-import { CO_ROLE, RES_INTERNAL_NOTE, RES_KIND, canDeleteMaterial, fmtD, standardGrades } from "../../../lib/staffCaps.events";
+import { CO_ROLE, RES_KIND, canDeleteMaterial, fmtD, standardGrades } from "../../../lib/staffCaps.events";
+import { internalNote } from "../eval/sv/resmodel";
 import { PickField, Sheet } from "../events/shared";
 import { useChoose } from "../../../components/ChoiceSheet";
 import { T } from "../../../theme/teacher";
@@ -91,7 +92,7 @@ export const Library: React.FC<{ org: string; school: string | null; role: strin
       {sup ? (
         shelf.loading && !shelf.data ? <DataState loading /> : shelf.error ? <DataState error onRetry={shelf.reload} /> : !shelf.data?.length ? <DataState empty emptyTitle={tr("wp12.col.17")} /> : (
           <View style={{ gap: 10 }}>
-            <AppText color={T.text2} style={s.cap}>{RES_INTERNAL_NOTE}</AppText>
+            <AppText color={T.text2} style={s.cap}>{internalNote()}</AppText>
             {shelf.data.map((r) => (
               <SCard key={r.id}>
                 <View style={s.head}><BookOpen size={18} color={T.primary} /><AppText weight="extrabold" color={T.ink} style={[s.t, { flex: 1 }]}>{r.title}</AppText></View>

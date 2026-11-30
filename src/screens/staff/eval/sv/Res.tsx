@@ -38,7 +38,7 @@ export function ResourcesTab({ org, me, go, initialView, initialId }: { org: str
     <>
       <SChips items={items} value={view} onChange={(v) => { setView(v as R.ResView); setId(undefined); }} label={tr("wp4.sup.9")} />
       {view === "portfolio" ? <Portfolio org={org} me={me} go={go} /> : view === "dashboard" ? <Dashboard org={org} go={go} /> : (<>
-        <AppText color={th.s.text2} style={{ fontSize: 12.5, lineHeight: 20 }}>{tr("wp4.res.124", { n1: R.INTERNAL_NOTE })}</AppText>
+        <AppText color={th.s.text2} style={{ fontSize: 12.5, lineHeight: 20 }}>{tr("wp4.res.124", { n1: R.internalNote() })}</AppText>
         {list.error ? <Notice tone="error">{tr("wp4.res.125")}</Notice> : list.loading ? <Notice tone="info">{tr("wp4.evl.122")}</Notice> :
           id ? <ResourceDetailView id={id} onBack={() => { setId(undefined); list.reload(); }} onOpen={setId} /> :
           view === "library" ? <Library list={(list.data ?? []).filter((r) => r.status === "published")} open={setId} /> :
@@ -129,13 +129,13 @@ function ResourceDetailView({ id, onBack, onOpen }: { id: string; onBack: () => 
       if (up.error) throw up.error;
     } catch (e) { await rpc("sv5_res_remove_file", { _res: r.id, _file: rec.id }).catch(() => undefined); throw e; }
   }, tr("wp4.res.29"), reload);
-  const share = () => shareTable(`${R.RES_KIND[r.kind]}: ${r.title}`, [tr("wp4.res.30", { n1: r.version, n2: R.RES_STATUS[r.status] }), tr("wp4.res.31", { n1: r.domain, n2: r.source, n3: r.usage_rights }), R.INTERNAL_NOTE], [tr("wp4.res.32"), tr("wp4.res.33")], [[tr("wp4.res.26"), r.summary], [tr("wp4.res.34"), r.body], ...r.file_list.map((f) => [tr("wp4.res.35"), f.name])]);
+  const share = () => shareTable(`${R.RES_KIND[r.kind]}: ${r.title}`, [tr("wp4.res.30", { n1: r.version, n2: R.RES_STATUS[r.status] }), tr("wp4.res.31", { n1: r.domain, n2: r.source, n3: r.usage_rights }), R.internalNote()], [tr("wp4.res.32"), tr("wp4.res.33")], [[tr("wp4.res.26"), r.summary], [tr("wp4.res.34"), r.body], ...r.file_list.map((f) => [tr("wp4.res.35"), f.name])]);
   return (<>
     {node}{ask.node}
     <StaffActions><Button title={tr("wp4.evl.40")} variant="ghost" onPress={onBack} /><Button title={tr("wp4.pd.118")} variant="secondary" onPress={() => void share()} /></StaffActions>
     <SSection title={r.title} />
     <AppText color={th.s.text2} style={{ fontSize: 12.5 }}>{tr("wp4.res.131", { n1: R.RES_KIND[r.kind], n2: R.RES_STATUS[r.status], n3: ltr(r.version) })}</AppText>
-    <Notice tone="info">{R.INTERNAL_NOTE}</Notice>
+    <Notice tone="info">{R.internalNote()}</Notice>
     {([[tr("wp4.res.20"), r.scope], [tr("wp4.sup.124"), r.domain || "—"], [tr("wp4.res.36"), r.subjects.join(tr("wp4.sup.41")) || "—"], [tr("wp4.res.37"), r.stages.join(tr("wp4.sup.41")) || "—"], [tr("wp4.res.8"), r.keywords.join(tr("wp4.sup.41")) || "—"], [tr("wp4.pd.35"), r.source || "—"], [tr("wp4.res.25"), r.usage_rights || "—"], [tr("wp4.res.38"), r.creator], [tr("wp4.res.39"), r.publisher ? `${r.publisher} — ${riyadhText(r.published_at)}` : tr("wp4.res.40")]] as const).map(([k, v]) => <AppText key={k} color={th.s.ink} style={{ fontSize: 13.5, lineHeight: 22 }}>{k}: {v}</AppText>)}
     {r.review_note ? <Notice tone="info">{tr("wp4.pd.50", { n1: r.review_note })}</Notice> : null}
     <StaffActions>
@@ -173,16 +173,16 @@ function Portfolio({ org, me, go }: { org: string; me: SvMe; go: Go }) { const t
   if (list.error) return <Notice tone="error">{tr("wp4.res.133")}</Notice>;
   const all = list.data ?? []; const rows = P.filterPf(all, f); const pending = all.filter((x) => x.can_review);
   const teachers = [...new Map(all.map((x) => [x.teacher_id, x.teacher])).entries()].sort((a, b) => a[1].localeCompare(b[1], "ar"));
-  const exp = () => shareTable(tr("wp4.res.3"), [f.teacher && tr("wp4.pd.80", { n1: teachers.find((t) => t[0] === f.teacher)?.[1] ?? "" }), f.year && tr("wp4.res.54", { n1: f.year }), f.term && tr("wp4.lo.128", { n1: f.term }), f.domain && tr("wp4.res.55", { n1: P.PF_DOMAIN[f.domain] }), f.status && tr("wp4.res.56", { n1: P.PF_STATUS[f.status] }), P.PF_NOTE].filter(Boolean) as string[], P.PF_HEADERS, P.pfRows(rows));
+  const exp = () => shareTable(tr("wp4.res.3"), [f.teacher && tr("wp4.pd.80", { n1: teachers.find((t) => t[0] === f.teacher)?.[1] ?? "" }), f.year && tr("wp4.res.54", { n1: f.year }), f.term && tr("wp4.lo.128", { n1: f.term }), f.domain && tr("wp4.res.55", { n1: P.PF_DOMAIN[f.domain] }), f.status && tr("wp4.res.56", { n1: P.PF_STATUS[f.status] }), P.pfNote()].filter(Boolean) as string[], P.PF_HEADERS, P.pfRows(rows));
   return (<>
-    <Notice tone="info">{tr("wp4.res.134", { n1: P.PF_NOTE })}</Notice>
+    <Notice tone="info">{tr("wp4.res.134", { n1: P.pfNote() })}</Notice>
     <StaffActions>
       {mySchools.length && !adding ? <Button title={tr("wp4.res.57")} onPress={() => setAdding(true)} /> : null}
       {rows.length ? <Button title={tr("wp4.res.58")} variant="secondary" onPress={() => void exp()} /> : null}
     </StaffActions>
     {teachers.length > 1 ? <SelectField label={tr("wp4.evl.20")} value={f.teacher} options={[{ value: "", label: tr("wp4.evl.30") }, ...teachers.map(([v, l]) => ({ value: v, label: l }))]} onChange={(v) => setF({ ...f, teacher: v })} /> : null}
-    <SelectField label={tr("wp4.res.59")} value={f.year} options={ALL(tr("wp4.res.60"), uniq(all.map((x) => x.year ?? P.NO_YEAR)))} onChange={(v) => setF({ ...f, year: v })} />
-    <SelectField label={tr("wp4.lo.136")} value={f.term} options={ALL(tr("wp4.lo.129"), uniq(all.map((x) => x.term ?? P.NO_TERM)))} onChange={(v) => setF({ ...f, term: v })} />
+    <SelectField label={tr("wp4.res.59")} value={f.year} options={ALL(tr("wp4.res.60"), uniq(all.map((x) => x.year ?? P.noYear())))} onChange={(v) => setF({ ...f, year: v })} />
+    <SelectField label={tr("wp4.lo.136")} value={f.term} options={ALL(tr("wp4.lo.129"), uniq(all.map((x) => x.term ?? P.noTerm())))} onChange={(v) => setF({ ...f, term: v })} />
     <SelectField label={tr("wp4.sup.124")} value={f.domain} options={[{ value: "", label: tr("wp4.res.11") }, ...mp(P.PF_DOMAIN)]} onChange={(v) => setF({ ...f, domain: v })} />
     <SelectField label={tr("wp4.evl.88")} value={f.status} options={[{ value: "", label: tr("wp4.res.61") }, ...mp(P.PF_STATUS)]} onChange={(v) => setF({ ...f, status: v })} />
     {adding ? <Candidates schools={mySchools} onDone={() => { setAdding(false); list.reload(); }} /> : null}
@@ -265,9 +265,9 @@ function Dashboard({ org, go }: { org: string; go: Go }) { const tr = useT(); co
   const [openKey, setOpenKey] = useState<string | null>(null);
   const q = useLoad(() => rpc<D.Dash>("sv5_dash", { _org: org, _school: f.school || null, _from: f.from, _to: f.to }), [org, f.school, f.from, f.to]);
   const d = q.data; const open = d?.indicators.find((i) => i.key === openKey) ?? null;
-  const filt = () => [tr("wp4.res.107", { n1: f.from, n2: f.to }), f.school ? tr("wp4.lo.173", { n1: d?.schools.find((s) => s.id === f.school)?.name ?? "" }) : tr("wp4.res.108"), tr("wp4.res.109", { n1: d?.scope ?? "" }), tr("wp4.res.110", { n1: riyadhText(d?.generated_at) }), D.DASH_NOTE];
+  const filt = () => [tr("wp4.res.107", { n1: f.from, n2: f.to }), f.school ? tr("wp4.lo.173", { n1: d?.schools.find((s) => s.id === f.school)?.name ?? "" }) : tr("wp4.res.108"), tr("wp4.res.109", { n1: d?.scope ?? "" }), tr("wp4.res.110", { n1: riyadhText(d?.generated_at) }), D.dashNote()];
   return (<>
-    <Notice tone="info">{D.DASH_NOTE}</Notice>
+    <Notice tone="info">{D.dashNote()}</Notice>
     <DateField label={tr("wp4.sup.208")} value={f.from} onChange={(v) => setF({ ...f, from: v })} />
     <DateField label={tr("wp4.sup.209")} value={f.to} onChange={(v) => setF({ ...f, to: v })} />
     {(d?.schools.length ?? 0) > 1 || f.school ? <SelectField label={tr("wp4.evl.21")} value={f.school} options={[{ value: "", label: tr("wp4.res.108") }, ...(d?.schools ?? []).map((s) => ({ value: s.id, label: s.name }))]} onChange={(v) => { setF({ ...f, school: v }); setOpenKey(null); }} /> : null}
