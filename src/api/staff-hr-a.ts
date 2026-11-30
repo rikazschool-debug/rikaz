@@ -4,6 +4,8 @@
  * كل القراءات والكتابات عبر نفس دوال hr_* في الويب؛ الخادم يحدد النطاق والحقول المخفية.
  */
 import { supabase } from "./client";
+import "../i18n/dict";
+import { translate as t } from "../i18n/core";
 
 type Json = Record<string, unknown>;
 export async function rpc<T>(name: string, args: Json = {}): Promise<T> {
@@ -92,14 +94,14 @@ export async function docUpload(org: string, p: Json, file: { uri: string; name:
     if (!up.error) { err = null; break; }
     err = up.error;
   }
-  if (err) throw new Error("فشل رفع الملف؛ أعد المحاولة");
+  if (err) throw new Error(t("adm.uploadFailed"));
   await rpc<unknown>("hr_doc_upload_done", { _version: s.version_id });
 }
 /** رابط مؤقت (60 ثانية) لفتح الملف الخاص. */
 export async function docFileUrl(versionId: string): Promise<string> {
   const f = await rpc<{ storage_path: string; name: string }>("hr_doc_file", { _version: versionId });
   const { data, error } = await supabase.storage.from("rikaz-files").createSignedUrl(f.storage_path, 60, { download: f.name });
-  if (error || !data) throw new Error("تعذر فتح الملف أو ليست لديك صلاحية");
+  if (error || !data) throw new Error(t("hr.fileOpenDenied"));
   return data.signedUrl;
 }
 
@@ -164,14 +166,20 @@ export const pdHours = (org: string, from: string, to: string) => rpc<{ schools:
 /* ---------- الجولة 2: حساب دخول للموظف الجديد، التصنيفات، الأبناء، العهد ---------- */
 export const CENTRAL = "@central";
 export const HR_DIRECTOR = "tpl:مدير إدارة الموارد البشرية";
-export const TPL_LABELS: Record<string, string> = { "مسؤول صيانة مدارس": "مدير صيانة المدارس", "مسؤول صيانة باصات": "مدير صيانة الباصات", "مسؤول متابعة صيانة المدارس": "متابعة صيانة المدارس", "مسؤول مشتريات": "مسؤول المشتريات", "مسؤول متابعة صيانة الباصات": "متابعة صيانة الباصات", "مسؤول حركة النقل بالمدرسة": "مسؤول حركة النقل", "مسؤول القبول والتسجيل": "مسؤول القبول والتسجيل", "مساعد إداري": "مساعد إداري", "مدير إدارة الموارد البشرية": "مدير إدارة الموارد البشرية", "مسؤول خدمة العملاء": "مسؤول خدمة العملاء / Customer Service Agent" };
+export const TPL_LABELS: Record<string, string> = {
+  get "مسؤول صيانة مدارس"() { return t("hr.tpl.schoolMaint"); }, get "مسؤول صيانة باصات"() { return t("hr.tpl.busMaint"); },
+  get "مسؤول متابعة صيانة المدارس"() { return t("hr.tpl.schoolMaintFollowup"); }, get "مسؤول مشتريات"() { return t("hr.tpl.procurement"); },
+  get "مسؤول متابعة صيانة الباصات"() { return t("hr.tpl.busMaintFollowup"); }, get "مسؤول حركة النقل بالمدرسة"() { return t("hr.tpl.transport"); },
+  get "مسؤول القبول والتسجيل"() { return t("hr.tpl.admissions"); }, get "مساعد إداري"() { return t("hr.tpl.adminAssistant"); },
+  get "مدير إدارة الموارد البشرية"() { return t("hr.tpl.hrDirector"); }, get "مسؤول خدمة العملاء"() { return t("hr.tpl.customerService"); },
+};
 export const hrLoginRoles = (org: string, school: string | null) => (school ? rpc<string[]>("hr_login_roles", { _org: org, _school: school }) : rpc<string[]>("hr_login_central_roles", { _org: org }));
 export type LoginConflict = { kind: string; employee_id?: string };
 export type LoginResult = { conflicts?: LoginConflict[]; employeeId?: string; userId?: string };
 /** يطابق createHrEmployeeLogin في الويب: دالة حافة (hr-create-employee-login) تنشئ الحساب مقفلًا ثم تفتحه بعد حفظ الملف. */
 export async function hrCreateLogin(org: string, base: string, p: Record<string, string>, reason: string | null): Promise<LoginResult> {
   const { data, error } = await supabase.functions.invoke("hr-create-employee-login", { body: { orgId: org, base, p, reason } });
-  if (error) throw new Error("تعذّر الاتصال بخدمة إنشاء الحساب");
+  if (error) throw new Error(t("hr.createLoginFailed"));
   const r = data as (LoginResult & { error?: string }) | null;
   if (r?.error) throw new Error(r.error);
   return r ?? {};

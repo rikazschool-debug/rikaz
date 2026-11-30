@@ -1,4 +1,6 @@
 import { supabase } from "./client";
+import "../i18n/dict";
+import { translate as t } from "../i18n/core";
 import type { EduKind, MarkStatus, TeacherSlot } from "../lib/teacherData";
 
 /**
@@ -30,7 +32,7 @@ export async function fetchMyTimetable(schoolId: string, date: string): Promise<
   return ((data ?? []) as unknown as SlotRow[]).map((s) => ({
     id: s.id, day: s.day, period: s.periods?.name ?? "", sort: s.periods?.sort_order ?? 0,
     start: s.periods?.start_time ?? null, end: s.periods?.end_time ?? null,
-    subject: s.courses?.subjects?.name ?? "مقرر", section: `${s.sections?.grades?.name ?? ""} / ${s.sections?.name ?? ""}`, room: s.rooms?.name ?? "",
+    subject: s.courses?.subjects?.name ?? t("teacher.course"), section: `${s.sections?.grades?.name ?? ""} / ${s.sections?.name ?? ""}`, room: s.rooms?.name ?? "",
   }));
 }
 

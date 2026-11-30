@@ -1,4 +1,6 @@
 import { supabase } from "./client";
+import "../i18n/dict";
+import { translate as t } from "../i18n/core";
 import { CONFIG } from "../config";
 import { clearActiveKey } from "../lib/storage";
 import { digitsOnly, isValidNationalId, isValidOtp } from "../lib/identity";
@@ -29,14 +31,14 @@ export class LoginError extends Error {
 }
 
 const MSG = {
-  invalidId: "أدخل رقم هوية أو إقامة صحيحًا من 10 أرقام.",
-  invalidCode: "أدخل الرمز المكوّن من 6 أرقام.",
-  studentMissing: "أدخل رقم الهوية ورقم الطالب.",
-  network: "تعذّر الاتصال بالخدمة. تأكد من الإنترنت ثم حاول مرة أخرى.",
-  unavailable: "الدخول برقم الهوية غير متاح في التطبيق حاليًا. استخدم منصة ركاز على الويب.",
-  server: "حدث خطأ غير متوقع. حاول مرة أخرى.",
-  badCredentials: "بيانات الدخول غير صحيحة.",
-  rateLimited: "محاولات كثيرة؛ انتظر قليلًا ثم حاول مجددًا.",
+  get invalidId() { return t("auth.invalidId"); },
+  get invalidCode() { return t("auth.invalidCode"); },
+  get studentMissing() { return t("auth.studentMissing"); },
+  get network() { return t("auth.network"); },
+  get unavailable() { return t("auth.unavailable"); },
+  get server() { return t("auth.server"); },
+  get badCredentials() { return t("auth.badCredentials"); },
+  get rateLimited() { return t("auth.rateLimited"); },
 };
 
 type IdResponse = { error?: string; challenge?: string; masked?: string; token?: string };

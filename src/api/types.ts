@@ -1,3 +1,6 @@
+import "../i18n/dict";
+import { translate as t } from "../i18n/core";
+
 export type Role =
   | "platform_admin"
   | "org_owner"
@@ -15,19 +18,19 @@ export type Role =
 
 /** مطابقة لـ ROLE_LABELS في المنصة (src/lib/roles.ts) */
 export const ROLE_LABELS: Record<Role, string> = {
-  platform_admin: "أدمن المنصة",
-  org_owner: "مالك المجموعة",
-  principal: "مدير المدرسة",
-  vice_principal: "الوكيل",
-  dept_head: "رئيس القسم",
-  supervisor: "المشرف التربوي",
-  student_affairs: "شؤون الطلاب والقبول",
-  teacher: "المعلم",
-  guardian: "ولي الأمر",
-  student: "الطالب",
-  counselor: "المرشد الطلابي",
-  nurse: "التوجيه الصحي",
-  security: "الأمن والاستقبال",
+  get platform_admin() { return t("roles.platform_admin"); },
+  get org_owner() { return t("roles.org_owner"); },
+  get principal() { return t("roles.principal"); },
+  get vice_principal() { return t("roles.vice_principal"); },
+  get dept_head() { return t("roles.dept_head"); },
+  get supervisor() { return t("roles.supervisor"); },
+  get student_affairs() { return t("roles.student_affairs"); },
+  get teacher() { return t("roles.teacher"); },
+  get guardian() { return t("roles.guardian"); },
+  get student() { return t("roles.student"); },
+  get counselor() { return t("roles.counselor"); },
+  get nurse() { return t("roles.nurse"); },
+  get security() { return t("roles.security"); },
 };
 
 export type Portal = "student" | "guardian" | "staff";

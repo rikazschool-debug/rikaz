@@ -1,4 +1,6 @@
 import { supabase } from "./client";
+import "../i18n/dict";
+import { translate as t } from "../i18n/core";
 import type { Conversation } from "./family";
 
 /** التعاون: المجتمع المهني (محادثة المجموعة) والمكتبة الرقمية — نفس دوال وجداول المنصة، والوصول يقرره _co_ok في الخادم. */
@@ -8,7 +10,10 @@ const rpc = async <T>(name: string, args: Json): Promise<T> => {
   if (error) throw error;
   return data as unknown as T;
 };
-export const CO_CATEGORIES: Record<string, string> = { activities: "أنشطة", teaching: "مواد تعليمية", worksheets: "أوراق عمل", notes: "مذكرات", summaries: "ملخصات", courses: "دورات" };
+export const CO_CATEGORIES: Record<string, string> = {
+  get activities() { return t("collab.kind.activities"); }, get teaching() { return t("collab.kind.materials"); }, get worksheets() { return t("collab.kind.worksheets"); },
+  get notes() { return t("collab.kind.notes"); }, get summaries() { return t("collab.kind.summaries"); }, get courses() { return t("collab.kind.courses"); },
+};
 export const CO_EMOJI = ["👍", "❤️", "👏", "💡", "🎉"];
 export type Material = {
   id: string; title: string; description: string | null; category: string; author: string; author_name: string | null; author_role: string | null;
@@ -19,7 +24,7 @@ export type CoFile = { id: string; name: string; storage_path: string; size_byte
 export const canCollaborate = (org: string) => rpc<boolean>("_co_ok", { _org: org }).then((r) => !!r);
 export async function fetchCommunity(org: string): Promise<Conversation> {
   const c = await rpc<{ id: string; title: string | null; kind: string }>("co_community", { _org: org });
-  return { id: c.id, title: c.title ?? "المجتمع المهني", kind: c.kind ?? "group" };
+  return { id: c.id, title: c.title ?? t("collab.community"), kind: c.kind ?? "group" };
 }
 const PAGE = 24;
 export async function fetchMaterials(org: string, category: string, search: string, page: number): Promise<{ rows: Material[]; more: boolean }> {

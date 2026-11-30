@@ -1,6 +1,8 @@
 // Ops workstream (ws/14) API: maintenance (mt_*), support (support_*), calls (mq_*), automation (au_*).
 // Mirrors the web RPC contracts exactly (rikazschool-debug/smart-school-management); the server is the authority.
 import { supabase } from "./client";
+import "../i18n/dict";
+import { translate as t } from "../i18n/core";
 
 const rpc = async <T>(name: string, args: Record<string, unknown>): Promise<T> => {
   const { data, error } = await supabase.rpc(name as never, args as never);
@@ -174,7 +176,10 @@ export type MqCaps = {
   sync?: { at: string | null; ok: boolean | null }; dialer_url?: string | null;
 };
 export type MqSection = "live" | "calls" | "followups" | "reports" | "settings";
-export const MQ_LABEL: Record<MqSection, string> = { live: "لوحة الاتصال", calls: "المكالمات", followups: "المتابعات", reports: "تقارير الاتصال", settings: "إعدادات Maqsam" };
+export const MQ_LABEL: Record<MqSection, string> = {
+  get live() { return t("mq.live"); }, get calls() { return t("mq.calls"); }, get followups() { return t("mq.followups"); },
+  get reports() { return t("mq.reports"); }, get settings() { return t("mq.settings"); },
+};
 /** mqSections من الويب (calls-caps.ts). */
 export function mqSections(c: MqCaps): MqSection[] {
   if (!c.enabled) return c.owner ? ["settings"] : [];

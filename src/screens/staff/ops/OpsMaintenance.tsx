@@ -10,7 +10,8 @@ import { useAuth } from "../../../hooks/useAuth";
 import { useLoad } from "../../../hooks/useLoad";
 import { mtMe, type MtKind } from "../../../api/staff-ops";
 import { mtCanFleet, mtHasKind } from "../../../lib/staffCaps.ops";
-import { T } from "../../../theme/teacher";
+import { useTheme } from "../../../theme/ThemeProvider";
+import { useT } from "../../../i18n";
 import { MtRequestList } from "./mt-list";
 import { MtRequestForm } from "./mt-form";
 import { MtRequestDetail } from "./mt-detail";
@@ -20,23 +21,25 @@ import { MT_TITLES } from "./mt-shared";
 type Nav = { view: "list" } | { view: "form" } | { view: "detail"; id: string };
 
 function MaintenanceScreen({ kind, onBack }: { kind: MtKind; onBack: () => void }) {
+  const tr = useT();
+  const th = useTheme();
   const { active } = useAuth();
   const orgId = active?.orgId ?? "";
   const me = useLoad(() => (orgId ? mtMe(orgId) : Promise.resolve(null)), [orgId]);
   const [nav, setNav] = useState<Nav>({ view: "list" });
   const [tab, setTab] = useState<"requests" | "buses">("requests");
-  const t = MT_TITLES[kind];
+  const tt = MT_TITLES[kind];
   const data = me.data;
 
   let body: React.ReactNode = null;
-  if (me.loading) body = <AppText variant="micro" color={T.text2} style={{ padding: 20 }}>جارٍ التحميل…</AppText>;
-  else if (me.error) body = <Notice tone="error">تعذّر تحميل بيانات القسم</Notice>;
+  if (me.loading) body = <AppText variant="micro" color={th.s.text2} style={{ padding: 20 }}>{tr("ops.loading")}</AppText>;
+  else if (me.error) body = <Notice tone="error">{tr("ops.maintLoadFailed")}</Notice>;
   else if (!data?.enabled) {
     body = (
-      <View style={{ alignItems: "center", gap: 8, borderWidth: 1, borderStyle: "dashed", borderColor: T.border, borderRadius: 20, backgroundColor: "#FFFFFF", padding: 28 }}>
-        <Lock size={26} color={T.muted} />
-        <AppText weight="bold" color={T.ink}>غير مفعّل لمؤسستك</AppText>
-        <AppText color={T.text2} align="center" style={{ fontSize: 13 }}>هذا القسم معلّق من مالك المنصة. بياناته محفوظة، ويعود الوصول عند إعادة تفعيله.</AppText>
+      <View style={{ alignItems: "center", gap: 8, borderWidth: 1, borderStyle: "dashed", borderColor: th.s.border, borderRadius: 20, backgroundColor: th.s.surface, padding: 28 }}>
+        <Lock size={26} color={th.s.muted} />
+        <AppText weight="bold" color={th.s.ink}>{tr("ops.maintDisabled")}</AppText>
+        <AppText color={th.s.text2} align="center" style={{ fontSize: 13 }}>{tr("ops.maintDisabledBody")}</AppText>
       </View>
     );
   } else {
@@ -44,10 +47,10 @@ function MaintenanceScreen({ kind, onBack }: { kind: MtKind; onBack: () => void 
     const fleet = kind === "bus" && (can || mtCanFleet(data));
     if (!can && !fleet) {
       body = (
-        <View style={{ alignItems: "center", gap: 8, borderWidth: 1, borderStyle: "dashed", borderColor: T.border, borderRadius: 20, padding: 28 }}>
-          <Lock size={26} color={T.muted} />
-          <AppText weight="bold" color={T.ink}>ليست لديك صلاحية لهذه الصفحة في السياق الحالي.</AppText>
-          <AppText color={T.text2} align="center" style={{ fontSize: 13 }}>بدّل الدور أو المدرسة من الشريط العلوي.</AppText>
+        <View style={{ alignItems: "center", gap: 8, borderWidth: 1, borderStyle: "dashed", borderColor: th.s.border, borderRadius: 20, padding: 28 }}>
+          <Lock size={26} color={th.s.muted} />
+          <AppText weight="bold" color={th.s.ink}>{tr("ops.maintNoPerm")}</AppText>
+          <AppText color={th.s.text2} align="center" style={{ fontSize: 13 }}>{tr("ops.maintNoPermHint")}</AppText>
         </View>
       );
     } else if (nav.view === "detail") {
@@ -71,9 +74,9 @@ function MaintenanceScreen({ kind, onBack }: { kind: MtKind; onBack: () => void 
   };
 
   return (
-    <SSubPage title={nav.view === "detail" ? "تفاصيل الطلب" : t.title} subtitle={nav.view === "list" ? t.desc : undefined} onBack={onSubBack} refreshing={me.loading} onRefresh={me.reload}>
+    <SSubPage title={nav.view === "detail" ? tr("ops.maintDetail") : tt.title} subtitle={nav.view === "list" ? tt.desc : undefined} onBack={onSubBack} refreshing={me.loading} onRefresh={me.reload}>
       {kind === "bus" && nav.view === "list" && mtHasKind(data ?? undefined, "bus") ? (
-        <SPillTabs items={[{ key: "requests", label: "طلبات صيانة الباصات" }, { key: "buses", label: "الباصات وحالة التشغيل" }]} value={tab} onChange={setTab} label="أقسام صيانة الباصات" />
+        <SPillTabs items={[{ key: "requests", label: tr("ops.maintRequests") }, { key: "buses", label: tr("ops.maintBuses") }]} value={tab} onChange={setTab} label={tr("ops.maintSections")} />
       ) : null}
       {body}
     </SSubPage>

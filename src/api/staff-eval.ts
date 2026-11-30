@@ -1,4 +1,6 @@
 import { supabase } from "./client";
+import "../i18n/dict";
+import { translate as t } from "../i18n/core";
 
 /** استدعاء RPC موجود في منصة الويب بنفس الاسم والمعاملات (الخادم هو الحكم). */
 export const rpc = async <T>(name: string, args: Record<string, unknown> = {}): Promise<T> => {
@@ -50,13 +52,19 @@ export const correctCVisit = (v: Partial<CVisit>, reason: string) =>
 export const decideCVisit = (id: string, approve: boolean, reason: string | null) => rpc<unknown>("cv_decide", { _id: id, _approve: approve, _reason: reason });
 
 /** نموذج الزيارة الصفية v1 (5 محاور، 24 بندًا) كما في الويب: الرموز c1..c24 تطابق public._cv_codes(). */
-export const VISIT_AXES: { title: string; items: string[] }[] = [
-  { title: "المحور الأول: التخطيط والجاهزية", items: ["ارتباط الدرس بالخطة الزمنية", "صياغة الأهداف التعليمية", "التخطيط للتقويم", "مراعاة الفروق الفردية في التحضير"] },
-  { title: "المحور الثاني: البيئة الصفية وإدارتها", items: ["إدارة وقت الحصة", "الترتيب والتنظيم الصفي", "الانضباط وإدارة السلوك", "تعزيز بيئة محفزة وآمنة"] },
-  { title: "المحور الثالث: الممارسات التدريسية", items: ["التمهيد وجذب الانتباه", "التمكن من المادة العلمية", "إستراتيجيات التعلم النشط", "تنوع الأسئلة الصفية", "مراعاة الفروق الفردية عمليًا", "الوضوح ولغة الجسد"] },
-  { title: "المحور الرابع: الوسائل والتقنيات التعليمية", items: ["توظيف التقنية الحديثة", "ملاءمة الوسيلة التعليمية", "إشراك الطلاب في استخدام الوسيلة"] },
-  { title: "المحور الخامس: التقويم والتغذية الراجعة", items: ["التقويم التكويني المستمر", "تقديم التغذية الراجعة الفورية", "غلق الدرس والتلخيص", "الواجبات والمهام الأدائية"] },
+const VISIT_AXES_SRC: { titleKey: string; itemKeys: string[] }[] = [
+  { titleKey: "evalApi.axis1", itemKeys: ["evalApi.i1", "evalApi.i2", "evalApi.i3", "evalApi.i4"] },
+  { titleKey: "evalApi.axis2", itemKeys: ["evalApi.i5", "evalApi.i6", "evalApi.i7", "evalApi.i8"] },
+  { titleKey: "evalApi.axis3", itemKeys: ["evalApi.i9", "evalApi.i10", "evalApi.i11", "evalApi.i12", "evalApi.i13", "evalApi.i14"] },
+  { titleKey: "evalApi.axis4", itemKeys: ["evalApi.i15", "evalApi.i16", "evalApi.i17"] },
+  { titleKey: "evalApi.axis5", itemKeys: ["evalApi.i18", "evalApi.i19", "evalApi.i20", "evalApi.i21"] },
 ];
+/** المحاور والبنود تُترجم عند الوصول (الفهرسة و.map يعملان كالمعتاد). */
+export const VISIT_AXES: { title: string; items: string[] }[] = (() => {
+  const a = new Array<{ title: string; items: string[] }>(VISIT_AXES_SRC.length);
+  VISIT_AXES_SRC.forEach((x, i) => Object.defineProperty(a, i, { get: () => ({ title: t(x.titleKey), items: x.itemKeys.map((k) => t(k)) }), enumerable: true, configurable: true }));
+  return a;
+})();
 export const VISIT_ITEM_COUNT = VISIT_AXES.reduce((n, a) => n + a.items.length, 0);
 export function visitPercent(scores: Record<string, number>): number | null {
   const v = Object.values(scores).filter((x) => x >= 1 && x <= 5);

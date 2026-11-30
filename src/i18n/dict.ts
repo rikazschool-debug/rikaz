@@ -21,6 +21,8 @@ import { wpx2Ar } from "./wpx2.ar";
 import { wpx2En } from "./wpx2.en";
 import { wp4ar } from "./wp4.ar";
 import { wp4en } from "./wp4.en";
+import { wp3ar } from "./wp3.ar";
+import { wp3en } from "./wp3.en";
 
 registerDict("ar", ar);
 registerDict("ar", wp12Ar);
@@ -54,3 +56,5 @@ import "./wpx3.register";
 registerDict("ar", wpx2Ar);
 registerDict("en", wpx2En);
 registerDict("ar", wp4ar); registerDict("en", wp4en);
+registerDict("ar", wp3ar);
+registerDict("en", wp3en);

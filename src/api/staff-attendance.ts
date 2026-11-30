@@ -1,4 +1,6 @@
 import { supabase } from "./client";
+import "../i18n/dict";
+import { localeOf, translate as t } from "../i18n/core";
 
 /** واجهة بيانات المواظبة الإدارية (لوحة اليوم، السجلات، المتابعة، المقارنة، البطاقات والمستلمون، رصد الحصص، الإعدادات).
  *  مصدر الويب: components/attendance/staff.tsx, lessons.tsx, calls-settings.tsx. كل إجراء دالة RPC موجودة بالخادم تعيد التحقق من الدور. */
@@ -9,11 +11,18 @@ export type Row = Record<string, any>;
 const ok = async <T>(p: PromiseLike<{ data: unknown; error: unknown }>): Promise<T> => { const { data, error } = await p; if (error) throw error; return data as T; };
 const rpc = <T>(fn: string, args: Record<string, unknown>) => ok<T>(db.rpc(fn, args));
 
-export const DAY_STATUS: Record<string, string> = { present: "حاضر", late: "متأخر", pending_review: "غياب يحتاج مراجعة", absent: "غائب", excused: "غياب بعذر", in_school_absent: "دخل المدرسة ولم يحضر الفصل" };
-export const MOVE_KIND: Record<string, string> = { in: "دخول", out: "خروج", return: "عودة" };
-export const PICKUP_KIND: Record<string, string> = { quick: "استلام سريع", permission: "استئذان" };
-export const PICKUP_STATUS: Record<string, string> = { submitted: "مقدم", under_review: "تحت المراجعة", approved: "معتمد", rejected: "مرفوض", arrived: "وصل المستلم", preparing: "جارٍ التجهيز", ready: "جاهز", handed_over: "تم التسليم", cancelled: "ملغى" };
-export const DAY_SOURCE: Record<string, string> = { scan: "مسح", manual: "يدوي", review: "مراجعة", class: "كشف الفصل" };
+export const DAY_STATUS: Record<string, string> = {
+  get present() { return t("att.status.present"); }, get late() { return t("att.status.late"); }, get pending_review() { return t("att.status.pending_review"); },
+  get absent() { return t("att.status.absent"); }, get excused() { return t("att.status.excused"); }, get in_school_absent() { return t("att.status.in_school_absent"); },
+};
+export const MOVE_KIND: Record<string, string> = { get in() { return t("att.move.in"); }, get out() { return t("att.move.out"); }, get return() { return t("att.move.return"); } };
+export const PICKUP_KIND: Record<string, string> = { get quick() { return t("att.pickup.kind.quick"); }, get permission() { return t("att.pickup.kind.permission"); } };
+export const PICKUP_STATUS: Record<string, string> = {
+  get submitted() { return t("att.pickup.status.submitted"); }, get under_review() { return t("att.pickup.status.under_review"); }, get approved() { return t("att.pickup.status.approved"); },
+  get rejected() { return t("att.pickup.status.rejected"); }, get arrived() { return t("att.pickup.status.arrived"); }, get preparing() { return t("att.pickup.status.preparing"); },
+  get ready() { return t("att.pickup.status.ready"); }, get handed_over() { return t("att.pickup.status.handed_over"); }, get cancelled() { return t("att.pickup.status.cancelled"); },
+};
+export const DAY_SOURCE: Record<string, string> = { get scan() { return t("att.source.scan"); }, get manual() { return t("att.source.manual"); }, get review() { return t("att.source.review"); }, get class() { return t("att.source.class"); } };
 export const PAGE = 50;
 
 const sectionOf = (r: Row) => { const e = (r["enrollments"] ?? []).find((x: Row) => x["status"] === "active"); return e?.sections ? `${e.sections.grades?.name ?? ""} / ${e.sections.name ?? ""}` : "—"; };
@@ -38,9 +47,9 @@ export async function fetchTimeline(student: string, days = 30): Promise<Timelin
   ]);
   const err = d.error ?? m.error; if (err) throw err;
   const ev: TimelineEvent[] = [
-    ...((d.data ?? []) as Row[]).map((x) => ({ at: x["first_in_at"] ?? `${x["date"]}T00:00:00Z`, date: x["date"], text: `${x["status"] === "late" ? ` ${x["late_minutes"]} دقيقة` : ""}${x["note"] ? ` — ${x["note"]}` : ""}`.trim(), tone: x["status"] })),
-    ...((m.data ?? []) as Row[]).filter((x) => x["kind"] !== "in").map((x) => ({ at: x["at"], date: x["date"], text: `${MOVE_KIND[x["kind"]] ?? x["kind"]} ${new Date(x["at"]).toLocaleTimeString("ar-SA-u-nu-latn", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Riyadh" })}${x["note"] ? ` — ${x["note"]}` : ""}` })),
-    ...((r.data ?? []) as Row[]).map((x) => ({ at: x["created_at"], date: x["req_date"], text: `${PICKUP_KIND[x["kind"]] ?? x["kind"]}: ${PICKUP_STATUS[x["status"]] ?? x["status"]} — المستلم ${x["pickup_name"] ?? "—"}` })),
+    ...((d.data ?? []) as Row[]).map((x) => ({ at: x["first_in_at"] ?? `${x["date"]}T00:00:00Z`, date: x["date"], text: `${x["status"] === "late" ? ` ${t("att.minutesLate", { n: x["late_minutes"] })}` : ""}${x["note"] ? ` — ${x["note"]}` : ""}`.trim(), tone: x["status"] })),
+    ...((m.data ?? []) as Row[]).filter((x) => x["kind"] !== "in").map((x) => ({ at: x["at"], date: x["date"], text: `${MOVE_KIND[x["kind"]] ?? x["kind"]} ${new Date(x["at"]).toLocaleTimeString(localeOf(), { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Riyadh" })}${x["note"] ? ` — ${x["note"]}` : ""}` })),
+    ...((r.data ?? []) as Row[]).map((x) => ({ at: x["created_at"], date: x["req_date"], text: `${PICKUP_KIND[x["kind"]] ?? x["kind"]}: ${PICKUP_STATUS[x["status"]] ?? x["status"]}${t("att.recipient", { name: x["pickup_name"] ?? "—" })}` })),
   ];
   return ev.sort((a, b) => b.at.localeCompare(a.at));
 }

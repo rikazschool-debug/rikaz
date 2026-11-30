@@ -1,7 +1,7 @@
 import { supabase } from "./client";
 import { putFile } from "./family";
-import { tr } from "../i18n/tr";
-import { lazy } from "../i18n/lazyobj";
+import "../i18n/dict";
+import { localeOf, translate as t } from "../i18n/core";
 
 /**
  * قراءات وكتابات أقسام الإدارة: التكليفات والطلبات والنماذج، المناوبات، الاجتماعات والقرارات.
@@ -18,42 +18,90 @@ const rpc = async <T>(name: string, args?: Json): Promise<T> => {
 export const addDays = (d: string, n: number) => new Date(Date.parse(d + "T00:00:00Z") + n * 864e5).toISOString().slice(0, 10);
 /** بداية الأسبوع (الأحد) كما في منصة ركاز. */
 export const weekStartOf = (d: string) => addDays(d, -new Date(d + "T00:00:00Z").getUTCDay());
-export const DAY_NAMES = lazy(() => ([tr("wp5b.staff-admin.1"), tr("wp5b.staff-admin.2"), tr("wp5b.staff-admin.3"), tr("wp5b.staff-admin.4"), tr("wp5b.staff-admin.5"), tr("wp5b.staff-admin.6"), tr("wp5b.staff-admin.7")]));
+export const DAY_NAMES: string[] = (() => { const k = ["day.sun", "day.mon", "day.tue", "day.wed", "day.thu", "day.fri", "day.sat"]; const a = new Array<string>(7); k.forEach((x, i) => Object.defineProperty(a, i, { get: () => t(x), enumerable: true, configurable: true })); return a; })();
 export const dayName = (d: string) => DAY_NAMES[new Date(d + "T00:00:00Z").getUTCDay()]!;
 export const hm = (t?: string | null) => (t ? t.slice(0, 5) : "");
 export const riyadhDate = (ts: string) => new Date(ts).toLocaleDateString("en-CA", { timeZone: "Asia/Riyadh" });
 export const riyadhTime = (ts: string) => new Date(ts).toLocaleTimeString("en-GB", { timeZone: "Asia/Riyadh", hour: "2-digit", minute: "2-digit" });
-export const fmtTs = (ts?: string | null) => (ts ? new Date(ts).toLocaleString("ar-SA-u-nu-latn", { timeZone: "Asia/Riyadh", dateStyle: "medium", timeStyle: "short" }) : "—");
+export const fmtTs = (ts?: string | null) => (ts ? new Date(ts).toLocaleString(localeOf(), { timeZone: "Asia/Riyadh", dateStyle: "medium", timeStyle: "short" }) : "—");
 
 /* ---------- خرائط الحالات (مطابقة components/admin/shared.tsx) ---------- */
 export const TASK_STATUS: Record<string, string> = {
-  new: "جديد", in_progress: "قيد التنفيذ", awaiting_confirmation: "بانتظار التأكيد", done: "منجز", returned: "معاد للاستكمال", cancelled: "ملغى",
+  get new() { return t("adm.taskStatus.new"); }, get in_progress() { return t("adm.taskStatus.in_progress"); }, get awaiting_confirmation() { return t("adm.taskStatus.awaiting_confirmation"); },
+  get done() { return t("adm.taskStatus.done"); }, get returned() { return t("adm.taskStatus.returned"); }, get cancelled() { return t("adm.taskStatus.cancelled"); },
 };
 export const REQ_STATUS: Record<string, string> = {
-  draft: "مسودة", submitted: "مقدم", in_progress: "قيد المعالجة", completed: "مكتمل", rejected: "مرفوض", returned: "معاد للاستكمال",
+  get draft() { return t("adm.reqStatus.draft"); }, get submitted() { return t("adm.reqStatus.submitted"); }, get in_progress() { return t("adm.reqStatus.in_progress"); },
+  get completed() { return t("adm.reqStatus.completed"); }, get rejected() { return t("adm.reqStatus.rejected"); }, get returned() { return t("adm.reqStatus.returned"); },
 };
-export const FORM_STATUS: Record<string, string> = { draft: "مسودة", active: "مفعل", archived: "مؤرشف" };
-export const PRIORITY: Record<string, string> = { low: "منخفضة", normal: "عادية", high: "عالية" };
-export const FIELD_TYPES: Record<string, string> = { text: "نص قصير", longtext: "نص طويل", choice: "اختيار", date: "تاريخ", number: "رقم" };
+export const FORM_STATUS: Record<string, string> = { get draft() { return t("adm.formStatus.draft"); }, get active() { return t("adm.formStatus.active"); }, get archived() { return t("adm.formStatus.archived"); } };
+export const PRIORITY: Record<string, string> = { get low() { return t("adm.priority.low"); }, get normal() { return t("adm.priority.normal"); }, get high() { return t("adm.priority.high"); } };
+export const FIELD_TYPES: Record<string, string> = { get text() { return t("adm.fieldType.text"); }, get longtext() { return t("adm.fieldType.longtext"); }, get choice() { return t("adm.fieldType.choice"); }, get date() { return t("adm.fieldType.date"); }, get number() { return t("adm.fieldType.number"); } };
 export const STAFF_ROLES: Record<string, string> = {
-  principal: "مدير المدرسة", vice_principal: "الوكيل", dept_head: "رئيس القسم", supervisor: "المشرف", student_affairs: "شؤون الطلاب",
-  teacher: "المعلم", counselor: "المرشد", nurse: "التوجيه الصحي", security: "الأمن",
+  get principal() { return t("adm.staffRole.principal"); }, get vice_principal() { return t("adm.staffRole.vice_principal"); }, get dept_head() { return t("adm.staffRole.dept_head"); },
+  get supervisor() { return t("adm.staffRole.supervisor"); }, get student_affairs() { return t("adm.staffRole.student_affairs"); },
+  get teacher() { return t("adm.staffRole.teacher"); }, get counselor() { return t("adm.staffRole.counselor"); }, get nurse() { return t("adm.staffRole.nurse"); }, get security() { return t("adm.staffRole.security"); },
 };
-export const DUTY_KIND: Record<string, string> = { break: "الفسحة", gate: "البوابة", corridor: "الممرات", prayer: "المصلى", bus: "الحافلات", classroom: "الفصل", other: "أخرى" };
-export const DUTY_STATUS: Record<string, string> = { assigned: "مسندة", replaced: "استُبدلت ببديل", cancelled: "ملغاة" };
-export const EXEC_STATUS: Record<string, string> = { pending: "لم يوثق", done: "نُفذت", not_done: "تعذر التنفيذ" };
-export const MEETING_STATUS: Record<string, string> = { draft: "مسودة", scheduled: "مجدول", cancelled: "ملغى", held: "منعقد" };
-export const RSVP: Record<string, string> = { pending: "لم يرد", accepted: "قبل", declined: "اعتذر", rejected: "رفض" };
+export const DUTY_KIND: Record<string, string> = { get break() { return t("adm.dutyKind.break"); }, get gate() { return t("adm.dutyKind.gate"); }, get corridor() { return t("adm.dutyKind.corridor"); }, get prayer() { return t("adm.dutyKind.prayer"); }, get bus() { return t("adm.dutyKind.bus"); }, get classroom() { return t("adm.dutyKind.classroom"); }, get other() { return t("adm.dutyKind.other"); } };
+export const DUTY_STATUS: Record<string, string> = { get assigned() { return t("adm.dutyStatus.assigned"); }, get replaced() { return t("adm.dutyStatus.replaced"); }, get cancelled() { return t("adm.dutyStatus.cancelled"); } };
+export const EXEC_STATUS: Record<string, string> = { get pending() { return t("adm.execStatus.pending"); }, get done() { return t("adm.execStatus.done"); }, get not_done() { return t("adm.execStatus.not_done"); } };
+export const MEETING_STATUS: Record<string, string> = { get draft() { return t("adm.meetingStatus.draft"); }, get scheduled() { return t("adm.meetingStatus.scheduled"); }, get cancelled() { return t("adm.meetingStatus.cancelled"); }, get held() { return t("adm.meetingStatus.held"); } };
+export const RSVP: Record<string, string> = { get pending() { return t("adm.rsvp.pending"); }, get accepted() { return t("adm.rsvp.accepted"); }, get declined() { return t("adm.rsvp.declined"); }, get rejected() { return t("adm.rsvp.rejected"); } };
 /** عناوين سجل الأحداث (ACTIONS في المنصة). */
 export const ACTIONS: Record<string, string> = {
-  started: "بدأ التنفيذ", resubmitted: "أُعيد تقديمه", archived: "أُرشف", activated: "فُعّل", changed: "تغيير", file_added: "أُضيف مرفق", file_removed: "أُزيل مرفق",
-  created: "أُنشئ", edited: "عُدّل", new_version: "إصدار جديد", draft: "حُفظت مسودة", submitted: "قُدّم", in_progress: "بدأت المعالجة", completed: "اكتمل",
-  rejected: "رُفض", returned: "أُعيد", reassigned: "حُوّل", acknowledged: "اطّلع المسؤول", progress: "تحديث التقدم", done: "أُنجز",
-  awaiting_confirmation: "بانتظار التأكيد", blocked: "عائق", comment: "تعليق", clarify: "طلب توضيح", updated: "تعديل", cancelled: "أُلغي", confirmed: "أُكّد",
-  suggested: "اقتراح توزيع", assigned: "إسناد مناوبة", unassigned: "حذف من المسودة", published: "نُشر", substituted: "تعيين بديل", conflict_detected: "تعارض بعد تغيير الجدول",
-  executed: "نُفذت", not_executed: "تعذر التنفيذ", excuse_requested: "طلب اعتذار", change_requested: "طلب تغيير", change_accepted: "قُبل الطلب", change_declined: "رُفض الطلب",
-  invited: "أُرسلت الدعوات", live_started: "بدء الاجتماع الافتراضي", live_joined: "انضمام أول مرة للبث", live_ended: "إنهاء الاجتماع للجميع", live_removed: "إزالة مشارك من البث", live_allowed_back: "السماح بالعودة", rsvp_accepted: "قبول الدعوة", rsvp_declined: "اعتذار", rsvp_rejected: "رفض الدعوة", attendance: "تسجيل الحضور", minutes_started: "بدء المحضر", minutes_new_version: "إصدار جديد للمحضر",
-  minutes_confirmed: "تثبيت المحضر", decision_added: "قرار جديد",
+  get started() { return t("adm.action.started"); },
+  get resubmitted() { return t("adm.action.resubmitted"); },
+  get archived() { return t("adm.action.archived"); },
+  get activated() { return t("adm.action.activated"); },
+  get changed() { return t("adm.action.changed"); },
+  get file_added() { return t("adm.action.file_added"); },
+  get file_removed() { return t("adm.action.file_removed"); },
+  get created() { return t("adm.action.created"); },
+  get edited() { return t("adm.action.edited"); },
+  get new_version() { return t("adm.action.new_version"); },
+  get draft() { return t("adm.action.draft"); },
+  get submitted() { return t("adm.action.submitted"); },
+  get in_progress() { return t("adm.action.in_progress"); },
+  get completed() { return t("adm.action.completed"); },
+  get rejected() { return t("adm.action.rejected"); },
+  get returned() { return t("adm.action.returned"); },
+  get reassigned() { return t("adm.action.reassigned"); },
+  get acknowledged() { return t("adm.action.acknowledged"); },
+  get progress() { return t("adm.action.progress"); },
+  get done() { return t("adm.action.done"); },
+  get awaiting_confirmation() { return t("adm.action.awaiting_confirmation"); },
+  get blocked() { return t("adm.action.blocked"); },
+  get comment() { return t("adm.action.comment"); },
+  get clarify() { return t("adm.action.clarify"); },
+  get updated() { return t("adm.action.updated"); },
+  get cancelled() { return t("adm.action.cancelled"); },
+  get confirmed() { return t("adm.action.confirmed"); },
+  get suggested() { return t("adm.action.suggested"); },
+  get assigned() { return t("adm.action.assigned"); },
+  get unassigned() { return t("adm.action.unassigned"); },
+  get published() { return t("adm.action.published"); },
+  get substituted() { return t("adm.action.substituted"); },
+  get conflict_detected() { return t("adm.action.conflict_detected"); },
+  get executed() { return t("adm.action.executed"); },
+  get not_executed() { return t("adm.action.not_executed"); },
+  get excuse_requested() { return t("adm.action.excuse_requested"); },
+  get change_requested() { return t("adm.action.change_requested"); },
+  get change_accepted() { return t("adm.action.change_accepted"); },
+  get change_declined() { return t("adm.action.change_declined"); },
+  get invited() { return t("adm.action.invited"); },
+  get live_started() { return t("adm.action.live_started"); },
+  get live_joined() { return t("adm.action.live_joined"); },
+  get live_ended() { return t("adm.action.live_ended"); },
+  get live_removed() { return t("adm.action.live_removed"); },
+  get live_allowed_back() { return t("adm.action.live_allowed_back"); },
+  get rsvp_accepted() { return t("adm.action.rsvp_accepted"); },
+  get rsvp_declined() { return t("adm.action.rsvp_declined"); },
+  get rsvp_rejected() { return t("adm.action.rsvp_rejected"); },
+  get attendance() { return t("adm.action.attendance"); },
+  get minutes_started() { return t("adm.action.minutes_started"); },
+  get minutes_new_version() { return t("adm.action.minutes_new_version"); },
+  get minutes_confirmed() { return t("adm.action.minutes_confirmed"); },
+  get decision_added() { return t("adm.action.decision_added"); },
 };
 
 export type FormField = { key?: string; label: string; type: string; required: boolean; options: string[] };
@@ -88,7 +136,7 @@ export async function fetchAdminFiles(entity: string, id: string): Promise<Admin
   const fs = (data ?? []) as unknown as AdminFile[];
   if (fs.length && entity !== "duty") {
     const nm = await fetchPartyNames(entity, id);
-    for (const f of fs) f.uploader = nm[f.uploaded_by] ?? "مستخدم غير متاح";
+    for (const f of fs) f.uploader = nm[f.uploaded_by] ?? t("adm.userUnavailable");
   }
   return fs;
 }
@@ -109,10 +157,12 @@ export const fetchStaffDirectory = (school: string) =>
 /* ---------- اختيار الأشخاص (people_pick / people_pick_task) ---------- */
 export type Person = { user_id: string; full_name: string; roles: string[]; school_id: string; school_name: string; dept_id?: string | null; dept_name?: string | null; employee_no?: string | null; job_title?: string | null; total?: number };
 export const PERSON_ROLE: Record<string, string> = {
-  org_owner: "مالك المؤسسة", principal: "مدير المدرسة", vice_principal: "وكيل", dept_head: "رئيس قسم", supervisor: "مشرف تربوي",
-  student_affairs: "شؤون الطلاب", teacher: "معلم", student: "طالب", guardian: "ولي أمر", counselor: "مرشد", nurse: "التوجيه الصحي", security: "الأمن",
+  get org_owner() { return t("adm.personRole.org_owner"); }, get principal() { return t("adm.personRole.principal"); }, get vice_principal() { return t("adm.personRole.vice_principal"); },
+  get dept_head() { return t("adm.personRole.dept_head"); }, get supervisor() { return t("adm.personRole.supervisor"); },
+  get student_affairs() { return t("adm.personRole.student_affairs"); }, get teacher() { return t("adm.personRole.teacher"); }, get student() { return t("adm.personRole.student"); },
+  get guardian() { return t("adm.personRole.guardian"); }, get counselor() { return t("adm.personRole.counselor"); }, get nurse() { return t("adm.personRole.nurse"); }, get security() { return t("adm.personRole.security"); },
 };
-export const rolesLabel = (rs: string[]) => rs.map((r) => PERSON_ROLE[r] ?? r).join("، ");
+export const rolesLabel = (rs: string[]) => rs.map((r) => PERSON_ROLE[r] ?? r).join(t("adm.listSep"));
 export type PickPurpose = "task" | "duty" | "meeting" | "decision" | "admin_form_handler";
 const pickArgs = (purpose: PickPurpose, school: string, org?: string | null, post?: string | null) => ({ _purpose: purpose, _school: school, _org: org ?? null, _post: post ?? null });
 export const peoplePick = (purpose: PickPurpose, school: string, f: { q?: string; role?: string; dept?: string; org?: string | null; post?: string | null } = {}) =>
@@ -298,8 +348,8 @@ export const fetchMeetings = (school: string, f: { scope: string; status?: strin
     _from: f.from || null, _to: f.to || null, _limit: f.size ?? 25, _offset: (f.page ?? 0) * (f.size ?? 25),
   }).then((r) => r ?? []);
 export const meetingLiveLabel = (m: MeetingRow) => {
-  if (m.live_status === "live") return "مباشر الآن";
-  if (m.status === "scheduled" && m.live_status === "ended") return "انتهى";
+  if (m.live_status === "live") return t("adm.liveNow");
+  if (m.status === "scheduled" && m.live_status === "ended") return t("adm.ended");
   return MEETING_STATUS[m.status] ?? m.status;
 };
 

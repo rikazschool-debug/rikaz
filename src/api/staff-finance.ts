@@ -3,6 +3,8 @@
  * كل القراءات والكتابات عبر نفس RPCs الويب (pc_* للمشتريات والعهد، sf_* لحسابات الطلاب). الخادم هو الحكم؛ لا RPC جديد.
  */
 import { supabase } from "./client";
+import "../i18n/dict";
+import { translate as t } from "../i18n/core";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export type Row = any;
@@ -93,7 +95,7 @@ export async function uploadPcFile(entity: "custody" | "request" | "expense" | "
   const rec = rows[0]!;
   const buf = await (await fetch(f.uri)).arrayBuffer();
   const up = await supabase.storage.from(BUCKET).upload(rec.storage_path, buf, { contentType: f.mime || "application/octet-stream" });
-  if (up.error) { await rpc("pc_file_remove", { _file: rec.id }).catch(() => undefined); throw new Error("تعذر رفع الملف؛ أعد المحاولة."); }
+  if (up.error) { await rpc("pc_file_remove", { _file: rec.id }).catch(() => undefined); throw new Error(t("fin.uploadFailed")); }
   return rec.id;
 }
 export const removePcFile = (file: string) => rpc("pc_file_remove", { _file: file });
@@ -124,7 +126,7 @@ export async function sfUploadTransfer(collection: string, f: { uri: string; nam
   const r = await sfTransferAttach(collection, f);
   const buf = await (await fetch(f.uri)).arrayBuffer();
   const up = await supabase.storage.from(BUCKET).upload(r.path, buf, { contentType: f.mime });
-  if (up.error) throw new Error("تعذر رفع مرفق الحوالة؛ أعد إرفاقه من سجل السداد");
+  if (up.error) throw new Error(t("fin.attachFailed"));
 }
 export async function sfFileUrl(path: string): Promise<string | null> {
   const { data, error } = await supabase.storage.from(BUCKET).createSignedUrl(path, 60);
