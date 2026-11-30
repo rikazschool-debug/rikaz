@@ -2,7 +2,7 @@ import { tr } from "./model/edu";
 import { ChevronNext } from "../../../i18n/rtl";
 import { useTheme, type Theme } from "../../../theme/ThemeProvider";
 import { dk } from "../../../theme/dk";
-import { fmtDate, fmtNumber, useLang } from "../../../i18n";
+import { fmtDate, fmtNumber } from "../../../i18n";
 /**
  * أدوات واجهة مشتركة لمسار ws/09 (care): تُبنى فوق StaffKit والنظام الحالي فقط.
  * منتقي اختيار بورقة سفلية (بدل select)، مفتاح تبديل، حقل نص، ورقة سفلية للتفاصيل، شبكة حقائق، عدّاد، شريط تقدم.
@@ -10,7 +10,7 @@ import { fmtDate, fmtNumber, useLang } from "../../../i18n";
 import React from "react";
 import { Linking, Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { Check as CheckIcon, type LucideIcon } from "../../../lib/icons";
-import { SCard, SWell, SPillTabs, SChips } from "../../../components/student/SKit";
+import { SCard, SWell } from "../../../components/student/SKit";
 import { AppText, TextField } from "../../../components/ui";
 import { useChoose } from "../../../components/ChoiceSheet";
 import { DateField } from "../../../components/DateField";
@@ -148,10 +148,4 @@ const mkSt = (th: Theme) => StyleSheet.create({
 export function useCareExport(): { shareTable: (title: string, filters: string[], headers: string[], rows: (string | number | null | undefined)[][], note?: string, opts?: ExportOpts) => Promise<void>; node: React.ReactNode } {
   const { exportTable, node } = useExport();
   return { node, shareTable: (title, filters, headers, rows, note, opts) => exportTable(title, headers, rows.map((r) => r.map((c) => c ?? "")), [filters.filter(Boolean).join(" · "), note ?? ""], opts) };
-}
-
-/** Preserve Arabic pill layout; English labels need their natural width. */
-export function CareTabs<K extends string>(props: { items: { key: K; label: string; dot?: boolean }[]; value: K; onChange: (v: K) => void; label: string }) {
-  const lang = useLang();
-  return lang === "en" && props.items.length > 4 ? <SChips {...props} /> : <SPillTabs {...props} />;
 }

@@ -163,17 +163,17 @@ export const SCard: React.FC<{ children: React.ReactNode; style?: StyleProp<View
 export function SPillTabs<T extends string>({ items, value, onChange, label }: { items: { key: T; label: string; dot?: boolean }[]; value: T; onChange: (v: T) => void; label: string }) {
   const t = useTheme(); const s = use_s(t);
   return (
-    <View style={s.pills} accessibilityRole="tablist" accessibilityLabel={label}>
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={s.pillScroll} contentContainerStyle={s.pills} accessibilityRole="tablist" accessibilityLabel={label}>
       {items.map((it) => {
         const on = it.key === value;
         return (
           <Pressable key={it.key} onPress={() => onChange(it.key)} accessibilityRole="tab" accessibilityState={{ selected: on }} style={[s.pill, on && s.pillOn]}>
             {on && it.dot ? <View style={s.pillDot} /> : null}
-            <AppText variant="label" weight={on ? "bold" : "medium"} color={on ? "#FFFFFF" : t.x.chipOff} align="center" numberOfLines={1}>{it.label}</AppText>
+            <AppText variant="label" weight={on ? "bold" : "medium"} color={on ? "#FFFFFF" : t.x.chipOff} align="center">{it.label}</AppText>
           </Pressable>
         );
       })}
-    </View>
+    </ScrollView>
   );
 }
 
@@ -298,8 +298,9 @@ const mk_s = (t: Theme) => StyleSheet.create({
   well: { alignItems: "center", justifyContent: "center" },
   card: { backgroundColor: t.s.surface, borderRadius: R.tile + 4, borderWidth: 1, borderColor: t.s.hairline, padding: SPACING.lg, ...SHADOW.l1 },
   cardPressed: { backgroundColor: t.s.mint, borderColor: t.s.mintStrong },
-  pills: { flexDirection: "row", backgroundColor: t.s.surface, borderRadius: R.chip, padding: 6, gap: 4, shadowColor: "#0F5145", shadowOpacity: 0.08, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 2 },
-  pill: { flex: 1, minHeight: 48, borderRadius: R.chip, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 6, paddingHorizontal: SPACING.xs },
+  pillScroll: { flexGrow: 0, borderRadius: R.chip },
+  pills: { minWidth: "100%", flexDirection: "row", backgroundColor: t.s.surface, borderRadius: R.chip, padding: 6, gap: 4, shadowColor: "#0F5145", shadowOpacity: 0.08, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 2 },
+  pill: { flexGrow: 1, flexShrink: 0, minHeight: 48, borderRadius: R.chip, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 6, paddingHorizontal: SPACING.xs },
   pillOn: { backgroundColor: t.s.primary },
   pillDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: t.s.primary },
   chips: { gap: SPACING.sm, paddingVertical: 2 },

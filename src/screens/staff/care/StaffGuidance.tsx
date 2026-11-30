@@ -21,7 +21,7 @@ import { EDU_CATEGORIES, EDU_PRIORITY, type EduRecord } from "./model/edu";
 import { REF_CONTEXT, REF_EVENT, REF_FREQUENCY, REF_STATUS, refActions, refIssues, type RefPlan } from "./model/guidance";
 import { CaseAttach } from "./EvidenceAdd";
 import { CASE_OUTCOME, CASE_SOURCE, CASE_STATUS, CASE_TRACK, DOC_TYPE, PROGRAM_DOMAIN, PROGRAM_KIND, PROGRAM_STATUS, PROGRESS, SESSION_MODE, SESSION_STATUS, caseIssues, countLabel, followIssues, programIssues, schoolYear, sessionIssues, type CaseGoal, type CasePlan, type Program } from "./model/guidanceCase";
-import { CareTabs, DateField, Fld, FormBox, Kpi, KpiGrid, Note, Pick, Sheet, Sub, Toggle, viewOnly, fmtDateTime, ltr, openLink, useCareExport } from "./careKit";
+import { DateField, Fld, FormBox, Kpi, KpiGrid, Note, Pick, Sheet, Sub, Toggle, viewOnly, fmtDateTime, ltr, openLink, useCareExport } from "./careKit";
 
 type Me = { counselor: boolean; can_refer: boolean; can_export: boolean; stats: boolean; stats_export: boolean };
 type Tab = "board" | "referrals" | "cases" | "sessions" | "plans" | "programs" | "reports";
@@ -67,7 +67,7 @@ export const StaffGuidance: React.FC<{ onBack: () => void }> = ({ onBack }) => {
         <>
           <Note>{tr("wp6.730")}</Note>
           {!m.counselor && !m.can_refer ? <Note>{tr("wp6.1444", { p1: viewOnly() })}</Note> : null}
-          {tabs.length > 1 ? <CareTabs label={tr("wp6.729")} value={cur ?? tabs[0]!.key} onChange={(k) => { setRefStatus(undefined); setTab(k); }} items={tabs.map((t) => ({ key: t.key, label: t.label }))} /> : null}
+          {tabs.length > 1 ? <SPillTabs label={tr("wp6.729")} value={cur ?? tabs[0]!.key} onChange={(k) => { setRefStatus(undefined); setTab(k); }} items={tabs.map((t) => ({ key: t.key, label: t.label }))} /> : null}
           {cur === "board" ? <Board school={school} go={(t, o) => { setRefStatus(o?.status); if (o?.id) setView(t === "cases" ? { t: "case", id: o.id } : { t: "ref", id: o.id }); else setTab(t); }} /> : null}
           {cur === "referrals" ? <Referrals key={refStatus ?? ""} school={school} counselor={m.counselor} canRefer={m.can_refer} initial={refStatus} open={(id) => setView({ t: "ref", id })} create={() => setView({ t: "refnew" })} /> : null}
           {cur === "cases" ? <Cases school={school} open={(id) => setView({ t: "case", id })} create={() => setView({ t: "casewiz" })} /> : null}
@@ -121,7 +121,7 @@ const Referrals: React.FC<{ school: string; counselor: boolean; canRefer: boolea
   const total = list.data?.total ?? 0;
   return (
     <>
-      <CareTabs label={tr("wp6.709")} value={status} onChange={(k) => { setStatus(k); setPage(0); }} items={tabs.map(([key, label]) => ({ key, label }))} />
+      <SPillTabs label={tr("wp6.709")} value={status} onChange={(k) => { setStatus(k); setPage(0); }} items={tabs.map(([key, label]) => ({ key, label }))} />
       {canRefer ? <Button title={tr("wp6.708")} onPress={create} /> : null}
       <SSearch value={q} onChange={(v) => { setQ(v); setPage(0); }} placeholder={tr("wp6.707")} label={tr("wp6.706")} />
       <StaffList loading={list.loading} error={list.error} rows={list.data?.rows} emptyTitle={q || status ? tr("wp6.705") : counselor ? tr("wp6.704") : tr("wp6.703")} onRetry={list.reload} render={(r) => (
@@ -281,7 +281,7 @@ const Cases: React.FC<{ school: string; open: (id: string) => void; create: () =
   const list = useLoad(() => rpc<{ rows: CaseRow[]; total: number; can_create: boolean }>("edu_find", { _school: school, _kind: "case", _f: { q, status }, _offset: 0, _limit: 100 }), [school, status, q]);
   return (
     <>
-      <CareTabs label={tr("wp6.640")} value={status} onChange={setStatus} items={[["", tr("wp6.005")], ["draft", tr("wp6.639")], ["open", tr("wp6.638")], ["following", tr("wp6.637")], ["closed", tr("wp6.636")]].map(([key, label]) => ({ key: key!, label: label! }))} />
+      <SPillTabs label={tr("wp6.640")} value={status} onChange={setStatus} items={[["", tr("wp6.005")], ["draft", tr("wp6.639")], ["open", tr("wp6.638")], ["following", tr("wp6.637")], ["closed", tr("wp6.636")]].map(([key, label]) => ({ key: key!, label: label! }))} />
       {list.data?.can_create ? <Button title={tr("wp6.635")} onPress={create} /> : null}
       <SSearch value={q} onChange={setQ} placeholder={tr("wp6.634")} label={tr("wp6.633")} />
       <StaffList loading={list.loading} error={list.error} rows={list.data?.rows} emptyTitle={tr("wp6.632")} onRetry={list.reload} render={(r) => (
@@ -426,7 +426,7 @@ const CasePage: React.FC<{ id: string; onBack: () => void; edit: (r: CaseRow) =>
               {r.status === "closed" ? <Button title={tr("wp6.053")} variant="secondary" disabled={busy} onPress={() => void setStatus("following")} /> : null}
             </StaffActions>
           ) : null}
-          <CareTabs label={tr("wp6.571")} value={tab} onChange={setTab} items={CASE_TABS.map((t) => ({ key: t, label: CASE_TAB_SHORT[t] }))} />
+          <SPillTabs label={tr("wp6.571")} value={tab} onChange={setTab} items={CASE_TABS.map((t) => ({ key: t, label: CASE_TAB_SHORT[t] }))} />
           {tab === tr("wp6.570") ? <FormBox>{F(tr("wp6.008"), EDU_CATEGORIES.case[r.category])}{F(tr("wp6.569"), CASE_TRACK[p.track ?? ""])}{F(tr("wp6.088"), tr("wp6.568", { length: r.goals.length }))}{F(tr("wp6.567"), CASE_OUTCOME[p.outcome ?? ""])}{r.status === "closed" ? F(tr("wp6.566"), p.close_reason) : null}</FormBox> : null}
           {tab === tr("wp6.565") ? (
             <FormBox>{F(tr("wp6.564"), r.description)}{F(tr("wp6.563"), p.facts)}{F(tr("wp6.562"), p.statements)}{F(tr("wp6.561"), p.assessment)}{F(tr("wp6.091"), p.strengths)}{F(tr("wp6.560"), p.supports)}
@@ -761,7 +761,7 @@ const Reports: React.FC<{ school: string; counselor: boolean; canExport: boolean
   const days = (Date.parse(range.to) - Date.parse(range.from)) / 86400000; const bad = !range.from || !range.to || days < 0 || days > 366;
   return (
     <>
-      {counselor ? <CareTabs label={tr("wp6.411")} value={kind} onChange={setKind} items={[{ key: "operational", label: tr("wp6.410") }, { key: "statistical", label: tr("wp6.409") }]} /> : null}
+      {counselor ? <SPillTabs label={tr("wp6.411")} value={kind} onChange={setKind} items={[{ key: "operational", label: tr("wp6.410") }, { key: "statistical", label: tr("wp6.409") }]} /> : null}
       <FormBox><DateField label={tr("wp6.304")} value={range.from} onChange={(x) => setRange({ ...range, from: x })} /><DateField label={tr("wp6.303")} value={range.to} onChange={(x) => setRange({ ...range, to: x })} /></FormBox>
       <Note>{tr("wp6.1448", { p1: kind === "operational" ? tr("wp6.408") : tr("wp6.407") })}</Note>
       {bad ? <Note tone="danger">{tr("wp6.406")}</Note> : kind === "operational" ? <Operational school={school} range={range} canExport={canExport} /> : <Statistical school={school} range={range} canExport={statsExport} />}
