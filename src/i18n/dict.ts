@@ -8,3 +8,4 @@ registerDict("ar", ar);
 registerDict("en", en);
 registerDict("ar", wp1Ar);
 registerDict("en", wp1En);
+import "./wpx3.register";

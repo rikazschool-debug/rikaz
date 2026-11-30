@@ -7,23 +7,28 @@ import { FileText, ImageIcon, Mic, Paperclip, Pause, Play, Send, Trash2, Upload,
 import { AppText } from "../../components/ui";
 import { signedFileUrl, type ChatFile, type ChatLimits } from "../../api/family";
 import { clipSeconds, fileKind, fmtSec } from "../../lib/chatFiles";
-import { COLORS, SPACING } from "../../theme/tokens";
-import { useTheme } from "../../theme/ThemeProvider";
+import { SPACING } from "../../theme/tokens";
+import { useTheme, type Theme } from "../../theme/ThemeProvider";
+import { t, useT } from "../../i18n";
 import { ChatImage, ImageViewer } from "../../components/ChatImage";
 
 export type PickedFile = { key: string; uri: string; name: string; mime: string; size: number };
-const kb = (n?: number | null) => (n ? `${Math.max(1, Math.ceil(n / 1024))} ك.ب` : "");
+const kb = (n?: number | null) => (n ? t("wpx3.media.kb", { n: Math.max(1, Math.ceil(n / 1024)) }) : "");
+/** أنماط تتبع الثيم (تُبنى مرة لكل لوحة). */
+const useStyles = () => { const th = useTheme(); return React.useMemo(() => mk_styles(th), [th]); };
 
 /* ---------- عرض المرفقات في الرسالة ---------- */
-const ImageThumb: React.FC<{ f: ChatFile; onOpen: (path: string) => void }> = ({ f, onOpen }) => (
-  <ChatImage path={f.storage_path} style={styles.img} label={`صورة ${f.name}`} onOpen={onOpen} />
-);
+const ImageThumb: React.FC<{ f: ChatFile; onOpen: (path: string) => void }> = ({ f, onOpen }) => {
+  const tr = useT(); const styles = useStyles();
+  return <ChatImage path={f.storage_path} style={styles.img} label={tr("wpx3.media.imageLabel", { name: f.name })} onOpen={onOpen} />;
+};
 
 
 /** موجة صوتية ثابتة (زخرفية، مشتقة من معرّف الملف) تتلوّن مع التقدم */
 const BARS = 28;
 const hashBars = (seed: string) => { let h = 2166136261; const out: number[] = []; for (let i = 0; i < BARS; i++) { h = Math.imul(h ^ (seed.charCodeAt(i % Math.max(1, seed.length)) || 7) ^ i, 16777619); out.push(0.25 + ((h >>> 0) % 1000) / 1000 * 0.75); } return out; };
 const Wave: React.FC<{ seed: string; progress: number; tint: string }> = ({ seed, progress, tint }) => {
+  const styles = useStyles();
   const bars = React.useMemo(() => hashBars(seed), [seed]);
   return (
     <View style={styles.wave}>
@@ -34,6 +39,7 @@ const Wave: React.FC<{ seed: string; progress: number; tint: string }> = ({ seed
 
 /** مشغل الرسالة الصوتية: الرابط يُجلب عند التشغيل فقط، ولا تشغيل تلقائي. */
 export const VoicePlayer: React.FC<{ path?: string | null; uri?: string; seconds?: number | null; tint: string }> = ({ path, uri, seconds, tint }) => {
+  const tr = useT(); const styles = useStyles();
   const [src, setSrc] = useState<string | null>(uri ?? null);
   const player = useAudioPlayer(src ? { uri: src } : null);
   const st = useAudioPlayerStatus(player);
@@ -46,7 +52,7 @@ export const VoicePlayer: React.FC<{ path?: string | null; uri?: string; seconds
     player.play();
   }
   return (
-    <Pressable onPress={() => void toggle()} accessibilityRole="button" accessibilityLabel={st.playing ? "إيقاف الرسالة الصوتية" : "تشغيل الرسالة الصوتية"} style={styles.voice}>
+    <Pressable onPress={() => void toggle()} accessibilityRole="button" accessibilityLabel={st.playing ? tr("wpx3.media.voiceStop") : tr("wpx3.media.voicePlay")} style={styles.voice}>
       {st.playing ? <Pause size={18} color={tint} /> : <Play size={18} color={tint} />}
       <Wave seed={path ?? uri ?? "v"} progress={st.duration ? Math.min(1, st.currentTime / st.duration) : 0} tint={tint} />
       <AppText variant="micro" color={tint}>{fmtSec(st.playing || st.currentTime ? st.currentTime : seconds ?? st.duration ?? 0)}</AppText>
@@ -55,8 +61,8 @@ export const VoicePlayer: React.FC<{ path?: string | null; uri?: string; seconds
 };
 
 export const MessageFiles: React.FC<{ files: ChatFile[]; mine: boolean }> = ({ files, mine }) => {
-  const th = useTheme();
-  const tint = mine ? COLORS.primaryForeground : COLORS.primary;
+  const tr = useT(); const th = useTheme(); const styles = useStyles();
+  const tint = mine ? th.x.bubbleMineText : th.x.link;
   const [viewing, setViewing] = useState<string | null>(null);
   return (
     <View style={styles.files}>
@@ -66,9 +72,9 @@ export const MessageFiles: React.FC<{ files: ChatFile[]; mine: boolean }> = ({ f
         if (k === "voice") return <VoicePlayer key={f.id} path={f.storage_path} seconds={f.duration} tint={tint} />;
         if (k === "image") return <ImageThumb key={f.id} f={f} onOpen={setViewing} />;
         return (
-          <Pressable key={f.id} accessibilityRole="button" accessibilityLabel={`فتح الملف ${f.name}`} style={[styles.fileCard, { backgroundColor: mine ? "#FFFFFF" : th.s.well }]}
+          <Pressable key={f.id} accessibilityRole="button" accessibilityLabel={tr("wpx3.media.openFile", { name: f.name })} style={[styles.fileCard, { backgroundColor: mine ? "#FFFFFF" : th.s.well }]}
             onPress={async () => { const u = f.storage_path ? await signedFileUrl(f.storage_path, f.name) : null; if (u) void Linking.openURL(u); }}>
-            <View style={styles.fileIcon}><FileText size={20} color="#D6453D" /></View>
+            <View style={[styles.fileIcon, !mine && { backgroundColor: th.s.dangerWash }]}><FileText size={20} color={mine ? "#D6453D" : th.s.danger} /></View>
             <View style={styles.flex}>
               <AppText weight="extrabold" color={mine ? "#0F2A25" : th.x.title} numberOfLines={1} style={{ fontSize: 15, lineHeight: 22 }}>{f.name}</AppText>
               <AppText color={mine ? "#6B7F79" : th.x.subtitle} style={{ fontSize: 12, lineHeight: 18 }}>{kb(f.size_bytes)}</AppText>
@@ -94,12 +100,13 @@ export async function pickImages(camera: boolean): Promise<PickedFile[] | "denie
   const opts: ImagePicker.ImagePickerOptions = { mediaTypes: ["images"], quality: 0.6, allowsMultipleSelection: !camera };
   const r = camera ? await ImagePicker.launchCameraAsync(opts) : await ImagePicker.launchImageLibraryAsync(opts);
   if (r.canceled) return [];
-  return r.assets.map((a, i) => ({ key: nextKey(), uri: a.uri, name: `صورة-${Date.now()}-${i}.jpg`, mime: a.mimeType || "image/jpeg", size: a.fileSize ?? 0 }));
+  return r.assets.map((a, i) => ({ key: nextKey(), uri: a.uri, name: t("wpx3.media.imgFile", { ts: Date.now(), i }), mime: a.mimeType || "image/jpeg", size: a.fileSize ?? 0 }));
 }
 
 /** اسم قصير للعرض: «صورة» للصور بدل اسم الملف الطويل */
-const shortName = (p: PickedFile, imgIndex: number, imgCount: number) => (p.mime.startsWith("image/") ? (imgCount > 1 ? `صورة ${imgIndex}` : "صورة") : p.name);
+const shortName = (p: PickedFile, imgIndex: number, imgCount: number) => (p.mime.startsWith("image/") ? (imgCount > 1 ? t("wpx3.media.imgN", { n: imgIndex }) : t("wpx3.media.img")) : p.name);
 export const PendingList: React.FC<{ items: PickedFile[]; onRemove: (k: string) => void }> = ({ items, onRemove }) => {
+  const tr = useT(); const th = useTheme(); const styles = useStyles();
   const imgs = items.filter((x) => x.mime.startsWith("image/"));
   return (
   <View style={styles.pending}>
@@ -107,9 +114,9 @@ export const PendingList: React.FC<{ items: PickedFile[]; onRemove: (k: string) 
       const label = shortName(p, imgs.indexOf(p) + 1, imgs.length);
       return (
       <View key={p.key} style={styles.pend}>
-        {p.mime.startsWith("image/") ? <Image source={{ uri: p.uri }} style={styles.pendImg} /> : <FileText size={16} color={COLORS.primary} />}
+        {p.mime.startsWith("image/") ? <Image source={{ uri: p.uri }} style={styles.pendImg} /> : <FileText size={16} color={th.x.link} />}
         <AppText variant="micro" numberOfLines={1} style={styles.flex}>{label}</AppText>
-        <Pressable onPress={() => onRemove(p.key)} accessibilityRole="button" accessibilityLabel={`إزالة ${label}`} hitSlop={8}><X size={16} color={COLORS.mutedForeground} /></Pressable>
+        <Pressable onPress={() => onRemove(p.key)} accessibilityRole="button" accessibilityLabel={tr("wpx3.media.remove", { label })} hitSlop={8}><X size={16} color={th.c.mutedForeground} /></Pressable>
       </View>
       );
     })}
@@ -118,41 +125,46 @@ export const PendingList: React.FC<{ items: PickedFile[]; onRemove: (k: string) 
 };
 
 export const AttachBar: React.FC<{ disabled?: boolean; box?: boolean; onPick: (files: PickedFile[]) => void; onError: (m: string) => void }> = ({ disabled, box, onPick, onError }) => {
+  const tr = useT(); const th = useTheme(); const styles = useStyles();
   const run = async (fn: () => Promise<PickedFile[] | "denied">) => {
-    try { const r = await fn(); if (r === "denied") onError("يلزم السماح بالوصول من إعدادات الجهاز"); else if (r.length) onPick(r); } catch { onError("تعذر فتح الملفات"); }
+    try { const r = await fn(); if (r === "denied") onError(tr("wpx3.media.denied")); else if (r.length) onPick(r); } catch { onError(tr("wpx3.media.openFail")); }
   };
   const pick = () => {
     if (Platform.OS === "web") return void run(pickDocuments);
-    Alert.alert("إرفاق", "اختر نوع المرفق", [
-      { text: "ملف", onPress: () => void run(pickDocuments) },
-      { text: "صورة من المعرض", onPress: () => void run(() => pickImages(false)) },
-      { text: "التقاط صورة", onPress: () => void run(() => pickImages(true)) },
-      { text: "إلغاء", style: "cancel" },
+    Alert.alert(tr("wpx3.media.attach"), tr("wpx3.media.chooseType"), [
+      { text: tr("wpx3.media.file"), onPress: () => void run(pickDocuments) },
+      { text: tr("wpx3.media.gallery"), onPress: () => void run(() => pickImages(false)) },
+      { text: tr("wpx3.media.camera"), onPress: () => void run(() => pickImages(true)) },
+      { text: tr("wpx3.media.cancel"), style: "cancel" },
     ]);
   };
   if (box) return (
-    <Pressable onPress={pick} disabled={disabled} accessibilityRole="button" accessibilityLabel="إرفاق صورة أو ملف" style={({ pressed }) => [styles.attachBox, (disabled || pressed) && { opacity: 0.6 }]}>
-      <Upload size={22} color="#0F5145" />
-      <AppText weight="bold" color="#0F5145" style={{ fontSize: 14, lineHeight: 22 }}>إرفاق صورة أو ملف</AppText>
+    <Pressable onPress={pick} disabled={disabled} accessibilityRole="button" accessibilityLabel={tr("wpx3.media.attachBox")} style={({ pressed }) => [styles.attachBox, (disabled || pressed) && { opacity: 0.6 }]}>
+      <Upload size={22} color={th.x.link} />
+      <AppText weight="bold" color={th.x.link} style={{ fontSize: 14, lineHeight: 22 }}>{tr("wpx3.media.attachBox")}</AppText>
     </Pressable>
   );
   return (
     <View style={styles.bar}>
-      <IconBtn icon={Paperclip} label="إرفاق ملف أو صورة" disabled={disabled} onPress={pick} />
+      <IconBtn icon={Paperclip} label={tr("wpx3.media.attachFile")} disabled={disabled} onPress={pick} />
     </View>
   );
 };
 
-const IconBtn: React.FC<{ icon: typeof Mic; label: string; onPress: () => void; disabled?: boolean; tone?: string }> = ({ icon: Icon, label, onPress, disabled, tone }) => (
+const IconBtn: React.FC<{ icon: typeof Mic; label: string; onPress: () => void; disabled?: boolean; tone?: string }> = ({ icon: Icon, label, onPress, disabled, tone }) => {
+  const th = useTheme(); const styles = useStyles();
+  return (
   <Pressable onPress={onPress} disabled={disabled} accessibilityRole="button" accessibilityLabel={label} hitSlop={6} style={({ pressed }) => [styles.iconBtn, (disabled || pressed) && { opacity: 0.5 }]}>
-    <Icon size={20} color={tone ?? COLORS.primary} />
+    <Icon size={20} color={tone ?? th.x.link} />
   </Pressable>
-);
+  );
+};
 
 /* ---------- التسجيل الصوتي (حدود المدة والحجم من إعدادات المدرسة) ---------- */
 export type VoiceClip = { uri: string; mime: string; size: number; seconds: number };
 const REC_OPTS = { ...RecordingPresets.HIGH_QUALITY, isMeteringEnabled: true };
 export const VoiceRecorder: React.FC<{ limits: ChatLimits; disabled?: boolean; onSend: (c: VoiceClip) => Promise<void>; onError: (m: string) => void; onActive?: (active: boolean) => void }> = ({ limits, disabled, onSend, onError, onActive }) => {
+  const tr = useT(); const th = useTheme(); const styles = useStyles();
   const rec = useAudioRecorder(REC_OPTS);
   const st = useAudioRecorderState(rec, 100);
   const [busy, setBusy] = useState(false);
@@ -170,7 +182,7 @@ export const VoiceRecorder: React.FC<{ limits: ChatLimits; disabled?: boolean; o
 
   async function start() {
     const p = await requestRecordingPermissionsAsync();
-    if (!p.granted) { onError("يلزم السماح بالميكروفون من إعدادات الجهاز"); return; }
+    if (!p.granted) { onError(tr("wpx3.media.micDenied")); return; }
     await setAudioModeAsync({ playsInSilentMode: true, allowsRecording: true });
     setLevels([]);
     await rec.prepareToRecordAsync();
@@ -186,64 +198,64 @@ export const VoiceRecorder: React.FC<{ limits: ChatLimits; disabled?: boolean; o
       await setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true });
       if (!send) return;
       const uri = rec.uri;
-      if (!uri) { onError("تعذر حفظ التسجيل"); return; }
+      if (!uri) { onError(tr("wpx3.media.saveFail")); return; }
       const size = (await (await fetch(uri)).blob()).size;
-      if (size > limits.voice_max_bytes) { onError(`التسجيل أكبر من الحد (${(limits.voice_max_bytes / 1048576).toFixed(1)} م.ب)`); return; }
+      if (size > limits.voice_max_bytes) { onError(tr("wpx3.media.tooBig", { mb: (limits.voice_max_bytes / 1048576).toFixed(1) })); return; }
       await onSend({ uri, mime: uri.endsWith(".webm") ? "audio/webm" : "audio/mp4", size, seconds });
-    } catch { onError("تعذر إكمال التسجيل"); } finally { setBusy(false); setLevels([]); }
+    } catch { onError(tr("wpx3.media.recFail")); } finally { setBusy(false); setLevels([]); }
   }
   if (active) {
     const shown = levels.length ? levels : [];
     return (
       <View style={styles.rec} accessibilityLiveRegion="polite">
-        <Pressable disabled={busy} accessibilityRole="button" accessibilityLabel="إلغاء التسجيل" hitSlop={6} onPress={() => void finish(false)} style={styles.recBtn}><Trash2 size={19} color={COLORS.destructive} /></Pressable>
+        <Pressable disabled={busy} accessibilityRole="button" accessibilityLabel={tr("wpx3.media.recCancel")} hitSlop={6} onPress={() => void finish(false)} style={styles.recBtn}><Trash2 size={19} color={th.c.destructive} /></Pressable>
         <View style={styles.recMid}>
           <View style={styles.dot} />
-          <AppText weight="bold" color="#0F2A25" style={styles.recTime}>{fmtSec(secs)}</AppText>
+          <AppText weight="bold" color={th.x.title} style={styles.recTime}>{fmtSec(secs)}</AppText>
           <View style={styles.liveWave}>
             {Array.from({ length: BARS }).map((_, i) => {
               const v = shown[shown.length - BARS + i] ?? 0.08;
-              return <View key={i} style={[styles.wbar, { height: 4 + v * 22, backgroundColor: "#0F5145", opacity: shown[shown.length - BARS + i] === undefined ? 0.2 : 0.9 }]} />;
+              return <View key={i} style={[styles.wbar, { height: 4 + v * 22, backgroundColor: th.x.link, opacity: shown[shown.length - BARS + i] === undefined ? 0.2 : 0.9 }]} />;
             })}
           </View>
         </View>
-        <Pressable disabled={busy} accessibilityRole="button" accessibilityLabel="إرسال الصوت" onPress={() => void finish(true)} style={[styles.recSend, busy && { opacity: 0.5 }]}>
+        <Pressable disabled={busy} accessibilityRole="button" accessibilityLabel={tr("wpx3.media.recSend")} onPress={() => void finish(true)} style={[styles.recSend, busy && { opacity: 0.5 }]}>
           {busy ? <AppText weight="bold" color="#fff" style={{ fontSize: 11 }}>…</AppText> : <Send size={18} color="#FFFFFF" />}
         </Pressable>
       </View>
     );
   }
-  return <IconBtn icon={Mic} label={`تسجيل رسالة صوتية حتى ${limits.voice_max_sec} ثانية`} disabled={disabled} onPress={() => void start().catch(() => onError("تعذر بدء التسجيل"))} />;
+  return <IconBtn icon={Mic} label={tr("wpx3.media.recLabel", { n: limits.voice_max_sec })} disabled={disabled} onPress={() => void start().catch(() => onError(tr("wpx3.media.startFail")))} />;
 };
 
-const styles = StyleSheet.create({
+const mk_styles = (th: Theme) => StyleSheet.create({
   flex: { flex: 1 },
   files: { gap: SPACING.xs, marginTop: SPACING.xs },
   img: { width: 200, height: 150, borderRadius: 12 },
-  ph: { backgroundColor: COLORS.muted, alignItems: "center", justifyContent: "center" },
-  fileCard: { flexDirection: "row", alignItems: "center", gap: 10, borderRadius: 18, backgroundColor: "#F4F9F6", paddingHorizontal: 14, paddingVertical: 10, minWidth: 220 },
+  ph: { backgroundColor: th.c.muted, alignItems: "center", justifyContent: "center" },
+  fileCard: { flexDirection: "row", alignItems: "center", gap: 10, borderRadius: 18, backgroundColor: th.s.well, paddingHorizontal: 14, paddingVertical: 10, minWidth: 220 },
   fileIcon: { width: 40, height: 40, borderRadius: 13, backgroundColor: "#FCE4E6", alignItems: "center", justifyContent: "center" },
   fileText: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "flex-end", gap: 6 },
-  chip: { flexDirection: "row", alignItems: "center", gap: 6, borderRadius: 999, borderWidth: 1, borderColor: COLORS.border, backgroundColor: COLORS.card, paddingHorizontal: SPACING.md, minHeight: 36, maxWidth: 240 },
+  chip: { flexDirection: "row", alignItems: "center", gap: 6, borderRadius: 999, borderWidth: 1, borderColor: th.c.border, backgroundColor: th.c.card, paddingHorizontal: SPACING.md, minHeight: 36, maxWidth: 240 },
   chipMine: { backgroundColor: "rgba(255,255,255,0.15)", borderColor: "rgba(255,255,255,0.35)" },
   voice: { flexDirection: "row", alignItems: "center", gap: SPACING.sm, minHeight: 40, minWidth: 180 },
   track: { flex: 1, height: 4, borderRadius: 2, backgroundColor: "rgba(127,127,127,0.3)", overflow: "hidden" },
   prog: { height: 4 },
   bar: { flexDirection: "row", gap: SPACING.xs },
-  attachBox: { borderWidth: 1.5, borderStyle: "dashed", borderColor: "#B9D2C8", borderRadius: 22, paddingVertical: 22, alignItems: "center", justifyContent: "center", gap: 8, backgroundColor: "#FFFFFF" },
-  iconBtn: { width: 44, height: 44, alignItems: "center", justifyContent: "center", borderRadius: 16, backgroundColor: "#E8F3EE" },
+  attachBox: { borderWidth: 1.5, borderStyle: "dashed", borderColor: th.s.border, borderRadius: 22, paddingVertical: 22, alignItems: "center", justifyContent: "center", gap: 8, backgroundColor: th.s.surface },
+  iconBtn: { width: 44, height: 44, alignItems: "center", justifyContent: "center", borderRadius: 16, backgroundColor: th.s.mint },
   pending: { gap: SPACING.xs },
-  pend: { flexDirection: "row", alignItems: "center", gap: SPACING.sm, backgroundColor: COLORS.card, borderWidth: 1, borderColor: COLORS.border, borderRadius: 12, padding: SPACING.sm },
+  pend: { flexDirection: "row", alignItems: "center", gap: SPACING.sm, backgroundColor: th.c.card, borderWidth: 1, borderColor: th.c.border, borderRadius: 12, padding: SPACING.sm },
   pendImg: { width: 32, height: 32, borderRadius: 6 },
-  clip: { flexDirection: "row", alignItems: "center", gap: SPACING.sm, backgroundColor: COLORS.card, borderWidth: 1, borderColor: COLORS.border, borderRadius: 16, paddingHorizontal: SPACING.md, minHeight: 52 },
+  clip: { flexDirection: "row", alignItems: "center", gap: SPACING.sm, backgroundColor: th.c.card, borderWidth: 1, borderColor: th.c.border, borderRadius: 16, paddingHorizontal: SPACING.md, minHeight: 52 },
   wave: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "space-between", height: 28, minWidth: 110 },
   wbar: { width: 2.5, borderRadius: 2 },
   rec: { flex: 1, flexDirection: "row", alignItems: "center", gap: 8, minHeight: 48 },
-  recBtn: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", backgroundColor: "#FDECEC" },
-  recMid: { flex: 1, flexDirection: "row", alignItems: "center", gap: 8, height: 44, borderRadius: 22, backgroundColor: "#F3F9F6", paddingHorizontal: 12 },
+  recBtn: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", backgroundColor: th.s.dangerWash },
+  recMid: { flex: 1, flexDirection: "row", alignItems: "center", gap: 8, height: 44, borderRadius: 22, backgroundColor: th.s.well, paddingHorizontal: 12 },
   recTime: { fontSize: 14, minWidth: 38 },
   liveWave: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "space-between", height: 28 },
-  recSend: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", backgroundColor: "#0F5145" },
-  dot: { width: 10, height: 10, borderRadius: 5, backgroundColor: COLORS.destructive },
-  sendVoice: { backgroundColor: COLORS.primary, borderRadius: 12, paddingHorizontal: SPACING.md, minHeight: 40, justifyContent: "center" },
+  recSend: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", backgroundColor: th.s.primary },
+  dot: { width: 10, height: 10, borderRadius: 5, backgroundColor: th.c.destructive },
+  sendVoice: { backgroundColor: th.c.primary, borderRadius: 12, paddingHorizontal: SPACING.md, minHeight: 40, justifyContent: "center" },
 });

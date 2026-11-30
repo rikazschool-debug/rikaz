@@ -8,7 +8,7 @@ import type { Conversation } from "../api/family";
 import { shortWhen } from "../lib/studentDay";
 import { S } from "../theme/student";
 import { SPACING } from "../theme/tokens";
-import { useT } from "../i18n";
+import { getLang, useT } from "../i18n";
 
 const AR_DIGITS = "٠١٢٣٤٥٦٧٨٩";
 const arDigits = (v: string) => v.replace(/\d/g, (d) => AR_DIGITS[+d]!);
@@ -21,7 +21,7 @@ export const CommHeader: React.FC<{ title: string; unread: number; onNew: () => 
   <View style={k.header}>
     <View style={k.flex}>
       <AppText weight="extrabold" color={t.s.ink} style={k.title} accessibilityRole="header">{title}</AppText>
-      <AppText variant="caption" color={t.s.text2}>{unread ? tr("comm.unread", { n: western ? String(unread) : arDigits(String(unread)) }) : tr("comm.unreadNone")}</AppText>
+      <AppText variant="caption" color={t.s.text2}>{unread ? tr("comm.unread", { n: western || getLang() !== "ar" ? String(unread) : arDigits(String(unread)) }) : tr("comm.unreadNone")}</AppText>
     </View>
     <Pressable onPress={onNew} accessibilityRole="button" accessibilityLabel={tr("comm.newChat")} style={({ pressed }) => [k.fab, pressed && { opacity: 0.85 }]}>
       <Plus size={26} color="#FFFFFF" strokeWidth={2.4} />
@@ -47,7 +47,7 @@ export const ConvRows: React.FC<{ rows: Conversation[]; onOpen: (c: Conversation
         <Pressable key={c.id} onPress={() => onOpen(c)} accessibilityRole="button" accessibilityLabel={`${title}${unread ? `, ${tr("notif.unreadCount", { n: unread })}` : ""}`}
           style={({ pressed }) => [k.row, i > 0 && k.sep, pressed && { backgroundColor: t.s.mint }]}>
           <View style={[k.avatar, { backgroundColor: a.bg }]}>
-            <AppText weight="bold" color={a.fg} style={k.initial}>{title.replace(/^أ\.\s*/, "").trim().charAt(0) || "؟"}</AppText>
+            <AppText weight="bold" color={a.fg} style={k.initial}>{title.replace(/^أ\.\s*/, "").trim().charAt(0) || tr("wpx3.comm.initialFallback")}</AppText>
           </View>
           <View style={k.flex}>
             <AppText variant="bodyStrong" weight="bold" color={t.x.title} numberOfLines={1}>{c.student_name ? sub : title}</AppText>

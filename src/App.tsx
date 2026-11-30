@@ -52,7 +52,8 @@ if (Platform.OS === "web" && typeof document !== "undefined") {
 type Tab = "home" | "account";
 
 import { LoadingScreen, SplashScreen } from "./components/Splash";
-import { fmtDate, initLanguage, useLang, useT } from "./i18n";
+import { fmtDate, initLanguage, t as tg, useLang, useT } from "./i18n";
+import { lazyObj } from "./i18n/lib";
 const TeacherOrOps: React.FC<{ onSwitch: () => void }> = ({ onSwitch }) => {
   const ops = useOpsStaff();
   if (ops.loading) return <LoadingScreen />;
@@ -90,13 +91,13 @@ const TabBar: React.FC<{ tab: Tab; onChange: (t: Tab) => void }> = ({ tab, onCha
 };
 
 // تصميم الطالب المعتمد: الترتيب يبدأ من اليمين — الرئيسية، جدولي، التواصل، الخدمات، حسابي
-const STUDENT_TABS: BottomItem<StudentTab>[] = [
-  { key: "home", label: "الرئيسية", labelKey: "tabs.home", icon: GraduationCap },
-  { key: "schedule", label: "جدولي", labelKey: "tabs.schedule", icon: CalendarDays },
-  { key: "comm", label: "التواصل", labelKey: "tabs.comm", icon: MessageCircle },
-  { key: "more", label: "الخدمات", labelKey: "tabs.services", icon: LayoutGrid },
-  { key: "account", label: "حسابي", labelKey: "tabs.account", icon: UserRound },
-];
+const STUDENT_TABS: BottomItem<StudentTab>[] = lazyObj((): BottomItem<StudentTab>[] => [
+  { key: "home", label: tg("tabs.home"), labelKey: "tabs.home", icon: GraduationCap },
+  { key: "schedule", label: tg("tabs.schedule"), labelKey: "tabs.schedule", icon: CalendarDays },
+  { key: "comm", label: tg("tabs.comm"), labelKey: "tabs.comm", icon: MessageCircle },
+  { key: "more", label: tg("tabs.services"), labelKey: "tabs.services", icon: LayoutGrid },
+  { key: "account", label: tg("tabs.account"), labelKey: "tabs.account", icon: UserRound },
+]);
 const STUDENT_TITLES: Record<StudentTab, string> = { home: "tabs.home", schedule: "title.schedule", comm: "title.comm", more: "title.more", account: "title.account" };
 function weekRangeLabel(prefix: string): string {
   const f = (d: Date, o: Intl.DateTimeFormatOptions) => fmtDate(d, o);
