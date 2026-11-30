@@ -17,17 +17,22 @@ import { SfPaySettings } from "./SfPaySettings";
 import { ReportsCatalog } from "./SfReports";
 import { Accounts, AppliedList, Arrears, Buses, Dashboard, Receipts, SchoolProvider, StudentFile } from "./StudentFinanceViews";
 
+import { translate as tx } from "../../../i18n/core";
+import { useTheme } from "../../../theme/ThemeProvider";
 type V = "dashboard" | "accounts" | "collect" | "receipts" | "arrears" | "discounts" | "transport" | "adjustments" | "buses" | "reports" | "statements" | "carry" | "bulk" | "pending" | "fees" | "pay";
 const VIEWS: { key: V; label: string }[] = [
-  { key: "dashboard", label: "المؤشرات" }, { key: "accounts", label: "الحسابات" }, { key: "collect", label: "التحصيل" }, { key: "statements", label: "كشوف الحسابات" }, { key: "receipts", label: "سندات القبض" }, { key: "arrears", label: "المتأخرات" },
-  { key: "discounts", label: "الخصومات" }, { key: "transport", label: "النقل" }, { key: "adjustments", label: "التسويات" }, { key: "buses", label: "الباصات" }, { key: "reports", label: "التقارير" },
-];
+  { key: "dashboard", get label() { return tx("fin.996"); } }, { key: "accounts", get label() { return tx("fin.997"); } }, { key: "collect", get label() { return tx("fin.865"); } }, { key: "statements", get label() { return tx("fin.998"); } }, { key: "receipts", get label() { return tx("fin.923"); } }, { key: "arrears", get label() { return tx("fin.858"); } },
+  { key: "discounts", get label() { return tx("fin.658"); } }, { key: "transport", get label() { return tx("fin.947"); } }, { key: "adjustments", get label() { return tx("fin.530"); } }, { key: "buses", get label() { return tx("fin.999"); } }, { key: "reports", get label() { return tx("fin.478"); } },
+];/**
+ * الرسوم الطلابية للمفوّض له (perm student_finance.view للفرع النشط فقط).
+ * شاشات الإعداد/الترحيل/الإغلاق (للمالك) غير معروضة. الخادم هو الحَكَم عبر sf_can وcaps ملف الطالب.
+ */
 
 /**
  * الرسوم الطلابية للمفوّض له (perm student_finance.view للفرع النشط فقط).
  * شاشات الإعداد/الترحيل/الإغلاق (للمالك) غير معروضة. الخادم هو الحَكَم عبر sf_can وcaps ملف الطالب.
  */
-export const StudentFinanceScreen: React.FC<{ onBack: () => void; initialView?: string; initialStudent?: { id: string; collect: boolean } }> = ({ onBack, initialView, initialStudent }) => {
+export const StudentFinanceScreen: React.FC<{ onBack: () => void; initialView?: string; initialStudent?: { id: string; collect: boolean } }> = ({ onBack, initialView, initialStudent }) => { const thm = useTheme();
   const { active, perms } = useAuth();
   const school = active?.schoolId ?? "";
   const allowed = !!perms?.[SF_KEY];
@@ -43,17 +48,17 @@ export const StudentFinanceScreen: React.FC<{ onBack: () => void; initialView?: 
   const years = (yq.data ?? []) as { id: string; name: string; is_current?: boolean }[];
   const year = yearSel || years.find((y) => y.is_current)?.id || years[0]?.id || "";
   const yearName = years.find((y) => y.id === year)?.name ?? "";
-  const shell = (body: React.ReactNode) => <SSubPage title="الرسوم الطلابية" subtitle="المالية والمحاسبة" onBack={student ? () => setStudent(null) : statement ? () => setStatement("") : onBack} refreshing={yq.loading} onRefresh={yq.reload}>{body}</SSubPage>;
-  if (!school) return shell(<Notice tone="warning">اختر مدرسة أولًا.</Notice>);
-  if ((!allowed && !setupQ.data) || (canQ.data === false && !setupQ.data)) return shell(<Callout>ليست لديك صلاحية عرض الرسوم الطلابية لهذا الفرع. تُمنح من مدير المنصة.</Callout>);
-  if (yq.loading && !years.length) return shell(<AppText color="#6B7F79">جارٍ التحميل…</AppText>);
+  const shell = (body: React.ReactNode) => <SSubPage title={tx("fin.1000")} subtitle={tx("fin.482")} onBack={student ? () => setStudent(null) : statement ? () => setStatement("") : onBack} refreshing={yq.loading} onRefresh={yq.reload}>{body}</SSubPage>;
+  if (!school) return shell(<Notice tone="warning">{tx("fin.994")}</Notice>);
+  if ((!allowed && !setupQ.data) || (canQ.data === false && !setupQ.data)) return shell(<Callout>{tx("fin.995")}</Callout>);
+  if (yq.loading && !years.length) return shell(<AppText color={thm.x.subtitle}>{tx("fin.64")}</AppText>);
   if (statement) return shell(<StatementView id={statement} year={year} canExport={!!exportQ.data} back={() => setStatement("")} />);
   if (student) return shell(<StudentFile id={student.id} yearInit={year} startCollect={student.collect} school={school} back={() => setStudent(null)} />);
   const p = { school, year, yearName, openStudent: (id: string, collect?: boolean) => setStudent({ id, collect: !!collect }) };
   return shell(
     <SchoolProvider value={{ school }}>
-      <SelectField label="العام الدراسي" value={year} onChange={setYear} options={years.map((y) => ({ value: y.id, label: `${yearLabel(y.name)}${y.is_current ? " (الحالي)" : ""}` }))} />
-      <SChips items={setupQ.data ? [...VIEWS, { key: "carry" as V, label: "الأرصدة المرحّلة (مالك)" }, { key: "bulk" as V, label: "تهيئة المستحقات (مالك)" }, { key: "pending" as V, label: "لم تُنشأ مستحقاتهم (مالك)" }, { key: "fees" as V, label: "تهيئة الرسوم (مالك)" }, { key: "pay" as V, label: "روابط السداد (مالك)" }] : VIEWS} value={view} onChange={(v) => setView(v as V)} label="أقسام الرسوم" />
+      <SelectField label={tx("fin.652")} value={year} onChange={setYear} options={years.map((y) => ({ value: y.id, label: `${yearLabel(y.name)}${y.is_current ? tx("fin.1001") : ""}` }))} />
+      <SChips items={setupQ.data ? [...VIEWS, { key: "carry" as V, label: tx("fin.1002") }, { key: "bulk" as V, label: tx("fin.1003") }, { key: "pending" as V, label: tx("fin.1004") }, { key: "fees" as V, label: tx("fin.1005") }, { key: "pay" as V, label: tx("fin.1006") }] : VIEWS} value={view} onChange={(v) => setView(v as V)} label={tx("fin.1007")} />
       {view === "dashboard" ? <Dashboard {...p} /> : view === "accounts" ? <Accounts {...p} mode="accounts" /> : view === "collect" ? <Accounts {...p} mode="collect" /> : view === "pay" && setupQ.data ? <SfPaySettings org={active?.orgId ?? ""} /> : view === "fees" && setupQ.data ? <SfFeeSetup school={school} /> : view === "bulk" && setupQ.data ? <BulkSetup school={school} year={year} /> : view === "pending" && setupQ.data ? <PendingCreation school={school} year={year} /> : view === "carry" && setupQ.data ? <SfCarry org={active?.orgId ?? ""} /> : view === "statements" ? <Accounts {...p} mode="statements" openStatement={setStatement} />
         : view === "receipts" ? <Receipts {...p} /> : view === "arrears" ? <Arrears {...p} canRemind={!!remindQ.data} /> : view === "discounts" ? <AppliedList {...p} kind="sf_discount_list" />
         : view === "transport" ? <AppliedList {...p} kind="sf_transport_accounts" /> : view === "adjustments" ? <AppliedList {...p} kind="sf_adjustments" /> : view === "reports" ? <ReportsCatalog school={school} year={year} openStudent={p.openStudent} canExport={!!exportQ.data} /> : <Buses {...p} />}

@@ -10,10 +10,12 @@ import { newKey, sfCarryApply, sfCarryPreview, sfCarryRuns, sfOrgSchools, sfOrgY
 import { KIND_LABEL, TERM_LABEL, money, num, yearLabel } from "./sfLabels";
 import { Callout, Facts } from "./ui";
 
-type Stu = { id: string; name: string; school: string; years: Set<string>; net: number; recorded: number; debit: number; credit: number; carried: number; items: number };
+import { translate as tx } from "../../../i18n/core";
+import { useTheme } from "../../../theme/ThemeProvider";
+type Stu = { id: string; name: string; school: string; years: Set<string>; net: number; recorded: number; debit: number; credit: number; carried: number; items: number };/** «الأرصدة السابقة والمرحلة» (مالك المنصة فقط، كما في carry.tsx): معاينة من الخادم ثم اعتماد ترحيل واحد. الترحيل يربط بالمستحق الأصلي ولا ينشئ دينًا جديدًا. */
 
 /** «الأرصدة السابقة والمرحلة» (مالك المنصة فقط، كما في carry.tsx): معاينة من الخادم ثم اعتماد ترحيل واحد. الترحيل يربط بالمستحق الأصلي ولا ينشئ دينًا جديدًا. */
-export const SfCarry: React.FC<{ org: string }> = ({ org }) => {
+export const SfCarry: React.FC<{ org: string }> = ({ org }) => { const thm = useTheme();
   const years = useLoad(() => sfOrgYears(org), [org]);
   const schools = useLoad(() => sfOrgSchools(org), [org]);
   const runs = useLoad(() => sfCarryRuns(org), [org]);
@@ -35,58 +37,58 @@ export const SfCarry: React.FC<{ org: string }> = ({ org }) => {
     }
     return [...m.values()];
   }, [pv.data]);
-  if (years.loading && !years.data) return <AppText color="#6B7F79">جارٍ التحميل…</AppText>;
-  if (years.error) return <Callout>لا تتوفر لك صلاحية ترحيل الأرصدة (لمالك المنصة فقط).</Callout>;
+  if (years.loading && !years.data) return <AppText color={thm.x.subtitle}>{tx("fin.64")}</AppText>;
+  if (years.error) return <Callout>{tx("fin.584")}</Callout>;
   const pending = students.filter((s) => s.carried < s.items);
   const sel = picked ?? new Set(pending.map((s) => s.id));
   const shown = students.filter((s) => !search || s.name.includes(search));
   const chosen = pending.filter((s) => sel.has(s.id));
-  const state = (s: Stu) => (s.carried === s.items ? "مرحّل سابقًا" : s.carried ? "مرحّل جزئيًا" : "غير مرحّل");
-  const H = ["الطالب", "المدرسة الأصلية", "العام السابق", "صافي المستحقات", "المسدد", "الرصيد المدين", "الرصيد الدائن", "حالة الترحيل"];
+  const state = (s: Stu) => (s.carried === s.items ? tx("fin.592") : s.carried ? tx("fin.593") : tx("fin.594"));
+  const H = [tx("fin.595"), tx("fin.596"), tx("fin.597"), tx("fin.598"), tx("fin.599"), tx("fin.600"), tx("fin.601"), tx("fin.602")];
   const apply = async () => {
     if (!chosen.length) return;
-    if (!(await ask.confirm("اعتماد الترحيل", `ترحيل أرصدة ${chosen.length} طالبًا من ${yearLabel(fromKey)} إلى ${yearLabel(toKey)}؟ يُعاد التحقق من الأرصدة لحظة الاعتماد، ولا يُنشأ دين جديد.`, "اعتماد الترحيل"))) return;
+    if (!(await ask.confirm(tx("fin.436"), tx("fin.603", { length: chosen.length, n: yearLabel(fromKey), n2: yearLabel(toKey) }), tx("fin.436")))) return;
     const ids = chosen.length === pending.length ? [] : chosen.map((s) => s.id);
-    await run(async () => { const d = await sfCarryApply({ org, from: fromKey, to: toKey, schools: sch, dirs, students: ids, key: newKey(), reason }); void d; }, "تم الترحيل", () => { setPicked(null); setReason(""); pv.reload(); runs.reload(); });
+    await run(async () => { const d = await sfCarryApply({ org, from: fromKey, to: toKey, schools: sch, dirs, students: ids, key: newKey(), reason }); void d; }, tx("fin.439"), () => { setPicked(null); setReason(""); pv.reload(); runs.reload(); });
   };
   const tog = (arr: string[], v: string) => (arr.includes(v) ? arr.filter((x) => x !== v) : [...arr, v]);
   return (
     <>
       {ask.node}{node}{exportNode}
-      <SSection title="الأرصدة السابقة والمرحلة" />
-      {ys.length < 2 ? <Callout>يلزم عامان دراسيان على الأقل في الهيكل الأكاديمي لترحيل الأرصدة.</Callout> : null}
-      <SelectField label="العام المصدر" value={fromKey} onChange={(v) => { setFrom(v); setPicked(null); }} options={ys.map((y) => ({ value: String(y["name"]), label: yearLabel(y["name"]) }))} />
-      <SelectField label="العام المستهدف" value={toKey} onChange={(v) => { setTo(v); setFrom(""); setPicked(null); }} options={ys.map((y) => ({ value: String(y["name"]), label: yearLabel(y["name"]) }))} />
+      <SSection title={tx("fin.604")} />
+      {ys.length < 2 ? <Callout>{tx("fin.585")}</Callout> : null}
+      <SelectField label={tx("fin.605")} value={fromKey} onChange={(v) => { setFrom(v); setPicked(null); }} options={ys.map((y) => ({ value: String(y["name"]), label: yearLabel(y["name"]) }))} />
+      <SelectField label={tx("fin.606")} value={toKey} onChange={(v) => { setTo(v); setFrom(""); setPicked(null); }} options={ys.map((y) => ({ value: String(y["name"]), label: yearLabel(y["name"]) }))} />
       <StaffActions>
-        {[["debit", "مدينة"], ["credit", "دائنة"]].map(([v, l]) => <Button key={v} title={dirs.includes(v!) ? `✓ ${l}` : l!} variant={dirs.includes(v!) ? "primary" : "secondary"} onPress={() => { setDirs(tog(dirs, v!)); setPicked(null); }} />)}
+        {[["debit", tx("fin.607")], ["credit", tx("fin.608")]].map(([v, l]) => <Button key={v} title={dirs.includes(v!) ? `✓ ${l}` : l!} variant={dirs.includes(v!) ? "primary" : "secondary"} onPress={() => { setDirs(tog(dirs, v!)); setPicked(null); }} />)}
       </StaffActions>
       {(schools.data ?? []).length > 1 ? <StaffActions>{(schools.data ?? []).map((s) => <Button key={s.id} title={sch.includes(s.id) ? `✓ ${s.name}` : s.name} variant={sch.includes(s.id) ? "primary" : "secondary"} onPress={() => { setSch(tog(sch, s.id)); setPicked(null); }} />)}</StaffActions> : null}
-      {pv.loading ? <AppText color="#6B7F79">جارٍ التحميل…</AppText> : pv.error ? <Callout>تعذّر تحميل المعاينة (لمالك المنصة فقط).</Callout> : (
+      {pv.loading ? <AppText color={thm.x.subtitle}>{tx("fin.64")}</AppText> : pv.error ? <Callout>{tx("fin.586")}</Callout> : (
         <>
-          <Facts items={[["إجمالي الطلاب", String(students.length)], ["لديهم أرصدة مدينة", String(students.filter((s) => s.debit > 0).length)], ["لديهم أرصدة دائنة", String(students.filter((s) => s.credit > 0).length)],
-            ["إجمالي المدين", money(students.reduce((a, s) => a + s.debit, 0))], ["إجمالي الدائن", money(students.reduce((a, s) => a + s.credit, 0))], ["أرصدة مرحّلة سابقًا", String(((pv.data ?? []) as Row[]).filter((r) => r.carried).length)], ["بانتظار الترحيل", String(chosen.length)]]} />
-          <SSearch value={search} onChange={setSearch} placeholder="بحث باسم الطالب" label="بحث" />
+          <Facts items={[[tx("fin.609"), String(students.length)], [tx("fin.610"), String(students.filter((s) => s.debit > 0).length)], [tx("fin.611"), String(students.filter((s) => s.credit > 0).length)],
+            [tx("fin.612"), money(students.reduce((a, s) => a + s.debit, 0))], [tx("fin.613"), money(students.reduce((a, s) => a + s.credit, 0))], [tx("fin.614"), String(((pv.data ?? []) as Row[]).filter((r) => r.carried).length)], [tx("fin.615"), String(chosen.length)]]} />
+          <SSearch value={search} onChange={setSearch} placeholder={tx("fin.616")} label={tx("fin.370")} />
           <StaffActions>
-            <Button title="تحديد الكل" variant="secondary" onPress={() => setPicked(new Set(pending.map((s) => s.id)))} />
-            <Button title="إلغاء التحديد" variant="ghost" onPress={() => setPicked(new Set())} />
-            {shown.length ? <Button title="تصدير (Excel / PDF / CSV)" variant="secondary" onPress={() => void exportTable(`الأرصدة السابقة والمرحلة\nمن ${yearLabel(fromKey)} إلى ${yearLabel(toKey)}`, H, shown.map((s) => [s.name, s.school, [...s.years].map(yearLabel).join("، "), s.net, s.recorded, s.debit, s.credit, state(s)]))} /> : null}
+            <Button title={tx("fin.617")} variant="secondary" onPress={() => setPicked(new Set(pending.map((s) => s.id)))} />
+            <Button title={tx("fin.618")} variant="ghost" onPress={() => setPicked(new Set())} />
+            {shown.length ? <Button title={tx("fin.373")} variant="secondary" onPress={() => void exportTable(tx("fin.619", { n: yearLabel(fromKey), n2: yearLabel(toKey) }), H, shown.map((s) => [s.name, s.school, [...s.years].map(yearLabel).join(tx("fin.89")), s.net, s.recorded, s.debit, s.credit, state(s)]))} /> : null}
           </StaffActions>
-          {!shown.length ? <AppText color="#6B7F79" style={{ fontSize: 13 }}>لا توجد أرصدة قابلة للترحيل في هذا النطاق.</AppText> : shown.slice(0, 100).map((s) => {
+          {!shown.length ? <AppText color={thm.x.subtitle} style={{ fontSize: 13 }}>{tx("fin.587")}</AppText> : shown.slice(0, 100).map((s) => {
             const done = s.carried === s.items; const on = sel.has(s.id) && !done;
             return <StaffRow key={s.id} icon={UserRound} tone={done ? "muted" : on ? "mint" : "amber"} title={s.name} chips={[{ label: state(s), tone: done ? "muted" : "amber" }]} onPress={done ? undefined : () => { const n = new Set(sel); if (n.has(s.id)) n.delete(s.id); else n.add(s.id); setPicked(n); }}
-              lines={[`${s.school} · ${[...s.years].map(yearLabel).join("، ")}`, `مدين ${money(s.debit)} · دائن ${money(s.credit)} · ${on ? "محدد" : "غير محدد"}`]} />;
+              lines={[`${s.school} · ${[...s.years].map(yearLabel).join(tx("fin.89"))}`, tx("fin.621", { debit: money(s.debit), credit: money(s.credit), n: on ? tx("fin.288") : tx("fin.620") })]} />;
           })}
-          {shown.length > 100 ? <Callout>يعرض أول 100 طالب؛ استخدم البحث. التصدير يشمل الكل.</Callout> : null}
-          <SSection title="بنود المعاينة" />
-          {((pv.data ?? []) as Row[]).filter((r) => !search || r.name.includes(search)).slice(0, 40).map((r) => <AppText key={r.obligation_id} color="#475569" style={{ fontSize: 12, lineHeight: 19 }}>{`${r.name} · ${yearLabel(r.year)} · ${KIND_LABEL[r.kind] ?? r.kind} ${TERM_LABEL(r.term)} · ${r.direction === "debit" ? `مدين ${money(r.remaining)}` : `دائن ${money(r.credit)}`}${r.carried ? " · مرحّل" : ""}`}</AppText>)}
-          <TextField label="سبب الترحيل (إلزامي) — مثل: إقفال العام ماليًا" value={reason} onChangeText={setReason} />
-          <StaffActions><Button title={`اعتماد ترحيل ${chosen.length} طالبًا`} disabled={busy || !chosen.length || reason.trim().length < 3} onPress={() => void apply()} /></StaffActions>
-          <AppText color="#6B7F79" style={{ fontSize: 11.5, lineHeight: 18 }}>الترحيل لمدير النظام فقط، ولا يتكرر للرصيد نفسه، ويُسجَّل في السجل ويُشعَر أولياء الأمور.</AppText>
+          {shown.length > 100 ? <Callout>{tx("fin.588")}</Callout> : null}
+          <SSection title={tx("fin.622")} />
+          {((pv.data ?? []) as Row[]).filter((r) => !search || r.name.includes(search)).slice(0, 40).map((r) => <AppText key={r.obligation_id} color={thm.s.text2} style={{ fontSize: 12, lineHeight: 19 }}>{`${r.name} · ${yearLabel(r.year)} · ${KIND_LABEL[r.kind] ?? r.kind} ${TERM_LABEL(r.term)} · ${r.direction === "debit" ? tx("fin.623", { remaining: money(r.remaining) }) : tx("fin.624", { credit: money(r.credit) })}${r.carried ? tx("fin.625") : ""}`}</AppText>)}
+          <TextField label={tx("fin.626")} value={reason} onChangeText={setReason} />
+          <StaffActions><Button title={tx("fin.627", { length: chosen.length })} disabled={busy || !chosen.length || reason.trim().length < 3} onPress={() => void apply()} /></StaffActions>
+          <AppText color={thm.x.subtitle} style={{ fontSize: 11.5, lineHeight: 18 }}>{tx("fin.589")}</AppText>
         </>
       )}
-      <SSection title="سجل عمليات الترحيل" />
-      {runs.error ? <AppText color="#6B7F79" style={{ fontSize: 13 }}>تعذّر تحميل السجل.</AppText> : !(runs.data ?? []).length ? <AppText color="#6B7F79" style={{ fontSize: 13 }}>لا توجد عمليات ترحيل سابقة.</AppText>
-        : (runs.data as Row[]).map((r) => { const c = (r["counts"] ?? {}) as Row; return <StaffRow key={r["id"]} icon={UserRound} tone="muted" title={`${yearLabel(r["from_key"])} ← ${yearLabel(r["to_key"])}`} lines={[`${String(r["created_at"] ?? "").slice(0, 10)} · طلاب ${String(c["students"] ?? 0)} · بنود ${String(c["items"] ?? 0)}`, String(r["reason"] ?? "")]} />; })}
+      <SSection title={tx("fin.628")} />
+      {runs.error ? <AppText color={thm.x.subtitle} style={{ fontSize: 13 }}>{tx("fin.590")}</AppText> : !(runs.data ?? []).length ? <AppText color={thm.x.subtitle} style={{ fontSize: 13 }}>{tx("fin.591")}</AppText>
+        : (runs.data as Row[]).map((r) => { const c = (r["counts"] ?? {}) as Row; return <StaffRow key={r["id"]} icon={UserRound} tone="muted" title={`${yearLabel(r["from_key"])} ← ${yearLabel(r["to_key"])}`} lines={[tx("fin.629", { n: String(r["created_at"] ?? "").slice(0, 10), n2: String(c["students"] ?? 0), n3: String(c["items"] ?? 0) }), String(r["reason"] ?? "")]} />; })}
     </>
   );
 };

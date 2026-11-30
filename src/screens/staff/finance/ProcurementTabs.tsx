@@ -13,6 +13,8 @@ import { C_STATUS, MOVE, day, n2, sar } from "./shared";
 import { Callout, Facts } from "./ui";
 import { useExport } from "../../../components/staff/useExport";
 
+import { translate as tx } from "../../../i18n/core";
+import { useTheme } from "../../../theme/ThemeProvider";
 export const BranchOverview: React.FC<{ org: string }> = ({ org }) => {
   const q = useLoad(() => pcBranchOverview(org), [org]);
   const { exportTable, node: exportNode } = useExport();
@@ -21,58 +23,58 @@ export const BranchOverview: React.FC<{ org: string }> = ({ org }) => {
   return (
     <>
       {exportNode}
-      <SSection title="متابعة الفروع" />
-      <StaffActions><Button title="تصدير (Excel / PDF / CSV)" variant="secondary" onPress={() => void exportTable("متابعة الفروع — المشتريات والعهد", ["الفرع", "احتياج مفتوح", "احتياج منفّذ", "فواتير معتمدة", "المصروف المعتمد", "بانتظار القرار", "مسودات لم تُرسل", "عهد مفتوحة", "الرصيد المتبقي"],
-        [...rows.map((r) => [r.name, Number(r.needs_open), Number(r.needs_done), Number(r.inv_approved), Number(r.spent), Number(r.pending_total), Number(r.inv_draft), Number(r.custodies_open), Number(r.balance)]), ...(rows.length > 1 ? [["الإجمالي", t("needs_open"), t("needs_done"), t("inv_approved"), t("spent"), t("pending_total"), t("inv_draft"), t("custodies_open"), t("balance")]] : [])])} /></StaffActions>
+      <SSection title={tx("fin.497")} />
+      <StaffActions><Button title={tx("fin.373")} variant="secondary" onPress={() => void exportTable(tx("fin.498"), [tx("fin.13"), tx("fin.499"), tx("fin.500"), tx("fin.501"), tx("fin.378"), tx("fin.465"), tx("fin.502"), tx("fin.503"), tx("fin.504")],
+        [...rows.map((r) => [r.name, Number(r.needs_open), Number(r.needs_done), Number(r.inv_approved), Number(r.spent), Number(r.pending_total), Number(r.inv_draft), Number(r.custodies_open), Number(r.balance)]), ...(rows.length > 1 ? [[tx("fin.392"), t("needs_open"), t("needs_done"), t("inv_approved"), t("spent"), t("pending_total"), t("inv_draft"), t("custodies_open"), t("balance")]] : [])])} /></StaffActions>
       {q.data.map((r: Row) => (
         <StaffRow key={r.id} icon={Building2} tone={Number(r.inv_draft) ? "amber" : "mint"} title={r.name}
-          lines={[`احتياجات مفتوحة ${n2(r.needs_open)} · منفّذة ${n2(r.needs_done)}`, `فواتير معتمدة ${n2(r.inv_approved)} · المصروف ${sar(r.spent)}`, `قيد المراجعة ${n2(r.inv_pending)} · ${sar(r.pending_total)} · مسودات ${n2(r.inv_draft)}`, `عهد مفتوحة ${n2(r.custodies_open)} · الرصيد ${sar(r.balance)}`]} />
+          lines={[tx("fin.505", { needs_open: n2(r.needs_open), needs_done: n2(r.needs_done) }), tx("fin.506", { inv_approved: n2(r.inv_approved), spent: sar(r.spent) }), tx("fin.507", { inv_pending: n2(r.inv_pending), pending_total: sar(r.pending_total), inv_draft: n2(r.inv_draft) }), tx("fin.508", { custodies_open: n2(r.custodies_open), balance: sar(r.balance) })]} />
       ))}
     </>
   );
 };
 
-export const SummaryBlock: React.FC<{ org: string; me: PcMe }> = ({ org, me }) => {
+export const SummaryBlock: React.FC<{ org: string; me: PcMe }> = ({ org, me }) => { const thm = useTheme();
   const [school, setSchool] = useState("");
   const q = useLoad(() => pcSummary(org, school || null), [org, school]);
   const s = q.data as Row | null;
   const { exportTable, node: exportNode } = useExport();
-  const cards: [string, string | number][] = s ? [["عهد مفتوحة", n2(s.open)], ["متأخرة التسوية", n2(s.overdue)], ["بانتظار اعتماد/صرف", n2(s.awaiting)], ["إجمالي المصروف للعهد", sar(s.disbursed)], ["المعتمد صرفه", sar(s.spent)], ["قيد المراجعة", sar(s.pending)], ["الرصيد الدفتري", sar(s.book)], ["المتاح للصرف", sar(s.available)]] : [];
+  const cards: [string, string | number][] = s ? [[tx("fin.503"), n2(s.open)], [tx("fin.73"), n2(s.overdue)], [tx("fin.509"), n2(s.awaiting)], [tx("fin.510"), sar(s.disbursed)], [tx("fin.95"), sar(s.spent)], [tx("fin.365"), sar(s.pending)], [tx("fin.101"), sar(s.book)], [tx("fin.102"), sar(s.available)]] : [];
   return (
     <>
       {exportNode}
-      <SSection title="الأرصدة والمبالغ" />
-      {s ? <StaffActions><Button title="تصدير (Excel / PDF / CSV)" variant="secondary" onPress={() => void exportTable(`ملخص العهد والمشتريات${school ? ` — ${me.schools.find((x) => x.id === school)?.name ?? ""}` : ""}`, ["البند", "القيمة", "", "", "", ""], [...cards.map(([l, v]) => [l, v, "", "", "", ""]), ["", "", "", "", "", ""], ["حسب المستلم / الفرع", "عدد العهد", "المصروف لها", "المعتمد", "المعلّق", "الرصيد"], ...[...((s.by_holder ?? []) as Row[]), ...((s.by_school ?? []) as Row[])].map((r) => [r.name, Number(r.count), Number(r.disbursed), Number(r.spent), Number(r.pending), Number(r.book)])])} /></StaffActions> : null}
-      {me.schools.length > 1 ? <SelectField label="الفرع" value={school} onChange={setSchool} options={[{ value: "", label: "كل الفروع ضمن نطاقك" }, ...me.schools.map((x) => ({ value: x.id, label: x.name }))]} /> : null}
+      <SSection title={tx("fin.511")} />
+      {s ? <StaffActions><Button title={tx("fin.373")} variant="secondary" onPress={() => void exportTable(tx("fin.512", { n: school ? ` — ${me.schools.find((x) => x.id === school)?.name ?? ""}` : "" }), [tx("fin.513"), tx("fin.514"), "", "", "", ""], [...cards.map(([l, v]) => [l, v, "", "", "", ""]), ["", "", "", "", "", ""], [tx("fin.515"), tx("fin.516"), tx("fin.517"), tx("fin.518"), tx("fin.519"), tx("fin.520")], ...[...((s.by_holder ?? []) as Row[]), ...((s.by_school ?? []) as Row[])].map((r) => [r.name, Number(r.count), Number(r.disbursed), Number(r.spent), Number(r.pending), Number(r.book)])])} /></StaffActions> : null}
+      {me.schools.length > 1 ? <SelectField label={tx("fin.13")} value={school} onChange={setSchool} options={[{ value: "", label: tx("fin.521") }, ...me.schools.map((x) => ({ value: x.id, label: x.name }))]} /> : null}
       {s ? (
         <>
-          <Facts items={[["عهد مفتوحة", n2(s.open)], ["متأخرة التسوية", n2(s.overdue)], ["بانتظار اعتماد/صرف", n2(s.awaiting)], ["إجمالي المصروف للعهد", sar(s.disbursed)], ["المعتمد صرفه", sar(s.spent)], ["قيد المراجعة", sar(s.pending)], ["الرصيد الدفتري", sar(s.book)], ["المتاح للصرف", sar(s.available)]]} />
-          <AppText color="#6B7F79" style={{ fontSize: 12 }}>الأرقام محسوبة من حركات العهد المعتمدة ضمن نطاق صلاحيتك فقط.</AppText>
-          {[["حسب المستلم", s.by_holder], ["حسب الفرع", s.by_school]].map(([t, rows]) => (rows as Row[] | undefined)?.length ? (
+          <Facts items={[[tx("fin.503"), n2(s.open)], [tx("fin.73"), n2(s.overdue)], [tx("fin.509"), n2(s.awaiting)], [tx("fin.510"), sar(s.disbursed)], [tx("fin.95"), sar(s.spent)], [tx("fin.365"), sar(s.pending)], [tx("fin.101"), sar(s.book)], [tx("fin.102"), sar(s.available)]]} />
+          <AppText color={thm.x.subtitle} style={{ fontSize: 12 }}>{tx("fin.491")}</AppText>
+          {[[tx("fin.522"), s.by_holder], [tx("fin.523"), s.by_school]].map(([t, rows]) => (rows as Row[] | undefined)?.length ? (
             <React.Fragment key={t as string}>
               <SSection title={t as string} />
-              {(rows as Row[]).map((r, i) => <StaffRow key={i} icon={BarChart3} tone="muted" title={r.name} lines={[`عدد العهد ${n2(r.count)} · المصروف لها ${sar(r.disbursed)}`, `المعتمد ${sar(r.spent)} · المعلّق ${sar(r.pending)}`, `الرصيد ${sar(r.book)}`]} />)}
+              {(rows as Row[]).map((r, i) => <StaffRow key={i} icon={BarChart3} tone="muted" title={r.name} lines={[tx("fin.524", { count: n2(r.count), disbursed: sar(r.disbursed) }), tx("fin.525", { spent: sar(r.spent), pending: sar(r.pending) }), tx("fin.526", { book: sar(r.book) })]} />)}
             </React.Fragment>
           ) : null)}
         </>
-      ) : <AppText color="#6B7F79">{q.error ? "تعذّر التحميل." : "جارٍ التحميل…"}</AppText>}
+      ) : <AppText color={thm.x.subtitle}>{q.error ? tx("fin.63") : tx("fin.64")}</AppText>}
     </>
   );
 };
 
 type Kind = "purchases" | "person" | "person_moves" | "settlements";
-const KINDS: { key: Kind; label: string }[] = [{ key: "purchases", label: "المشتريات" }, { key: "person", label: "أرصدة الأشخاص" }, { key: "person_moves", label: "كشف شخص" }, { key: "settlements", label: "التسويات" }];
-const GROUPS: Record<string, string> = { supplier: "المورد", category: "التصنيف", school: "الفرع", month: "الشهر" };
+const KINDS: { key: Kind; label: string }[] = [{ key: "purchases", get label() { return tx("fin.527"); } }, { key: "person", get label() { return tx("fin.528"); } }, { key: "person_moves", get label() { return tx("fin.529"); } }, { key: "settlements", get label() { return tx("fin.530"); } }];
+const GROUPS: Record<string, string> = { get supplier() { return tx("fin.21"); }, get category() { return tx("fin.24"); }, get school() { return tx("fin.13"); }, get month() { return tx("fin.531"); } };
 
-const nn = (v: unknown) => Number(v ?? 0);
+const nn = (v: unknown) => Number(v ?? 0);/** أعمدة التقارير مطابقة لـ columns() في الويب (reports.tsx). */
 /** أعمدة التقارير مطابقة لـ columns() في الويب (reports.tsx). */
 const reportCols = (kind: string, group: string): { h: string[]; row: (r: Row) => (string | number)[] } =>
-  kind === "purchases" ? { h: [GROUPS[group] ?? "", "عدد الفواتير", "منها ضريبية", "قبل الضريبة", "الضريبة", "الإجمالي"], row: (r) => [r.name, r.count, r.tax_count, nn(r.net), nn(r.vat), nn(r.total)] }
-  : kind === "person" ? { h: ["الشخص", "العهد", "مفتوحة", "متأخرة", "المصروف لها", "المرحّل", "المعتمد", "الاستردادات", "المعاد", "الفروق", "المعلّق", "الرصيد"], row: (r) => [r.name, r.count, r.open, r.overdue, nn(r.disbursed), nn(r.carried), nn(r.spent), nn(r.refunds), nn(r.returned), nn(r.adjusted), nn(r.pending), nn(r.book)] }
-  : kind === "person_moves" ? { h: ["التاريخ", "العهدة", "الحركة", "المرجع", "البيان", "المبلغ", "الرصيد التراكمي"], row: (r) => [day(r.at), r.custody, MOVE[r.kind] ?? r.kind, r.ref, r.note ?? "", nn(r.amount), nn(r.running)] }
-  : { h: ["العهدة", "المستلم", "الفرع", "الحالة", "المصروف لها", "المعتمد", "الاستردادات", "المعاد", "المرحّل", "الفروق", "المعلّق", "المتبقي", "أُغلقت"], row: (r) => [r.ref, r.holder, r.school, C_STATUS[r.status] ?? r.status, nn(r.disbursed), nn(r.spent), nn(r.refunds), nn(r.returned), nn(r.carried), nn(r.adjusted), nn(r.pending), nn(r.book), r.closed_at ? day(r.closed_at) : "—"] };
-const SUMK: Record<string, string> = { net: "قبل الضريبة", vat: "الضريبة", total: "الإجمالي", count: "عدد", disbursed: "المصروف", spent: "المعتمد", pending: "المعلّق", book: "الرصيد", returned: "المعاد", in: "الداخل", out: "الخارج" };
-export const ReportsBlock: React.FC<{ org: string; me: PcMe }> = ({ org, me }) => {
+  kind === "purchases" ? { h: [GROUPS[group] ?? "", tx("fin.532"), tx("fin.533"), tx("fin.154"), tx("fin.155"), tx("fin.392")], row: (r) => [r.name, r.count, r.tax_count, nn(r.net), nn(r.vat), nn(r.total)] }
+  : kind === "person" ? { h: [tx("fin.534"), tx("fin.474"), tx("fin.361"), tx("fin.535"), tx("fin.517"), tx("fin.445"), tx("fin.518"), tx("fin.96"), tx("fin.444"), tx("fin.536"), tx("fin.519"), tx("fin.520")], row: (r) => [r.name, r.count, r.open, r.overdue, nn(r.disbursed), nn(r.carried), nn(r.spent), nn(r.refunds), nn(r.returned), nn(r.adjusted), nn(r.pending), nn(r.book)] }
+  : kind === "person_moves" ? { h: [tx("fin.20"), tx("fin.14"), tx("fin.537"), tx("fin.376"), tx("fin.23"), tx("fin.26"), tx("fin.538")], row: (r) => [day(r.at), r.custody, MOVE[r.kind] ?? r.kind, r.ref, r.note ?? "", nn(r.amount), nn(r.running)] }
+  : { h: [tx("fin.14"), tx("fin.85"), tx("fin.13"), tx("fin.391"), tx("fin.517"), tx("fin.518"), tx("fin.96"), tx("fin.444"), tx("fin.445"), tx("fin.536"), tx("fin.519"), tx("fin.539"), tx("fin.540")], row: (r) => [r.ref, r.holder, r.school, C_STATUS[r.status] ?? r.status, nn(r.disbursed), nn(r.spent), nn(r.refunds), nn(r.returned), nn(r.carried), nn(r.adjusted), nn(r.pending), nn(r.book), r.closed_at ? day(r.closed_at) : "—"] };
+const SUMK: Record<string, string> = { get net() { return tx("fin.154"); }, get vat() { return tx("fin.155"); }, get total() { return tx("fin.392"); }, get count() { return tx("fin.541"); }, get disbursed() { return tx("fin.542"); }, get spent() { return tx("fin.518"); }, get pending() { return tx("fin.519"); }, get book() { return tx("fin.520"); }, get returned() { return tx("fin.444"); }, get in() { return tx("fin.543"); }, get out() { return tx("fin.544"); } };
+export const ReportsBlock: React.FC<{ org: string; me: PcMe }> = ({ org, me }) => { const thm = useTheme();
   const [kind, setKind] = useState<Kind>("purchases"); const [group, setGroup] = useState("supplier");
   const [from, setFrom] = useState(""); const [to, setTo] = useState(""); const [school, setSchool] = useState(""); const [holder, setHolder] = useState("");
   const d = { from: from || null, to: to || null, school: school || null, holder: holder || null, group };
@@ -87,34 +89,34 @@ export const ReportsBlock: React.FC<{ org: string; me: PcMe }> = ({ org, me }) =
     const all = (await pcReport(org, kind, d, 5000, 0)) as Row;
     const sch = me.schools.find((x) => x.id === school)?.name;
     const note = all.sums ? Object.entries(all.sums as Record<string, unknown>).map(([k, v]) => `${SUMK[k] ?? k}: ${k === "count" ? String(v) : sar(v)}`).join(" · ") : "";
-    const title = `تقرير ${KINDS.find((k) => k.key === kind)?.label ?? ""}${kind === "person_moves" && all.name ? ` — ${all.name}` : ""}`;
-    const filters = [kind === "purchases" ? `التجميع: ${GROUPS[group]}` : "", from && `من ${from}`, to && `إلى ${to}`, sch ? `الفرع: ${sch}` : ""].filter(Boolean).join(" · ");
+    const title = tx("fin.545", { n: KINDS.find((k) => k.key === kind)?.label ?? "", n2: kind === "person_moves" && all.name ? ` — ${all.name}` : "" });
+    const filters = [kind === "purchases" ? tx("fin.546", { n: GROUPS[group] }) : "", from && tx("fin.547", { from }), to && tx("fin.548", { to }), sch ? tx("fin.549", { sch }) : ""].filter(Boolean).join(" · ");
     await exportTable(`${title}${filters ? `\n${filters}` : ""}${note ? `\n${note}` : ""}`, cols.h, (all.rows as Row[]).map(cols.row));
   }, "");
   const s = data?.sums as Row | undefined;
   return (
     <>
       {exportNode}{xnode}
-      <SChips items={KINDS} value={kind} onChange={setKind} label="نوع التقرير" />
-      {kind === "purchases" ? <SelectField label="التجميع" value={group} onChange={setGroup} options={Object.entries(GROUPS).map(([value, l]) => ({ value, label: `حسب ${l}` }))} /> : null}
+      <SChips items={KINDS} value={kind} onChange={setKind} label={tx("fin.550")} />
+      {kind === "purchases" ? <SelectField label={tx("fin.551")} value={group} onChange={setGroup} options={Object.entries(GROUPS).map(([value, l]) => ({ value, label: tx("fin.552", { l }) }))} /> : null}
       {(kind === "person_moves" || kind === "settlements" || kind === "purchases") && (holders.data?.length ?? 0) > 0
-        ? <SelectField label="الشخص" value={holder} onChange={setHolder} placeholder="— اختر الشخص —" options={[...(kind === "person_moves" ? [] : [{ value: "", label: "كل الأشخاص" }]), ...holders.data!.map((h) => ({ value: h.holder_id, label: h.name }))]} /> : null}
-      {me.schools.length > 1 ? <SelectField label="الفرع" value={school} onChange={setSchool} options={[{ value: "", label: "كل الفروع" }, ...me.schools.map((x) => ({ value: x.id, label: x.name }))]} /> : null}
-      <DateField label="من تاريخ" value={from} onChange={setFrom} max={to || undefined} />
-      <DateField label="إلى تاريخ" value={to} onChange={setTo} min={from || undefined} />
-      {!ready ? <Callout>اختر الشخص لعرض كشف حركاته عبر كل عهده.</Callout> : q.loading ? <AppText color="#6B7F79">جارٍ التحميل…</AppText> : q.error ? <Button title="إعادة المحاولة" onPress={q.reload} /> : !data?.rows?.length ? <Callout>لا بيانات ضمن الفلاتر.</Callout> : (
+        ? <SelectField label={tx("fin.534")} value={holder} onChange={setHolder} placeholder={tx("fin.553")} options={[...(kind === "person_moves" ? [] : [{ value: "", label: tx("fin.554") }]), ...holders.data!.map((h) => ({ value: h.holder_id, label: h.name }))]} /> : null}
+      {me.schools.length > 1 ? <SelectField label={tx("fin.13")} value={school} onChange={setSchool} options={[{ value: "", label: tx("fin.287") }, ...me.schools.map((x) => ({ value: x.id, label: x.name }))]} /> : null}
+      <DateField label={tx("fin.371")} value={from} onChange={setFrom} max={to || undefined} />
+      <DateField label={tx("fin.372")} value={to} onChange={setTo} min={from || undefined} />
+      {!ready ? <Callout>{tx("fin.492")}</Callout> : q.loading ? <AppText color={thm.x.subtitle}>{tx("fin.64")}</AppText> : q.error ? <Button title={tx("fin.417")} onPress={q.reload} /> : !data?.rows?.length ? <Callout>{tx("fin.493")}</Callout> : (
         <>
-          {s ? <Callout>{kind === "purchases" ? `عدد ${n2(s.count)} · قبل الضريبة ${sar(s.net)} · الضريبة ${sar(s.vat)} · الإجمالي ${sar(s.total)}` : kind === "person_moves" ? `الداخل ${sar(s.in)} · الخارج ${sar(s.out)} · الصافي ${sar(s.net)}` : `المصروف ${sar(s.disbursed)} · المعتمد ${sar(s.spent)} · المعلّق ${sar(s.pending)} · الرصيد ${sar(s.book)}`}</Callout> : null}
+          {s ? <Callout>{kind === "purchases" ? tx("fin.555", { count: n2(s.count), net: sar(s.net), vat: sar(s.vat), total: sar(s.total) }) : kind === "person_moves" ? tx("fin.556", { in: sar(s.in), out: sar(s.out), net: sar(s.net) }) : tx("fin.557", { disbursed: sar(s.disbursed), spent: sar(s.spent), pending: sar(s.pending), book: sar(s.book) })}</Callout> : null}
           {(data.rows as Row[]).map((r, i) => (
             <StaffRow key={i} icon={BarChart3} tone="muted"
               title={kind === "purchases" ? String(r.name) : kind === "person" ? String(r.name) : kind === "person_moves" ? `${MOVE[r.kind] ?? r.kind} · ${sar(r.amount)}` : `${r.ref} · ${r.holder}`}
-              lines={kind === "purchases" ? [`فواتير ${n2(r.count)} (ضريبية ${n2(r.tax_count)})`, `قبل الضريبة ${sar(r.net)} · الضريبة ${sar(r.vat)} · الإجمالي ${sar(r.total)}`]
-                : kind === "person" ? [`العهد ${n2(r.count)} · مفتوحة ${n2(r.open)} · متأخرة ${n2(r.overdue)}`, `المصروف لها ${sar(r.disbursed)} · المعتمد ${sar(r.spent)} · المعلّق ${sar(r.pending)}`, `الرصيد ${sar(r.book)}`]
-                : kind === "person_moves" ? [`${day(r.at)} · ${r.custody} · ${r.ref}`, `${r.note ?? ""} · الرصيد التراكمي ${sar(r.running)}`]
-                : [`${r.school} · ${C_STATUS[r.status] ?? r.status}`, `المصروف لها ${sar(r.disbursed)} · المعتمد ${sar(r.spent)} · المعلّق ${sar(r.pending)}`, `المتبقي ${sar(r.book)}${r.closed_at ? ` · أُغلقت ${day(r.closed_at)}` : ""}`]} />
+              lines={kind === "purchases" ? [tx("fin.558", { count: n2(r.count), tax_count: n2(r.tax_count) }), tx("fin.559", { net: sar(r.net), vat: sar(r.vat), total: sar(r.total) })]
+                : kind === "person" ? [tx("fin.560", { count: n2(r.count), open: n2(r.open), overdue: n2(r.overdue) }), tx("fin.561", { disbursed: sar(r.disbursed), spent: sar(r.spent), pending: sar(r.pending) }), tx("fin.526", { book: sar(r.book) })]
+                : kind === "person_moves" ? [`${day(r.at)} · ${r.custody} · ${r.ref}`, tx("fin.562", { n: r.note ?? "", running: sar(r.running) })]
+                : [`${r.school} · ${C_STATUS[r.status] ?? r.status}`, tx("fin.561", { disbursed: sar(r.disbursed), spent: sar(r.spent), pending: sar(r.pending) }), tx("fin.564", { book: sar(r.book), n: r.closed_at ? tx("fin.563", { closed_at: day(r.closed_at) }) : "" })]} />
           ))}
-          {me.caps.export && (data.rows as Row[]).length > 0 ? <StaffActions><Button title="تصدير التقرير (Excel / PDF / CSV)" variant="secondary" disabled={xbusy} onPress={() => void doExport()} /></StaffActions> : null}
-          {data.total > 50 ? <Callout>يعرض أول 50 سجلًا من {n2(data.total)}؛ ضيّق الفلاتر للمزيد.</Callout> : null}
+          {me.caps.export && (data.rows as Row[]).length > 0 ? <StaffActions><Button title={tx("fin.565")} variant="secondary" disabled={xbusy} onPress={() => void doExport()} /></StaffActions> : null}
+          {data.total > 50 ? <Callout>{tx("fin.494", { total: n2(data.total) })}</Callout> : null}
         </>
       )}
     </>
@@ -122,34 +124,34 @@ export const ReportsBlock: React.FC<{ org: string; me: PcMe }> = ({ org, me }) =
 };
 
 const dec = (v: string) => v.replace(/[٠-٩]/g, (c) => String("٠١٢٣٤٥٦٧٨٩".indexOf(c))).replace(/[^0-9.]/g, "");
-export const SettingsBlock: React.FC<{ org: string; me: PcMe; reload: () => void }> = ({ org, me, reload }) => {
+export const SettingsBlock: React.FC<{ org: string; me: PcMe; reload: () => void }> = ({ org, me, reload }) => { const thm = useTheme();
   const st = me.settings ?? { vat_rate: 15, vat_inclusive: false, require_attachment: true, block_overdue: true, low_balance: 0, purchase_request_above: null, due_soon_days: 3, rev: 0 };
   const [f, setF] = useState({ vat_rate: String(st.vat_rate), vat_inclusive: st.vat_inclusive, require_attachment: st.require_attachment, block_overdue: st.block_overdue, low_balance: String(st.low_balance), purchase_above: st.purchase_request_above == null ? "" : String(st.purchase_request_above), due_soon: String(st.due_soon_days ?? 3) });
   const [cat, setCat] = useState("");
   const log = useLoad(() => pcSettingsLog(org), [org]);
   const ask = useStaffAsk(); const { busy, run, node } = useRunner();
-  const save = async () => { const reason = await ask.askText({ title: "سبب التغيير (يُحفظ في السجل)", label: "السبب", required: true }); if (!reason) return; await run(() => pcSettingsSave(org, f, st.rev, reason), "حُفظت الإعدادات — تسري على السجلات الجديدة فقط", () => { log.reload(); reload(); }); };
+  const save = async () => { const reason = await ask.askText({ title: tx("fin.566"), label: tx("fin.66"), required: true }); if (!reason) return; await run(() => pcSettingsSave(org, f, st.rev, reason), tx("fin.567"), () => { log.reload(); reload(); }); };
   return (
     <>
       {ask.node}{node}
-      <SSection title="إعدادات العهد والفواتير" />
-      <TextField label="نسبة ضريبة القيمة المضافة %" value={f.vat_rate} onChangeText={(v) => setF({ ...f, vat_rate: dec(v) })} keyboardType="decimal-pad" ltr />
-      <TextField label="تنبيه انخفاض الرصيد (ريال)" value={f.low_balance} onChangeText={(v) => setF({ ...f, low_balance: dec(v) })} keyboardType="decimal-pad" ltr />
-      <TextField label="طلب شراء مسبق إلزامي فوق (ريال، فارغ = اختياري)" value={f.purchase_above} onChangeText={(v) => setF({ ...f, purchase_above: dec(v) })} keyboardType="decimal-pad" ltr />
-      <TextField label="التنبيه قبل موعد التسوية (أيام)" value={f.due_soon} onChangeText={(v) => setF({ ...f, due_soon: dec(v) })} keyboardType="number-pad" ltr />
+      <SSection title={tx("fin.568")} />
+      <TextField label={tx("fin.569")} value={f.vat_rate} onChangeText={(v) => setF({ ...f, vat_rate: dec(v) })} keyboardType="decimal-pad" ltr />
+      <TextField label={tx("fin.570")} value={f.low_balance} onChangeText={(v) => setF({ ...f, low_balance: dec(v) })} keyboardType="decimal-pad" ltr />
+      <TextField label={tx("fin.571")} value={f.purchase_above} onChangeText={(v) => setF({ ...f, purchase_above: dec(v) })} keyboardType="decimal-pad" ltr />
+      <TextField label={tx("fin.572")} value={f.due_soon} onChangeText={(v) => setF({ ...f, due_soon: dec(v) })} keyboardType="number-pad" ltr />
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-        <Button title={f.vat_inclusive ? "✓ الإدخال الافتراضي شامل الضريبة" : "الإدخال الافتراضي شامل الضريبة"} variant={f.vat_inclusive ? "primary" : "secondary"} onPress={() => setF({ ...f, vat_inclusive: !f.vat_inclusive })} />
-        <Button title={f.block_overdue ? "✓ منع عهدة جديدة لمن لديه عهدة متأخرة إلا باستثناء" : "منع عهدة جديدة لمن لديه عهدة متأخرة إلا باستثناء"} variant={f.block_overdue ? "primary" : "secondary"} onPress={() => setF({ ...f, block_overdue: !f.block_overdue })} />
+        <Button title={f.vat_inclusive ? tx("fin.573") : tx("fin.574")} variant={f.vat_inclusive ? "primary" : "secondary"} onPress={() => setF({ ...f, vat_inclusive: !f.vat_inclusive })} />
+        <Button title={f.block_overdue ? tx("fin.575") : tx("fin.576")} variant={f.block_overdue ? "primary" : "secondary"} onPress={() => setF({ ...f, block_overdue: !f.block_overdue })} />
       </View>
-      <AppText color="#6B7F79" style={{ fontSize: 12 }}>العملة: الريال السعودي. تغيير النسبة لا يغيّر الفواتير المحفوظة.</AppText>
-      <StaffActions><Button title="حفظ" disabled={busy} onPress={() => void save()} /></StaffActions>
-      <SSection title="تصنيفات المصروفات" />
-      <TextField label="تصنيف جديد" value={cat} onChangeText={setCat} />
-      <StaffActions><Button title="إضافة" disabled={cat.trim().length < 2 || busy} onPress={() => void run(() => pcCategorySave(org, null, cat.trim(), false), "أُضيف التصنيف", () => { setCat(""); reload(); })} /></StaffActions>
-      {me.categories.map((c) => <StaffRow key={c.id} icon={BarChart3} tone="muted" title={c.name}><StaffActions><Button title="أرشفة" variant="ghost" onPress={() => void run(() => pcCategorySave(org, c.id, c.name, true), "أُرشف التصنيف", reload)} /></StaffActions></StaffRow>)}
+      <AppText color={thm.x.subtitle} style={{ fontSize: 12 }}>{tx("fin.495")}</AppText>
+      <StaffActions><Button title={tx("fin.352")} disabled={busy} onPress={() => void save()} /></StaffActions>
+      <SSection title={tx("fin.577")} />
+      <TextField label={tx("fin.578")} value={cat} onChangeText={setCat} />
+      <StaffActions><Button title={tx("fin.579")} disabled={cat.trim().length < 2 || busy} onPress={() => void run(() => pcCategorySave(org, null, cat.trim(), false), tx("fin.580"), () => { setCat(""); reload(); })} /></StaffActions>
+      {me.categories.map((c) => <StaffRow key={c.id} icon={BarChart3} tone="muted" title={c.name}><StaffActions><Button title={tx("fin.581")} variant="ghost" onPress={() => void run(() => pcCategorySave(org, c.id, c.name, true), tx("fin.582"), reload)} /></StaffActions></StaffRow>)}
       <FormBuilder org={org} />
-      <SSection title="سجل تغييرات الإعدادات" />
-      {!log.data?.length ? <AppText color="#6B7F79" style={{ fontSize: 13 }}>لا تغييرات بعد.</AppText> : log.data.map((l: Row, i: number) => <AppText key={i} color="#475569" style={{ fontSize: 12, lineHeight: 19 }}>{`${day(l.at)} · ${l.action} · ${l.actor}${l.reason ? ` «${l.reason}»` : ""}`}</AppText>)}
+      <SSection title={tx("fin.583")} />
+      {!log.data?.length ? <AppText color={thm.x.subtitle} style={{ fontSize: 13 }}>{tx("fin.496")}</AppText> : log.data.map((l: Row, i: number) => <AppText key={i} color={thm.s.text2} style={{ fontSize: 12, lineHeight: 19 }}>{`${day(l.at)} · ${l.action} · ${l.actor}${l.reason ? ` «${l.reason}»` : ""}`}</AppText>)}
     </>
   );
 };
