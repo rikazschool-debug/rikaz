@@ -2,6 +2,7 @@ import React, { useMemo, useEffect, useState } from "react";
 import { useTheme, type Theme } from "../../../theme/ThemeProvider";
 import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { Check, ChevronDown } from "../../../lib/icons";
+import { usePal } from "../../../theme/wp12Pal";
 import { AppText } from "../../../components/ui";
 import { fetchPresence, type Presence } from "../../../api/staff-teachers";
 import { lastSeenText } from "../../../hooks/usePresence";
@@ -27,7 +28,7 @@ export const FormSheet: React.FC<{ visible: boolean; title: string; onClose: () 
 export type FilterOpt = { value: string; label: string };
 /** زر فلتر يفتح ورقة اختيار (متعدد أو مفرد) مع «الكل»/«مسح». */
 export const FilterButton: React.FC<{ label: string; options: FilterOpt[]; value: string[]; multi?: boolean; onChange: (v: string[]) => void }> = ({ label, options, value, multi, onChange }) => {
-  const th = useTheme(); const st = useMemo(() => mk_st(th), [th]); 
+  const th = useTheme(); const st = useMemo(() => mk_st(th), [th]); const pal = usePal();
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState<string[]>(value);
   useEffect(() => { if (open) setDraft(value); }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -37,8 +38,8 @@ export const FilterButton: React.FC<{ label: string; options: FilterOpt[]; value
   return (
     <>
       <Pressable accessibilityRole="button" accessibilityLabel={`${label}${on ? `: ${names.join(getLang() === "ar" ? "، " : ", ")}` : ""}`} onPress={() => setOpen(true)} style={[st.fbtn, on && st.fbtnOn]}>
-        <ChevronDown size={14} color={on ? th.x.link : (th.isDark ? "#9DB4AD" : "#4E6760")} />
-        <AppText weight="bold" color={on ? th.x.link : (th.isDark ? "#9DB4AD" : "#4E6760")} numberOfLines={1} style={{ fontSize: 12.5, lineHeight: 18, maxWidth: 160 }}>{label}{on ? ` · ${multi && names.length > 1 ? `${names.length}` : names[0]}` : ""}</AppText>
+        <ChevronDown size={14} color={on ? th.x.link : pal.P.icon} />
+        <AppText weight="bold" color={on ? th.x.link : pal.P.icon} numberOfLines={1} style={{ fontSize: 12.5, lineHeight: 18, maxWidth: 160 }}>{label}{on ? ` · ${multi && names.length > 1 ? `${names.length}` : names[0]}` : ""}</AppText>
       </Pressable>
       <Modal visible={open} transparent animationType="slide" onRequestClose={() => setOpen(false)}>
         <Pressable style={st.backdrop} onPress={() => setOpen(false)} accessibilityLabel={tr("w11.3")}>
