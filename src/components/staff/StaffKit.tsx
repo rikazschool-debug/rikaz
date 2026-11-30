@@ -4,39 +4,47 @@ import { SBadge, SCard, SWell } from "../student/SKit";
 import { AppText, Button, Notice, TextField } from "../ui";
 
 /** وقت بتوقيت الرياض من طابع زمني ISO. */
-export const clock = (t?: string | null) => (t ? new Date(t).toLocaleTimeString("ar-SA-u-nu-latn", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Riyadh" }) : "—");
+export const clock = (t?: string | null) => (t ? new Date(t).toLocaleTimeString(localeOf(), { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Riyadh" }) : "—");
 
 /** زر إجراء بحجم معتدل (ارتفاع 40) بثلاث درجات: أساسي، ثانوي، شفاف. */
-export const StaffBtn: React.FC<{ title: string; onPress: () => void; variant?: "primary" | "secondary" | "ghost"; disabled?: boolean }> = ({ title, onPress, variant = "primary", disabled }) => (
+export const StaffBtn: React.FC<{ title: string; onPress: () => void; variant?: "primary" | "secondary" | "ghost"; disabled?: boolean }> = ({ title, onPress, variant = "primary", disabled }) => {
+  const th = useTheme(); const st = use_st(th);
+  return (
   <Pressable accessibilityRole="button" accessibilityLabel={title} accessibilityState={{ disabled: !!disabled }} disabled={disabled} onPress={onPress}
     style={({ pressed }) => [st.btn, variant === "primary" ? st.btnP : variant === "secondary" ? st.btnS : st.btnG, (pressed || disabled) && { opacity: disabled ? 0.45 : 0.85 }]}>
-    <AppText weight="bold" color={variant === "primary" ? "#FFFFFF" : variant === "secondary" ? "#0F5145" : "#4E6760"} style={{ fontSize: 13, lineHeight: 20 }}>{title}</AppText>
+    <AppText weight="bold" color={variant === "primary" ? "#FFFFFF" : variant === "secondary" ? th.x.link : P(th, "#4E6760", th.x.chipOff)} style={{ fontSize: 13, lineHeight: 20 }}>{title}</AppText>
   </Pressable>
-);
+  );
+};
 import { DataState } from "../StudentKit";
 import { errorText } from "../../hooks/useLoad";
-import { T } from "../../theme/teacher";
+import { useTheme, type Theme } from "../../theme/ThemeProvider";
+import { t as tg, useT, localeOf } from "../../i18n";
+const P = (t: Theme, l: string, d: string) => (t.isDark ? d : l);
 import type { LucideIcon } from "../../lib/icons";
 
 export type StaffTone = "mint" | "amber" | "blue" | "violet" | "danger" | "muted";
 
 /** بطاقة صف موحّدة لكل أقسام الكادر: مربع أيقونة، عنوان، أسطر وصف، شارات، ثم أزرار الإجراءات. */
-export const StaffRow: React.FC<{ icon: LucideIcon; tone?: StaffTone; title: string; lines?: (string | null | undefined | false)[]; chips?: { label: string; tone?: StaffTone }[]; children?: React.ReactNode; onPress?: () => void }> = ({ icon, tone = "mint", title, lines, chips, children, onPress }) => (
+export const StaffRow: React.FC<{ icon: LucideIcon; tone?: StaffTone; title: string; lines?: (string | null | undefined | false)[]; chips?: { label: string; tone?: StaffTone }[]; children?: React.ReactNode; onPress?: () => void }> = ({ icon, tone = "mint", title, lines, chips, children, onPress }) => {
+  const th = useTheme(); const st = use_st(th);
+  return (
   <SCard onPress={onPress} label={title}>
     <View style={st.head}>
       <SWell icon={icon} tone={tone} size={48} />
       <View style={st.flex}>
-        <AppText weight="extrabold" color={T.ink} style={st.title}>{title}</AppText>
-        {(lines ?? []).filter(Boolean).map((l, i) => <AppText key={i} color={T.text2} style={st.line}>{String(l)}</AppText>)}
+        <AppText weight="extrabold" color={th.s.ink} style={st.title}>{title}</AppText>
+        {(lines ?? []).filter(Boolean).map((l, i) => <AppText key={i} color={th.s.text2} style={st.line}>{String(l)}</AppText>)}
         {chips?.length ? <View style={st.chips}>{chips.map((c) => <SBadge key={c.label} label={c.label} tone={c.tone ?? "muted"} />)}</View> : null}
       </View>
     </View>
     {children ? <View style={st.actions}>{children}</View> : null}
   </SCard>
-);
+  );
+};
 
 /** صف أزرار الإجراءات (يلتف على أكثر من سطر). */
-export const StaffActions: React.FC<{ children: React.ReactNode }> = ({ children }) => <View style={st.actionRow}>{children}</View>;
+export const StaffActions: React.FC<{ children: React.ReactNode }> = ({ children }) => { const st = use_st(useTheme()); return <View style={st.actionRow}>{children}</View>; };
 
 /** قائمة بحالات التحميل/الخطأ/الفراغ الموحّدة. */
 export function StaffList<R>({ loading, error, rows, emptyTitle, onRetry, render }: { loading: boolean; error: boolean; rows: R[] | null | undefined; emptyTitle: string; onRetry: () => void; render: (r: R, i: number) => React.ReactNode }) {
@@ -64,34 +72,35 @@ type Pending = AskOpts & { resolve: (v: string | null) => void };
 
 /** بديل عن نوافذ النظام: ورقة سفلية للتأكيد أو لإدخال نص قصير (سبب، رقم). */
 export function useStaffAsk(): { askText: (o: AskOpts) => Promise<string | null>; confirm: (title: string, message?: string, ok?: string) => Promise<boolean>; choose: (title: string, options: string[], message?: string) => Promise<string | null>; info: (title: string, message?: string) => Promise<void>; node: React.ReactNode } {
+  const th = useTheme(); const st = use_st(th); const tr = useT();
   const [p, setP] = useState<Pending | null>(null);
   const [val, setVal] = useState("");
   const ref = useRef<Pending | null>(null);
   const open = (o: Pending) => { ref.current = o; setVal(""); setP(o); };
   const done = (v: string | null) => { const c = ref.current; ref.current = null; setP(null); c?.resolve(v); };
   const askText = (o: AskOpts) => new Promise<string | null>((resolve) => open({ ...o, text: true, resolve }));
-  const confirm = (title: string, message?: string, ok = "تأكيد") => new Promise<boolean>((resolve) => open({ title, message, confirm: ok, resolve: (v) => resolve(v !== null) }));
+  const confirm = (title: string, message?: string, ok = tg("common.confirm")) => new Promise<boolean>((resolve) => open({ title, message, confirm: ok, resolve: (v) => resolve(v !== null) }));
   const choose = (title: string, options: string[], message?: string) => new Promise<string | null>((resolve) => open({ title, message, options, resolve }));
-  const info = (title: string, message?: string) => new Promise<void>((resolve) => open({ title, message, confirm: "حسنًا", hideCancel: true, resolve: () => resolve() }));
+  const info = (title: string, message?: string) => new Promise<void>((resolve) => open({ title, message, confirm: tg("common.ok"), hideCancel: true, resolve: () => resolve() }));
   const need = p?.text && p.required !== false;
   const node = (
     <Modal visible={!!p} transparent animationType="slide" onRequestClose={() => done(null)}>
       <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={st.fill}>
-        <Pressable style={st.backdrop} onPress={() => done(null)} accessibilityLabel="إغلاق">
+        <Pressable style={st.backdrop} onPress={() => done(null)} accessibilityLabel={tr("common.close")}>
           <Pressable style={st.sheet} onPress={() => undefined}>
             <View style={st.grab} />
-            <AppText weight="extrabold" color={T.ink} style={{ fontSize: 16, lineHeight: 24 }}>{p?.title ?? ""}</AppText>
-            {p?.message ? <AppText color={T.text2} style={{ fontSize: 13, lineHeight: 21 }}>{p.message}</AppText> : null}
-            {p?.text ? <TextField label={p.label ?? "التفاصيل"} value={val} onChangeText={setVal} multiline={!p.numeric} keyboardType={p.numeric ? "number-pad" : "default"} maxLength={p.numeric ? 4 : 400} ltr={p.numeric} autoFocus /> : null}
+            <AppText weight="extrabold" color={th.s.ink} style={{ fontSize: 16, lineHeight: 24 }}>{p?.title ?? ""}</AppText>
+            {p?.message ? <AppText color={th.s.text2} style={{ fontSize: 13, lineHeight: 21 }}>{p.message}</AppText> : null}
+            {p?.text ? <TextField label={p.label ?? tr("common.details")} value={val} onChangeText={setVal} multiline={!p.numeric} keyboardType={p.numeric ? "number-pad" : "default"} maxLength={p.numeric ? 4 : 400} ltr={p.numeric} autoFocus /> : null}
             {p?.options ? (
               <View style={{ gap: 8 }}>
                 {p.options.map((o) => <StaffBtn key={o} title={o} variant="secondary" onPress={() => done(o)} />)}
-                <StaffBtn title="إلغاء" variant="secondary" onPress={() => done(null)} />
+                <StaffBtn title={tr("common.cancel")} variant="secondary" onPress={() => done(null)} />
               </View>
             ) : (
               <View style={st.actionRow}>
-                <StaffBtn title={p?.confirm ?? "تأكيد"} disabled={!!need && !val.trim()} onPress={() => done(p?.text ? val.trim() : "ok")} />
-                {p?.hideCancel ? null : <StaffBtn title="إلغاء" variant="secondary" onPress={() => done(null)} />}
+                <StaffBtn title={p?.confirm ?? tr("common.confirm")} disabled={!!need && !val.trim()} onPress={() => done(p?.text ? val.trim() : "ok")} />
+                {p?.hideCancel ? null : <StaffBtn title={tr("common.cancel")} variant="secondary" onPress={() => done(null)} />}
               </View>
             )}
           </Pressable>
@@ -102,10 +111,10 @@ export function useStaffAsk(): { askText: (o: AskOpts) => Promise<string | null>
   return { askText, confirm, choose, info, node };
 }
 
-const st = StyleSheet.create({
+const mk_st = (t: Theme) => StyleSheet.create({
   btn: { minHeight: 40, paddingHorizontal: 16, borderRadius: 14, alignItems: "center", justifyContent: "center" },
-  btnP: { backgroundColor: "#0F5145" },
-  btnS: { backgroundColor: "#E6F3EE" },
+  btnP: { backgroundColor: t.s.primary },
+  btnS: { backgroundColor: P(t, "#E6F3EE", t.s.mint) },
   btnG: { backgroundColor: "transparent" },
   head: { flexDirection: "row", alignItems: "flex-start", gap: 12 },
   flex: { flex: 1, gap: 2 },
@@ -116,6 +125,7 @@ const st = StyleSheet.create({
   actionRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8 },
   fill: { flex: 1 },
   backdrop: { flex: 1, backgroundColor: "rgba(15,42,37,0.45)", justifyContent: "flex-end" },
-  sheet: { backgroundColor: "#FFFFFF", borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingHorizontal: 18, paddingTop: 10, paddingBottom: 22, gap: 12 },
-  grab: { alignSelf: "center", width: 44, height: 5, borderRadius: 3, backgroundColor: "#D6E3DD" },
+  sheet: { backgroundColor: t.s.surface, borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingHorizontal: 18, paddingTop: 10, paddingBottom: 22, gap: 12 },
+  grab: { alignSelf: "center", width: 44, height: 5, borderRadius: 3, backgroundColor: P(t, "#D6E3DD", t.s.border) },
 });
+const use_st = (t: Theme) => React.useMemo(() => mk_st(t), [t]);

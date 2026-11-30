@@ -1,4 +1,5 @@
 import React, { forwardRef, useEffect, useState } from "react";
+import { t as tg } from "../i18n";
 import {
   AccessibilityInfo,
   ActivityIndicator,
@@ -216,7 +217,7 @@ export const Notice: React.FC<{ tone?: NoticeTone; title?: string; children: Rea
   // iOS لا يقرأ المناطق الحيّة؛ نعلن رسالة الخطأ صراحةً لقارئ الشاشة.
   useEffect(() => {
     if (tone === "error" && Platform.OS === "ios" && spoken) {
-      AccessibilityInfo.announceForAccessibility([title, spoken].filter(Boolean).join("، "));
+      AccessibilityInfo.announceForAccessibility([title, spoken].filter(Boolean).join(`${tg("common.sep")} `));
     }
   }, [tone, title, spoken]);
   return (

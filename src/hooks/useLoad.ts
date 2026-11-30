@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { t as tg } from "../i18n";
 
 /** تحميل بسيط قابل للإلغاء وإعادة المحاولة. */
 export function useLoad<T>(fn: () => Promise<T>, deps: unknown[]): { data: T | null; loading: boolean; error: boolean; reload: () => void } {
@@ -18,7 +19,7 @@ export function useLoad<T>(fn: () => Promise<T>, deps: unknown[]): { data: T | n
 }
 
 /** رسالة الخادم إن كانت عربية، وإلا رسالة عامة (لا تظهر تفاصيل تقنية للمستخدم). */
-export function errorText(e: unknown, fallback = "تعذّر تنفيذ الطلب. حاول مرة أخرى."): string {
+export function errorText(e: unknown, fallback = tg("error.requestFailed")): string {
   const m = (e as { message?: string } | null)?.message ?? "";
   return /[\u0600-\u06FF]/.test(m) ? m : fallback;
 }

@@ -6,6 +6,7 @@ import type { LucideIcon } from "../../lib/icons";
 import { AppText } from "../ui";
 import { useFontSet } from "../../theme/fontSet";
 import { useStartAlign } from "../../i18n/rtl";
+import { t as tg } from "../../i18n";
 
 /** مفاتيح الهوية البصرية لشاشات الدخول (من التصاميم المعتمدة). */
 export const E = {
@@ -65,7 +66,7 @@ export const GradButton: React.FC<{ title: string; icon?: LucideIcon; onPress: (
 export function RoleTabs<K extends string>({ items, value, onChange }: { items: { key: K; label: string; icon: LucideIcon }[]; value: K; onChange: (k: K) => void }) {
   const F = useFontSet();
   return (
-    <View style={s.tabs} accessibilityRole="tablist" accessibilityLabel="نوع الحساب">
+    <View style={s.tabs} accessibilityRole="tablist" accessibilityLabel={tg("entry.accountType")}>
       {items.map((it) => {
         const on = it.key === value;
         const Icon = it.icon;
