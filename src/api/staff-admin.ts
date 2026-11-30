@@ -1,5 +1,7 @@
 import { supabase } from "./client";
 import { putFile } from "./family";
+import { tr } from "../i18n/tr";
+import { lazy } from "../i18n/lazyobj";
 
 /**
  * قراءات وكتابات أقسام الإدارة: التكليفات والطلبات والنماذج، المناوبات، الاجتماعات والقرارات.
@@ -16,7 +18,7 @@ const rpc = async <T>(name: string, args?: Json): Promise<T> => {
 export const addDays = (d: string, n: number) => new Date(Date.parse(d + "T00:00:00Z") + n * 864e5).toISOString().slice(0, 10);
 /** بداية الأسبوع (الأحد) كما في منصة ركاز. */
 export const weekStartOf = (d: string) => addDays(d, -new Date(d + "T00:00:00Z").getUTCDay());
-export const DAY_NAMES = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
+export const DAY_NAMES = lazy(() => ([tr("wp5b.staff-admin.1"), tr("wp5b.staff-admin.2"), tr("wp5b.staff-admin.3"), tr("wp5b.staff-admin.4"), tr("wp5b.staff-admin.5"), tr("wp5b.staff-admin.6"), tr("wp5b.staff-admin.7")]));
 export const dayName = (d: string) => DAY_NAMES[new Date(d + "T00:00:00Z").getUTCDay()]!;
 export const hm = (t?: string | null) => (t ? t.slice(0, 5) : "");
 export const riyadhDate = (ts: string) => new Date(ts).toLocaleDateString("en-CA", { timeZone: "Asia/Riyadh" });

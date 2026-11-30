@@ -1,5 +1,7 @@
 import { supabase } from "./client";
 
+import { tr } from "../i18n/tr";
+import { lazy } from "../i18n/lazyobj";
 /** واجهة بيانات قسم الطلاب وأولياء الأمور والوسوم وطلبات ولي الأمر (الإدارة).
  *  مصدر الويب: students.tsx, guardians.tsx, tags.tsx, family-requests.tsx + crud-page, person-card, bulk-bar, guardian-link-panel, guardian-quick-add, placement-history.
  *  كل استعلام مطابق لاستعلام الويب؛ الخادم (RLS/RPC) هو الحكم. */
@@ -14,13 +16,13 @@ const pgQuote = (v: string) => `"${v.replace(/["\\]/g, "\\$&")}"`;
 const ok = async <T>(p: PromiseLike<{ data: unknown; error: unknown }>): Promise<T> => { const { data, error } = await p; if (error) throw error; return data as T; };
 const rpc = <T>(fn: string, args: Record<string, unknown>) => ok<T>(db.rpc(fn, args));
 
-export const REL: Record<string, string> = { father: "الأب", mother: "الأم", brother: "الأخ", sister: "الأخت", other: "أخرى" };
-export const STUDENT_STATUS = [{ value: "active", label: "منتظم" }, { value: "transferred", label: "منقول" }, { value: "graduated", label: "متخرج" }, { value: "withdrawn", label: "منسحب" }];
+export const REL: Record<string, string> = lazy(() => ({ father: tr("wp5b.staff-students.1"), mother: tr("wp5b.staff-students.2"), brother: tr("wp5b.staff-students.3"), sister: tr("wp5b.staff-students.4"), other: tr("wp5b.staff-students.5") }));
+export const STUDENT_STATUS = lazy(() => ([{ value: "active", label: tr("wp5b.staff-students.6") }, { value: "transferred", label: tr("wp5b.staff-students.7") }, { value: "graduated", label: tr("wp5b.staff-students.8") }, { value: "withdrawn", label: tr("wp5b.staff-students.9") }]));
 /** تجميع عرض فقط للحالة الأكاديمية (student-presence.ts)، وليس حضورا يوميا. */
-export const studentPresence = (s: unknown) => (s === "active" ? "موجود" : typeof s === "string" && ["transferred", "graduated", "withdrawn"].includes(s) ? "غير موجود" : "—");
+export const studentPresence = (s: unknown) => (s === "active" ? tr("wp5b.staff-students.10") : typeof s === "string" && ["transferred", "graduated", "withdrawn"].includes(s) ? tr("wp5b.staff-students.11") : "—");
 /** جاهزية الدخول (people-import.ts). */
-export const studentReadiness = (r: Row) => { const m: string[] = []; if (!r["national_id"]) m.push("رقم الهوية"); if (!r["csmart_no"]) m.push("رقم C\u2011Smart"); if (r["status"] && r["status"] !== "active") m.push("الحالة غير منتظمة"); return m; };
-export const guardianReadiness = (r: Row) => { const m: string[] = []; if (!r["national_id"]) m.push("رقم الهوية"); if (!r["phone"]) m.push("الجوال المعتمد"); return m; };
+export const studentReadiness = (r: Row) => { const m: string[] = []; if (!r["national_id"]) m.push(tr("wp5b.staff-students.12")); if (!r["csmart_no"]) m.push(tr("wp5b.staff-students.13")); if (r["status"] && r["status"] !== "active") m.push(tr("wp5b.staff-students.14")); return m; };
+export const guardianReadiness = (r: Row) => { const m: string[] = []; if (!r["national_id"]) m.push(tr("wp5b.staff-students.12")); if (!r["phone"]) m.push(tr("wp5b.staff-students.15")); return m; };
 export const maskTail = (s: string) => (s.length <= 3 ? s : "\u2022".repeat(s.length - 3) + s.slice(-3));
 const latin = (p: unknown) => String(p ?? "").replace(/[٠-٩]/g, (c) => String("٠١٢٣٤٥٦٧٨٩".indexOf(c))).replace(/[۰-۹]/g, (c) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(c)));
 export function normPhone(p: unknown): string | null {
@@ -41,9 +43,9 @@ export const fetchSchoolOrg = async (school: string) => ((await ok<Row | null>(d
 
 // ---------- الوسوم
 export type PersonKind = "teacher" | "employee" | "student" | "guardian";
-export const KIND_LABEL: Record<PersonKind, string> = { teacher: "معلمون", employee: "موظفون وإداريون", student: "طلاب", guardian: "أولياء أمور" };
-export const KIND_ONE: Record<PersonKind, string> = { teacher: "معلم", employee: "موظف", student: "طالب", guardian: "ولي أمر" };
-export const TAG_COLORS = [{ key: "slate", label: "رمادي", hex: "#64748B" }, { key: "red", label: "أحمر", hex: "#DC2626" }, { key: "amber", label: "برتقالي", hex: "#D97706" }, { key: "green", label: "أخضر", hex: "#16A34A" }, { key: "teal", label: "فيروزي", hex: "#0D9488" }, { key: "blue", label: "أزرق", hex: "#2563EB" }, { key: "violet", label: "بنفسجي", hex: "#7C3AED" }, { key: "pink", label: "وردي", hex: "#DB2777" }];
+export const KIND_LABEL: Record<PersonKind, string> = lazy(() => ({ teacher: tr("wp5b.staff-students.16"), employee: tr("wp5b.staff-students.17"), student: tr("wp5b.staff-students.18"), guardian: tr("wp5b.staff-students.19") }));
+export const KIND_ONE: Record<PersonKind, string> = lazy(() => ({ teacher: tr("wp5b.staff-students.20"), employee: tr("wp5b.staff-students.21"), student: tr("wp5b.staff-students.22"), guardian: tr("wp5b.staff-students.23") }));
+export const TAG_COLORS = lazy(() => ([{ key: "slate", label: tr("wp5b.staff-students.24"), hex: "#64748B" }, { key: "red", label: tr("wp5b.staff-students.25"), hex: "#DC2626" }, { key: "amber", label: tr("wp5b.staff-students.26"), hex: "#D97706" }, { key: "green", label: tr("wp5b.staff-students.27"), hex: "#16A34A" }, { key: "teal", label: tr("wp5b.staff-students.28"), hex: "#0D9488" }, { key: "blue", label: tr("wp5b.staff-students.29"), hex: "#2563EB" }, { key: "violet", label: tr("wp5b.staff-students.30"), hex: "#7C3AED" }, { key: "pink", label: tr("wp5b.staff-students.31"), hex: "#DB2777" }]));
 export type Tag = { id: string; name: string; color: string; kinds: PersonKind[]; active: boolean; uses?: number };
 export type PpCaps = { view: boolean; bulk: boolean; export: boolean; tags_assign: boolean; accounts: boolean; tags_manage: boolean };
 export const fetchPpCaps = (school: string) => rpc<PpCaps>("pp_caps", { _school: school });
@@ -99,7 +101,7 @@ export async function fetchOptions(table: "stages" | "grades" | "sections", scho
 export async function fetchContractTypes(school: string): Promise<Opt[]> {
   const data = await ok<Row[] | null>(db.from("students").select("contract_type").eq("school_id", school).limit(5000));
   const vals = [...new Set((data ?? []).map((r) => r["contract_type"]).filter((x) => x && x !== "لا يوجد"))].sort() as string[];
-  return [{ value: "__none", label: "لا يوجد" }, ...vals.map((x) => ({ value: x, label: x }))];
+  return [{ value: "__none", label: tr("wp5b.staff-students.33") }, ...vals.map((x) => ({ value: x, label: x }))];
 }
 export type StudentForm = { full_name: string; display_name: string; national_id: string; csmart_no: string; birth_date: string; gender: string; email: string; status: string };
 const nul = (v: string) => (v.trim() === "" ? null : v.trim());
@@ -141,7 +143,7 @@ export async function fetchGuardians(school: string, o: { search: string; kids: 
   return { rows: (data ?? []) as Row[], count: (count ?? 0) as number };
 }
 export const fetchGuardianTotal = async (school: string) => { const { count } = await db.from("guardians").select("id", { count: "exact", head: true }).eq("school_id", school); return (count ?? 0) as number; };
-export const MSG_STATE: Record<string, string> = { queued: "قيد الإرسال", sending: "قيد الإرسال", waiting_template: "بانتظار القالب", accepted: "أُرسلت رسالة الجوال", failed: "تعذّر — ستُعاد المحاولة", unknown: "غير مؤكد — راجع WATI", skipped: "لم يُرسل (قبل اعتماد القالب)" };
+export const MSG_STATE: Record<string, string> = lazy(() => ({ queued: tr("wp5b.staff-students.34"), sending: tr("wp5b.staff-students.34"), waiting_template: tr("wp5b.staff-students.35"), accepted: tr("wp5b.staff-students.36"), failed: tr("wp5b.staff-students.37"), unknown: tr("wp5b.staff-students.38"), skipped: tr("wp5b.staff-students.39") }));
 export async function fetchOutbox(school: string): Promise<Record<string, string>> {
   try { const d = await rpc<{ guardian_id: string; status: string }[] | null>("acct_outbox_state", { _school: school }); return Object.fromEntries((d ?? []).map((m) => [m.guardian_id, m.status])); } catch { return {}; }
 }
@@ -182,7 +184,7 @@ export type AccessPreview = { records: number; with_login: number; without_login
 export const accessPreview = (school: string, kind: PersonKind, ids: string[], action: string) => rpc<AccessPreview>("pp_access_preview", { _school: school, _kind: kind, _ids: ids, _action: action });
 const uuid = () => "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (c) => { const r = (Math.random() * 16) | 0; return (c === "x" ? r : (r & 3) | 8).toString(16); });
 export const bulkRun = (school: string, kind: PersonKind, ids: string[], action: string, tag: string | null, reason: string | null) => rpc<BulkOut>("pp_bulk", { _key: uuid(), _school: school, _kind: kind, _ids: ids, _action: action, _tag: tag, _reason: reason });
-export const BULK_LABEL: Record<string, string> = { tag_add: "إسناد وسم", tag_remove: "إزالة وسم", account_off: "تعليق الوصول لهذه المدرسة", account_on: "إعادة الوصول لهذه المدرسة", org_login_off: "إيقاف الدخول على مستوى المؤسسة", org_login_on: "إعادة الدخول على مستوى المؤسسة", login_create: "إنشاء حسابات دخول", place: "التسكين" };
+export const BULK_LABEL: Record<string, string> = lazy(() => ({ tag_add: tr("wp5b.staff-students.40"), tag_remove: tr("wp5b.staff-students.41"), account_off: tr("wp5b.staff-students.42"), account_on: tr("wp5b.staff-students.43"), org_login_off: tr("wp5b.staff-students.44"), org_login_on: tr("wp5b.staff-students.45"), login_create: tr("wp5b.staff-students.46"), place: tr("wp5b.staff-students.47") }));
 /** bulk-policy.ts. login_create يحتاج دالة خادم في الويب فلا يُعرض هنا. */
 export function bulkActions(kind: PersonKind, caps: Pick<PpCaps, "tags_assign" | "accounts" | "bulk">, hasTags: boolean, canPlace: boolean) {
   return [
@@ -193,7 +195,7 @@ export function bulkActions(kind: PersonKind, caps: Pick<PpCaps, "tags_assign" |
 }
 export async function placeMany(ids: string[], section: string): Promise<BulkResult[]> {
   const out: BulkResult[] = [];
-  for (const id of new Set(ids)) { try { await placeStudent(id, section); out.push({ id, status: "ok", reason: "تم التسكين" }); } catch (e) { out.push({ id, status: "failed", reason: (e as { message?: string })?.message ?? "تعذّر" }); } }
+  for (const id of new Set(ids)) { try { await placeStudent(id, section); out.push({ id, status: "ok", reason: tr("wp5b.staff-students.48") }); } catch (e) { out.push({ id, status: "failed", reason: (e as { message?: string })?.message ?? tr("wp5b.staff-students.49") }); } }
   return out;
 }
 export async function resolveAllStudentIds(school: string, o: { search: string; f: StudentFilters; tagIds: string[] | null }): Promise<{ id: string; name: string }[]> {
@@ -224,8 +226,8 @@ export async function resolveAllStudentIds(school: string, o: { search: string; 
 }
 
 // ---------- طلبات ولي الأمر (إدارة)
-export const FAMILY_REQUEST_KINDS: Record<string, string> = { mother_account: "إضافة حساب دخول للأم", withdrawal: "طلب انسحاب", data_change: "طلب تعديل بيانات", other: "أخرى" };
-export const FAMILY_STATES: Record<string, string> = { processing: "جارٍ المعالجة", accepted: "مقبول", rejected: "مرفوض" };
+export const FAMILY_REQUEST_KINDS: Record<string, string> = lazy(() => ({ mother_account: tr("wp5b.staff-students.51"), withdrawal: tr("wp5b.staff-students.52"), data_change: tr("wp5b.staff-students.53"), other: tr("wp5b.staff-students.5") }));
+export const FAMILY_STATES: Record<string, string> = lazy(() => ({ processing: tr("wp5b.staff-students.54"), accepted: tr("wp5b.staff-students.55"), rejected: tr("wp5b.staff-students.56") }));
 export type AdSchool = { id: string; name: string };
 export type AdMe = { enabled?: boolean; org_level?: boolean; caps?: { view: AdSchool[]; view_branch: AdSchool[]; decide: AdSchool[]; export: AdSchool[] } };
 export const fetchAdMe = (org: string) => rpc<AdMe>("ad_me", { _org: org });

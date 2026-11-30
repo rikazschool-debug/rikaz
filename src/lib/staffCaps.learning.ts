@@ -1,5 +1,7 @@
 import type { Role, SchoolPerms } from "../api/types";
 
+import { tr } from "../i18n/tr";
+import { lazy } from "../i18n/lazyobj";
 /**
  * صلاحيات الفصول الرقمية والواجبات والاختبارات للكادر الإداري (ws/15).
  * مصدر الويب: src/lib/roles.ts (NAV_BY_ROLE, canAuthorHomework)، routes/app/classrooms.index.tsx،
@@ -41,46 +43,46 @@ export function canAuthorHomework(role: Role, p: P): boolean {
 /* ---------- تبويبات فصل الشعبة (web classroom-room-tabs.ts) ---------- */
 export type RoomTab = "subjects" | "students" | "guardians" | "group";
 export type RoomView = "staff" | "teacher" | "family";
-export const ROOM_TABS: [RoomTab, string][] = [["subjects", "المقررات والمعلمون"], ["students", "الطلاب"], ["guardians", "أولياء الأمور"], ["group", "مجموعة الفصل"]];
+export const ROOM_TABS: [RoomTab, string][] = lazy(() => ([["subjects", tr("wp5b.staffCaps.learning.1")], ["students", tr("wp5b.staffCaps.learning.2")], ["guardians", tr("wp5b.staffCaps.learning.3")], ["group", tr("wp5b.staffCaps.learning.4")]]));
 /** staff: الكل؛ teacher: بلا قائمة أولياء الأمور؛ family: المقررات والمجموعة فقط. الخادم (section_room_get) يحدد view. */
 export function roomTabsFor(view: RoomView | string): RoomTab[] {
   if (view === "staff") return ["subjects", "students", "guardians", "group"];
   if (view === "teacher") return ["subjects", "students", "group"];
   return ["subjects", "group"];
 }
-export const REL: Record<string, string> = { father: "الأب", mother: "الأم", brother: "الأخ", sister: "الأخت", other: "أخرى" };
+export const REL: Record<string, string> = lazy(() => ({ father: tr("wp5b.staffCaps.learning.5"), mother: tr("wp5b.staffCaps.learning.6"), brother: tr("wp5b.staffCaps.learning.7"), sister: tr("wp5b.staffCaps.learning.8"), other: tr("wp5b.staffCaps.learning.9") }));
 
 /* ---------- تسميات الواجبات والاختبارات (web lib/homework.ts) ---------- */
-export const HW_STATUS: Record<string, string> = {
-  draft: "مسودة",
-  scheduled: "مجدول",
-  published: "منشور",
-  closed: "مغلق للتسليم",
-  archived: "مؤرشف",
-  cancelled: "ملغى",
-};
-export const SUB_STATUS: Record<string, string> = {
-  none: "لم يسلّم",
-  draft: "مسودة (لم ترسل)",
-  submitted: "مسلّم",
-  returned: "أعيد للاستكمال",
-  resubmitted: "أعيد تسليمه",
-  paper: "تسليم ورقي موثق",
-};
-export const GRADE_STATUS: Record<string, string> = {
-  none: "لم يبدأ",
-  in_progress: "تحت التصحيح",
-  graded: "معتمد ولم يُنشر",
-  published: "ظاهرة للطالب وولي الأمر",
-};
-export const TYPE_LABEL: Record<string, string> = { text: "نص", file: "ملفات", link: "رابط", paper: "ورقي" };
-export const LATE_LABEL: Record<string, string> = {
-  none: "لا يُقبل التأخر",
-  allow: "يُقبل التأخر حتى إغلاق التسليم (يُوسم متأخرًا)",
-  until: "يُقبل التأخر حتى موعد نهائي إضافي",
-};
+export const HW_STATUS: Record<string, string> = lazy(() => ({
+  draft: tr("wp5b.staffCaps.learning.10"),
+  scheduled: tr("wp5b.staffCaps.learning.11"),
+  published: tr("wp5b.staffCaps.learning.12"),
+  closed: tr("wp5b.staffCaps.learning.13"),
+  archived: tr("wp5b.staffCaps.learning.14"),
+  cancelled: tr("wp5b.staffCaps.learning.15"),
+}));
+export const SUB_STATUS: Record<string, string> = lazy(() => ({
+  none: tr("wp5b.staffCaps.learning.16"),
+  draft: tr("wp5b.staffCaps.learning.17"),
+  submitted: tr("wp5b.staffCaps.learning.18"),
+  returned: tr("wp5b.staffCaps.learning.19"),
+  resubmitted: tr("wp5b.staffCaps.learning.20"),
+  paper: tr("wp5b.staffCaps.learning.21"),
+}));
+export const GRADE_STATUS: Record<string, string> = lazy(() => ({
+  none: tr("wp5b.staffCaps.learning.22"),
+  in_progress: tr("wp5b.staffCaps.learning.23"),
+  graded: tr("wp5b.staffCaps.learning.24"),
+  published: tr("wp5b.staffCaps.learning.25"),
+}));
+export const TYPE_LABEL: Record<string, string> = lazy(() => ({ text: tr("wp5b.staffCaps.learning.26"), file: tr("wp5b.staffCaps.learning.27"), link: tr("wp5b.staffCaps.learning.28"), paper: tr("wp5b.staffCaps.learning.29") }));
+export const LATE_LABEL: Record<string, string> = lazy(() => ({
+  none: tr("wp5b.staffCaps.learning.30"),
+  allow: tr("wp5b.staffCaps.learning.31"),
+  until: tr("wp5b.staffCaps.learning.32"),
+}));
 /** POST_STATUS في الويب (classroom-posts). */
-export const POST_STATUS: Record<string, string> = { draft: "مسودة", published: "منشور", archived: "مؤرشف" };
+export const POST_STATUS: Record<string, string> = lazy(() => ({ draft: tr("wp5b.staffCaps.learning.10"), published: tr("wp5b.staffCaps.learning.12"), archived: tr("wp5b.staffCaps.learning.14") }));
 
 type Tone = "mint" | "amber" | "danger" | "muted";
 /** web statusTone مصنفة على ألوان StaffKit. */
@@ -96,7 +98,7 @@ export function statusTone(s: string): Tone {
 export type SubFilter = "all" | "missing" | "late" | "returned" | "to_grade" | "to_publish";
 export const SUB_FILTERS: SubFilter[] = ["all", "missing", "late", "returned", "to_grade", "to_publish"];
 export const subFilterLabel = (f: SubFilter, isTest: boolean): string =>
-  ({ all: "الكل", missing: "لم يسلّم", late: "متأخر", returned: "معاد", to_grade: "يحتاج تصحيحًا", to_publish: isTest ? "معتمد للنشر" : "محفوظ سابقًا وغير ظاهر" })[f];
+  ({ all: tr("wp5b.staffCaps.learning.33"), missing: tr("wp5b.staffCaps.learning.16"), late: tr("wp5b.staffCaps.learning.34"), returned: tr("wp5b.staffCaps.learning.35"), to_grade: tr("wp5b.staffCaps.learning.36"), to_publish: isTest ? tr("wp5b.staffCaps.learning.37") : tr("wp5b.staffCaps.learning.38") })[f];
 
 type Row = Record<string, unknown>;
 export const subSubmitted = (r: Row) => (((r["sub"] as Row | null)?.["attempt_count"] as number | undefined) ?? 0) > 0;
@@ -116,12 +118,12 @@ export function subFilterFn(f: SubFilter, isTest: boolean): (r: Row) => boolean 
 }
 
 /** سجل الأحداث (web homework.$id.tsx Activity). */
-export const HW_EVENT: Record<string, string> = {
-  created: "إنشاء", published: "نشر", scheduled: "جدولة", revised: "تعديل بعد النشر", extended_all: "تمديد للجميع", extended_student: "تمديد لطالب",
-  submitted: "تسليم", returned: "إعادة للاستكمال", paper_recorded: "تسجيل تسليم ورقي", result_published: "حفظ تصحيح وإظهار الدرجة", result_corrected: "تعديل درجة ظاهرة", legacy_revealed: "إظهار تصحيح محفوظ قبل التبسيط", copied: "نسخ",
-  late_join_added: "إلحاق طالب منضم", late_join_pending: "طالب منضم بانتظار القرار", late_join_declined: "عدم إلحاق منضم", join_policy: "تغيير سياسة المنضمين",
-  feedback_file_added_after_publish: "إضافة مرفق ملاحظات بعد ظهور الدرجة", feedback_file_removed_after_publish: "حذف مرفق ملاحظات بعد ظهور الدرجة", feedback_file_removed: "حذف مرفق ملاحظات",
-  "status:closed": "إغلاق", "status:archived": "أرشفة", "status:cancelled": "إلغاء",
-  exam_questions_saved: "حفظ الأسئلة", exam_forms_saved: "إعداد النماذج", exam_result_draft: "نتيجة أولية", exam_result_review: "مراجعة النتيجة", exam_result_approve: "اعتماد النتيجة", exam_paper_recorded: "رصد ورقة اختبار",
-};
-export const hwEventLabel = (action: string, isTest: boolean) => (isTest && action === "legacy_revealed" ? "نشر النتيجة" : HW_EVENT[action] ?? action);
+export const HW_EVENT: Record<string, string> = lazy(() => ({
+  created: tr("wp5b.staffCaps.learning.39"), published: tr("wp5b.staffCaps.learning.40"), scheduled: tr("wp5b.staffCaps.learning.41"), revised: tr("wp5b.staffCaps.learning.42"), extended_all: tr("wp5b.staffCaps.learning.43"), extended_student: tr("wp5b.staffCaps.learning.44"),
+  submitted: tr("wp5b.staffCaps.learning.45"), returned: tr("wp5b.staffCaps.learning.46"), paper_recorded: tr("wp5b.staffCaps.learning.47"), result_published: tr("wp5b.staffCaps.learning.48"), result_corrected: tr("wp5b.staffCaps.learning.49"), legacy_revealed: tr("wp5b.staffCaps.learning.50"), copied: tr("wp5b.staffCaps.learning.51"),
+  late_join_added: tr("wp5b.staffCaps.learning.52"), late_join_pending: tr("wp5b.staffCaps.learning.53"), late_join_declined: tr("wp5b.staffCaps.learning.54"), join_policy: tr("wp5b.staffCaps.learning.55"),
+  feedback_file_added_after_publish: tr("wp5b.staffCaps.learning.56"), feedback_file_removed_after_publish: tr("wp5b.staffCaps.learning.57"), feedback_file_removed: tr("wp5b.staffCaps.learning.58"),
+  "status:closed": tr("wp5b.staffCaps.learning.59"), "status:archived": tr("wp5b.staffCaps.learning.60"), "status:cancelled": tr("wp5b.staffCaps.learning.61"),
+  exam_questions_saved: tr("wp5b.staffCaps.learning.62"), exam_forms_saved: tr("wp5b.staffCaps.learning.63"), exam_result_draft: tr("wp5b.staffCaps.learning.64"), exam_result_review: tr("wp5b.staffCaps.learning.65"), exam_result_approve: tr("wp5b.staffCaps.learning.66"), exam_paper_recorded: tr("wp5b.staffCaps.learning.67"),
+}));
+export const hwEventLabel = (action: string, isTest: boolean) => (isTest && action === "legacy_revealed" ? tr("wp5b.staffCaps.learning.68") : HW_EVENT[action] ?? action);
