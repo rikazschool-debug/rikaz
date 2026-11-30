@@ -8,6 +8,9 @@ import { clock as hm, StaffBtn as Button, StaffActions, StaffList, StaffRow, use
 import { fetchPresentNow, fetchRoster, manualAttendance, recordReturn, scanAttendance, type PresentRow, type ScanResult } from "../../../api/staff-station";
 import { errorText, useLoad } from "../../../hooks/useLoad";
 import { T } from "../../../theme/teacher";
+import { t as tr } from "../../../i18n";
+import { useTheme, type Theme } from "../../../theme/ThemeProvider";
+import { dk } from "../../../theme/dk";
 
 /**
  * تبويب «البوابة» (ws/16). مصدر الويب: GateTab/ManualEntry/PresentNow في src/components/attendance/staff.tsx.
@@ -15,20 +18,24 @@ import { T } from "../../../theme/teacher";
  * مسح البطاقة هنا لحساب البوابة فقط (gate.scan)؛ التسجيل اليدوي للمعتمدين (attendance.approve)؛
  * تسجيل العودة متاح لكل من يفتح التبويب كما في الويب.
  */
-const MOVE_KIND: Record<string, string> = { in: "دخول", out: "خروج", return: "عودة" };
+const MOVE_KIND_f = (): Record<string, string> => ({ in: tr("wp10.GateTab.1"), out: tr("wp10.GateTab.2"), return: tr("wp10.GateTab.3") });
 const MOVE_TONE: Record<string, StaffTone> = { in: "mint", return: "blue", out: "muted" };
-const KIND_LABEL: Record<string, string> = { arrived: "وصل (يُحتسب الوقت الآن)", excused: "غياب بعذر" };
+const KIND_LABEL_f = (): Record<string, string> => ({ arrived: tr("wp10.GateTab.4"), excused: tr("wp10.GateTab.5") });
 
-export const GateTab: React.FC<{ schoolId: string; canScan: boolean; canApprove: boolean; onOpenScanner: () => void; reloadKey: number }> = ({ schoolId, canScan, canApprove, onOpenScanner, reloadKey }) => (
+export const GateTab: React.FC<{ schoolId: string; canScan: boolean; canApprove: boolean; onOpenScanner: () => void; reloadKey: number }> = ({ schoolId, canScan, canApprove, onOpenScanner, reloadKey }) => {
+  const th = useTheme(); const st = use_st(th);
+  return (
   <View style={st.gap}>
     {canScan ? <GateScan schoolId={schoolId} onOpenScanner={onOpenScanner} /> : null}
-    {canApprove ? <ManualEntry schoolId={schoolId} /> : <Notice tone="info">عرض فقط: التسجيل اليدوي الاستثنائي لمن يملك صلاحية «اعتماد الحضور».</Notice>}
+    {canApprove ? <ManualEntry schoolId={schoolId} /> : <Notice tone="info">{tr("wp10.GateTab.6")}</Notice>}
     <PresentNow schoolId={schoolId} reloadKey={reloadKey} />
   </View>
 );
+};
 
 /** مسح بطاقة الحضور الصباحي من شاشة البوابة (قارئ لوحة المفاتيح)؛ رابط الشاشة الكاملة يفتح تبويب المسح. */
 function GateScan({ schoolId, onOpenScanner }: { schoolId: string; onOpenScanner: () => void }) {
+  const th = useTheme(); const st = use_st(th);
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [last, setLast] = useState<ScanResult | null>(null);
@@ -48,26 +55,26 @@ function GateScan({ schoolId, onOpenScanner }: { schoolId: string; onOpenScanner
   return (
     <SCard>
       <View style={st.headMeta}>
-        <ScanLine size={20} color="#0F5145" />
-        <AppText weight="extrabold" color={T.ink} style={st.title}>مسح بطاقة الحضور الصباحي</AppText>
+        <ScanLine size={20} color={th.isDark ? th.x.link : th.s.primary} />
+        <AppText weight="extrabold" color={th.s.ink} style={st.title}>{tr("wp10.GateTab.7")}</AppText>
       </View>
-      <Button title="فتح شاشة المسح الكاملة (كاميرا/قارئ) ←" variant="ghost" onPress={onOpenScanner} />
-      <AppText color={T.text2} style={[st.line, { marginBottom: 10 }]}>وجّه قارئ الباركود نحو البطاقة؛ يكتب القارئ الرمز ويضغط Enter تلقائيًا. الوقت يُحتسب من الخادم. البطاقة للحضور فقط وليست تصريح خروج.</AppText>
+      <Button title={tr("wp10.GateTab.8")} variant="ghost" onPress={onOpenScanner} />
+      <AppText color={th.s.text2} style={[st.line, { marginBottom: 10 }]}>{tr("wp10.GateTab.9")}</AppText>
       <View style={st.formRow}>
         <View style={st.flex}>
-          <TextField label="رمز البطاقة" ltr autoCapitalize="none" autoComplete="off" placeholder="رمز البطاقة" value={code} onChangeText={setCode} onSubmitEditing={() => void submit()} returnKeyType="done" blurOnSubmit={false} />
+          <TextField label={tr("wp10.GateTab.10")} ltr autoCapitalize="none" autoComplete="off" placeholder={tr("wp10.GateTab.10")} value={code} onChangeText={setCode} onSubmitEditing={() => void submit()} returnKeyType="done" blurOnSubmit={false} />
         </View>
-        <Button title="تسجيل" disabled={busy} onPress={() => void submit()} />
+        <Button title={tr("wp10.GateTab.11")} disabled={busy} onPress={() => void submit()} />
       </View>
       {last ? (
         <View style={[st.resultCard, tone]} accessibilityLiveRegion="assertive">
-          <View style={st.avatar}><AppText weight="extrabold" color={T.ink} style={{ fontSize: 20, lineHeight: 26 }}>{String(last.name ?? "؟").slice(0, 1)}</AppText></View>
+          <View style={st.avatar}><AppText weight="extrabold" color={th.s.ink} style={{ fontSize: 20, lineHeight: 26 }}>{String(last.name ?? tr("wp10.GateTab.12")).slice(0, 1)}</AppText></View>
           <View style={st.flex}>
-            {last.name ? <AppText weight="extrabold" color={T.ink} style={{ fontSize: 16, lineHeight: 24 }}>{last.name}</AppText> : null}
-            {last.section ? <AppText color={T.text2} style={st.line}>{last.section}</AppText> : null}
+            {last.name ? <AppText weight="extrabold" color={th.s.ink} style={{ fontSize: 16, lineHeight: 24 }}>{last.name}</AppText> : null}
+            {last.section ? <AppText color={th.s.text2} style={st.line}>{last.section}</AppText> : null}
             <View style={st.headMeta}>
-              {["present", "late"].includes(last.result ?? "") ? <CheckCircle2 size={18} color="#0F5145" /> : <CircleAlert size={18} color="#B3261E" />}
-              <AppText weight="bold" color={T.ink} style={st.line}>{last.message ?? ""}</AppText>
+              {["present", "late"].includes(last.result ?? "") ? <CheckCircle2 size={18} color={th.isDark ? th.x.link : th.s.primary} /> : <CircleAlert size={18} color={dk(th, "#B3261E", "fg")} />}
+              <AppText weight="bold" color={th.s.ink} style={st.line}>{last.message ?? ""}</AppText>
             </View>
           </View>
         </View>
@@ -78,6 +85,7 @@ function GateScan({ schoolId, onOpenScanner }: { schoolId: string; onOpenScanner
 
 /** تسجيل يدوي استثنائي (بسبب موثق) — للمعتمدين فقط. */
 function ManualEntry({ schoolId }: { schoolId: string }) {
+  const th = useTheme(); const st = use_st(th);
   const roster = useLoad(() => fetchRoster(schoolId).then((r) => r ?? []), [schoolId]);
   const [sid, setSid] = useState("");
   const [kind, setKind] = useState("arrived");
@@ -90,25 +98,25 @@ function ManualEntry({ schoolId }: { schoolId: string }) {
   const submit = async () => {
     if (!sid) return;
     if (!reason.trim()) return;
-    const ok = await run(() => manualAttendance(sid, kind as "arrived" | "excused", reason.trim()), "سُجّل الحضور اليدوي", () => { setSid(""); setReason(""); roster.reload(); });
+    const ok = await run(() => manualAttendance(sid, kind as "arrived" | "excused", reason.trim()), tr("wp10.GateTab.13"), () => { setSid(""); setReason(""); roster.reload(); });
     void ok;
   };
   return (
     <SCard>
-      <AppText weight="extrabold" color={T.ink} style={[st.title, { marginBottom: 10 }]}>تسجيل يدوي استثنائي (بسبب موثق)</AppText>
+      <AppText weight="extrabold" color={th.s.ink} style={[st.title, { marginBottom: 10 }]}>{tr("wp10.GateTab.14")}</AppText>
       {node}
-      {roster.error ? <Notice tone="error">تعذّر تحميل قائمة الطلاب</Notice> : null}
+      {roster.error ? <Notice tone="error">{tr("wp10.GateTab.15")}</Notice> : null}
       <View style={st.gapSmall}>
         <View>
-          <AppText variant="label" color={T.ink}>الطالب</AppText>
-          <Button title={picked ? fmtStudent(picked.id) : "— الطالب —"} variant="secondary" disabled={roster.loading} onPress={() => chooseStudent("اختر الطالب", (roster.data ?? []).map((s) => s.id), setSid, fmtStudent, sid)} />
+          <AppText variant="label" color={th.s.ink}>{tr("wp10.GateTab.16")}</AppText>
+          <Button title={picked ? fmtStudent(picked.id) : tr("wp10.GateTab.17")} variant="secondary" disabled={roster.loading} onPress={() => chooseStudent(tr("wp10.GateTab.18"), (roster.data ?? []).map((s) => s.id), setSid, fmtStudent, sid)} />
         </View>
         <View>
-          <AppText variant="label" color={T.ink}>النوع</AppText>
-          <Button title={KIND_LABEL[kind] ?? kind} variant="secondary" onPress={() => chooseKind("نوع التسجيل", Object.keys(KIND_LABEL), setKind, (k) => KIND_LABEL[k] ?? k, kind)} />
+          <AppText variant="label" color={th.s.ink}>{tr("wp10.GateTab.19")}</AppText>
+          <Button title={KIND_LABEL_f()[kind] ?? kind} variant="secondary" onPress={() => chooseKind(tr("wp10.GateTab.20"), Object.keys(KIND_LABEL_f()), setKind, (k) => KIND_LABEL_f()[k] ?? k, kind)} />
         </View>
-        <TextField label="السبب (إلزامي)" value={reason} onChangeText={setReason} placeholder="السبب (إلزامي)" />
-        <Button title="تسجيل" disabled={busy || !sid || !reason.trim()} onPress={() => void submit()} />
+        <TextField label={tr("wp10.GateTab.21")} value={reason} onChangeText={setReason} placeholder={tr("wp10.GateTab.21")} />
+        <Button title={tr("wp10.GateTab.11")} disabled={busy || !sid || !reason.trim()} onPress={() => void submit()} />
       </View>
       {studentSheet}
       {kindSheet}
@@ -118,6 +126,7 @@ function ManualEntry({ schoolId }: { schoolId: string }) {
 
 /** الموجودون بالمدرسة اليوم: آخر حركة لكل طالب، مع تسجيل العودة. */
 function PresentNow({ schoolId, reloadKey }: { schoolId: string; reloadKey: number }) {
+  const th = useTheme(); const st = use_st(th);
   const rows = useLoad(() => fetchPresentNow(schoolId).then((r) => r ?? []), [schoolId, reloadKey]);
   const [filter, setFilter] = useState<"all" | "inside" | "out">("all");
   const [q, setQ] = useState("");
@@ -133,23 +142,23 @@ function PresentNow({ schoolId, reloadKey }: { schoolId: string; reloadKey: numb
     (filter === "all" || (filter === "out" ? r.last_kind === "out" : r.last_kind !== "out")) &&
     (!term || `${r.student_name} ${r.section ?? ""}`.includes(term)));
   const back = async (r: PresentRow) => {
-    const n = await ask.askText({ title: "تسجيل عودة", label: "ملاحظة العودة (اختياري)", required: false });
+    const n = await ask.askText({ title: tr("wp10.GateTab.22"), label: tr("wp10.GateTab.23"), required: false });
     if (n === null) return;
-    await run(() => recordReturn(r.student_id, n || null), "سُجّلت العودة", rows.reload);
+    await run(() => recordReturn(r.student_id, n || null), tr("wp10.GateTab.24"), rows.reload);
   };
   return (
     <View style={st.gap}>
-      <SSection title="الموجودون بالمدرسة اليوم" icon={DoorOpen} />
-      <AppText color={T.text2} style={st.line}>آخر حركة لكل طالب: الدخول أو الخروج أو العودة.</AppText>
+      <SSection title={tr("wp10.GateTab.25")} icon={DoorOpen} />
+      <AppText color={th.s.text2} style={st.line}>{tr("wp10.GateTab.26")}</AppText>
       {node}
-      <SChips label="الحالة" value={filter} onChange={setFilter} items={[{ key: "all", label: "الكل" }, { key: "inside", label: "داخل المدرسة" }, { key: "out", label: "خرج" }]} />
-      <SSearch value={q} onChange={setQ} placeholder="ابحث بالطالب أو الشعبة" label="بحث في الموجودين" />
-      <StaffList loading={rows.loading} error={rows.error} rows={filtered} emptyTitle="لا توجد حركات اليوم بعد" onRetry={rows.reload} render={(r) => (
+      <SChips label={tr("wp10.GateTab.27")} value={filter} onChange={setFilter} items={[{ key: "all", label: tr("wp10.GateTab.28") }, { key: "inside", label: tr("wp10.GateTab.29") }, { key: "out", label: tr("wp10.GateTab.30") }]} />
+      <SSearch value={q} onChange={setQ} placeholder={tr("wp10.GateTab.31")} label={tr("wp10.GateTab.32")} />
+      <StaffList loading={rows.loading} error={rows.error} rows={filtered} emptyTitle={tr("wp10.GateTab.33")} onRetry={rows.reload} render={(r) => (
         <StaffRow key={r.student_id} icon={DoorOpen} tone={MOVE_TONE[r.last_kind] ?? "muted"} title={r.student_name} lines={[r.section]}
-          chips={[{ label: `${MOVE_KIND[r.last_kind] ?? r.last_kind} ⁦${hm(r.last_at)}⁩`, tone: MOVE_TONE[r.last_kind] ?? "muted" }]}>
+          chips={[{ label: `${MOVE_KIND_f()[r.last_kind] ?? r.last_kind} ⁦${hm(r.last_at)}⁩`, tone: MOVE_TONE[r.last_kind] ?? "muted" }]}>
           {r.last_kind === "out" ? (
             <StaffActions>
-              <Button title="تسجيل عودة" variant="secondary" disabled={busy} onPress={() => void back(r)} />
+              <Button title={tr("wp10.GateTab.22")} variant="secondary" disabled={busy} onPress={() => void back(r)} />
             </StaffActions>
           ) : null}
         </StaffRow>
@@ -159,7 +168,7 @@ function PresentNow({ schoolId, reloadKey }: { schoolId: string; reloadKey: numb
   );
 }
 
-const st = StyleSheet.create({
+const mk_st = (th: Theme) => StyleSheet.create({
   gap: { gap: 12 },
   gapSmall: { gap: 10 },
   flex: { flex: 1, gap: 2 },
@@ -168,9 +177,10 @@ const st = StyleSheet.create({
   line: { fontSize: 12.5, lineHeight: 19 },
   formRow: { flexDirection: "row", alignItems: "flex-end", gap: 8 },
   resultCard: { flexDirection: "row", gap: 12, borderWidth: 2, borderRadius: 16, padding: 14, alignItems: "flex-start", marginTop: 10 },
-  avatar: { width: 52, height: 52, borderRadius: 26, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center" },
-  okCard: { borderColor: "#0F5145", backgroundColor: "#E9F5F0" },
-  lateCard: { borderColor: "#C77700", backgroundColor: "#FBF3E2" },
-  dupCard: { borderColor: "#B9CCC6", backgroundColor: "#F1F5F3" },
-  badCard: { borderColor: "#B3261E", backgroundColor: "#FBECEA" },
+  avatar: { width: 52, height: 52, borderRadius: 26, backgroundColor: th.s.surface, alignItems: "center", justifyContent: "center" },
+  okCard: { borderColor: dk(th, "#0F5145", "line"), backgroundColor: dk(th, "#E9F5F0", "bg") },
+  lateCard: { borderColor: dk(th, "#C77700", "line"), backgroundColor: dk(th, "#FBF3E2", "bg") },
+  dupCard: { borderColor: dk(th, "#B9CCC6", "line"), backgroundColor: dk(th, "#F1F5F3", "bg") },
+  badCard: { borderColor: dk(th, "#B3261E", "line"), backgroundColor: dk(th, "#FBECEA", "bg") },
 });
+const use_st = (th: Theme) => React.useMemo(() => mk_st(th), [th]);

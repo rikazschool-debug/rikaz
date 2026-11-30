@@ -21,6 +21,9 @@ import { HrContract, HrCustody, HrPenalties } from "./HrMisc";
 import { HrChips, HrDocs, HrHousing, HrInsurance, HrLetters, HrMe, HrPerformance, HrPermissions } from "./HrExtra";
 import { T, TR, TSHADOW } from "../../../theme/teacher";
 import { SPACING } from "../../../theme/tokens";
+import { t as tr, getLang } from "../../../i18n";
+import { useTheme, type Theme } from "../../../theme/ThemeProvider";
+import { dk } from "../../../theme/dk";
 
 /**
  * «ملفي الوظيفي»: قسم الموارد البشرية للمعلم، دخولًا من صفحة حسابي.
@@ -66,6 +69,7 @@ const dayMonthAr = (iso: string) => `${Number(iso.slice(8, 10))} ${monthLabel(is
 
 /* ---------- الرئيسية ---------- */
 function HrHome({ org, emp, onBack, go }: { org: string; emp: ReturnType<typeof useLoad<HrEmployment | null>>; onBack: () => void; go: (p: HrPage) => void }) {
+  const th = useTheme(); const st = use_st(th);
   const today = riyadhToday();
   const data = emp.data;
   const pending = !!data && "pending" in data && data.pending;
@@ -86,56 +90,56 @@ function HrHome({ org, emp, onBack, go }: { org: string; emp: ReturnType<typeof 
   const pendingAsset = (assets.data ?? []).find((a) => !a.ack_at && !a.closed_at);
 
   const tiles: { key: HrPage["k"]; icon: typeof FingerprintPattern; tone: Tone; label: string }[] = [
-    { key: "att", icon: FingerprintPattern, tone: "mint", label: "الحضور" },
-    { key: "leaves", icon: TreePalm, tone: "blue", label: "الإجازات" },
-    { key: "salary", icon: Banknote, tone: "violet", label: "الراتب" },
-    { key: "adv", icon: HandCoins, tone: "amber", label: "السلف" },
-    { key: "custody", icon: Package, tone: "mint", label: "العهد" },
-    { key: "pen", icon: Gavel, tone: "danger", label: "الجزاءات" },
-    { key: "contract", icon: FilePenLine, tone: "blue", label: "العقد" },
+    { key: "att", icon: FingerprintPattern, tone: "mint", label: tr("wp10.TeacherHr.1") },
+    { key: "leaves", icon: TreePalm, tone: "blue", label: tr("wp10.TeacherHr.2") },
+    { key: "salary", icon: Banknote, tone: "violet", label: tr("wp10.TeacherHr.3") },
+    { key: "adv", icon: HandCoins, tone: "amber", label: tr("wp10.TeacherHr.4") },
+    { key: "custody", icon: Package, tone: "mint", label: tr("wp10.TeacherHr.5") },
+    { key: "pen", icon: Gavel, tone: "danger", label: tr("wp10.TeacherHr.6") },
+    { key: "contract", icon: FilePenLine, tone: "blue", label: tr("wp10.TeacherHr.7") },
   ];
 
   return (
-    <SubScreen title="ملفي الوظيفي" eyebrow="بياناتك من الموارد البشرية" onBack={onBack} refreshing={emp.loading} onRefresh={() => { emp.reload(); leaves.reload(); att.reload(); mon.reload(); assets.reload(); }}>
+    <SubScreen title={tr("wp10.TeacherHr.8")} eyebrow={tr("wp10.TeacherHr.9")} onBack={onBack} refreshing={emp.loading} onRefresh={() => { emp.reload(); leaves.reload(); att.reload(); mon.reload(); assets.reload(); }}>
       <DataState loading={emp.loading} error={emp.error} missing={!data} onRetry={emp.reload}>
         {pending ? (
-          <Notice tone="warning" title="بانتظار تفعيل الوصول الذاتي">ملفك الوظيفي مربوط بحسابك، وتفعيل عرضه من التطبيق يتم من إدارة الموارد البشرية في مدرستك.</Notice>
+          <Notice tone="warning" title={tr("wp10.TeacherHr.10")}>{tr("wp10.TeacherHr.11")}</Notice>
         ) : e ? (
           <>
             <View style={st.hero}>
               <View style={st.heroC1} /><View style={st.heroC2} />
               <View style={st.heroRow}>
                 <View style={st.heroTx}>
-                  <AppText weight="extrabold" color={T.onPrimary} style={st.heroName} numberOfLines={1}>{e.job_title ?? "موظف"}</AppText>
-                  <AppText color={T.onPrimaryMuted} style={st.heroSub} numberOfLines={2}>
-                    {[e.display_name ?? e.full_name, e.employee_no ? `رقم ${e.employee_no}` : null, e.hire_date ? `بدأ ${dayMonthAr(e.hire_date)}` : null, primary?.department].filter(Boolean).join(" · ")}
+                  <AppText weight="extrabold" color={th.s.onPrimary} style={st.heroName} numberOfLines={1}>{e.job_title ?? tr("wp10.TeacherHr.12")}</AppText>
+                  <AppText color={th.s.onPrimaryMuted} style={st.heroSub} numberOfLines={2}>
+                    {[e.display_name ?? e.full_name, e.employee_no ? tr("wp10.TeacherHr.13", { p0: e.employee_no }) : null, e.hire_date ? tr("wp10.TeacherHr.14", { p0: dayMonthAr(e.hire_date) }) : null, primary?.department].filter(Boolean).join(" · ")}
                   </AppText>
-                  <View style={st.heroBadge}><AppText weight="bold" color={T.primary} style={st.heroBadgeT}>{e.status === "active" ? "نشط" : "نشط"}</AppText></View>
+                  <View style={st.heroBadge}><AppText weight="bold" color={th.isDark ? th.x.link : th.s.primary} style={st.heroBadgeT}>{e.status === "active" ? tr("wp10.TeacherHr.15") : tr("wp10.TeacherHr.15")}</AppText></View>
                 </View>
-                <View style={st.heroIc}><Wallet size={26} color={T.primary} /></View>
+                <View style={st.heroIc}><Wallet size={26} color={th.isDark ? th.x.link : th.s.primary} /></View>
               </View>
               <View style={st.heroStats}>
-                <View style={st.heroStat}><AppText style={st.heroStatL}>رصيد الإجازات</AppText><AppText style={st.heroStatV} weight="extrabold">{annual?.balance != null ? `${annual.balance} يوم` : "…"}</AppText></View>
-                <View style={st.heroStat}><AppText style={st.heroStatL}>حضور {monthLabel(today).split(" ")[0]}</AppText><AppText style={st.heroStatV} weight="extrabold">{att.data ? `${pct}٪` : "…"}</AppText></View>
-                <View style={st.heroStat}><AppText style={st.heroStatL}>آخر راتب (ر.س)</AppText><AppText style={st.heroStatV} weight="extrabold">{lastPay ? money(lastPay.net) : "…"}</AppText></View>
+                <View style={st.heroStat}><AppText style={st.heroStatL}>{tr("wp10.TeacherHr.16")}</AppText><AppText style={st.heroStatV} weight="extrabold">{annual?.balance != null ? tr("wp10.TeacherHr.17", { p0: annual.balance }) : "…"}</AppText></View>
+                <View style={st.heroStat}><AppText style={st.heroStatL}>{tr("wp10.TeacherHr.18")} {monthLabel(today).split(" ")[0]}</AppText><AppText style={st.heroStatV} weight="extrabold">{att.data ? tr("wp10.TeacherHr.19", { p0: pct }) : "…"}</AppText></View>
+                <View style={st.heroStat}><AppText style={st.heroStatL}>{tr("wp10.TeacherHr.20")}</AppText><AppText style={st.heroStatV} weight="extrabold">{lastPay ? money(lastPay.net) : "…"}</AppText></View>
               </View>
             </View>
 
             {pendingAsset ? (
               <>
-                <HrSection title="تنبيهات تحتاج إجراء" />
+                <HrSection title={tr("wp10.TeacherHr.21")} />
                 <HrCard>
-                  <HrRow icon={Package} tone="amber" title="تأكيد استلام عهدة" sub={`${pendingAsset.asset ?? "عهدة"}${pendingAsset.handed_at ? ` · سلمت ${dayMonthAr(pendingAsset.handed_at)}` : ""}`}
-                    end={<Pressable accessibilityRole="button" accessibilityLabel="تأكيد الاستلام" onPress={() => go({ k: "custody" })} style={st.ackBtn}><AppText weight="bold" color="#fff" style={{ fontSize: 12.5 }}>تأكيد الاستلام</AppText></Pressable>} />
+                  <HrRow icon={Package} tone="amber" title={tr("wp10.TeacherHr.22")} sub={`${pendingAsset.asset ?? tr("wp10.TeacherHr.23")}${pendingAsset.handed_at ? tr("wp10.TeacherHr.24", { p0: dayMonthAr(pendingAsset.handed_at) }) : ""}`}
+                    end={<Pressable accessibilityRole="button" accessibilityLabel={tr("wp10.TeacherHr.25")} onPress={() => go({ k: "custody" })} style={st.ackBtn}><AppText weight="bold" color="#fff" style={{ fontSize: 12.5 }}>{tr("wp10.TeacherHr.25")}</AppText></Pressable>} />
                 </HrCard>
               </>
             ) : null}
 
-            <HrSection title="الأقسام" />
+            <HrSection title={tr("wp10.TeacherHr.26")} />
             <HrChips active="me" onPick={(k) => { if (k !== "me") go({ k } as HrPage); }} items={[
-              { key: "me", label: "بياناتي وتعييناتي" }, { key: "contract", label: "عقودي وإقراراتي" }, { key: "docs", label: "مستنداتي" }, { key: "letters", label: "خطاباتي" },
-              { key: "leaves", label: "إجازاتي" }, { key: "perms", label: "استئذاناتي" }, { key: "att", label: "حضوري" }, { key: "salary", label: "قسائمي" }, { key: "adv", label: "سلفي" },
-              { key: "custody", label: "عهدي" }, { key: "pen", label: "جزاءاتي" }, { key: "perf", label: "أدائي" }, { key: "ins", label: "تأميني" }, { key: "housing", label: "سكني" },
+              { key: "me", label: tr("wp10.TeacherHr.27") }, { key: "contract", label: tr("wp10.TeacherHr.28") }, { key: "docs", label: tr("wp10.TeacherHr.29") }, { key: "letters", label: tr("wp10.TeacherHr.30") },
+              { key: "leaves", label: tr("wp10.TeacherHr.31") }, { key: "perms", label: tr("wp10.TeacherHr.32") }, { key: "att", label: tr("wp10.TeacherHr.33") }, { key: "salary", label: tr("wp10.TeacherHr.34") }, { key: "adv", label: tr("wp10.TeacherHr.35") },
+              { key: "custody", label: tr("wp10.TeacherHr.36") }, { key: "pen", label: tr("wp10.TeacherHr.37") }, { key: "perf", label: tr("wp10.TeacherHr.38") }, { key: "ins", label: tr("wp10.TeacherHr.39") }, { key: "housing", label: tr("wp10.TeacherHr.40") },
             ]} />
             <HrTeamSection org={org} onOpen={() => go({ k: "team" })} />
             <HrMe emp={e as unknown as Record<string, unknown>} assignments={((data && "assignments" in data ? data.assignments : undefined) ?? []) as unknown as Record<string, unknown>[]} />
@@ -146,20 +150,21 @@ function HrHome({ org, emp, onBack, go }: { org: string; emp: ReturnType<typeof 
   );
 }
 
-const wellBg = (t: Tone) => (t === "mint" ? T.mint : t === "amber" ? T.amberWash : t === "blue" ? "#E4ECFD" : t === "violet" ? "#EFE7FD" : t === "danger" ? "#FCE4E6" : T.well);
-const wellFg = (t: Tone) => (t === "mint" ? T.primary : t === "amber" ? "#B45309" : t === "blue" ? "#2F55C8" : t === "violet" ? "#6D3FD1" : t === "danger" ? "#C0283A" : "#6B7F79");
+const wellBg = (th: Theme, t: Tone) => (t === "mint" ? th.s.mint : t === "amber" ? th.s.amberWash : t === "blue" ? dk(th, "#E4ECFD", "bg") : t === "violet" ? dk(th, "#EFE7FD", "bg") : t === "danger" ? dk(th, "#FCE4E6", "bg") : th.s.well);
+const wellFg = (th: Theme, t: Tone) => (t === "mint" ? th.s.primary : t === "amber" ? dk(th, "#B45309", "fg") : t === "blue" ? dk(th, "#2F55C8", "fg") : t === "violet" ? dk(th, "#6D3FD1", "fg") : t === "danger" ? dk(th, "#C0283A", "fg") : dk(th, "#6B7F79", "fg"));
 
 /* ---------- الحضور ---------- */
-const ATT_STATUS: Record<string, { label: string; tone: Tone }> = {
-  present: { label: "حاضر", tone: "mint" },
-  late: { label: "متأخر", tone: "amber" },
-  absent: { label: "غائب", tone: "danger" },
-  leave: { label: "إجازة", tone: "blue" },
-  off: { label: "عطلة", tone: "muted" },
-  holiday: { label: "عطلة", tone: "muted" },
-};
+const ATT_STATUS_f = (): Record<string, { label: string; tone: Tone }> => ({
+  present: { label: tr("wp10.TeacherHr.41"), tone: "mint" },
+  late: { label: tr("wp10.TeacherHr.42"), tone: "amber" },
+  absent: { label: tr("wp10.TeacherHr.43"), tone: "danger" },
+  leave: { label: tr("wp10.TeacherHr.44"), tone: "blue" },
+  off: { label: tr("wp10.TeacherHr.45"), tone: "muted" },
+  holiday: { label: tr("wp10.TeacherHr.45"), tone: "muted" },
+});
 
 export function HrAttendance({ org, onBack }: { org: string; onBack: () => void }) {
+  const th = useTheme(); const st = use_st(th);
   const today = riyadhToday();
   const q = useLoad(() => fetchMyAttendance(org, today.slice(0, 8) + "01", today), [org, today]);
   const [busy, setBusy] = useState(false);
@@ -171,14 +176,14 @@ export function HrAttendance({ org, onBack }: { org: string; onBack: () => void 
   const absent = days.filter((d) => d.status === "absent").length;
   const workable = present + late + absent;
   const pct = workable ? Math.round(((present + late) / workable) * 100) : 100;
-  const commitment = pct >= 90 ? "التزام ممتاز" : pct >= 75 ? "جيد جدًا" : pct >= 60 ? "جيد" : "يحتاج متابعة";
+  const commitment = pct >= 90 ? tr("wp10.TeacherHr.46") : pct >= 75 ? tr("wp10.TeacherHr.47") : pct >= 60 ? tr("wp10.TeacherHr.48") : tr("wp10.TeacherHr.49");
   const t = useMemo(() => days.find((d) => d.date === today) ?? null, [days, today]);
 
   async function punch() {
     setBusy(true); setErr(null);
     try {
       const school = q.data?.punch_schools?.[0]?.id;
-      if (!school) { setErr("لست معيّنًا في مدرسة تسمح بالبصمة اليوم."); return; }
+      if (!school) { setErr(tr("wp10.TeacherHr.50")); return; }
       // بلا حزمة موقع في التطبيق حاليًا؛ الخادم يرد برسالة عربية واضحة عند غياب الإحداثيات.
       await selfPunch(org, `mob-${Date.now()}`, school, null, null, null, null);
       q.reload();
@@ -186,23 +191,23 @@ export function HrAttendance({ org, onBack }: { org: string; onBack: () => void 
   }
 
   return (
-    <SubScreen title="الحضور والانصراف" eyebrow={monthLabel(today)} onBack={onBack} refreshing={q.loading} onRefresh={q.reload}>
+    <SubScreen title={tr("wp10.TeacherHr.51")} eyebrow={monthLabel(today)} onBack={onBack} refreshing={q.loading} onRefresh={q.reload}>
       {err ? <Notice tone="error">{err}</Notice> : null}
-      <DataState loading={q.loading} error={q.error} empty={q.data?.employee === false} emptyTitle="لا يوجد ملف حضور مرتبط" onRetry={q.reload}>
+      <DataState loading={q.loading} error={q.error} empty={q.data?.employee === false} emptyTitle={tr("wp10.TeacherHr.52")} onRetry={q.reload}>
         <View style={st.heroL}>
           <View style={st.heroLC1} /><View style={st.heroLC2} />
           <View style={st.heroLRow}>
             <View style={st.flex}>
-              <AppText color={T.text2} style={st.heroLLabel}>نسبة الحضور هذا الشهر</AppText>
-              <AppText weight="extrabold" color={T.ink} style={st.heroLValue}>{commitment}</AppText>
-              <AppText color={T.text2} style={st.heroLSub}>{workable} يوم عمل حتى الآن</AppText>
+              <AppText color={th.s.text2} style={st.heroLLabel}>{tr("wp10.TeacherHr.53")}</AppText>
+              <AppText weight="extrabold" color={th.s.ink} style={st.heroLValue}>{commitment}</AppText>
+              <AppText color={th.s.text2} style={st.heroLSub}>{workable} {tr("wp10.TeacherHr.54")}</AppText>
             </View>
             <Ring pct={pct} />
           </View>
           <View style={st.attStats}>
-            <AttStat n={present} label="حضور" tone="mint" icon={<Check size={15} color={T.primary} strokeWidth={2.6} />} />
-            <AttStat n={late} label="تأخر" tone="amber" icon={<CalendarClock size={15} color="#B45309" />} />
-            <AttStat n={absent} label="غياب" tone="danger" icon={<X size={15} color="#C0283A" strokeWidth={2.6} />} />
+            <AttStat n={present} label={tr("wp10.TeacherHr.18")} tone="mint" icon={<Check size={15} color={th.isDark ? th.x.link : th.s.primary} strokeWidth={2.6} />} />
+            <AttStat n={late} label={tr("wp10.TeacherHr.55")} tone="amber" icon={<CalendarClock size={15} color={th.s.amberText} />} />
+            <AttStat n={absent} label={tr("wp10.TeacherHr.56")} tone="danger" icon={<X size={15} color={dk(th, "#C0283A", "fg")} strokeWidth={2.6} />} />
           </View>
         </View>
 
@@ -210,40 +215,40 @@ export function HrAttendance({ org, onBack }: { org: string; onBack: () => void 
           <HrCard style={{ padding: SPACING.lg, gap: SPACING.sm }}>
             <View style={st.rowBetween}>
               <View style={st.flex}>
-                <AppText weight="extrabold" color={T.ink} style={{ fontSize: 15, lineHeight: 22 }}>بصمة الحضور بالموقع</AppText>
-                <AppText color={T.text2} style={{ fontSize: 12, lineHeight: 18 }}>{q.data.punch_schools?.length ? `داخل نطاق: ${q.data.punch_schools.map((s2) => s2.name).join("، ")}` : "تسجيل الحضور أو الانصراف من موقع المدرسة"}</AppText>
+                <AppText weight="extrabold" color={th.s.ink} style={{ fontSize: 15, lineHeight: 22 }}>{tr("wp10.TeacherHr.57")}</AppText>
+                <AppText color={th.s.text2} style={{ fontSize: 12, lineHeight: 18 }}>{q.data.punch_schools?.length ? tr("wp10.TeacherHr.58", { p0: q.data.punch_schools.map((s2) => s2.name).join(getLang() === "ar" ? "، " : ", ") }) : tr("wp10.TeacherHr.59")}</AppText>
               </View>
-              <HrBadge label="متاح" tone="mint" />
+              <HrBadge label={tr("wp10.TeacherHr.60")} tone="mint" />
             </View>
-            <Button title={t?.first_in && !t.last_out ? "تسجيل بصمة الانصراف" : "تسجيل بصمة الحضور"} onPress={() => void punch()} loading={busy} />
-            {t?.first_in ? <AppText color={T.text2} align="center" style={{ fontSize: 11.5 }}>{`بصمة اليوم: حضور ${t12(t.first_in)}${t.last_out ? ` · انصراف ${t12(t.last_out)}` : " · لم تسجل الانصراف بعد"}`}</AppText> : null}
-            <View style={st.locNote}><MapPin size={13} color={T.text2} /><AppText color={T.text2} style={{ fontSize: 11 }}>يتحقق الخادم من موقعك عند التسجيل</AppText></View>
+            <Button title={t?.first_in && !t.last_out ? tr("wp10.TeacherHr.61") : tr("wp10.TeacherHr.62")} onPress={() => void punch()} loading={busy} />
+            {t?.first_in ? <AppText color={th.s.text2} align="center" style={{ fontSize: 11.5 }}>{tr("wp10.TeacherHr.63", { p0: t12(t.first_in), p1: t.last_out ? tr("wp10.TeacherHr.64", { p0: t12(t.last_out) }) : tr("wp10.TeacherHr.65") })}</AppText> : null}
+            <View style={st.locNote}><MapPin size={13} color={th.s.text2} /><AppText color={th.s.text2} style={{ fontSize: 11 }}>{tr("wp10.TeacherHr.66")}</AppText></View>
           </HrCard>
         ) : null}
 
-        <HrSection title="سجل الأيام" />
+        <HrSection title={tr("wp10.TeacherHr.67")} />
         {days.length ? (
           <HrCard>
             {days.map((d, i) => {
-              const meta = ATT_STATUS[d.status ?? ""] ?? { label: d.status ?? "—", tone: "muted" as Tone };
+              const meta = ATT_STATUS_f()[d.status ?? ""] ?? { label: d.status ?? "—", tone: "muted" as Tone };
               const corr = (q.data?.corrections ?? []).find((c) => c.date === d.date && c.status);
               const sub = d.status === "present" || d.status === "late"
-                ? `حضور ${t12(d.first_in)}${d.last_out ? ` · انصراف ${t12(d.last_out)}` : ""}${d.status === "late" && d.late_min ? ` · تأخر ${d.late_min} دقيقة` : ""}`
-                : d.status === "absent" ? "بدون بصمة" : d.shift ?? "";
+                ? tr("wp10.TeacherHr.68", { p0: t12(d.first_in), p1: d.last_out ? tr("wp10.TeacherHr.64", { p0: t12(d.last_out) }) : "", p2: d.status === "late" && d.late_min ? tr("wp10.TeacherHr.69", { p0: d.late_min }) : "" })
+                : d.status === "absent" ? tr("wp10.TeacherHr.70") : d.shift ?? "";
               return (
                 <React.Fragment key={d.date ?? i}>
                   {i ? <HrDivider /> : null}
                   <HrRow icon={d.status === "present" ? Check : d.status === "late" ? CalendarClock : X} tone={meta.tone}
-                    title={d.date ? dayTitle(d.date) : "—"} sub={corr ? `${sub} · تصحيح ${corr.status === "approved" ? "مقبول" : corr.status === "rejected" ? "مرفوض" : "قيد المراجعة"}` : sub}
-                    end={<HrBadge label={corr?.status === "approved" ? "مصحح" : meta.label} tone={corr?.status === "approved" ? "blue" : meta.tone} />} />
+                    title={d.date ? dayTitle(d.date) : "—"} sub={corr ? tr("wp10.TeacherHr.71", { p0: sub, p1: corr.status === "approved" ? tr("wp10.TeacherHr.72") : corr.status === "rejected" ? tr("wp10.TeacherHr.73") : tr("wp10.TeacherHr.74") }) : sub}
+                    end={<HrBadge label={corr?.status === "approved" ? tr("wp10.TeacherHr.75") : meta.label} tone={corr?.status === "approved" ? "blue" : meta.tone} />} />
                 </React.Fragment>
               );
             })}
           </HrCard>
-        ) : <AppText color={T.text2} style={{ fontSize: 12, paddingHorizontal: 6 }}>لا توجد سجلات هذا الشهر بعد.</AppText>}
+        ) : <AppText color={th.s.text2} style={{ fontSize: 12, paddingHorizontal: 6 }}>{tr("wp10.TeacherHr.76")}</AppText>}
 
         {corr ? <CorrectionForm org={org} today={today} onDone={() => { setCorr(false); q.reload(); }} onClose={() => setCorr(false)} /> : (
-          <Button title="طلب تصحيح حضور" variant="secondary" onPress={() => setCorr(true)} />
+          <Button title={tr("wp10.TeacherHr.77")} variant="secondary" onPress={() => setCorr(true)} />
         )}
       </DataState>
     </SubScreen>
@@ -252,6 +257,7 @@ export function HrAttendance({ org, onBack }: { org: string; onBack: () => void 
 
 /** نموذج طلب تصحيح: بصمة بوقت أو عذر، خلال 60 يومًا، والسبب إلزامي. */
 function CorrectionForm({ org, today, onDone, onClose }: { org: string; today: string; onDone: () => void; onClose: () => void }) {
+  const th = useTheme(); const st = use_st(th);
   const [date, setDate] = useState(today);
   const [kind, setKind] = useState<"punch" | "excuse">("punch");
   const [time, setTime] = useState("");
@@ -273,85 +279,90 @@ function CorrectionForm({ org, today, onDone, onClose }: { org: string; today: s
 
   return (
     <HrCard style={{ padding: SPACING.lg, gap: SPACING.md }}>
-      <AppText weight="extrabold" color={T.ink} style={{ fontSize: 15 }}>طلب تصحيح</AppText>
+      <AppText weight="extrabold" color={th.s.ink} style={{ fontSize: 15 }}>{tr("wp10.TeacherHr.78")}</AppText>
       {err ? <Notice tone="error">{err}</Notice> : null}
       <View style={st.seg}>
-        <AppText onPress={() => setKind("punch")} style={[st.segO, kind === "punch" && st.segOn]}>بصمة فائتة</AppText>
-        <AppText onPress={() => setKind("excuse")} style={[st.segO, kind === "excuse" && st.segOn]}>عذر غياب</AppText>
+        <AppText onPress={() => setKind("punch")} style={[st.segO, kind === "punch" && st.segOn]}>{tr("wp10.TeacherHr.79")}</AppText>
+        <AppText onPress={() => setKind("excuse")} style={[st.segO, kind === "excuse" && st.segOn]}>{tr("wp10.TeacherHr.80")}</AppText>
       </View>
-      <DateField label="التاريخ" value={date} onChange={setDate} max={today} />
-      {kind === "punch" ? <TextField label="وقت البصمة (24 ساعة)" value={time} onChangeText={setTime} placeholder="07:15" keyboardType="numbers-and-punctuation" ltr /> : null}
-      <TextField label="السبب" value={reason} onChangeText={setReason} placeholder="مثال: نسيت تسجيل البصمة صباحًا" multiline />
+      <DateField label={tr("wp10.TeacherHr.81")} value={date} onChange={setDate} max={today} />
+      {kind === "punch" ? <TextField label={tr("wp10.TeacherHr.82")} value={time} onChangeText={setTime} placeholder="07:15" keyboardType="numbers-and-punctuation" ltr /> : null}
+      <TextField label={tr("wp10.TeacherHr.83")} value={reason} onChangeText={setReason} placeholder={tr("wp10.TeacherHr.84")} multiline />
       <View style={st.btnRow}>
-        <View style={st.flex}><Button title="إرسال الطلب" onPress={() => void submit()} loading={busy} disabled={!valid} /></View>
-        <Button title="إلغاء" variant="secondary" onPress={onClose} />
+        <View style={st.flex}><Button title={tr("wp10.TeacherHr.85")} onPress={() => void submit()} loading={busy} disabled={!valid} /></View>
+        <Button title={tr("wp10.TeacherHr.86")} variant="secondary" onPress={onClose} />
       </View>
     </HrCard>
   );
 }
 
-const AttStat: React.FC<{ n: number; label: string; tone: Tone; icon: React.ReactNode }> = ({ n, label, tone, icon }) => (
+const AttStat: React.FC<{ n: number; label: string; tone: Tone; icon: React.ReactNode }> = ({ n, label, tone, icon }) => {
+  const th = useTheme(); const st = use_st(th);
+  return (
   <View style={st.attStat}>
-    <View style={[st.attStatIc, { backgroundColor: wellBg(tone) }]}>{icon}</View>
-    <AppText weight="extrabold" color={T.ink} style={{ fontSize: 17, lineHeight: 21 }}>{n}</AppText>
-    <AppText color={T.text2} style={{ fontSize: 11 }}>{label}</AppText>
+    <View style={[st.attStatIc, { backgroundColor: wellBg(th, tone) }]}>{icon}</View>
+    <AppText weight="extrabold" color={th.s.ink} style={{ fontSize: 17, lineHeight: 21 }}>{n}</AppText>
+    <AppText color={th.s.text2} style={{ fontSize: 11 }}>{label}</AppText>
   </View>
 );
+};
 
-const DAY_N = ["الأحد", "الإثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
-const dayTitle = (iso: string) => `${DAY_N[new Date(iso + "T00:00:00Z").getUTCDay()]} ${Number(iso.slice(8, 10))} ${monthLabel(iso).split(" ")[0]}`;
+const DAY_N_f = () => ([tr("wp10.TeacherHr.87"), tr("wp10.TeacherHr.88"), tr("wp10.TeacherHr.89"), tr("wp10.TeacherHr.90"), tr("wp10.TeacherHr.91"), tr("wp10.TeacherHr.92"), tr("wp10.TeacherHr.93")]);
+const dayTitle = (iso: string) => `${DAY_N_f()[new Date(iso + "T00:00:00Z").getUTCDay()]} ${Number(iso.slice(8, 10))} ${monthLabel(iso).split(" ")[0]}`;
 
 const Ring: React.FC<{ pct: number }> = ({ pct }) => {
+  const th = useTheme();
   const r = 37; const c = 2 * Math.PI * r; const off = c * (1 - pct / 100);
   return (
     <View style={{ width: 96, height: 96 }}>
       <Svg width={96} height={96} viewBox="0 0 96 96">
         <Circle cx={48} cy={48} r={r} stroke="#FFFFFF" strokeWidth={11} fill="none" />
-        <Circle cx={48} cy={48} r={r} stroke={T.primary} strokeWidth={11} fill="none" strokeLinecap="round" strokeDasharray={`${c}`} strokeDashoffset={off} rotation={-90} origin="48,48" />
+        <Circle cx={48} cy={48} r={r} stroke={th.s.primary} strokeWidth={11} fill="none" strokeLinecap="round" strokeDasharray={`${c}`} strokeDashoffset={off} rotation={-90} origin="48,48" />
       </Svg>
       <View style={[StyleSheet.absoluteFill, { alignItems: "center", justifyContent: "center" }]}>
-        <AppText weight="extrabold" color={T.primary} style={{ fontSize: 19, lineHeight: 23 }}>{pct}٪</AppText>
-        <AppText color={T.text2} style={{ fontSize: 10 }}>الحضور</AppText>
+        <AppText weight="extrabold" color={th.isDark ? th.x.link : th.s.primary} style={{ fontSize: 19, lineHeight: 23 }}>{pct}{tr("wp10.TeacherHr.94")}</AppText>
+        <AppText color={th.s.text2} style={{ fontSize: 10 }}>{tr("wp10.TeacherHr.1")}</AppText>
       </View>
     </View>
   );
 };
 
-const st = StyleSheet.create({
+const mk_st = (th: Theme) => StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
-  hero: { backgroundColor: T.primary, borderRadius: TR.card, padding: 18, gap: 12, overflow: "hidden", ...TSHADOW.l2 },
+  hero: { backgroundColor: th.s.primary, borderRadius: TR.card, padding: 18, gap: 12, overflow: "hidden", ...TSHADOW.l2 },
   heroC1: { position: "absolute", top: -70, left: -50, width: 170, height: 170, borderRadius: 85, backgroundColor: "rgba(255,255,255,0.07)" },
   heroC2: { position: "absolute", bottom: -70, left: 70, width: 130, height: 130, borderRadius: 65, backgroundColor: "rgba(255,255,255,0.05)" },
   heroRow: { flexDirection: "row", alignItems: "center", gap: SPACING.md },
   heroTx: { flex: 1, minWidth: 0 },
   heroName: { fontSize: 19, lineHeight: 26 },
   heroSub: { fontSize: 12.5, lineHeight: 18 },
-  heroBadge: { alignSelf: "flex-start", backgroundColor: "#fff", borderRadius: TR.chip, paddingHorizontal: 12, paddingVertical: 3, marginTop: 6 },
+  heroBadge: { alignSelf: "flex-start", backgroundColor: th.s.surface, borderRadius: TR.chip, paddingHorizontal: 12, paddingVertical: 3, marginTop: 6 },
   heroBadgeT: { fontSize: 12 },
-  heroIc: { width: 56, height: 56, borderRadius: 20, backgroundColor: "#fff", alignItems: "center", justifyContent: "center" },
+  heroIc: { width: 56, height: 56, borderRadius: 20, backgroundColor: th.s.surface, alignItems: "center", justifyContent: "center" },
   heroStats: { flexDirection: "row", gap: 10 },
-  heroStat: { flex: 1, backgroundColor: T.onPrimarySubtle, borderRadius: TR.tile, padding: 10, gap: 3, minWidth: 0 },
-  heroStatL: { fontSize: 10.5, lineHeight: 15, color: T.onPrimaryMuted },
+  heroStat: { flex: 1, backgroundColor: th.s.onPrimarySubtle, borderRadius: TR.tile, padding: 10, gap: 3, minWidth: 0 },
+  heroStatL: { fontSize: 10.5, lineHeight: 15, color: th.s.onPrimaryMuted },
   heroStatV: { fontSize: 16, lineHeight: 22, color: "#fff" },
-  ackBtn: { backgroundColor: T.primary, borderRadius: TR.chip, paddingHorizontal: 14, paddingVertical: 8 },
+  ackBtn: { backgroundColor: th.s.primary, borderRadius: TR.chip, paddingHorizontal: 14, paddingVertical: 8 },
   tiles: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  tile: { width: "23.5%", flexGrow: 1, backgroundColor: T.surface, borderWidth: 1, borderColor: T.hairline, borderRadius: 20, paddingVertical: 10, paddingHorizontal: 4, alignItems: "center", gap: 6, ...TSHADOW.l1 },
+  tile: { width: "23.5%", flexGrow: 1, backgroundColor: th.s.surface, borderWidth: 1, borderColor: th.s.hairline, borderRadius: 20, paddingVertical: 10, paddingHorizontal: 4, alignItems: "center", gap: 6, ...TSHADOW.l1 },
   tileWell: { width: 36, height: 36, borderRadius: 12, alignItems: "center", justifyContent: "center" },
   tileT: { fontSize: 12, lineHeight: 17 },
-  heroL: { backgroundColor: "#EAF6F1", borderWidth: 1, borderColor: "#D6ECE3", borderRadius: 28, padding: 16, gap: 12, overflow: "hidden", ...TSHADOW.l1 },
-  heroLC1: { position: "absolute", top: -60, right: -40, width: 150, height: 150, borderRadius: 75, backgroundColor: "#DDF0E8", opacity: 0.8 },
-  heroLC2: { position: "absolute", bottom: -70, left: 50, width: 130, height: 130, borderRadius: 65, backgroundColor: "#DDF0E8", opacity: 0.6 },
+  heroL: { backgroundColor: dk(th, "#EAF6F1", "bg"), borderWidth: 1, borderColor: dk(th, "#D6ECE3", "line"), borderRadius: 28, padding: 16, gap: 12, overflow: "hidden", ...TSHADOW.l1 },
+  heroLC1: { position: "absolute", top: -60, right: -40, width: 150, height: 150, borderRadius: 75, backgroundColor: dk(th, "#DDF0E8", "bg"), opacity: 0.8 },
+  heroLC2: { position: "absolute", bottom: -70, left: 50, width: 130, height: 130, borderRadius: 65, backgroundColor: dk(th, "#DDF0E8", "bg"), opacity: 0.6 },
   heroLRow: { flexDirection: "row", alignItems: "center", gap: SPACING.md },
   heroLLabel: { fontSize: 12.5, lineHeight: 18 },
   heroLValue: { fontSize: 19, lineHeight: 26 },
   heroLSub: { fontSize: 12, lineHeight: 18 },
   attStats: { flexDirection: "row", gap: 8 },
-  attStat: { flex: 1, backgroundColor: "#fff", borderRadius: 16, padding: 8, alignItems: "center", gap: 4, ...TSHADOW.l1 },
+  attStat: { flex: 1, backgroundColor: th.s.surface, borderRadius: 16, padding: 8, alignItems: "center", gap: 4, ...TSHADOW.l1 },
   attStatIc: { width: 28, height: 28, borderRadius: 10, alignItems: "center", justifyContent: "center" },
   rowBetween: { flexDirection: "row", alignItems: "center", gap: SPACING.md },
   locNote: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 4 },
-  seg: { backgroundColor: T.mint, borderRadius: TR.chip, padding: 4, flexDirection: "row", gap: 4 },
-  segO: { flex: 1, textAlign: "center", paddingVertical: 9, paddingHorizontal: 12, borderRadius: TR.chip, fontSize: 13.5, fontWeight: "700", color: T.text2, overflow: "hidden" },
-  segOn: { backgroundColor: T.primary, color: "#fff" },
+  seg: { backgroundColor: th.s.mint, borderRadius: TR.chip, padding: 4, flexDirection: "row", gap: 4 },
+  segO: { flex: 1, textAlign: "center", paddingVertical: 9, paddingHorizontal: 12, borderRadius: TR.chip, fontSize: 13.5, fontWeight: "700", color: th.s.text2, overflow: "hidden" },
+  segOn: { backgroundColor: th.s.primary, color: "#fff" },
   btnRow: { flexDirection: "row", gap: 10, alignItems: "center" },
 });
+const use_st = (th: Theme) => React.useMemo(() => mk_st(th), [th]);

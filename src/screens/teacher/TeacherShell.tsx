@@ -9,7 +9,7 @@ import { openSection } from "../../components/StudentKit";
 import { riyadhToday, riyadhWeekday } from "../../lib/studentData";
 import { weekRangeLabel } from "../../lib/teacherDay";
 import { SBadge, SCard, STopBar, SScreen, SSearch, SSection, SWell } from "../../components/student/SKit";
-import { TTile, TTopBar, tStyles } from "../../components/teacher/TKit";
+import { TTile, TTopBar, useTStyles } from "../../components/teacher/TKit";
 import type { Conversation } from "../../api/family";
 import { fetchConversations } from "../../api/family";
 import type { Lesson } from "../../api/teacher";
@@ -35,26 +35,30 @@ import { TeacherTimetable } from "./TeacherTimetable";
 import { EduRecords, LessonAttendance, TeacherDuties, TeacherHomework, TeacherMeetings, TeacherTasks, TeacherVisits, TodayLessons } from "./TeacherSections";
 import { GROUPS, SEC, type Sec } from "./teacherMenu";
 import { t } from "../../i18n";
+import { t as tr } from "../../i18n";
+import { useTheme, type Theme } from "../../theme/ThemeProvider";
+import { dk } from "../../theme/dk";
 
 /** تبويب «الخدمات» كما في التصميم المعتمد: بحث ثم مجموعات البلاطات، ثم بطاقة بوابة الويب والدعم. */
-export const TeacherServices: React.FC<{ name?: string; onSec: (s: Sec) => void; onComm: () => void; onSchedule: () => void; nav?: ServerNav; onStaff?: (k: StaffKey) => void; onHr?: () => void }> = ({ name = "المعلم", onSec, onComm, onSchedule, nav, onStaff, onHr }) => {
+export const TeacherServices: React.FC<{ name?: string; onSec: (s: Sec) => void; onComm: () => void; onSchedule: () => void; nav?: ServerNav; onStaff?: (k: StaffKey) => void; onHr?: () => void }> = ({ name = tr("wp10.TeacherShell.1"), onSec, onComm, onSchedule, nav, onStaff, onHr }) => {
+  const tStyles = useTStyles(); const th = useTheme(); const st = use_st(th);
   const [search, setSearch] = useState("");
   const term = search.trim();
   const tile = (k: Sec) => ({ key: k as string, icon: SEC[k].icon, tone: TONES[k], title: SEC[k].label, hint: SEC[k].hint, onPress: () => onSec(k) });
   const groups = [
-    { title: "التدريس والحصص", keys: ["classrooms", "lessons", "homework"] as Sec[] },
-    { title: "المهام المدرسية", keys: ["calendar", "duties", "meetings", "tasks", "events"] as Sec[] },
+    { title: tr("wp10.TeacherShell.2"), keys: ["classrooms", "lessons", "homework"] as Sec[] },
+    { title: tr("wp10.TeacherShell.3"), keys: ["calendar", "duties", "meetings", "tasks", "events"] as Sec[] },
     // staff_view من الخادم (usePeopleRead في الويب): الطلاب وأولياء الأمور لمن يملك القراءة فقط
-    { title: "الطلاب وأولياء الأمور", keys: [] as Sec[], extra: nav?.people === true && onStaff ? [
-      { key: "students", icon: GraduationCap, tone: "blue" as const, title: "الطلاب", hint: "بحث وملفات", onPress: () => onStaff("students") },
-      { key: "guardians", icon: Users, tone: "danger" as const, title: "أولياء الأمور", hint: "الارتباط والبيانات", onPress: () => onStaff("guardians") },
+    { title: tr("wp10.TeacherShell.4"), keys: [] as Sec[], extra: nav?.people === true && onStaff ? [
+      { key: "students", icon: GraduationCap, tone: "blue" as const, title: tr("wp10.TeacherShell.5"), hint: tr("wp10.TeacherShell.6"), onPress: () => onStaff("students") },
+      { key: "guardians", icon: Users, tone: "danger" as const, title: tr("wp10.TeacherShell.7"), hint: tr("wp10.TeacherShell.8"), onPress: () => onStaff("guardians") },
     ] : [] },
-    { title: "المتابعة والتواصل", keys: [] as Sec[], extra: [
-      { key: "schedule", icon: CalendarDays, tone: "mint" as const, title: "جدولي", hint: "الجدول الأسبوعي", onPress: onSchedule },
-      { key: "comm", icon: MessageCircle, tone: "blue" as const, title: "التواصل", hint: "أولياء الأمور والزملاء", onPress: onComm },
-      { key: "reports", icon: BarChart3, tone: "amber" as const, title: "التقارير", hint: "ملخص الأداء والحضور", onPress: () => void Linking.openURL(CONFIG.platformUrl) },
+    { title: tr("wp10.TeacherShell.9"), keys: [] as Sec[], extra: [
+      { key: "schedule", icon: CalendarDays, tone: "mint" as const, title: tr("wp10.TeacherShell.10"), hint: tr("wp10.TeacherShell.11"), onPress: onSchedule },
+      { key: "comm", icon: MessageCircle, tone: "blue" as const, title: tr("wp10.TeacherShell.12"), hint: tr("wp10.TeacherShell.13"), onPress: onComm },
+      { key: "reports", icon: BarChart3, tone: "amber" as const, title: tr("wp10.TeacherShell.14"), hint: tr("wp10.TeacherShell.15"), onPress: () => void Linking.openURL(CONFIG.platformUrl) },
       // hr_my_employment: يُخفى فقط عند رد ناجح بلا ملف أو بانتظار التفعيل؛ الفشل أو البطء لا يُخفيه
-      ...(nav?.myHr !== false && onHr ? [{ key: "my_hr", icon: IdCard, tone: "mint" as const, title: "ملفي الوظيفي", hint: "الحضور والإجازات والراتب والعقد", onPress: onHr }] : []),
+      ...(nav?.myHr !== false && onHr ? [{ key: "my_hr", icon: IdCard, tone: "mint" as const, title: tr("wp10.TeacherShell.16"), hint: tr("wp10.TeacherShell.17"), onPress: onHr }] : []),
     ] },
   ].map((g) => {
     const items = [...g.keys.map(tile), ...(g.extra ?? [])].filter((it) => !term || it.title.includes(term) || it.hint.includes(term));
@@ -63,47 +67,48 @@ export const TeacherServices: React.FC<{ name?: string; onSec: (s: Sec) => void;
   return (
     <SScreen>
       <TeacherHomeTop name={name} onSec={onSec} onComm={onComm} />
-      <SSearch value={search} onChange={setSearch} placeholder="ابحث عن خدمة" label="البحث في الخدمات" />
+      <SSearch value={search} onChange={setSearch} placeholder={tr("wp10.TeacherShell.18")} label={tr("wp10.TeacherShell.19")} />
       {groups.map((g) => (
         <View key={g.title} style={st.group}>
           <SSection title={g.title} />
           <View style={tStyles.grid}>{g.items.map((it) => <TTile key={it.key} compact icon={it.icon} tone={it.tone as never} title={it.title} hint={it.hint} onPress={it.onPress} />)}</View>
         </View>
       ))}
-      {term && !groups.length ? <Notice tone="info">لا توجد خدمات مطابقة</Notice> : null}
+      {term && !groups.length ? <Notice tone="info">{tr("wp10.TeacherShell.20")}</Notice> : null}
       <View style={tStyles.heroLight}>
         <View pointerEvents="none" style={tStyles.heroCircleA} /><View pointerEvents="none" style={tStyles.heroCircleB} />
         <View style={tStyles.row}>
           <View style={tStyles.flex}>
-            <AppText variant="title" weight="bold" color={T.ink}>بوابة الويب</AppText>
-            <AppText variant="caption" color={T.text2}>أدر الجداول والتقارير والدرجات من الحاسوب بشاشة أوسع</AppText>
+            <AppText variant="title" weight="bold" color={th.s.ink}>{tr("wp10.TeacherShell.21")}</AppText>
+            <AppText variant="caption" color={th.s.text2}>{tr("wp10.TeacherShell.22")}</AppText>
           </View>
-          <View style={st.webIcon}><Globe size={26} color={T.onPrimary} /></View>
+          <View style={st.webIcon}><Globe size={26} color={th.s.onPrimary} /></View>
         </View>
-        <Pressable onPress={() => void Linking.openURL(CONFIG.platformUrl)} accessibilityRole="link" accessibilityLabel="فتح بوابة الويب" style={({ pressed }) => [st.webBtn, pressed && { opacity: 0.85 }]}>
-          <AppText variant="label" weight="bold" color={T.onPrimary}>فتح البوابة</AppText><ExternalLink size={16} color={T.onPrimary} />
+        <Pressable onPress={() => void Linking.openURL(CONFIG.platformUrl)} accessibilityRole="link" accessibilityLabel={tr("wp10.TeacherShell.23")} style={({ pressed }) => [st.webBtn, pressed && { opacity: 0.85 }]}>
+          <AppText variant="label" weight="bold" color={th.s.onPrimary}>{tr("wp10.TeacherShell.24")}</AppText><ExternalLink size={16} color={th.s.onPrimary} />
         </Pressable>
       </View>
-      <SCard onPress={() => openSection("support")} label="الدعم والمساعدة" style={tStyles.row}>
+      <SCard onPress={() => openSection("support")} label={tr("wp10.TeacherShell.25")} style={tStyles.row}>
         <SWell icon={LifeBuoy} tone="blue" round size={44} />
-        <View style={tStyles.flex}><AppText variant="bodyStrong" weight="bold" color={T.ink}>الدعم والمساعدة</AppText><AppText variant="caption" color={T.text2}>فريق ركاز يرد خلال ساعات العمل</AppText></View>
-        <View style={st.supportPill}><AppText variant="label" weight="bold" color={T.primary}>تواصل معنا</AppText></View>
+        <View style={tStyles.flex}><AppText variant="bodyStrong" weight="bold" color={th.s.ink}>{tr("wp10.TeacherShell.25")}</AppText><AppText variant="caption" color={th.s.text2}>{tr("wp10.TeacherShell.26")}</AppText></View>
+        <View style={st.supportPill}><AppText variant="label" weight="bold" color={th.isDark ? th.x.link : th.s.primary}>{tr("wp10.TeacherShell.27")}</AppText></View>
       </SCard>
     </SScreen>
   );
 };
 
 export type TeacherTab = "home" | "schedule" | "comm" | "more" | "account";
-const TABS: BottomItem<TeacherTab>[] = [
-  { key: "more", label: "الرئيسية", labelKey: "tabs.home", icon: LayoutGrid },
-  { key: "schedule", label: "جدولي", labelKey: "tabs.schedule", icon: CalendarDays },
-  { key: "comm", label: "التواصل", labelKey: "tabs.comm", icon: MessagesSquare },
-  { key: "account", label: "حسابي", labelKey: "tabs.account", icon: UserRound },
-];
+const TABS_f = (): BottomItem<TeacherTab>[] => ([
+  { key: "more", label: tr("wp10.TeacherShell.28"), labelKey: "tabs.home", icon: LayoutGrid },
+  { key: "schedule", label: tr("wp10.TeacherShell.10"), labelKey: "tabs.schedule", icon: CalendarDays },
+  { key: "comm", label: tr("wp10.TeacherShell.12"), labelKey: "tabs.comm", icon: MessagesSquare },
+  { key: "account", label: tr("wp10.TeacherShell.29"), labelKey: "tabs.account", icon: UserRound },
+]);
 const TONES: Partial<Record<Sec, "mint" | "amber" | "blue" | "violet" | "danger">> = { classrooms: "mint", lessons: "mint", homework: "amber", duties: "blue", meetings: "violet", tasks: "danger" };
-const BAR = { active: "#0F5145", inactive: "#7C908A", surface: "#FFFFFF" };
+const BAR_f = (th: Theme) => ({ active: th.c.primary, inactive: dk(th, "#7C908A", "fg"), surface: th.s.surface });
 
 export function TeacherShell({ onSwitch }: { onSwitch: () => void }) {
+  const tStyles = useTStyles(); const th = useTheme(); const st = use_st(th);
   const { active, fullName } = useAuth();
   const [tab, setTabRaw] = useState<TeacherTab>("more");
   const [sec, setSec] = useState<Sec | null>(null);
@@ -146,7 +151,7 @@ export function TeacherShell({ onSwitch }: { onSwitch: () => void }) {
   const StaffSec = staffSec ? NATIVE_SCREENS[staffSec] : undefined;
   if (StaffSec) screen = <StaffSec onBack={back} />;
   else if (lesson) screen = <LessonAttendance lesson={lesson} onBack={back} />;
-  else if (conv) screen = <Thread conv={conv} onBack={back} eyebrow={conv.kind === "family" ? `ولي أمر${conv.student_name ? ` ${conv.student_name}` : ""}` : undefined} />;
+  else if (conv) screen = <Thread conv={conv} onBack={back} eyebrow={conv.kind === "family" ? tr("wp10.TeacherShell.30", { p0: conv.student_name ? ` ${conv.student_name}` : "" }) : undefined} />;
   else if (newChat) screen = <TeacherNewChat onBack={back} onCreated={async (id) => {
     const rows = await fetchConversations(active?.schoolId ?? "").catch(() => []);
     setNewChat(false);
@@ -166,7 +171,7 @@ export function TeacherShell({ onSwitch }: { onSwitch: () => void }) {
   else if (sec === "collab") screen = <Collaboration onBack={back} />;
   else if (sec) screen = <EduRecords kind={sec} onBack={back} />;
 
-  const name = fullName || "المعلم";
+  const name = fullName || tr("wp10.TeacherShell.1");
 
   let body: React.ReactNode;
   if (tab === "home") body = <SScreen><TodayLessons key={rev} embedded onOpen={setLesson} /></SScreen>;
@@ -178,19 +183,20 @@ export function TeacherShell({ onSwitch }: { onSwitch: () => void }) {
   return (
     <FontSetContext.Provider value={READEX}>
       <View style={st.flex}>
-        {!screen && (tab === "schedule" || tab === "more" || tab === "home") ? <STopBar hideAvatar title={tab === "schedule" ? t("tabs.schedule") : tab === "home" ? "تحضير الحصص" : t("tabs.home")} subtitle={tab === "schedule" ? weekRangeLabel(riyadhToday(), riyadhWeekday(new Date())) : tab === "home" ? "رصد حضور حصص اليوم" : "كل ما تحتاجه في مكان واحد"} onBell={() => showComm("notifications")} onAccount={() => setTab("account")} /> : null}
+        {!screen && (tab === "schedule" || tab === "more" || tab === "home") ? <STopBar hideAvatar title={tab === "schedule" ? t("tabs.schedule") : tab === "home" ? tr("wp10.TeacherShell.31") : t("tabs.home")} subtitle={tab === "schedule" ? weekRangeLabel(riyadhToday(), riyadhWeekday(new Date())) : tab === "home" ? tr("wp10.TeacherShell.32") : tr("wp10.TeacherShell.33")} onBell={() => showComm("notifications")} onAccount={() => setTab("account")} /> : null}
         {!screen && tab !== "schedule" && tab !== "more" && tab !== "home" ? <TTopBar name={name} school={active?.schoolName} title={tab === "account" ? t("tabs.account") : undefined} onBell={() => showComm("notifications")} onAccount={() => setTab("account")} /> : null}
         <View style={st.flex}>{screen ?? body}</View>
-        <BottomBar items={TABS} value={tab} onChange={setTab} palette={BAR} />
+        <BottomBar items={TABS_f()} value={tab} onChange={setTab} palette={BAR_f(th)} />
       </View>
     </FontSetContext.Provider>
   );
 }
 
-const st = StyleSheet.create({
-  flex: { flex: 1, backgroundColor: T.canvas },
+const mk_st = (th: Theme) => StyleSheet.create({
+  flex: { flex: 1, backgroundColor: th.s.canvas },
   group: { gap: SPACING.md, marginBottom: SPACING.md },
-  webIcon: { width: 52, height: 52, borderRadius: 20, backgroundColor: T.primary, alignItems: "center", justifyContent: "center" },
-  supportPill: { backgroundColor: T.mint, borderRadius: TR.chip, paddingHorizontal: SPACING.lg, minHeight: 40, justifyContent: "center" },
-  webBtn: { flexDirection: "row", alignItems: "center", gap: SPACING.xs, alignSelf: "flex-start", backgroundColor: T.primary, borderRadius: TR.chip, paddingHorizontal: SPACING.lg, minHeight: 44 },
+  webIcon: { width: 52, height: 52, borderRadius: 20, backgroundColor: th.s.primary, alignItems: "center", justifyContent: "center" },
+  supportPill: { backgroundColor: th.s.mint, borderRadius: TR.chip, paddingHorizontal: SPACING.lg, minHeight: 40, justifyContent: "center" },
+  webBtn: { flexDirection: "row", alignItems: "center", gap: SPACING.xs, alignSelf: "flex-start", backgroundColor: th.s.primary, borderRadius: TR.chip, paddingHorizontal: SPACING.lg, minHeight: 44 },
 });
+const use_st = (th: Theme) => React.useMemo(() => mk_st(th), [th]);

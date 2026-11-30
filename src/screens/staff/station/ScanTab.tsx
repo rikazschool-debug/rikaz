@@ -9,6 +9,9 @@ import { clock as hm, StaffBtn } from "../../../components/staff/StaffKit";
 import { checkinStudent, scanAttendance, searchStudents, serverNow, type ScanResult, type SearchStudent } from "../../../api/staff-station";
 import { errorText } from "../../../hooks/useLoad";
 import { T } from "../../../theme/teacher";
+import { t as tr, localeOf } from "../../../i18n";
+import { useTheme, type Theme } from "../../../theme/ThemeProvider";
+import { dk } from "../../../theme/dk";
 
 /**
  * تبويب «مسح الحضور والبحث» (ws/16). مصدر الويب: src/components/attendance/scanner.tsx + student-search.tsx.
@@ -21,7 +24,7 @@ const BAD_WAV = require("../../../../assets/sounds/scan-bad.wav");
 const REPEAT_MS = 2000; // نفس البطاقة تُتجاهل ثانيتين (ما زالت أمام الكاميرا)
 const BARCODE_TYPES = ["code128", "qr", "code39", "ean13"] as const;
 
-const fmtFull = (d: Date) => d.toLocaleString("ar-SA-u-nu-latn", { timeZone: "Asia/Riyadh", weekday: "long", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" });
+const fmtFull = (d: Date) => d.toLocaleString(localeOf(), { timeZone: "Asia/Riyadh", weekday: "long", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" });
 
 type ClockState = { status: "loading" } | { status: "error"; message: string } | { status: "ready"; offset: number };
 
@@ -34,10 +37,10 @@ function useServerClock() {
     const t0 = Date.now();
     try {
       const data = await serverNow();
-      if (!data) return setState({ status: "error", message: "تعذر جلب وقت الخادم" });
+      if (!data) return setState({ status: "error", message: tr("wp10.ScanTab.1") });
       setState({ status: "ready", offset: new Date(data).getTime() - (t0 + Date.now()) / 2 });
     } catch {
-      setState({ status: "error", message: "تعذر الاتصال بالخادم" });
+      setState({ status: "error", message: tr("wp10.ScanTab.2") });
     }
   }, []);
   useEffect(() => {
@@ -51,6 +54,7 @@ function useServerClock() {
 type Flash = { kind: "ok" | "dup" | "bad"; text: string; n: number };
 
 export const ScanTab: React.FC<{ schoolId: string; schoolName: string }> = ({ schoolId, schoolName }) => {
+  const th = useTheme(); const st = use_st(th);
   const [mode, setMode] = useState<"reader" | "camera">("reader");
   const [last, setLast] = useState<ScanResult | null>(null);
   const [count, setCount] = useState(0);
@@ -97,8 +101,8 @@ export const ScanTab: React.FC<{ schoolId: string; schoolName: string }> = ({ sc
     const token = raw.trim().replace(/\s+/g, "");
     if (!token) return;
     if (!verifiedRef.current) {
-      setLast({ result: "error", message: "لم يُتحقق من وقت الخادم بعد — لم يُسجَّل الحضور. أعد المحاولة بعد ظهور وقت الخادم." });
-      showFlash("bad", "لم يُسجَّل");
+      setLast({ result: "error", message: tr("wp10.ScanTab.3") });
+      showFlash("bad", tr("wp10.ScanTab.4"));
       return;
     }
     const seen = recent.current.get(token);
@@ -111,15 +115,15 @@ export const ScanTab: React.FC<{ schoolId: string; schoolName: string }> = ({ sc
       setOnline(true);
       setLast(r);
       const ok = ["present", "late"].includes(r?.result ?? "");
-      showFlash(ok ? "ok" : r?.result === "duplicate" ? "dup" : "bad", ok ? String(r?.name ?? "تم") : String(r?.message ?? "مسح خاطئ"));
+      showFlash(ok ? "ok" : r?.result === "duplicate" ? "dup" : "bad", ok ? String(r?.name ?? tr("wp10.ScanTab.5")) : String(r?.message ?? tr("wp10.ScanTab.6")));
       if (ok) setCount((c) => c + 1);
       if (sound) beep(["present", "late", "duplicate"].includes(r?.result ?? ""));
     } catch (e) {
       recent.current.delete(token);
       const net = /fetch|network|failed/i.test((e as { message?: string })?.message ?? "");
       if (net) setOnline(false);
-      setLast({ result: "error", message: net ? "تعذر الاتصال بالخادم — لم يُسجَّل الحضور. أعد المسح بعد عودة الاتصال." : errorText(e) });
-      showFlash("bad", net ? "لا يوجد اتصال" : "مسح خاطئ");
+      setLast({ result: "error", message: net ? tr("wp10.ScanTab.7") : errorText(e) });
+      showFlash("bad", net ? tr("wp10.ScanTab.8") : tr("wp10.ScanTab.6"));
       if (sound) beep(false);
     } finally {
       setPending(false);
@@ -131,61 +135,61 @@ export const ScanTab: React.FC<{ schoolId: string; schoolName: string }> = ({ sc
     <View style={st.gap}>
       <SCard>
         <View style={st.headRow}>
-          <AppText weight="extrabold" color={T.ink} style={st.title}>{schoolName}</AppText>
+          <AppText weight="extrabold" color={th.s.ink} style={st.title}>{schoolName}</AppText>
           <View style={st.headMeta}>
-            {online ? <Check size={16} color="#0F5145" /> : <WifiOff size={16} color="#B3261E" />}
-            <AppText color={online ? "#0F5145" : "#B3261E"} style={st.line}>{online ? "متصل" : "غير متصل"}</AppText>
+            {online ? <Check size={16} color={th.isDark ? th.x.link : th.s.primary} /> : <WifiOff size={16} color={dk(th, "#B3261E", "fg")} />}
+            <AppText color={online ? th.c.primary : dk(th, "#B3261E", "fg")} style={st.line}>{online ? tr("wp10.ScanTab.9") : tr("wp10.ScanTab.10")}</AppText>
           </View>
         </View>
         <View style={st.headRow}>
           {clockState.status === "ready" && clockTime ? (
-            <AppText color={T.text2} style={st.line}>وقت الخادم: {fmtFull(clockTime)}</AppText>
+            <AppText color={th.s.text2} style={st.line}>{tr("wp10.ScanTab.11")} {fmtFull(clockTime)}</AppText>
           ) : clockState.status === "loading" ? (
-            <AppText color={T.text2} style={st.line}>وقت الخادم: جارٍ التحقق من وقت الخادم…</AppText>
+            <AppText color={th.s.text2} style={st.line}>{tr("wp10.ScanTab.12")}</AppText>
           ) : (
             <View style={st.headMeta}>
-              <AppText color="#B3261E" style={st.line}>{clockState.status === "error" ? clockState.message : ""} — التسجيل متوقف</AppText>
-              <StaffBtn title="إعادة المحاولة" variant="secondary" onPress={() => void retryClock()} />
+              <AppText color={dk(th, "#B3261E", "fg")} style={st.line}>{clockState.status === "error" ? clockState.message : ""} {tr("wp10.ScanTab.13")}</AppText>
+              <StaffBtn title={tr("wp10.ScanTab.14")} variant="secondary" onPress={() => void retryClock()} />
             </View>
           )}
         </View>
         <View style={st.headRow}>
-          <AppText color={T.text2} style={st.line}>عمليات التسجيل في الجلسة: ⁦{count}⁩</AppText>
+          <AppText color={th.s.text2} style={st.line}>{tr("wp10.ScanTab.15")}{count}⁩</AppText>
           <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: sound }} onPress={() => setSound((s) => !s)} style={st.soundRow} hitSlop={8}>
             <View style={[st.checkbox, sound && st.checkboxOn]}>{sound ? <Check size={14} color="#FFFFFF" /> : null}</View>
-            <AppText color={T.text2} style={st.line}>نغمة تأكيد</AppText>
+            <AppText color={th.s.text2} style={st.line}>{tr("wp10.ScanTab.16")}</AppText>
           </Pressable>
         </View>
       </SCard>
 
-      <SPillTabs label="طريقة المسح" value={mode} onChange={setMode} items={[{ key: "reader", label: "قارئ باركود" }, { key: "camera", label: "كاميرا الهاتف" }]} />
+      <SPillTabs label={tr("wp10.ScanTab.17")} value={mode} onChange={setMode} items={[{ key: "reader", label: tr("wp10.ScanTab.18") }, { key: "camera", label: tr("wp10.ScanTab.19") }]} />
 
-      {!verified ? <Notice tone="warning">لا يُسجَّل أي حضور قبل التحقق من وقت الخادم. ساعة الجهاز لا تُستخدم أبدًا.</Notice> : null}
+      {!verified ? <Notice tone="warning">{tr("wp10.ScanTab.20")}</Notice> : null}
 
       {mode === "reader" ? <ReaderPanel onCode={submit} /> : <CameraPanel onCode={(c) => void submitRef.current(c)} />}
 
       {pending ? (
         <View style={st.pending} accessibilityLiveRegion="polite">
-          <AppText color={T.text2} style={st.line}>قُرئت البطاقة — بانتظار تأكيد الخادم…</AppText>
+          <AppText color={th.s.text2} style={st.line}>{tr("wp10.ScanTab.21")}</AppText>
         </View>
       ) : null}
 
       {last ? (
         <View style={[st.resultCard, tone]} accessibilityLiveRegion="assertive">
-          <View style={st.avatar}><AppText weight="extrabold" color={T.ink} style={{ fontSize: 20, lineHeight: 26 }}>{String(last.name ?? "؟").slice(0, 1)}</AppText></View>
+          <View style={st.avatar}><AppText weight="extrabold" color={th.s.ink} style={{ fontSize: 20, lineHeight: 26 }}>{String(last.name ?? tr("wp10.ScanTab.22")).slice(0, 1)}</AppText></View>
           <View style={st.flex}>
-            {last.name ? <AppText weight="extrabold" color={T.ink} style={{ fontSize: 16, lineHeight: 24 }}>{last.name}</AppText> : null}
-            {last.student_id ? <AppText color={T.text2} style={st.line}>رقم الطالب: ⁦{String(last.student_id).slice(0, 8)}⁩ • {last.section ?? "—"}</AppText> : null}
+            {last.name ? <AppText weight="extrabold" color={th.s.ink} style={{ fontSize: 16, lineHeight: 24 }}>{last.name}</AppText> : null}
+            {last.student_id ? <AppText color={th.s.text2} style={st.line}>{tr("wp10.ScanTab.23")}{String(last.student_id).slice(0, 8)}⁩ • {last.section ?? "—"}</AppText> : null}
             <View style={st.headMeta}>
-              {["present", "late"].includes(last.result ?? "") ? <CheckCircle2 size={18} color="#0F5145" /> : <CircleAlert size={18} color="#B3261E" />}
-              <AppText weight="bold" color={T.ink} style={st.line}>{["present", "late"].includes(last.result ?? "") ? `أكد الخادم تسجيل الحضور: ${last.message ?? ""}` : last.message ?? ""}</AppText>
+              {["present", "late"].includes(last.result ?? "") ? <CheckCircle2 size={18} color={th.isDark ? th.x.link : th.s.primary} /> : <CircleAlert size={18} color={dk(th, "#B3261E", "fg")} />}
+              <AppText weight="bold" color={th.s.ink} style={st.line}>{["present", "late"].includes(last.result ?? "") ? tr("wp10.ScanTab.24", { p0: last.message ?? "" }) : last.message ?? ""}</AppText>
             </View>
-            {last.at ? <AppText color={T.text2} style={st.hint}>{last.result === "duplicate" ? "سُجّل سابقًا اليوم الساعة" : "وقت الوصول (الخادم)"}: ⁦{hm(last.at)}⁩</AppText> : null}
+            {last.at ? <AppText color={th.s.text2} style={st.hint}>{last.result === "duplicate" ? tr("wp10.ScanTab.25") : tr("wp10.ScanTab.26")}: ⁦{hm(last.at)}⁩</AppText> : null}
           </View>
         </View>
       ) : null}
 
-      <AppText color={T.text2} style={st.hint}>البطاقة للحضور الصباحي فقط وليست تصريح خروج. لا تُحفظ صور أو فيديو من الكاميرا.</AppText>
+      <AppText color={th.s.text2} style={st.hint}>{tr("wp10.ScanTab.27")}</AppText>
 
       <StudentSearchCheckin schoolId={schoolId} />
 
@@ -193,9 +197,9 @@ export const ScanTab: React.FC<{ schoolId: string; schoolName: string }> = ({ sc
         <View pointerEvents="none" style={st.flashWrap}>
           {flash ? (
             <View style={[st.flashCard, flash.kind === "ok" ? st.flashOk : flash.kind === "dup" ? st.flashDup : st.flashBad]}>
-              {flash.kind === "bad" ? <CircleAlert size={96} color="#FFFFFF" /> : <CheckCircle2 size={96} color={flash.kind === "ok" ? "#FFFFFF" : "#0F5145"} />}
-              <AppText weight="extrabold" align="center" color={flash.kind === "dup" ? "#0F2A25" : "#FFFFFF"} style={{ fontSize: 20, lineHeight: 30, maxWidth: 260 }}>
-                {flash.kind === "dup" ? "مسجّل مسبقًا" : flash.text}
+              {flash.kind === "bad" ? <CircleAlert size={96} color="#FFFFFF" /> : <CheckCircle2 size={96} color={flash.kind === "ok" ? "#FFFFFF" : th.c.primary} />}
+              <AppText weight="extrabold" align="center" color={flash.kind === "dup" ? dk(th, "#0F2A25", "fg") : "#FFFFFF"} style={{ fontSize: 20, lineHeight: 30, maxWidth: 260 }}>
+                {flash.kind === "dup" ? tr("wp10.ScanTab.28") : flash.text}
               </AppText>
             </View>
           ) : null}
@@ -207,24 +211,25 @@ export const ScanTab: React.FC<{ schoolId: string; schoolName: string }> = ({ sc
 
 /** قارئ الباركود الخارجي (وضع لوحة المفاتيح): يكتب الرمز ويضغط Enter تلقائيا. */
 function ReaderPanel({ onCode }: { onCode: (c: string) => Promise<void> }) {
+  const th = useTheme(); const st = use_st(th);
   const [code, setCode] = useState("");
   const ref = useRef<React.ElementRef<typeof TextField>>(null);
   return (
     <SCard>
       <View style={st.headMeta}>
-        <ScanLine size={20} color="#0F5145" />
-        <AppText weight="extrabold" color={T.ink} style={st.title}>قارئ الباركود</AppText>
+        <ScanLine size={20} color={th.isDark ? th.x.link : th.s.primary} />
+        <AppText weight="extrabold" color={th.s.ink} style={st.title}>{tr("wp10.ScanTab.29")}</AppText>
       </View>
-      <AppText color={T.text2} style={[st.line, { marginBottom: 10 }]}>يبقى المؤشر في الحقل؛ يكتب القارئ الرمز ويضغط Enter تلقائيًا.</AppText>
+      <AppText color={th.s.text2} style={[st.line, { marginBottom: 10 }]}>{tr("wp10.ScanTab.30")}</AppText>
       <TextField
         ref={ref}
-        label="رمز البطاقة"
+        label={tr("wp10.ScanTab.31")}
         ltr
         secureTextEntry
         autoFocus
         autoComplete="off"
         autoCapitalize="none"
-        placeholder="امسح البطاقة"
+        placeholder={tr("wp10.ScanTab.32")}
         value={code}
         onChangeText={setCode}
         onSubmitEditing={() => { const c = code; setCode(""); void onCode(c).then(() => ref.current?.focus()); }}
@@ -237,6 +242,7 @@ function ReaderPanel({ onCode }: { onCode: (c: string) => Promise<void> }) {
 
 /** مسح الكاميرا عبر expo-camera (code128/qr/code39/ean13 كما في الويب). */
 function CameraPanel({ onCode }: { onCode: (c: string) => void }) {
+  const th = useTheme(); const st = use_st(th);
   const [permission, requestPermission] = useCameraPermissions();
   const [running, setRunning] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -259,7 +265,7 @@ function CameraPanel({ onCode }: { onCode: (c: string) => void }) {
     if (!permission?.granted) {
       const r = await requestPermission();
       if (!r.granted) {
-        setErr("رُفض إذن الكاميرا. اسمح بالكاميرا من إعدادات الجهاز أو استخدم قارئ الباركود.");
+        setErr(tr("wp10.ScanTab.33"));
         return;
       }
     }
@@ -271,13 +277,13 @@ function CameraPanel({ onCode }: { onCode: (c: string) => void }) {
   return (
     <SCard>
       <View style={st.headMeta}>
-        <Camera size={20} color="#0F5145" />
-        <AppText weight="extrabold" color={T.ink} style={st.title}>كاميرا الهاتف</AppText>
+        <Camera size={20} color={th.isDark ? th.x.link : th.s.primary} />
+        <AppText weight="extrabold" color={th.s.ink} style={st.title}>{tr("wp10.ScanTab.19")}</AppText>
       </View>
       <View style={[st.headMeta, { marginTop: 10 }]}>
-        {!running ? <StaffBtn title="تشغيل الكاميرا" onPress={() => void start()} /> : <StaffBtn title="إيقاف الكاميرا" variant="secondary" onPress={stop} />}
-        {running ? <StaffBtn title={torch ? "إطفاء الإضاءة" : "تشغيل الإضاءة"} variant="secondary" onPress={() => setTorch((t) => !t)} /> : null}
-        {running ? <AppText color={T.text2} style={st.hint}>المحرك: ⁦expo-camera⁩</AppText> : null}
+        {!running ? <StaffBtn title={tr("wp10.ScanTab.34")} onPress={() => void start()} /> : <StaffBtn title={tr("wp10.ScanTab.35")} variant="secondary" onPress={stop} />}
+        {running ? <StaffBtn title={torch ? tr("wp10.ScanTab.36") : tr("wp10.ScanTab.37")} variant="secondary" onPress={() => setTorch((t) => !t)} /> : null}
+        {running ? <AppText color={th.s.text2} style={st.hint}>{tr("wp10.ScanTab.38")}</AppText> : null}
       </View>
       {err ? <View style={{ marginTop: 10 }}><Notice tone="error">{err}</Notice></View> : null}
       {running ? (
@@ -296,13 +302,14 @@ function CameraPanel({ onCode }: { onCode: (c: string) => void }) {
           <View pointerEvents="none" style={st.camFrame} />
         </View>
       ) : null}
-      {running && weak ? <AppText color="#9A5B0A" style={[st.line, { marginTop: 10 }]}>لم تُقرأ بطاقة بعد: قرّب البطاقة، ثبّتها داخل الإطار، وحسّن الإضاءة.</AppText> : null}
+      {running && weak ? <AppText color={dk(th, "#9A5B0A", "fg")} style={[st.line, { marginTop: 10 }]}>{tr("wp10.ScanTab.39")}</AppText> : null}
     </SCard>
   );
 }
 
 /** تسجيل الحضور بالبحث بالاسم أو رقم الطالب؛ نفس قواعد مسح البطاقة. */
 function StudentSearchCheckin({ schoolId }: { schoolId: string }) {
+  const th = useTheme(); const st = use_st(th);
   const [q, setQ] = useState("");
   const [items, setItems] = useState<SearchStudent[]>([]);
   const [busy, setBusy] = useState(false);
@@ -338,34 +345,34 @@ function StudentSearchCheckin({ schoolId }: { schoolId: string }) {
 
   return (
     <View style={st.gap}>
-      <SSection title="تسجيل الحضور بالبحث بالاسم أو رقم الطالب" icon={Search} />
-      <AppText color={T.text2} style={st.line}>اكتب أول حرفين من اسم الطالب أو رقمه، ثم اختره من القائمة. تُطبق القواعد نفسها المطبقة على مسح البطاقة.</AppText>
-      <SSearch value={q} onChange={setQ} placeholder="اسم الطالب أو رقمه" label="بحث عن طالب" />
-      {q.trim().length >= 2 && !items.length ? <AppText color={T.text2} style={st.line}>لا توجد نتائج مطابقة.</AppText> : null}
+      <SSection title={tr("wp10.ScanTab.40")} icon={Search} />
+      <AppText color={th.s.text2} style={st.line}>{tr("wp10.ScanTab.41")}</AppText>
+      <SSearch value={q} onChange={setQ} placeholder={tr("wp10.ScanTab.42")} label={tr("wp10.ScanTab.43")} />
+      {q.trim().length >= 2 && !items.length ? <AppText color={th.s.text2} style={st.line}>{tr("wp10.ScanTab.44")}</AppText> : null}
       {items.length ? (
         <View style={{ gap: 8 }}>
           {items.map((s) => (
             <SCard key={s.id} style={st.pickCard}>
               <View style={st.flex}>
-                <AppText weight="bold" color={T.ink} style={st.title}>{s.full_name}</AppText>
-                <AppText color={T.text2} style={st.line}>رقم ⁦{s.code ?? "—"}⁩ • {s.section ?? "—"}</AppText>
+                <AppText weight="bold" color={th.s.ink} style={st.title}>{s.full_name}</AppText>
+                <AppText color={th.s.text2} style={st.line}>{tr("wp10.ScanTab.45")}{s.code ?? "—"}⁩ • {s.section ?? "—"}</AppText>
               </View>
-              <StaffBtn title="تسجيل حضور" disabled={busy} onPress={() => void checkin(s)} />
+              <StaffBtn title={tr("wp10.ScanTab.46")} disabled={busy} onPress={() => void checkin(s)} />
             </SCard>
           ))}
         </View>
       ) : null}
       {last ? (
         <View style={[st.searchResult, ok ? st.okCard : last.result === "duplicate" ? st.dupCard : st.badCard]} accessibilityLiveRegion="polite">
-          {ok ? <CheckCircle2 size={18} color="#0F5145" /> : <CircleAlert size={18} color="#B3261E" />}
-          <AppText weight="bold" color={T.ink} style={st.line}>{last.name} — {last.message ?? ""}</AppText>
+          {ok ? <CheckCircle2 size={18} color={th.isDark ? th.x.link : th.s.primary} /> : <CircleAlert size={18} color={dk(th, "#B3261E", "fg")} />}
+          <AppText weight="bold" color={th.s.ink} style={st.line}>{last.name} — {last.message ?? ""}</AppText>
         </View>
       ) : null}
     </View>
   );
 }
 
-const st = StyleSheet.create({
+const mk_st = (th: Theme) => StyleSheet.create({
   gap: { gap: 12 },
   flex: { flex: 1, gap: 2 },
   headRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8, marginBottom: 4 },
@@ -374,16 +381,16 @@ const st = StyleSheet.create({
   line: { fontSize: 12.5, lineHeight: 19 },
   hint: { fontSize: 11.5, lineHeight: 17 },
   soundRow: { flexDirection: "row", alignItems: "center", gap: 6 },
-  checkbox: { width: 20, height: 20, borderRadius: 6, borderWidth: 1.5, borderColor: "#B9CCC6", alignItems: "center", justifyContent: "center", backgroundColor: "#FFFFFF" },
-  checkboxOn: { backgroundColor: "#0F5145", borderColor: "#0F5145" },
-  pending: { borderWidth: 1, borderStyle: "dashed", borderColor: "#B9CCC6", borderRadius: 14, padding: 12 },
+  checkbox: { width: 20, height: 20, borderRadius: 6, borderWidth: 1.5, borderColor: dk(th, "#B9CCC6", "line"), alignItems: "center", justifyContent: "center", backgroundColor: th.s.surface },
+  checkboxOn: { backgroundColor: th.s.primary, borderColor: dk(th, "#0F5145", "line") },
+  pending: { borderWidth: 1, borderStyle: "dashed", borderColor: dk(th, "#B9CCC6", "line"), borderRadius: 14, padding: 12 },
   resultCard: { flexDirection: "row", gap: 12, borderWidth: 2, borderRadius: 16, padding: 14, alignItems: "flex-start" },
-  avatar: { width: 52, height: 52, borderRadius: 26, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center" },
-  okCard: { borderColor: "#0F5145", backgroundColor: "#E9F5F0" },
-  lateCard: { borderColor: "#C77700", backgroundColor: "#FBF3E2" },
-  dupCard: { borderColor: "#B9CCC6", backgroundColor: "#F1F5F3" },
-  badCard: { borderColor: "#B3261E", backgroundColor: "#FBECEA" },
-  camWrap: { marginTop: 12, alignSelf: "center", width: "100%", aspectRatio: 4 / 3, maxHeight: 340, borderRadius: 18, overflow: "hidden", backgroundColor: "#0B1F1A" },
+  avatar: { width: 52, height: 52, borderRadius: 26, backgroundColor: th.s.surface, alignItems: "center", justifyContent: "center" },
+  okCard: { borderColor: dk(th, "#0F5145", "line"), backgroundColor: dk(th, "#E9F5F0", "bg") },
+  lateCard: { borderColor: dk(th, "#C77700", "line"), backgroundColor: dk(th, "#FBF3E2", "bg") },
+  dupCard: { borderColor: dk(th, "#B9CCC6", "line"), backgroundColor: dk(th, "#F1F5F3", "bg") },
+  badCard: { borderColor: dk(th, "#B3261E", "line"), backgroundColor: dk(th, "#FBECEA", "bg") },
+  camWrap: { marginTop: 12, alignSelf: "center", width: "100%", aspectRatio: 4 / 3, maxHeight: 340, borderRadius: 18, overflow: "hidden", backgroundColor: dk(th, "#0B1F1A", "bg") },
   shadeTop: { position: "absolute", top: 0, left: 0, right: 0, bottom: "50%", marginBottom: 48, backgroundColor: "rgba(0,0,0,0.35)" },
   shadeBottom: { position: "absolute", bottom: 0, left: 0, right: 0, top: "50%", marginTop: 48, backgroundColor: "rgba(0,0,0,0.35)" },
   shadeLeft: { position: "absolute", left: 0, top: "50%", marginTop: -48, height: 96, width: 28, backgroundColor: "rgba(0,0,0,0.35)" },
@@ -393,7 +400,8 @@ const st = StyleSheet.create({
   searchResult: { flexDirection: "row", alignItems: "center", gap: 8, borderWidth: 2, borderRadius: 14, padding: 12 },
   flashWrap: { flex: 1, alignItems: "center", justifyContent: "center" },
   flashCard: { borderRadius: 24, paddingHorizontal: 36, paddingVertical: 28, alignItems: "center", gap: 12, elevation: 8, shadowColor: "#000", shadowOpacity: 0.25, shadowRadius: 16, shadowOffset: { width: 0, height: 8 } },
-  flashOk: { backgroundColor: "#0F5145" },
-  flashDup: { backgroundColor: "#DCE7E3" },
-  flashBad: { backgroundColor: "#B3261E" },
+  flashOk: { backgroundColor: th.s.primary },
+  flashDup: { backgroundColor: dk(th, "#DCE7E3", "bg") },
+  flashBad: { backgroundColor: dk(th, "#B3261E", "bg") },
 });
+const use_st = (th: Theme) => React.useMemo(() => mk_st(th), [th]);

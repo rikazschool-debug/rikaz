@@ -10,6 +10,9 @@ import { ScanTab } from "./ScanTab";
 import { GateTab } from "./GateTab";
 import { CallsTab } from "./CallsTab";
 import { GuideTab } from "./GuideTab";
+import { t as tr } from "../../../i18n";
+import { useTheme, type Theme } from "../../../theme/ThemeProvider";
+import { dk } from "../../../theme/dk";
 
 /**
  * محطة الحضور «المسح والبوابة والنداء» (ws/16).
@@ -19,16 +22,18 @@ import { GuideTab } from "./GuideTab";
  * attendance.approve (التسجيل اليدوي). عرض فقط: بلا تسجيل يدوي. الخادم هو الحكم في كل إجراء.
  * التسجيل في registry.ts عند المُدمِج: station: StaffStation (مفتاح staffNav: station ← /app/attendance-station).
  */
-const LABEL: Record<StationTab, string> = { scan: "مسح الحضور والبحث", gate: "البوابة", calls: "النداء", guide: "دليل الاختبار الميداني" };
+const LABEL_f = (): Record<StationTab, string> => ({ scan: tr("wp10.StaffStation.1"), gate: tr("wp10.StaffStation.2"), calls: tr("wp10.StaffStation.3"), guide: tr("wp10.StaffStation.4") });
 
 /** شريط تبويبات يلتف مثل الويب (rounded-full + flex-wrap)؛ SPillTabs لا يلتف فيقتطع 4 تبويبات. */
-const st = StyleSheet.create({
-  tabs: { flexDirection: "row", flexWrap: "wrap", gap: 4, backgroundColor: "#FFFFFF", borderRadius: 22, padding: 6, shadowColor: "#0F5145", shadowOpacity: 0.08, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 2 },
+const mk_st = (th: Theme) => StyleSheet.create({
+  tabs: { flexDirection: "row", flexWrap: "wrap", gap: 4, backgroundColor: th.s.surface, borderRadius: 22, padding: 6, shadowColor: "#0F5145", shadowOpacity: 0.08, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 2 },
   tab: { flexGrow: 1, minHeight: 36, borderRadius: 18, alignItems: "center", justifyContent: "center", paddingHorizontal: 14 },
-  tabOn: { backgroundColor: "#0F5145" },
+  tabOn: { backgroundColor: th.s.primary },
 });
+const use_st = (th: Theme) => React.useMemo(() => mk_st(th), [th]);
 
 export const StaffStation: React.FC<{ onBack: () => void; initialTab?: StationTab }> = ({ onBack, initialTab }) => {
+  const th = useTheme(); const st = use_st(th);
   const { active } = useAuth();
   const cap = useStaffCan();
   const role = cap.role;
@@ -42,8 +47,8 @@ export const StaffStation: React.FC<{ onBack: () => void; initialTab?: StationTa
 
   if (!tabs.length) {
     return (
-      <SSubPage title="المسح والبوابة والنداء" onBack={onBack}>
-        <Notice tone="info">هذا القسم متاح للأمن والاستقبال والمخولين فقط</Notice>
+      <SSubPage title={tr("wp10.StaffStation.5")} onBack={onBack}>
+        <Notice tone="info">{tr("wp10.StaffStation.6")}</Notice>
       </SSubPage>
     );
   }
@@ -51,14 +56,14 @@ export const StaffStation: React.FC<{ onBack: () => void; initialTab?: StationTa
   const canScan = canStationScan(role, perms);
   const canApprove = canStationApprove(role, perms);
   return (
-    <SSubPage title="المسح والبوابة والنداء" subtitle={schoolName} onBack={onBack} refreshing={false} onRefresh={reload}>
-      <AppText color={T.text2} style={{ fontSize: 12.5, lineHeight: 19 }}>الحضور الصباحي بالبطاقة أو بالبحث، وحركة البوابة، وطابور النداء. الوقت والحالة يحددهما الخادم.</AppText>
-      <View style={st.tabs} accessibilityRole="tablist" accessibilityLabel="أقسام المحطة">
+    <SSubPage title={tr("wp10.StaffStation.5")} subtitle={schoolName} onBack={onBack} refreshing={false} onRefresh={reload}>
+      <AppText color={th.s.text2} style={{ fontSize: 12.5, lineHeight: 19 }}>{tr("wp10.StaffStation.7")}</AppText>
+      <View style={st.tabs} accessibilityRole="tablist" accessibilityLabel={tr("wp10.StaffStation.8")}>
         {tabs.map((t) => {
           const on = t === tab;
           return (
             <Pressable key={t} onPress={() => setPicked(t)} accessibilityRole="tab" accessibilityState={{ selected: on }} style={[st.tab, on && st.tabOn]}>
-              <AppText weight={on ? "bold" : "medium"} color={on ? "#FFFFFF" : "#5B6F69"} align="center" style={{ fontSize: 12.5, lineHeight: 19 }}>{LABEL[t]}</AppText>
+              <AppText weight={on ? "bold" : "medium"} color={on ? "#FFFFFF" : dk(th, "#5B6F69", "fg")} align="center" style={{ fontSize: 12.5, lineHeight: 19 }}>{LABEL_f()[t]}</AppText>
             </Pressable>
           );
         })}
