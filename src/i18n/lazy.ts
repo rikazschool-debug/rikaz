@@ -10,7 +10,7 @@ export function lz<T>(v: T): T {
       const x = Reflect.get(target, prop, recv);
       if (typeof x === "string" && x.startsWith(MARK)) return translate(x.slice(1));
       if (x && typeof x === "object" && !(x instanceof Date)) return lz(x);
-      return typeof x === "function" ? (x as (...a: unknown[]) => unknown).bind(target) : x;
+      return typeof x === "function" && !Array.isArray(target) ? (x as (...a: unknown[]) => unknown).bind(target) : x;
     },
   }) as T;
 }

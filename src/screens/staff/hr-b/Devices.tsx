@@ -52,7 +52,7 @@ const LegacyCard: React.FC<{ org: string; d: Dev; schools: School[]; reload: () 
   return (
     <>
       {ask.node}{node}
-      <StaffRow icon={UserCheck} title={d.name} chips={[{ label: connLabel(d), tone: connLabel(d) === "متصل" ? "mint" : "amber" }]}
+      <StaffRow icon={UserCheck} title={d.name} chips={[{ label: connLabel(d), tone: connLabel(d) === tr("w11.570") ? "mint" : "amber" }]}
         lines={[
           d.unmatched ? tr("w11.363", { unmatched: d.unmatched }) : "",
           tr("w11.575", { p0: d.last_seen_at ? dtm(d.last_seen_at) : "—" }),
