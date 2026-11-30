@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 import React from "react";
 import { Image } from "react-native";
 
@@ -14,6 +15,6 @@ export const RikazLogo: React.FC<RikazLogoProps> = ({ size = 40, light = false, 
     style={{ width: size, height: size, tintColor: color ?? (light ? "#FFFFFF" : undefined) }}
     resizeMode="contain"
     accessibilityRole="image"
-    accessibilityLabel="شعار ركاز"
+    accessibilityLabel={t("logo.alt")}
   />
 );

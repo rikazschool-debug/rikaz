@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import * as ImagePicker from "expo-image-picker";
 import { fetchMyAvatar, uploadMyAvatar } from "../api/avatar";
 import { useAuth } from "./useAuth";
+import { t as tg } from "../i18n";
 
 type State = { path: string | null; url: string | null; loaded: boolean };
 let cache: { key: string; state: State } | null = null;
@@ -33,7 +34,7 @@ export function useAvatar() {
     setError(null);
     try {
       const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
-      if (!perm.granted) { setError("اسمح بالوصول إلى الصور من إعدادات الجهاز"); return; }
+      if (!perm.granted) { setError(tg("avatar.permission")); return; }
       const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], allowsEditing: true, aspect: [1, 1], quality: 0.5 });
       if (r.canceled || !r.assets[0]) return;
       setBusy(true);
@@ -42,7 +43,7 @@ export function useAvatar() {
       const fresh = await fetchMyAvatar(schoolId);
       publish(key, { ...fresh, loaded: true });
     } catch (e) {
-      setError(e instanceof Error ? e.message : "تعذر تغيير الصورة");
+      setError(e instanceof Error ? e.message : tg("avatar.failed"));
     } finally { setBusy(false); }
   }, [schoolId, key, state.path]);
 

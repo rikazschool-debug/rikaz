@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { AppState } from "react-native";
+import { getLang, t as tg } from "../i18n";
 import { fetchPresenceMyConvs, presenceBeat, presenceEnd, type PresenceInfo } from "../api/family";
 
 const BEAT_MS = 30_000;
@@ -35,15 +36,16 @@ export function usePresenceMyConvs(school: string, on = true): Map<string, Prese
 }
 
 const nf = new Intl.NumberFormat("ar-SA");
+const num = (n: number) => (getLang() === "ar" ? nf.format(n) : String(n));
 export function lastSeenText(iso: string | null, now = Date.now()): string {
-  if (!iso) return "آخر ظهور غير متاح";
+  if (!iso) return tg("presence.unavailable");
   const d = new Date(iso), s = Math.max(0, Math.round((now - d.getTime()) / 1000));
-  if (s < 60) return "آخر ظهور منذ لحظات";
+  if (s < 60) return tg("presence.moments");
   const m = Math.round(s / 60);
-  if (m < 60) return `آخر ظهور منذ ${m === 1 ? "دقيقة" : m === 2 ? "دقيقتين" : `${nf.format(m)} ${m <= 10 ? "دقائق" : "دقيقة"}`}`;
+  if (m < 60) return m === 1 ? tg("presence.min1") : m === 2 ? tg("presence.min2") : tg(m <= 10 ? "presence.minFew" : "presence.minMany", { n: num(m) });
   const h = Math.round(m / 60);
-  if (h < 24) return `آخر ظهور منذ ${h === 1 ? "ساعة" : h === 2 ? "ساعتين" : `${nf.format(h)} ${h <= 10 ? "ساعات" : "ساعة"}`}`;
-  return "آخر ظهور " + d.toLocaleString("ar-SA-u-ca-gregory", { timeZone: "Asia/Riyadh", dateStyle: "medium", timeStyle: "short" });
+  if (h < 24) return h === 1 ? tg("presence.hour1") : h === 2 ? tg("presence.hour2") : tg(h <= 10 ? "presence.hourFew" : "presence.hourMany", { n: num(h) });
+  return tg("presence.at", { date: d.toLocaleString(getLang() === "ar" ? "ar-SA-u-ca-gregory" : "en-GB", { timeZone: "Asia/Riyadh", dateStyle: "medium", timeStyle: "short" }) });
 }
 
 /** حضور أعضاء محادثة (presence_conv، تحديث كل 30 ثانية). يبقى فارغًا إن لم تتوفر الدالة. */

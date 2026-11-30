@@ -2,6 +2,7 @@ import { ScaledTextInput } from "./Scaled";
 import React, { forwardRef, useState } from "react";
 import { Platform, StyleSheet, TextInput, View } from "react-native";
 import { AppText } from "./ui";
+import { t } from "../i18n";
 import { LOGIN_COLORS, RADIUS, SPACING } from "../theme/tokens";
 
 interface OtpCodeInputProps {
@@ -54,8 +55,8 @@ export const OtpCodeInput = forwardRef<TextInput, OtpCodeInputProps>(({ value, o
           onChangeText={onChangeText}
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
-          accessibilityLabel="رمز التحقق"
-          accessibilityHint="أدخل رمز واتساب المكوّن من ستة أرقام"
+          accessibilityLabel={t("otp.label")}
+          accessibilityHint={t("otp.hint")}
           keyboardType="number-pad"
           maxLength={6}
           textContentType="oneTimeCode"
