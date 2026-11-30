@@ -11,7 +11,7 @@ import {
   uploadOpsFile, type Row, type SupportBranch,
 } from "../../../api/staff-ops";
 import { newKey, OpEmpty, OpPanel } from "./shared";
-import { contactError, EMPTY_CONTACT, SP_PRIO, SUPPORT_TOPICS, topicName, type TicketContact } from "./sp-shared";
+import { contactError, EMPTY_CONTACT, SP_PRIO, SUPPORT_TOPICS, subLabel, topicName, type TicketContact } from "./sp-shared";
 import { ROLE_LABELS, type Role } from "../../../api/types";
 import { t as tr, useLang } from "../../../i18n";
 import { useTheme, type Theme } from "../../../theme/ThemeProvider";
@@ -46,7 +46,7 @@ export function SpTicketFields({ value, onChange, sel }: { value: TicketContact;
   return (
     <View style={st.fields}>
       {sel(tr("wp2.spForm.1"), tr("wp2.spForm.1"), [[tr("wp2.spForm.2"), ""], ...SUPPORT_TOPICS.map((t): [string, string] => [t.name, t.id])], value.topic, (v) => onChange({ ...value, topic: v, subtopic: "" }))}
-      {topic ? sel(tr("wp2.spForm.3"), tr("wp2.spForm.3"), [[tr("wp2.spForm.4"), ""], ...topic.children.map((c): [string, string] => [c, c])], value.subtopic, (v) => onChange({ ...value, subtopic: v })) : null}
+      {topic ? sel(tr("wp2.spForm.3"), tr("wp2.spForm.3"), [[tr("wp2.spForm.4"), ""], ...topic.children.map((c): [string, string] => [subLabel(c), c])], value.subtopic, (v) => onChange({ ...value, subtopic: v })) : null}
       <TextField label={tr("wp2.spDet.15")} value={value.contact_name} onChangeText={(v) => onChange({ ...value, contact_name: v })} maxLength={100} />
       <TextField label={tr("wp2.spDet.16")} value={value.contact_phone} onChangeText={(v) => onChange({ ...value, contact_phone: v })} maxLength={16} keyboardType="phone-pad" />
     </View>
@@ -232,7 +232,7 @@ export function SpInternalTicket({ orgId, role, branches, assignable, onDone, on
         <View style={st.review} accessibilityLabel={tr("wp2.spForm.36")}>
           <AppText weight="bold" color={th.s.ink} style={{ fontSize: 14 }}>{tr("wp2.spForm.42")}</AppText>
           <AppText color={th.s.ink} style={{ fontSize: 13 }}>{tr("wp2.extra.54", { p0: schoolName ?? "—" })}</AppText>
-          <AppText color={th.s.ink} style={{ fontSize: 13 }}>{tr("wp2.extra.55", { p0: contact.topic ? `${topicName(contact.topic)} — ${contact.subtopic}` : tr("wp2.spForm.2") })}</AppText>
+          <AppText color={th.s.ink} style={{ fontSize: 13 }}>{tr("wp2.extra.55", { p0: contact.topic ? `${topicName(contact.topic)} — ${subLabel(contact.subtopic)}` : tr("wp2.spForm.2") })}</AppText>
           <AppText color={th.s.ink} style={{ fontSize: 13 }}>{tr("wp2.extra.56", { p0: contact.contact_name || "—", p1: ltr(contact.contact_phone || "—") })}</AppText>
           <AppText color={th.s.ink} style={{ fontSize: 13 }}>{tr("wp2.extra.57", { p0: who ? `${who.name} · ${ROLE_LABELS[who.role as Role] ?? who.role}` : tr("wp2.spForm.37") })}</AppText>
           <AppText color={th.s.ink} style={{ fontSize: 13 }}>{tr("wp2.extra.58", { p0: files.length ? files.map((f) => f.name).join(tr("wp2.wa.67")) : tr("wp2.spForm.38") })}</AppText>

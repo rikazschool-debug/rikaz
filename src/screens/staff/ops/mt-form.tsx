@@ -9,7 +9,7 @@ import { useLoad, errorText } from "../../../hooks/useLoad";
 import { mtBuses, mtCategories, mtCreate, type MtKind, type MtMe, type Row } from "../../../api/staff-ops";
 import { T } from "../../../theme/teacher";
 import { OpCheck, OpEmpty, OpPanel, newKey } from "./shared";
-import { BUS_STATUS, KIND_LABEL, PLACE_TYPES, PRIORITY } from "./mt-shared";
+import { BUS_STATUS, KIND_LABEL, PLACE_TYPES, placeLabel, PRIORITY } from "./mt-shared";
 
 export function MtRequestForm({ orgId, kind, me, onDone, onCancel }: { orgId: string; kind: MtKind; me: MtMe; onDone: (id: string) => void; onCancel: () => void }) {
   const schools = me.caps?.[kind].request ?? [];
@@ -64,7 +64,7 @@ export function MtRequestForm({ orgId, kind, me, onDone, onCancel }: { orgId: st
         <>
           <TextField label="المبنى" value={(d["building"] as string) ?? ""} onChangeText={(v) => set("building", v)} />
           <TextField label="الطابق" value={(d["floor"] as string) ?? ""} onChangeText={(v) => set("floor", v)} />
-          {sel("نوع المكان", "نوع المكان", PLACE_TYPES.map((p): [string, string] => [p, p]), String(d["place_type"]), (v) => set("place_type", v))}
+          {sel("نوع المكان", "نوع المكان", PLACE_TYPES.map((p): [string, string] => [placeLabel(p), p]), String(d["place_type"]), (v) => set("place_type", v))}
           <TextField label="المكان المحدد" placeholder="مثال: فصل 3/2" value={(d["place"] as string) ?? ""} onChangeText={(v) => set("place", v)} />
           <TextField label="الجهاز أو الأصل المتأثر (اختياري)" value={(d["asset"] as string) ?? ""} onChangeText={(v) => set("asset", v)} />
         </>

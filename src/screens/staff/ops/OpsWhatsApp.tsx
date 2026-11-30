@@ -80,7 +80,7 @@ export function OpsWhatsApp({ orgId, initialOpen }: { orgId: string | null; init
               <View style={st.convHead}>
                 <AppText weight="semibold" color={th.s.ink} style={{ flex: 1, fontSize: 14 }} numberOfLines={1}>{c.contact_name || c.wa_id || tr("wp2.wa.14")}</AppText>
                 {Number(c.unread) > 0 ? (
-                  <View style={st.unread}><AppText weight="bold" color="#FFFFFF" style={{ fontSize: 11 }}>{String(c.unread)}</AppText></View>
+                  <View style={st.unread}><AppText weight="bold" color={th.x.fillText} style={{ fontSize: 11 }}>{String(c.unread)}</AppText></View>
                 ) : null}
               </View>
               {c.last_text ? <AppText color={th.s.text2} style={{ fontSize: 12 }} numberOfLines={1}>{String(c.last_text)}</AppText> : null}
