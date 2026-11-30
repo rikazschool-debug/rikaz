@@ -4,8 +4,8 @@
  */
 import React from "react";
 import { Linking, Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
-import { Check as CheckIcon, ChevronLeft, type LucideIcon } from "../../../lib/icons";
-import { SCard, SWell } from "../../../components/student/SKit";
+import { Check as CheckIcon, type LucideIcon } from "../../../lib/icons";
+import { SCard, SWell, SPillTabs, SChips } from "../../../components/student/SKit";
 import { AppText, TextField } from "../../../components/ui";
 import { useChoose } from "../../../components/ChoiceSheet";
 import { DateField } from "../../../components/DateField";
@@ -13,7 +13,8 @@ import { StaffBtn } from "../../../components/staff/StaffKit";
 import { useExport, type ExportOpts } from "../../../components/staff/useExport";
 import { T } from "../../../theme/teacher";
 
-import { t as tt } from "../../../i18n";
+import { t as tt, useLang } from "../../../i18n";
+import { ChevronNext } from "../../../i18n/rtl";
 import { useTheme, type Theme } from "../../../theme/ThemeProvider";
 import { dk } from "../../../theme/dk";
 export { DateField };
@@ -128,6 +129,13 @@ export const fmtDay = (iso: string) => { try { return new Date(iso).toLocaleDate
 
 /** حالة «عرض فقط» الموحدة. */
 export const VIEW_ONLY = "عرض فقط";
+export const viewOnly = () => tt("wp6.1170");
+
+/** تبويبات care: شرائح في الإنجليزية عند كثرة العناصر، وحبوب في العربية. */
+export function CareTabs<K extends string>(props: { items: { key: K; label: string; dot?: boolean }[]; value: K; onChange: (v: K) => void; label: string }) {
+  const lang = useLang();
+  return lang === "en" && props.items.length > 4 ? <SChips {...props} /> : <SPillTabs {...props} />;
+}
 
 const mk_st = (th: Theme) => { const T = th.s;  return StyleSheet.create({
   pick: { minHeight: 48, borderRadius: 14, borderWidth: 1, borderColor: dk(th, "#E2E8F0", "line"), backgroundColor: dk(th, "#FFFFFF", "bg"), flexDirection: "row", alignItems: "center", paddingHorizontal: 14, gap: 8 },
