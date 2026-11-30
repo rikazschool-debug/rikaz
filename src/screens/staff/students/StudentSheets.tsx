@@ -1,3 +1,4 @@
+import { studentStatusOpts } from "./kit";
 import React, { useState } from "react";
 import { View } from "react-native";
 import { AppText, TextField } from "../../../components/ui";
@@ -6,7 +7,7 @@ import { DateField } from "../../../components/DateField";
 import { SelectField } from "../../../components/SelectField";
 import { SBadge, SSearch } from "../../../components/student/SKit";
 import { StaffActions, StaffBtn, useRunner, useStaffAsk } from "../../../components/staff/StaffKit";
-import { fetchPlacements, fetchSectionOptions, fetchActiveEnrollment, fetchStudentLinks, linkGuardian, placeStudent, REL, saveStudent, searchGuardians, setPersonTag, STUDENT_STATUS, verifyLink, type Row, type StudentForm, type Tag } from "../../../api/staff-students";
+import { fetchPlacements, fetchSectionOptions, fetchActiveEnrollment, fetchStudentLinks, linkGuardian, placeStudent, REL, saveStudent, searchGuardians, setPersonTag, verifyLink, type Row, type StudentForm, type Tag } from "../../../api/staff-students";
 import { useLoad } from "../../../hooks/useLoad";
 import { dateAr, formatAcademicYearAr } from "./format";
 import { useDebounced } from "./hooks";
@@ -53,7 +54,7 @@ const EditBody: React.FC<{ row: Row; tags: Tag[]; rowTags: Tag[]; canTag: boolea
       <DateField label={tr("wp5.StudentSheets.19")} value={f.birth_date} onChange={(v) => set("birth_date", v)} max={new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Riyadh" }).format(new Date())} />
       <SelectField label={tr("wp5.StudentSheets.20")} value={f.gender || null} options={[{ value: "male", label: tr("wp5.StudentSheets.21") }, { value: "female", label: tr("wp5.StudentSheets.22") }]} onChange={(v) => set("gender", v)} />
       <TextField label={tr("wp5.StudentSheets.23")} value={f.email} onChangeText={(v) => set("email", v)} ltr keyboardType="email-address" autoCapitalize="none" />
-      <SelectField label={tr("wp5.StudentSheets.24")} value={f.status || null} options={STUDENT_STATUS} onChange={(v) => set("status", v)} />
+      <SelectField label={tr("wp5.StudentSheets.24")} value={f.status || null} options={studentStatusOpts()} onChange={(v) => set("status", v)} />
       <StaffActions><StaffBtn title={busy ? tr("wp5.StudentSheets.25") : tr("wp5.StudentSheets.26")} disabled={busy} onPress={() => void submit()} /><StaffBtn title={tr("wp5.StudentSheets.27")} variant="secondary" onPress={onClose} /></StaffActions>
     </>
   );

@@ -1,3 +1,4 @@
+import { DAYS_AR as DAY_NAMES } from "./ttModel";
 import React, { useEffect, useMemo, useState } from "react";
 import { View } from "react-native";
 import { AppText, Notice } from "../../../components/ui";
@@ -9,7 +10,7 @@ import { useLoad } from "../../../hooks/useLoad";
 import { useAuth } from "../../../hooks/useAuth";
 import { useTheme, useThemedStyles, type Theme } from "../../../theme/ThemeProvider";
 import {
-  DAY_NAMES, activateTimetable, addSlot, applyFilter, byCell, createDraft, deleteSlot, discardDraft, dowOf, fetchApprovedAssignments, fetchCurrentTimetable, fetchDaySetup, fetchMyTeacherIds, fetchOptions,
+  activateTimetable, addSlot, applyFilter, byCell, createDraft, deleteSlot, discardDraft, dowOf, fetchApprovedAssignments, fetchCurrentTimetable, fetchDaySetup, fetchMyTeacherIds, fetchOptions,
   fetchScope, fetchSlots, fetchTimetables, fetchWeekSubs, publishTimetable, setPinned, slotLabel, startRevision, todayISO, validateTimetable, weekDates, type Row,
 } from "../../../api/staff-schedule";
 import { canDraft, isDraftEditor, sawWholeSchedule } from "../../../lib/staffCaps.schedule";

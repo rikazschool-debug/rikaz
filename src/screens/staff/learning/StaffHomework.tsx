@@ -1,3 +1,5 @@
+import { getLang, localeOf } from "@/i18n/core";
+const schoolTime = (v: string | null | undefined) => (v ? new Intl.DateTimeFormat(localeOf(getLang(), true), { timeZone: "Asia/Riyadh", dateStyle: "medium", timeStyle: "short" }).format(new Date(v)) : "—");
 /** الواجبات والاختبارات (إدارة): قائمة بتصفية + تفاصيل اطلاع فقط (التسليمات، ورقة الاختبار، السجل).
  *  مصدر الويب: components/homework/{list,submissions,exam-paper}.tsx، routes/app/homework.$id.tsx، tests.tsx.
  *  الصلاحيات: bt_homework.view. إجراءات المعلم (تعديل/تمديد/إلغاء/تصحيح/نسخ) لا تُبنى هنا: تبقى في تطبيق المعلم. */
@@ -13,7 +15,7 @@ import { useStaffCan } from "../../../hooks/useStaffCan";
 import { useLoad } from "../../../hooks/useLoad";
 import { useTheme, useThemedStyles, type Theme } from "../../../theme/ThemeProvider";
 import { canViewHomework, canViewTests, GRADE_STATUS, HW_STATUS, LATE_LABEL, SUB_FILTERS, SUB_STATUS, TYPE_LABEL, hwEventLabel, statusTone, subFilterFn, subFilterLabel, type SubFilter } from "../../../lib/staffCaps.learning";
-import { examAnswersText, fetchExamPaper, fetchFeedbackFiles, fetchHomeworkList, fetchHwCourses, fetchHwEvents, fetchHwFull, fetchHwSubmissions, safeHref, schoolTime, type HwListRow, type Row } from "../../../api/staff-learning";
+import { examAnswersText, fetchExamPaper, fetchFeedbackFiles, fetchHomeworkList, fetchHwCourses, fetchHwEvents, fetchHwFull, fetchHwSubmissions, safeHref, type HwListRow, type Row } from "../../../api/staff-learning";
 import { fileUrl } from "../../../api/family";
 import { HomeworkDetail as TeacherHomeworkDetail } from "../../shared/HomeworkDetail";
 

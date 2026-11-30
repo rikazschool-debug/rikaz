@@ -120,3 +120,7 @@ const mk_st = (th: Theme) => StyleSheet.create({
   pickOn: { backgroundColor: dk(th, "#DDF1EB", "bg") },
   panel: { backgroundColor: dk(th, "#F8FBFA", "bg"), borderRadius: 20, padding: 14, gap: 10 },
 });
+
+export const studentPresenceL = (s: unknown) => (s === "active" ? tr("wp5.students.x.present") : typeof s === "string" && ["transferred", "graduated", "withdrawn"].includes(s) ? tr("wp5.students.x.absent") : "—");
+export const studentReadinessL = (r: Record<string, unknown>) => { const m: string[] = []; if (!r["national_id"]) m.push(tr("wp5.students.x.natId")); if (!r["csmart_no"]) m.push(tr("wp5.students.x.csmart")); if (r["status"] && r["status"] !== "active") m.push(tr("wp5.students.x.statusIrr")); return m; };
+export const studentStatusOpts = (): { value: string; label: string }[] => [{ value: "active", label: tr("wp5.students.x.stActive") }, { value: "transferred", label: tr("wp5.students.x.stTransferred") }, { value: "graduated", label: tr("wp5.students.x.stGraduated") }, { value: "withdrawn", label: tr("wp5.students.x.stWithdrawn") }];

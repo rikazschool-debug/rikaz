@@ -1,3 +1,4 @@
+import { DAYS_AR as DAY_NAMES } from "./ttModel";
 import React, { useState } from "react";
 import { View } from "react-native";
 import { AppText, TextField } from "../../../components/ui";
@@ -8,7 +9,7 @@ import { SCard } from "../../../components/student/SKit";
 import { StaffList, useRunner, useStaffAsk } from "../../../components/staff/StaffKit";
 import { useLoad } from "../../../hooks/useLoad";
 import { useTheme, useThemedStyles, type Theme } from "../../../theme/ThemeProvider";
-import { DAY_NAMES, affectedSlots, assignSubstitute, availableSubstitutes, cancelSubstitution, dowOf, fetchAbsences, fetchCurrentTimetable, fetchDaySubs, fetchOptions, fetchSlots, recordAbsence, todayISO, type Row } from "../../../api/staff-schedule";
+import { affectedSlots, assignSubstitute, availableSubstitutes, cancelSubstitution, dowOf, fetchAbsences, fetchCurrentTimetable, fetchDaySubs, fetchOptions, fetchSlots, recordAbsence, todayISO, type Row } from "../../../api/staff-schedule";
 import { Hint, SBadge, StaffActions, StaffBtn, Title, LTR, hm } from "./bits";
 
 import { tr } from "../../../i18n/tr";

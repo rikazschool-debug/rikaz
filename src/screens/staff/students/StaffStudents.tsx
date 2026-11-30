@@ -7,7 +7,7 @@ import { GraduationCap } from "../../../lib/icons";
 import { Notice } from "../../../components/ui";
 import { SSearch, SSection, SSubPage } from "../../../components/student/SKit";
 import { StaffActions, StaffBtn, StaffList, StaffRow, useRunner, useStaffAsk } from "../../../components/staff/StaffKit";
-import { deleteRecord, emptyFilters, fetchCanPlace, fetchContractTypes, fetchOptions, fetchStudents, fetchStudentTotal, fetchTagIds, PAGE, resolveAllStudentIds, studentPresence, studentReadiness, type Row, type StudentFilters } from "../../../api/staff-students";
+import { deleteRecord, emptyFilters, fetchCanPlace, fetchContractTypes, fetchOptions, fetchStudents, fetchStudentTotal, fetchTagIds, PAGE, resolveAllStudentIds, type Row, type StudentFilters } from "../../../api/staff-students";
 import { useAuth } from "../../../hooks/useAuth";
 import { useLoad } from "../../../hooks/useLoad";
 import { canEditPeople } from "../../../lib/staffCaps.students";
@@ -19,6 +19,7 @@ import { MultiPick, Pager, TagRow, Toggle, ltr } from "./kit";
 import { PersonCardSheet } from "./PersonCardSheet";
 import { GuardianLinksSheet, LinkAddSheet, PlaceSheet, StudentEditSheet } from "./StudentSheets";
 
+import { studentPresenceL, studentReadinessL } from "./kit";
 import { tr } from "../../../i18n/tr";
 export const StaffStudents: React.FC<{ onBack: () => void }> = ({ onBack }) => {
   const { perms, active } = useAuth();
@@ -102,7 +103,7 @@ export const StaffStudents: React.FC<{ onBack: () => void }> = ({ onBack }) => {
       <StaffList loading={list.loading || (tagF.length > 0 && tagIds.loading)} error={list.error} rows={rows} emptyTitle={filtering || (total.data ?? 0) > 0 ? tr("wp5.StaffStudents.18") : tr("wp5.StaffStudents.19")} onRetry={list.reload} render={(r) => {
         const e = (r["enrollments"] as Row[] | undefined)?.find((x) => x["status"] === "active");
         const kids = (r["student_guardians"] as Row[] | undefined)?.length ?? 0;
-        const miss = studentReadiness(r);
+        const miss = studentReadinessL(r);
         const noContract = !r["contract_year"] && !r["contract_status"] && !r["contract_type"];
         return (
           <StaffRow key={r["id"]} icon={GraduationCap} tone="blue" title={r["display_name"] || r["full_name"]} onPress={showTags ? () => setOpenId(r["id"]) : undefined}
@@ -113,7 +114,7 @@ export const StaffStudents: React.FC<{ onBack: () => void }> = ({ onBack }) => {
               miss.length ? tr("wp5.StaffStudents.33", { v0: miss.join(tr("wp5.StaffStudents.32")) }) : tr("wp5.StaffStudents.34"),
               noContract ? tr("wp5.StaffStudents.35") : tr("wp5.StaffStudents.36", { v0: r["contract_year"] ?? "—", v1: [r["contract_status"], r["contract_type"]].filter(Boolean).join(" · ") || "—" }),
             ]}
-            chips={[{ label: tr("wp5.StaffStudents.37", { kids }), tone: kids ? "mint" : "danger" }, { label: studentPresence(r["status"]), tone: "muted" }, ...(miss.length ? [] : [{ label: tr("wp5.StaffStudents.38"), tone: "mint" as const }])]}>
+            chips={[{ label: tr("wp5.StaffStudents.37", { kids }), tone: kids ? "mint" : "danger" }, { label: studentPresenceL(r["status"]), tone: "muted" }, ...(miss.length ? [] : [{ label: tr("wp5.StaffStudents.38"), tone: "mint" as const }])]}>
             {showTags ? <TagRow tags={tools.rowTags[r["id"]] ?? []} /> : null}
             {canSelect ? <Toggle label={tr("wp5.StaffStudents.20")} on={isSel(r["id"])} onChange={() => toggle(r["id"])} /> : null}
             <StaffActions>

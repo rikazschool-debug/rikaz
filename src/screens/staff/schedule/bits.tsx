@@ -1,3 +1,4 @@
+import { DAYS_AR as DAY_NAMES } from "./ttModel";
 import React from "react";
 import { Modal, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { SBadge, SCard } from "../../../components/student/SKit";
@@ -5,7 +6,7 @@ import { AppText } from "../../../components/ui";
 import { useTheme, useThemedStyles, type Theme } from "../../../theme/ThemeProvider";
 import { dk } from "../../../theme/dk";
 import { StaffBtn, StaffActions } from "../../../components/staff/StaffKit";
-import { DAY_NAMES, slotLabel, type Row } from "../../../api/staff-schedule";
+import { slotLabel, type Row } from "../../../api/staff-schedule";
 
 import { tr } from "../../../i18n/tr";
 export const LTR = (s: string | number) => `\u2066${s}\u2069`;

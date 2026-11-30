@@ -1481,4 +1481,13 @@ export const wp5Ar: Dict = {
   "wp5.ttSolver.15": "انتهى وقت البحث؛ هذا لا يعني استحالة الحل. يمكن إعادة التوليد.",
   "wp5.ttSolver.16": "بعض الحصص لا موضع لها وفق القيود الإلزامية؛ الأسباب أدناه. النتيجة جزئية ولا تخالف أي قيد إلزامي.",
   "wp5.ttSolver.17": "تعذر إكمال التوزيع ضمن حدود البحث؛ النتيجة جزئية ولا تخالف أي قيد إلزامي.",
+  "wp5.students.x.present": "موجود",
+  "wp5.students.x.absent": "غير موجود",
+  "wp5.students.x.natId": "رقم الهوية",
+  "wp5.students.x.csmart": "رقم C\u2011Smart",
+  "wp5.students.x.statusIrr": "الحالة غير منتظمة",
+  "wp5.students.x.stActive": "منتظم",
+  "wp5.students.x.stTransferred": "منقول",
+  "wp5.students.x.stGraduated": "متخرج",
+  "wp5.students.x.stWithdrawn": "منسحب",
 };

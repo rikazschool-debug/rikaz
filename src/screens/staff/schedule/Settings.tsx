@@ -1,3 +1,4 @@
+import { DAYS_AR as DAY_NAMES } from "./ttModel";
 import React, { useMemo, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { AppText, Notice, TextField } from "../../../components/ui";
@@ -12,7 +13,7 @@ import { useLoad } from "../../../hooks/useLoad";
 import { useTheme, useThemedStyles, type Theme } from "../../../theme/ThemeProvider";
 import { dk } from "../../../theme/dk";
 import {
-  DAY_NAMES, addPeriod, addRoom, addUnavailability, deleteUnavailability, deletePeriod, fetchDaySetup, fetchLoads, fetchOptions, fetchScopeCourses, fetchTeacherOptions, fetchUnavailability, fetchYearTerm,
+  addPeriod, addRoom, addUnavailability, deleteUnavailability, deletePeriod, fetchDaySetup, fetchLoads, fetchOptions, fetchScopeCourses, fetchTeacherOptions, fetchUnavailability, fetchYearTerm,
   saveCourse, saveLoad, savePeriodDays, saveStudyDays, saveSubsInDaily, setRoomActive, todayISO, type DaySetup, type Row,
 } from "../../../api/staff-schedule";
 import { canSettingEdit, canSettingView, type SettingKey } from "../../../lib/staffCaps.schedule";
