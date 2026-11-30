@@ -9,7 +9,7 @@ import { StaffRow, StaffActions, StaffBtn, useRunner, useStaffAsk } from "../../
 import { rpc, dtm, LTR, type AttDevice } from "../../../api/staff-hr-b";
 import { Block, FormSheet, Hint, Pick, TextField, useLoad } from "./kit";
 import { t as tr } from "../../../i18n";
-import { lz } from "../../../i18n/lazy";
+import { lz } from "../../../i18n/lz";
 
 type Dev = AttDevice & { device_seen?: string | null; last_punch_at?: string | null; last_received_at?: string | null; secret_rotated_at?: string | null; unmatched?: number };
 type School = { id: string; name: string };

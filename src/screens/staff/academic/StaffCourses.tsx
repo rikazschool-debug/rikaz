@@ -23,7 +23,7 @@ import { CrudSection, FormSheet, PickField, type FieldDef } from "./AKit";
 import { MultiAssign } from "./MultiAssign";
 import { formatAcademicYear, ltr } from "./academicData";
 import { t as tr } from "../../../i18n";
-import { lz } from "../../../i18n/lazy";
+import { lz } from "../../../i18n/lz";
 
 export const STATUS_LABEL: Record<string, string> = lz({ pending: "§w11.153", approved: "§w11.154", rejected: "§w11.155", ended: "§w11.156" });
 const STATUS_TONE: Record<string, StaffTone> = { pending: "amber", approved: "mint", rejected: "danger", ended: "muted" };

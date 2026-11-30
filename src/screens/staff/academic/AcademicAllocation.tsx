@@ -12,7 +12,7 @@ import { Layers } from "../../../lib/icons";
 import { academicAllocate, deleteOrgCatalog, fetchAllocParents, fetchCatalog, fetchCatalogSplit, saveOrgCatalog, type R5Row } from "../../../api/staff-students-r5";
 import { FormCard, Hint, PickField } from "../hr-a/kit";
 import { t as tr } from "../../../i18n";
-import { lz } from "../../../i18n/lazy";
+import { lz } from "../../../i18n/lz";
 
 const KINDS: Record<string, string> = lz({ year: "§w11.19", term: "§w11.20", stage: "§w11.21", grade: "§w11.22" });
 const opts = (o: Record<string, string>, only?: string[]) => Object.entries(o).filter(([k]) => !only || only.includes(k)).map(([value, label]) => ({ value, label }));

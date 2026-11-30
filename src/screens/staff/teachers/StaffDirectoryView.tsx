@@ -16,7 +16,7 @@ import { ACCOUNT_LABEL, staffCounts } from "../../../lib/staffCaps.teachers";
 import { FilterButton, FormSheet, ltr, presenceChips, usePresenceMap, type FilterOpt } from "./parts";
 import { t as tr } from "../../../i18n";
 import { fmtNumber } from "../../../i18n/core";
-import { lz } from "../../../i18n/lazy";
+import { lz } from "../../../i18n/lz";
 
 type FKey = "department" | "job_title" | "assignment_note" | "tag" | "account";
 const FILTERS: [FKey, string, string][] = lz([["department", "§w11.126", "§w11.1173"], ["job_title", "§w11.1174", "§w11.1175"], ["assignment_note", "§w11.1176", "§w11.1177"], ["tag", "§w11.1178", ""], ["account", "§w11.1179", ""]]);

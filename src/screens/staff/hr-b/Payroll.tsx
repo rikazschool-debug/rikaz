@@ -10,7 +10,7 @@ import { StaffList, StaffRow, StaffActions, StaffBtn, useRunner, useStaffAsk } f
 import { ADV_STATUS, CAT_L, DEC_STATUS, HOLD_L, KIND_L, PAY_STATUS, POST_STATUS, RUN_EV, RUN_STATUS, SRC_L, TOPIC_L, LTR, advAct, advList, advSave, dt16, decAct, decList, decSave, latin, mon, moneyCaps, moneyPeople, nextMonth, payExceptionSet, payItemSave, payLineResolve, payPolicies, payPolicySave, payRunAct, payRunCreate, payRunGet, payRuns, paySettingsSave, paySetup, policySummary, sar, thisMonth, type Advance, type Dec, type MoneyCaps, type Run, type Topic } from "../../../api/staff-hr-b";
 import { Block, ExportBar, DateField, FormSheet, Hint, HrPage, Notice, Pick, ReadOnlyNote, Tabs, TextField, Toggle, toneOf, useLoad } from "./kit";
 import { t as tr } from "../../../i18n";
-import { lz } from "../../../i18n/lazy";
+import { lz } from "../../../i18n/lz";
 
 const States = (r: Run) => [tr("w11.911", { p0: RUN_STATUS[r.status] ?? r.status, p1: r.status === "finance_review" && r.reviewed_version ? tr("w11.912") : "" }), tr("w11.913", { p0: POST_STATUS[r.posting_status] ?? r.posting_status }), tr("w11.914", { p0: PAY_STATUS[r.payment_status] ?? r.payment_status })];
 const XK: Record<string, string> = lz({ excluded: "§w11.915", partial: "§w11.916", no_contract: "§w11.917", no_basic: "§w11.918" });

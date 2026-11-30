@@ -8,7 +8,7 @@ import { StaffRow, StaffActions, StaffBtn, useRunner, useStaffAsk } from "../../
 import { rpc, dtm, LTR } from "../../../api/staff-hr-b";
 import { Block, Hint, Pick, TextField, useLoad } from "./kit";
 import { t as tr } from "../../../i18n";
-import { lz } from "../../../i18n/lazy";
+import { lz } from "../../../i18n/lz";
 
 type Site = { id: string; name: string; mode: string; active: boolean; removed: boolean; school_id: string | null; admin_site_id: string | null; linked_at: string | null };
 type Dev = { id: string; site_id: string; name: string; serial_no: string; model: string; active: boolean; removed: boolean; last_contact_at: string | null; last_punch_at: string | null; legacy_device_id: string | null; unmatched: number; pins: number };

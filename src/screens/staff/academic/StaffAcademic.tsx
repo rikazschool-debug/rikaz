@@ -23,7 +23,7 @@ import { formatAcademicYear, ltr } from "./academicData";
 import { SUBJECT_PRESETS, subjectPresets } from "./subjectPresets";
 import { T } from "../../../theme/teacher";
 import { t as tr } from "../../../i18n";
-import { lz } from "../../../i18n/lazy";
+import { lz } from "../../../i18n/lz";
 
 const TAB_LABEL: Record<AcademicTab, string> = lz({ years: "§w11.89", structure: "§w11.90", sections: "§w11.91", subjects: "§w11.92", scopes: "§w11.93" });
 const opts = (rows: Row[] | null | undefined, label = "name") => (rows ?? []).map((r) => ({ value: String(r["id"]), label: String(r[label]) }));

@@ -17,7 +17,7 @@ import { fetchResults, type Row } from "../../../api/staff-academic";
 import { T } from "../../../theme/teacher";
 import { fmtDate, ltr } from "./academicData";
 import { t as tr } from "../../../i18n";
-import { lz } from "../../../i18n/lazy";
+import { lz } from "../../../i18n/lz";
 
 export const ENTRY_STATUS: Record<string, string> = lz({ missing: "§w11.291", score: "§w11.292", absent: "§w11.293", exempt: "§w11.294" });
 const val = (i: Row) => (i["status"] === "score" ? `${ltr(i["score"])} / ${ltr(i["max"])}` : ENTRY_STATUS[i["status"]] ?? "—");

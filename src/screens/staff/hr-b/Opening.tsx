@@ -10,7 +10,7 @@ import { shareXlsx } from "../../../lib/exportFile";
 import { LTR, hrMe, openApprove, openPreview, openSave, type OpenPreview, openCancel, openList, type HrMe, type OpenBatch, type PreviewRow } from "../../../api/staff-hr-b";
 import { Block, HrPage, Hint, Notice, Tabs, TextField, useLoad } from "./kit";
 import { t as tr } from "../../../i18n";
-import { lz } from "../../../i18n/lazy";
+import { lz } from "../../../i18n/lz";
 
 const COLS = lz({
   leave: [["employee_no", "§w11.488"], ["type", "§w11.847"], ["year", "§w11.110"], ["days", "§w11.848"]],

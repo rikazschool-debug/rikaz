@@ -11,7 +11,7 @@ import { sharePdfTable } from "../../../lib/exportFile";
 import { Block, DateField, Hint, HrPage, Pick, TextField, useLoad } from "./kit";
 import { t as tr } from "../../../i18n";
 import { fmtNumber } from "../../../i18n/core";
-import { lz } from "../../../i18n/lazy";
+import { lz } from "../../../i18n/lz";
 
 const ST: Record<string, string> = lz({ active: "§w11.1122", suspended: "§w11.1123", ended: "§w11.1124", approved: "§w11.154", pending: "§w11.423", rejected: "§w11.155", cancelled: "§w11.1125", draft: "§w11.182", open: "§w11.189", closed: "§w11.190", included: "§w11.1126", excluded: "§w11.1127", pending_link: "§w11.1128", paid: "§w11.1129", earning: "§w11.1092", deduction: "§w11.1093", employee: "§w11.682", dependent: "§w11.683", male: "§w11.1130", female: "§w11.1131", moved: "§w11.634", vacated: "§w11.635", returned: "§w11.1132", lost: "§w11.1133", damaged: "§w11.1134", transferred: "§w11.1135" });
 const TOT: Record<string, string> = lz({ count: "§w11.1136", gross: "§w11.930", deductions: "§w11.931", net: "§w11.932", earning: "§w11.1137", deduction: "§w11.931", hours: "§w11.1138", days: "§w11.782", amount: "§w11.1139", paid: "§w11.1034", remaining: "§w11.850", capacity: "§w11.116", occupied: "§w11.625", run_status: "§w11.985", version: "§w11.1140", payment: "§w11.1033", excluded: "§w11.1141" });

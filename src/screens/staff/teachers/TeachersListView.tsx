@@ -15,7 +15,7 @@ import { FilterButton, FormSheet, ltr, localPhone, presenceChips, usePresenceMap
 import type { Role } from "../../../api/types";
 import { ownsAccounts } from "../../../lib/staffCaps.teachers";
 import { t as tr } from "../../../i18n";
-import { lz } from "../../../i18n/lazy";
+import { lz } from "../../../i18n/lz";
 
 const PAGE = 25;
 const NONE = "__none";

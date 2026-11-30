@@ -19,7 +19,7 @@ import { T } from "../../../theme/teacher";
 import { formatAcademicYear, fmtDateTime, ltr } from "./academicData";
 import { ENTRY_STATUS } from "./StaffResults";
 import { t as tr } from "../../../i18n";
-import { lz } from "../../../i18n/lazy";
+import { lz } from "../../../i18n/lz";
 
 export const GB_STATUS: Record<string, string> = lz({ not_started: "§w11.181", draft: "§w11.182", submitted: "§w11.183", returned: "§w11.184", reviewed: "§w11.153", approved: "§w11.185", published: "§w11.186" });
 const GB_TONE: Record<string, StaffTone> = { not_started: "muted", draft: "muted", submitted: "amber", returned: "danger", reviewed: "blue", approved: "mint", published: "mint" };
