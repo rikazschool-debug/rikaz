@@ -1,3 +1,4 @@
+import { getLang, localeOf } from "@/i18n/core";
 /** الفصول الرقمية (إدارة): قائمة الشعب + فصل الشعبة (المقررات والمنشورات، الطلاب، أولياء الأمور، مجموعة الفصل).
  *  مصدر الويب: routes/app/classrooms.index.tsx، classrooms.section.$id.tsx، components/classroom-posts.tsx، classroom-room-tabs.ts.
  *  الصلاحيات: bt_classroom.view (حجب/منح)؛ الدور الافتراضي مدير/وكيل/رئيس قسم/مشرف. النشر والتعديل على المنشورات فقط لمعلم المقرر (is_course_teacher) كما في الويب. */
@@ -12,7 +13,7 @@ import { DataState } from "../../../components/StudentKit";
 import { useAuth } from "../../../hooks/useAuth";
 import { useStaffCan } from "../../../hooks/useStaffCan";
 import { useLoad } from "../../../hooks/useLoad";
-import { T } from "../../../theme/teacher";
+import { useTheme, useThemedStyles, type Theme } from "../../../theme/ThemeProvider";
 import { canViewClassrooms, REL, POST_STATUS, ROOM_TABS, roomTabsFor, type RoomTab } from "../../../lib/staffCaps.learning";
 import { addPostComment, createPostDraft, fetchClassroomPosts, fetchIsCourseTeacher, fetchPostComments, fetchSectionRoom, fetchSectionRooms, updatePost, type PostRow, type SectionRoomRow } from "../../../api/staff-learning";
 import { fileUrl } from "../../../api/family";
@@ -28,7 +29,7 @@ export const StaffClassrooms: React.FC<{ onBack: () => void }> = ({ onBack }) =>
   return room ? <Room id={room} onBack={() => setRoom(null)} /> : <Rooms onBack={onBack} onOpen={setRoom} />;
 };
 
-const Rooms: React.FC<{ onBack: () => void; onOpen: (id: string) => void }> = ({ onBack, onOpen }) => {
+const Rooms: React.FC<{ onBack: () => void; onOpen: (id: string) => void }> = ({ onBack, onOpen }) => { const th = useTheme(); 
   const { active } = useAuth();
   const school = active?.schoolId ?? "";
   const q = useLoad(() => fetchSectionRooms(school), [school]);
@@ -37,7 +38,7 @@ const Rooms: React.FC<{ onBack: () => void; onOpen: (id: string) => void }> = ({
   return (
     <SSubPage title={tr("wp5.StaffClassrooms.2")} subtitle={tr("wp5.StaffClassrooms.13")} onBack={onBack}>
       <SSearch value={term} onChange={setTerm} placeholder={tr("wp5.StaffClassrooms.3")} label={tr("wp5.StaffClassrooms.4")} />
-      {q.data?.length ? <AppText color={T.text2} style={{ fontSize: 12.5 }}>{tr("wp5.StaffClassrooms.5", { length: rows.length })}</AppText> : null}
+      {q.data?.length ? <AppText color={th.s.text2} style={{ fontSize: 12.5 }}>{tr("wp5.StaffClassrooms.5", { length: rows.length })}</AppText> : null}
       <StaffList loading={q.loading} error={q.error} rows={q.data?.length && !rows.length ? [] : rows} emptyTitle={q.data?.length ? tr("wp5.StaffClassrooms.6") : tr("wp5.StaffClassrooms.7")} onRetry={q.reload}
         render={(c: SectionRoomRow) => (
           <StaffRow key={c.id} icon={School} title={c.grade ?? c.title} onPress={() => onOpen(c.id)}
@@ -48,7 +49,7 @@ const Rooms: React.FC<{ onBack: () => void; onOpen: (id: string) => void }> = ({
   );
 };
 
-export const Room: React.FC<{ id: string; onBack: () => void; initialTab?: RoomTab }> = ({ id, onBack, initialTab }) => {
+export const Room: React.FC<{ id: string; onBack: () => void; initialTab?: RoomTab }> = ({ id, onBack, initialTab }) => { const th = useTheme(); 
   const q = useLoad(() => fetchSectionRoom(id), [id]);
   const [tab, setTab] = useState<RoomTab>(initialTab ?? "subjects");
   const [subj, setSubj] = useState<string | null>(null);
@@ -83,13 +84,13 @@ export const Room: React.FC<{ id: string; onBack: () => void; initialTab?: RoomT
             {cur === "students" ? (
               <View style={{ gap: 8 }}>
                 <SSection title={tr("wp5.StaffClassrooms.26", { v0: ltr(r.students?.length ?? 0) })} icon={Users} />
-                {r.students?.length ? r.students.map((n, i) => <SCard key={i}><AppText color={T.ink} style={{ fontSize: 13.5 }}>{`${ltr(i + 1)}. ${n}`}</AppText></SCard>) : <DataState empty emptyTitle={tr("wp5.StaffClassrooms.27")} />}
+                {r.students?.length ? r.students.map((n, i) => <SCard key={i}><AppText color={th.s.ink} style={{ fontSize: 13.5 }}>{`${ltr(i + 1)}. ${n}`}</AppText></SCard>) : <DataState empty emptyTitle={tr("wp5.StaffClassrooms.27")} />}
               </View>
             ) : null}
             {cur === "guardians" ? (
               <View style={{ gap: 8 }}>
                 <SSection title={tr("wp5.StaffClassrooms.28", { v0: ltr(new Set(r.guardians?.map((g) => g.name)).size) })} icon={UserRound} />
-                <AppText color={T.text2} style={{ fontSize: 12.5, lineHeight: 19 }}>{tr("wp5.StaffClassrooms.29")}</AppText>
+                <AppText color={th.s.text2} style={{ fontSize: 12.5, lineHeight: 19 }}>{tr("wp5.StaffClassrooms.29")}</AppText>
                 {r.guardians?.length ? r.guardians.map((g, i) => (
                   <StaffRow key={i} icon={UserRound} title={g.name} lines={[tr("wp5.StaffClassrooms.30", { child: g.child }), tr("wp5.StaffClassrooms.31", { v0: REL[g.relationship] ?? g.relationship })]}
                     chips={[g.verified ? { label: tr("wp5.StaffClassrooms.32"), tone: "mint" } : { label: tr("wp5.StaffClassrooms.33"), tone: "amber" }, g.account ? { label: tr("wp5.StaffClassrooms.34"), tone: "blue" } : { label: tr("wp5.StaffClassrooms.35"), tone: "muted" }]} />
@@ -108,7 +109,7 @@ export const Room: React.FC<{ id: string; onBack: () => void; initialTab?: RoomT
   );
 };
 
-const Posts: React.FC<{ classroom: string; course: string; school: string }> = ({ classroom, course, school }) => {
+const Posts: React.FC<{ classroom: string; course: string; school: string }> = ({ classroom, course, school }) => { const th = useTheme(); 
   const { session, active } = useAuth();
   const uid = session?.user.id;
   const teacher = useLoad(() => fetchIsCourseTeacher(course), [course]);
@@ -124,7 +125,7 @@ const Posts: React.FC<{ classroom: string; course: string; school: string }> = (
       {isT ? (
         <SCard>
           <View style={{ gap: 8 }}>
-            <AppText weight="extrabold" color={T.ink} style={{ fontSize: 14.5 }}>{tr("wp5.StaffClassrooms.44")}</AppText>
+            <AppText weight="extrabold" color={th.s.ink} style={{ fontSize: 14.5 }}>{tr("wp5.StaffClassrooms.44")}</AppText>
             <TextField label={tr("wp5.StaffClassrooms.45")} value={title} onChangeText={setTitle} />
             <TextField label={tr("wp5.StaffClassrooms.46")} value={body} onChangeText={setBody} multiline />
             <StaffActions><StaffBtn title={tr("wp5.StaffClassrooms.47")} disabled={busy || !title.trim()} onPress={() => void run(() => createPostDraft(classroom, school, title, body), tr("wp5.StaffClassrooms.48"), () => { setTitle(""); setBody(""); q.reload(); })} /></StaffActions>
@@ -159,20 +160,20 @@ const Post: React.FC<{ p: PostRow; files: { id: string; name: string; storage_pa
   );
 };
 
-const Comments: React.FC<{ post: PostRow }> = ({ post }) => {
+const Comments: React.FC<{ post: PostRow }> = ({ post }) => { const th = useTheme(); 
   const q = useLoad(() => fetchPostComments(post.id), [post.id]);
   const [body, setBody] = useState("");
   const { busy, run, node } = useRunner();
   return (
     <View style={{ gap: 6 }}>
-      {(q.data ?? []).map((c) => <AppText key={c.id} color={T.text2} style={{ fontSize: 12.5, lineHeight: 19 }}>{`${c.body} — ${new Date(c.created_at).toLocaleString("ar-SA-u-nu-latn", { timeZone: "Asia/Riyadh" })}`}</AppText>)}
+      {(q.data ?? []).map((c) => <AppText key={c.id} color={th.s.text2} style={{ fontSize: 12.5, lineHeight: 19 }}>{`${c.body} — ${new Date(c.created_at).toLocaleString(localeOf(getLang()), { timeZone: "Asia/Riyadh" })}`}</AppText>)}
       {post.comments_enabled ? (
         <View style={{ gap: 6 }}>
           {node}
           <TextField label={tr("wp5.StaffClassrooms.68")} value={body} onChangeText={setBody} />
           <StaffActions><StaffBtn title={tr("wp5.StaffClassrooms.69")} disabled={busy || !body.trim()} onPress={() => void run(() => addPostComment(post, body), tr("wp5.StaffClassrooms.70"), () => { setBody(""); q.reload(); })} /></StaffActions>
         </View>
-      ) : <AppText color={T.text2} style={{ fontSize: 12 }}>{tr("wp5.StaffClassrooms.71")}</AppText>}
+      ) : <AppText color={th.s.text2} style={{ fontSize: 12 }}>{tr("wp5.StaffClassrooms.71")}</AppText>}
     </View>
   );
 };

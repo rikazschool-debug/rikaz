@@ -9,7 +9,8 @@ import { SCard } from "../../../components/student/SKit";
 import { ChevronDown } from "../../../lib/icons";
 import { useRunner, useStaffAsk } from "../../../components/staff/StaffKit";
 import { useLoad } from "../../../hooks/useLoad";
-import { T } from "../../../theme/teacher";
+import { useTheme, useThemedStyles, type Theme } from "../../../theme/ThemeProvider";
+import { dk } from "../../../theme/dk";
 import {
   DAY_NAMES, addPeriod, addRoom, addUnavailability, deleteUnavailability, deletePeriod, fetchDaySetup, fetchLoads, fetchOptions, fetchScopeCourses, fetchTeacherOptions, fetchUnavailability, fetchYearTerm,
   saveCourse, saveLoad, savePeriodDays, saveStudyDays, saveSubsInDaily, setRoomActive, todayISO, type DaySetup, type Row,
@@ -21,27 +22,27 @@ import { tr } from "../../../i18n/tr";
 import { lazy } from "../../../i18n/lazyobj";
 const UNAV_KIND: Record<string, string> = lazy(() => ({ day: tr("wp5.Settings.1"), period: tr("wp5.Settings.2"), first: tr("wp5.Settings.3"), last: tr("wp5.Settings.4"), last2: tr("wp5.Settings.5") }));
 
-const Group: React.FC<{ title: string; hint?: string; open?: boolean; children: React.ReactNode }> = ({ title, hint, open, children }) => {
+const Group: React.FC<{ title: string; hint?: string; open?: boolean; children: React.ReactNode }> = ({ title, hint, open, children }) => { const th = useTheme(); const st = useThemedStyles(mk_st); 
   const [o, setO] = useState(!!open);
   return (
     <SCard>
       <Pressable accessibilityRole="button" accessibilityState={{ expanded: o }} accessibilityLabel={title} onPress={() => setO(!o)} style={st.gh}>
         <View style={{ flex: 1 }}>
-          <AppText weight="extrabold" color={T.ink} style={{ fontSize: 14.5, lineHeight: 22 }}>{title}</AppText>
-          {hint ? <AppText color="#6B7F79" style={{ fontSize: 12, lineHeight: 18 }}>{hint}</AppText> : null}
+          <AppText weight="extrabold" color={th.s.ink} style={{ fontSize: 14.5, lineHeight: 22 }}>{title}</AppText>
+          {hint ? <AppText color={th.x.subtitle} style={{ fontSize: 12, lineHeight: 18 }}>{hint}</AppText> : null}
         </View>
-        <ChevronDown size={20} color="#0F5145" style={o ? { transform: [{ rotate: "180deg" }] } : undefined} />
+        <ChevronDown size={20} color={th.x.link} style={o ? { transform: [{ rotate: "180deg" }] } : undefined} />
       </Pressable>
       {o ? <View style={{ gap: 10, marginTop: 6 }}>{children}</View> : null}
     </SCard>
   );
 };
 const ViewOnly: React.FC = () => <Notice tone="info">{tr("wp5.Settings.6")}</Notice>;
-const Toggle: React.FC<{ label: string; on: boolean; onPress?: () => void; disabled?: boolean }> = ({ label, on, onPress, disabled }) => (
+const Toggle: React.FC<{ label: string; on: boolean; onPress?: () => void; disabled?: boolean }> = ({ label, on, onPress, disabled }) => { const th = useTheme(); const st = useThemedStyles(mk_st); return (
   <Pressable accessibilityRole="button" accessibilityState={{ selected: on, disabled }} disabled={disabled} onPress={onPress} style={[st.tg, on && st.tgOn, disabled && { opacity: 0.6 }]}>
-    <AppText weight={on ? "bold" : "medium"} color={on ? "#FFFFFF" : "#4E6760"} style={{ fontSize: 12.5, lineHeight: 19 }}>{label}</AppText>
+    <AppText weight={on ? "bold" : "medium"} color={on ? dk(th, "#FFFFFF", "fg") : dk(th, "#4E6760", "fg")} style={{ fontSize: 12.5, lineHeight: 19 }}>{label}</AppText>
   </Pressable>
-);
+); };
 
 type Ctx = { school: string; role: string; perms: Record<string, boolean> | null };
 
@@ -81,7 +82,7 @@ export const SettingsTab: React.FC<Ctx> = ({ school, role, perms }) => {
   );
 };
 
-const DayAndRooms: React.FC<{ school: string; dayView: boolean; dayEdit: boolean; roomsView: boolean; roomsEdit: boolean }> = ({ school, dayView, dayEdit, roomsView, roomsEdit }) => {
+const DayAndRooms: React.FC<{ school: string; dayView: boolean; dayEdit: boolean; roomsView: boolean; roomsEdit: boolean }> = ({ school, dayView, dayEdit, roomsView, roomsEdit }) => { const th = useTheme(); const st = useThemedStyles(mk_st); 
   const q = useLoad(() => fetchDaySetup(school), [school]);
   const [p, setP] = useState({ name: "", start: "", end: "", kind: "lesson" });
   const [room, setRoom] = useState({ name: "", kind: "general", capacity: "" });
@@ -112,7 +113,7 @@ const DayAndRooms: React.FC<{ school: string; dayView: boolean; dayEdit: boolean
             const pd = (x["days"] as number[] | null) ?? null;
             return (
               <View key={x["id"]} style={st.item}>
-                <AppText color={T.ink} style={{ fontSize: 13, lineHeight: 20 }}>{x["sort_order"]}. {x["name"]}{x["kind"] === "break" ? tr("wp5.Settings.21") : ""} {LTR(`${hm(x["start_time"])}–${hm(x["end_time"])}`)}</AppText>
+                <AppText color={th.s.ink} style={{ fontSize: 13, lineHeight: 20 }}>{x["sort_order"]}. {x["name"]}{x["kind"] === "break" ? tr("wp5.Settings.21") : ""} {LTR(`${hm(x["start_time"])}–${hm(x["end_time"])}`)}</AppText>
                 {x["kind"] === "lesson" ? (
                   <View style={st.wrap}>
                     {d.studyDays.map((dd) => {
@@ -154,7 +155,7 @@ const DayAndRooms: React.FC<{ school: string; dayView: boolean; dayEdit: boolean
           {!roomsEdit ? <ViewOnly /> : null}
           {d.rooms.map((r) => (
             <View key={r["id"]} style={st.item}>
-              <AppText color={T.ink} style={{ fontSize: 13, lineHeight: 20 }}>{r["name"]} — {r["kind"] === "general" ? tr("wp5.Settings.42") : r["kind"]}{r["capacity"] ? tr("wp5.Settings.43", { v0: r["capacity"] }) : ""}</AppText>
+              <AppText color={th.s.ink} style={{ fontSize: 13, lineHeight: 20 }}>{r["name"]} — {r["kind"] === "general" ? tr("wp5.Settings.42") : r["kind"]}{r["capacity"] ? tr("wp5.Settings.43", { v0: r["capacity"] }) : ""}</AppText>
               {!r["is_active"] ? <SBadge label={tr("wp5.Settings.44")} tone="danger" /> : null}
               {roomsEdit ? <StaffActions><StaffBtn title={r["is_active"] ? tr("wp5.Settings.45") : tr("wp5.Settings.46")} variant="ghost" disabled={busy} onPress={() => run(() => setRoomActive(r["id"], !r["is_active"]), tr("wp5.Settings.22"), q.reload)} /></StaffActions> : null}
             </View>
@@ -201,24 +202,24 @@ const CourseReqs: React.FC<{ school: string; year: string; term: string; edit: b
     </Group>
   );
 };
-const CourseCard: React.FC<{ c: Row; days: number[]; kinds: string[]; edit: boolean; busy: boolean; save: (id: string, p: Row) => void }> = ({ c, days, kinds, edit, busy, save }) => {
+const CourseCard: React.FC<{ c: Row; days: number[]; kinds: string[]; edit: boolean; busy: boolean; save: (id: string, p: Row) => void }> = ({ c, days, kinds, edit, busy, save }) => { const th = useTheme(); const st = useThemedStyles(mk_st); 
   const [w, setW] = useState(String(c["weekly_periods"] ?? ""));
   const pr = (c["day_prefs"] as number[] | null) ?? [];
   return (
     <View style={st.item}>
-      <AppText weight="bold" color={T.ink} style={{ fontSize: 13.5, lineHeight: 21 }}>{c["label"]}</AppText>
-      <AppText color={c["live"].length ? T.text2 : T.danger} weight={c["live"].length ? "regular" : "bold"} style={{ fontSize: 12, lineHeight: 18 }}>{c["live"].length ? c["live"].map((a: Row) => a["teachers"]?.full_name).join(tr("wp5.Settings.64")) : tr("wp5.Settings.65")}</AppText>
+      <AppText weight="bold" color={th.s.ink} style={{ fontSize: 13.5, lineHeight: 21 }}>{c["label"]}</AppText>
+      <AppText color={c["live"].length ? th.s.text2 : th.s.danger} weight={c["live"].length ? "regular" : "bold"} style={{ fontSize: 12, lineHeight: 18 }}>{c["live"].length ? c["live"].map((a: Row) => a["teachers"]?.full_name).join(tr("wp5.Settings.64")) : tr("wp5.Settings.65")}</AppText>
       {edit ? (
         <>
           <TextField label={tr("wp5.Settings.66")} keyboardType="number-pad" ltr value={w} onChangeText={(v) => setW(v.replace(/[^0-9]/g, ""))} onBlur={() => w !== "" && Number(w) !== c["weekly_periods"] && save(c["id"], { weekly_periods: Math.min(20, Number(w)) })} />
           <SelectField label={tr("wp5.Settings.67")} value={c["daily_max"] != null ? String(c["daily_max"]) : ""} options={[{ value: "", label: tr("wp5.Settings.68") }, ...[1, 2, 3].map((n) => ({ value: String(n), label: String(n) }))]} onChange={(v) => save(c["id"], { daily_max: v ? Number(v) : null })} />
           <SelectField label={tr("wp5.Settings.69")} value={c["room_kind"] ?? ""} options={[{ value: "", label: tr("wp5.Settings.70") }, ...kinds.map((k) => ({ value: k, label: k }))]} onChange={(v) => save(c["id"], { room_kind: v || null })} />
           <Toggle label={tr("wp5.Settings.71")} on={!!c["needs_double"]} disabled={busy} onPress={() => save(c["id"], { needs_double: !c["needs_double"] })} />
-          <AppText color={T.text2} style={{ fontSize: 12, lineHeight: 18 }}>{tr("wp5.Settings.72")}</AppText>
+          <AppText color={th.s.text2} style={{ fontSize: 12, lineHeight: 18 }}>{tr("wp5.Settings.72")}</AppText>
           <View style={st.wrap}>{days.map((dd) => { const on = pr.includes(dd); return <Toggle key={dd} label={DAY_NAMES[dd]!} on={on} disabled={busy} onPress={() => { const n = on ? pr.filter((x) => x !== dd) : [...pr, dd].sort(); save(c["id"], { day_prefs: n.length ? n : null }); }} />; })}</View>
         </>
       ) : (
-        <AppText color={T.text2} style={{ fontSize: 12, lineHeight: 18 }}>{tr("wp5.Settings.73", { v0: LTR(c["weekly_periods"] ?? 0) })}{c["daily_max"] ?? tr("wp5.Settings.68")} — {c["needs_double"] ? tr("wp5.Settings.74") : ""}{tr("wp5.Settings.75")}{c["room_kind"] ?? tr("wp5.Settings.70")}{pr.length ? tr("wp5.Settings.76", { v0: pr.map((x) => DAY_NAMES[x]).join(tr("wp5.Settings.64")) }) : ""}
+        <AppText color={th.s.text2} style={{ fontSize: 12, lineHeight: 18 }}>{tr("wp5.Settings.73", { v0: LTR(c["weekly_periods"] ?? 0) })}{c["daily_max"] ?? tr("wp5.Settings.68")} — {c["needs_double"] ? tr("wp5.Settings.74") : ""}{tr("wp5.Settings.75")}{c["room_kind"] ?? tr("wp5.Settings.70")}{pr.length ? tr("wp5.Settings.76", { v0: pr.map((x) => DAY_NAMES[x]).join(tr("wp5.Settings.64")) }) : ""}
         </AppText>
       )}
     </View>
@@ -272,15 +273,15 @@ const Loads: React.FC<{ school: string; year: string; term: string; edit: boolea
     </Group>
   );
 };
-const LoadCard: React.FC<{ t: Row; ld: Row | undefined; req: number; nCourses: number; placed: number; subs: number; dept: string | undefined; edit: boolean; busy: boolean; onSave: (tid: string, w: string, d: string) => void }> = ({ t, ld, req, nCourses, placed, subs, dept, edit, busy, onSave }) => {
+const LoadCard: React.FC<{ t: Row; ld: Row | undefined; req: number; nCourses: number; placed: number; subs: number; dept: string | undefined; edit: boolean; busy: boolean; onSave: (tid: string, w: string, d: string) => void }> = ({ t, ld, req, nCourses, placed, subs, dept, edit, busy, onSave }) => { const th = useTheme(); const st = useThemedStyles(mk_st); 
   const [w, setW] = useState(ld ? String(ld["weekly_max"]) : "");
   const [d, setD] = useState(ld ? String(ld["daily_max"]) : "");
   const over = ld && req > ld["weekly_max"];
   return (
     <View style={st.item}>
-      <AppText weight="bold" color={T.ink} style={{ fontSize: 13.5, lineHeight: 21 }}>{t["full_name"]}{t["has_account"] === false ? tr("wp5.Settings.95") : ""}</AppText>
-      <AppText color={T.text2} style={{ fontSize: 12, lineHeight: 18 }}>{dept ?? "—"} — {t["status"] === "active" ? tr("wp5.Settings.96") : tr("wp5.Settings.97")}</AppText>
-      <AppText color={T.text2} style={{ fontSize: 12, lineHeight: 18 }}>{tr("wp5.Settings.98")}{nCourses ? LTR(req) : tr("wp5.Settings.99")}{tr("wp5.Settings.100", { v0: LTR(placed) })}{nCourses ? LTR(Math.max(0, req - placed)) : "—"}{tr("wp5.Settings.101", { v0: LTR(subs) })}</AppText>
+      <AppText weight="bold" color={th.s.ink} style={{ fontSize: 13.5, lineHeight: 21 }}>{t["full_name"]}{t["has_account"] === false ? tr("wp5.Settings.95") : ""}</AppText>
+      <AppText color={th.s.text2} style={{ fontSize: 12, lineHeight: 18 }}>{dept ?? "—"} — {t["status"] === "active" ? tr("wp5.Settings.96") : tr("wp5.Settings.97")}</AppText>
+      <AppText color={th.s.text2} style={{ fontSize: 12, lineHeight: 18 }}>{tr("wp5.Settings.98")}{nCourses ? LTR(req) : tr("wp5.Settings.99")}{tr("wp5.Settings.100", { v0: LTR(placed) })}{nCourses ? LTR(Math.max(0, req - placed)) : "—"}{tr("wp5.Settings.101", { v0: LTR(subs) })}</AppText>
       <View style={st.wrap}>
         {!ld && nCourses > 0 ? <SBadge label={tr("wp5.Settings.102")} tone="danger" /> : null}
         {over ? <SBadge label={tr("wp5.Settings.103", { v0: req - ld!["weekly_max"] })} tone="danger" /> : null}
@@ -291,12 +292,12 @@ const LoadCard: React.FC<{ t: Row; ld: Row | undefined; req: number; nCourses: n
           <TextField label={tr("wp5.Settings.105")} keyboardType="number-pad" ltr value={d} onChangeText={(v) => setD(v.replace(/[^0-9]/g, ""))} />
           <StaffActions><StaffBtn title={tr("wp5.Settings.106")} variant="secondary" disabled={busy} onPress={() => onSave(t["id"], w, d)} /></StaffActions>
         </>
-      ) : <AppText color={T.text2} style={{ fontSize: 12, lineHeight: 18 }}>{tr("wp5.Settings.107")}{ld ? LTR(ld["weekly_max"]) : tr("wp5.Settings.108")}{tr("wp5.Settings.109")}{ld ? LTR(ld["daily_max"]) : tr("wp5.Settings.108")}</AppText>}
+      ) : <AppText color={th.s.text2} style={{ fontSize: 12, lineHeight: 18 }}>{tr("wp5.Settings.107")}{ld ? LTR(ld["weekly_max"]) : tr("wp5.Settings.108")}{tr("wp5.Settings.109")}{ld ? LTR(ld["daily_max"]) : tr("wp5.Settings.108")}</AppText>}
     </View>
   );
 };
 
-const Availability: React.FC<{ school: string; edit: boolean }> = ({ school, edit }) => {
+const Availability: React.FC<{ school: string; edit: boolean }> = ({ school, edit }) => { const th = useTheme(); const st = useThemedStyles(mk_st); 
   const setup = useLoad(() => fetchDaySetup(school), [school]);
   const teachers = useLoad(() => fetchTeacherOptions(school), [school]);
   const list = useLoad(() => fetchUnavailability(school), [school]);
@@ -336,8 +337,8 @@ const Availability: React.FC<{ school: string; edit: boolean }> = ({ school, edi
       <SelectField label={tr("wp5.Settings.132")} value={filter} options={[{ value: "", label: tr("wp5.Settings.133") }, ...(teachers.data ?? [])]} onChange={setFilter} />
       {list.loading ? <DataState loading /> : list.error ? <DataState error onRetry={list.reload} /> : rows.map((u) => (
         <View key={u["id"]} style={st.item}>
-          <AppText color={T.ink} style={{ fontSize: 13, lineHeight: 20 }}>
-            <AppText weight="bold" color={T.ink}>{u["teachers"]?.full_name}</AppText> — {UNAV_KIND[u["kind"]] ?? u["kind"]}{u["kind"] === "period" ? ` (${u["periods"]?.name})` : ""} — {u["day"] == null ? tr("wp5.Settings.116") : DAY_NAMES[u["day"]]}
+          <AppText color={th.s.ink} style={{ fontSize: 13, lineHeight: 20 }}>
+            <AppText weight="bold" color={th.s.ink}>{u["teachers"]?.full_name}</AppText> — {UNAV_KIND[u["kind"]] ?? u["kind"]}{u["kind"] === "period" ? ` (${u["periods"]?.name})` : ""} — {u["day"] == null ? tr("wp5.Settings.116") : DAY_NAMES[u["day"]]}
           </AppText>
           <View style={st.wrap}>
             <SBadge label={u["hard"] ? tr("wp5.Settings.134") : tr("wp5.Settings.135")} tone={u["hard"] ? "danger" : "muted"} />
@@ -367,10 +368,10 @@ const SubPolicy: React.FC<{ school: string; edit: boolean }> = ({ school, edit }
   );
 };
 
-const st = StyleSheet.create({
+const mk_st = (th: Theme) => StyleSheet.create({
   gh: { flexDirection: "row", alignItems: "center", gap: 8 },
   wrap: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
-  item: { gap: 8, borderRadius: 16, borderWidth: 1, borderColor: "#E2E8F0", padding: 12 },
-  tg: { paddingHorizontal: 12, minHeight: 34, borderRadius: 999, backgroundColor: "#E6F3EE", alignItems: "center", justifyContent: "center", paddingVertical: 4 },
-  tgOn: { backgroundColor: "#0F5145" },
+  item: { gap: 8, borderRadius: 16, borderWidth: 1, borderColor: th.s.border, padding: 12 },
+  tg: { paddingHorizontal: 12, minHeight: 34, borderRadius: 999, backgroundColor: dk(th, "#E6F3EE", "bg"), alignItems: "center", justifyContent: "center", paddingVertical: 4 },
+  tgOn: { backgroundColor: th.s.primary },
 });

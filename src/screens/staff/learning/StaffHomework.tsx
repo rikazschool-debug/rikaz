@@ -11,7 +11,7 @@ import { DataState } from "../../../components/StudentKit";
 import { useAuth } from "../../../hooks/useAuth";
 import { useStaffCan } from "../../../hooks/useStaffCan";
 import { useLoad } from "../../../hooks/useLoad";
-import { T } from "../../../theme/teacher";
+import { useTheme, useThemedStyles, type Theme } from "../../../theme/ThemeProvider";
 import { canViewHomework, canViewTests, GRADE_STATUS, HW_STATUS, LATE_LABEL, SUB_FILTERS, SUB_STATUS, TYPE_LABEL, hwEventLabel, statusTone, subFilterFn, subFilterLabel, type SubFilter } from "../../../lib/staffCaps.learning";
 import { examAnswersText, fetchExamPaper, fetchFeedbackFiles, fetchHomeworkList, fetchHwCourses, fetchHwEvents, fetchHwFull, fetchHwSubmissions, safeHref, schoolTime, type HwListRow, type Row } from "../../../api/staff-learning";
 import { fileUrl } from "../../../api/family";
@@ -32,7 +32,7 @@ export const StaffTests: React.FC<{ onBack: () => void }> = ({ onBack }) => {
   return <HwList kind="test" onBack={onBack} />;
 };
 
-const HwList: React.FC<{ kind: "homework" | "test"; onBack: () => void }> = ({ kind, onBack }) => {
+const HwList: React.FC<{ kind: "homework" | "test"; onBack: () => void }> = ({ kind, onBack }) => { const th = useTheme(); 
   const { active } = useAuth();
   const school = active?.schoolId ?? "";
   const isTest = kind === "test";
@@ -57,7 +57,7 @@ const HwList: React.FC<{ kind: "homework" | "test"; onBack: () => void }> = ({ k
         <StaffBtn variant="secondary" title={tr("wp5.StaffHomework.9", { v0: status ? HW_STATUS[status] : allLabel() })} onPress={async () => { const c = await ask.choose(tr("wp5.StaffHomework.10"), [allLabel(), ...statuses.map(([, l]) => l)]); if (c === null) return; setStatus(c === allLabel() ? "" : statuses.find(([, l]) => l === c)?.[0] ?? ""); setPage(0); }} />
         {filtered ? <StaffBtn variant="ghost" title={tr("wp5.StaffHomework.11")} onPress={() => { setQ(""); setCourse(""); setStatus(""); setPage(0); }} /> : null}
       </StaffActions>
-      <AppText color={T.text2} style={{ fontSize: 12.5 }}>{`${ltr(total)} ${isTest ? tr("wp5.StaffHomework.12") : tr("wp5.StaffHomework.13")}`}</AppText>
+      <AppText color={th.s.text2} style={{ fontSize: 12.5 }}>{`${ltr(total)} ${isTest ? tr("wp5.StaffHomework.12") : tr("wp5.StaffHomework.13")}`}</AppText>
       <StaffList loading={list.loading} error={list.error} rows={rows} emptyTitle={filtered ? tr("wp5.StaffHomework.14") : isTest ? tr("wp5.StaffHomework.15") : tr("wp5.StaffHomework.16")} onRetry={list.reload}
         render={(h: HwListRow) => {
           const sub = h.submitted ?? 0; const tgt = h.targets ?? 0;
@@ -71,18 +71,18 @@ const HwList: React.FC<{ kind: "homework" | "test"; onBack: () => void }> = ({ k
       {total > 20 ? (
         <StaffActions>
           <StaffBtn variant="secondary" title={tr("wp5.StaffHomework.24")} disabled={page === 0} onPress={() => setPage(page - 1)} />
-          <AppText color={T.text2} style={{ fontSize: 12.5 }}>{`${ltr(page + 1)} / ${ltr(pages)}`}</AppText>
+          <AppText color={th.s.text2} style={{ fontSize: 12.5 }}>{`${ltr(page + 1)} / ${ltr(pages)}`}</AppText>
           <StaffBtn variant="secondary" title={tr("wp5.StaffHomework.25")} disabled={page + 1 >= pages} onPress={() => setPage(page + 1)} />
         </StaffActions>
       ) : null}
-      <AppText color={T.text2} style={{ fontSize: 11.5, lineHeight: 18 }}>{tr("wp5.StaffHomework.26")}</AppText>
+      <AppText color={th.s.text2} style={{ fontSize: 11.5, lineHeight: 18 }}>{tr("wp5.StaffHomework.26")}</AppText>
     </SSubPage>
   );
 };
 
 const open = async (f: { storage_path: string; name?: string }) => { const u = await fileUrl(f as never); if (u) void Linking.openURL(u); };
 
-export const HwDetail: React.FC<{ id: string; onBack: () => void }> = ({ id, onBack }) => {
+export const HwDetail: React.FC<{ id: string; onBack: () => void }> = ({ id, onBack }) => { const th = useTheme(); 
   const q = useLoad(() => fetchHwFull(id), [id]);
   const h = q.data;
   const isTest = h?.kind === "test";
@@ -101,17 +101,17 @@ export const HwDetail: React.FC<{ id: string; onBack: () => void }> = ({ id, onB
             </View>
             <SCard>
               <View style={{ gap: 6 }}>
-                <AppText color={T.ink} style={{ fontSize: 13.5 }}>{tr("wp5.StaffHomework.17", { v0: schoolTime(h.due_at) })}</AppText>
-                {h.publish_at ? <AppText color={T.text2} style={{ fontSize: 12.5 }}>{tr("wp5.StaffHomework.30", { v0: schoolTime(h.publish_at) })}</AppText> : null}
-                {h.late_policy ? <AppText color={T.text2} style={{ fontSize: 12.5 }}>{LATE_LABEL[h.late_policy] ?? h.late_policy}</AppText> : null}
-                {Array.isArray(h.submission_types) && h.submission_types.length ? <AppText color={T.text2} style={{ fontSize: 12.5 }}>{tr("wp5.StaffHomework.32", { v0: h.submission_types.map((x: string) => TYPE_LABEL[x] ?? x).join(tr("wp5.StaffHomework.31")) })}</AppText> : null}
-                {h.people?.author_name ? <AppText color={T.text2} style={{ fontSize: 12.5 }}>{tr("wp5.StaffHomework.34", { author_name: h.people.author_name, v1: h.people.author_is_current === false ? tr("wp5.StaffHomework.33") : "" })}</AppText> : null}
-                {h.people?.current_teachers?.length ? <AppText color={T.text2} style={{ fontSize: 12.5 }}>{tr("wp5.StaffHomework.35", { v0: h.people.current_teachers.join(tr("wp5.StaffHomework.31")) })}</AppText> : null}
+                <AppText color={th.s.ink} style={{ fontSize: 13.5 }}>{tr("wp5.StaffHomework.17", { v0: schoolTime(h.due_at) })}</AppText>
+                {h.publish_at ? <AppText color={th.s.text2} style={{ fontSize: 12.5 }}>{tr("wp5.StaffHomework.30", { v0: schoolTime(h.publish_at) })}</AppText> : null}
+                {h.late_policy ? <AppText color={th.s.text2} style={{ fontSize: 12.5 }}>{LATE_LABEL[h.late_policy] ?? h.late_policy}</AppText> : null}
+                {Array.isArray(h.submission_types) && h.submission_types.length ? <AppText color={th.s.text2} style={{ fontSize: 12.5 }}>{tr("wp5.StaffHomework.32", { v0: h.submission_types.map((x: string) => TYPE_LABEL[x] ?? x).join(tr("wp5.StaffHomework.31")) })}</AppText> : null}
+                {h.people?.author_name ? <AppText color={th.s.text2} style={{ fontSize: 12.5 }}>{tr("wp5.StaffHomework.34", { author_name: h.people.author_name, v1: h.people.author_is_current === false ? tr("wp5.StaffHomework.33") : "" })}</AppText> : null}
+                {h.people?.current_teachers?.length ? <AppText color={th.s.text2} style={{ fontSize: 12.5 }}>{tr("wp5.StaffHomework.35", { v0: h.people.current_teachers.join(tr("wp5.StaffHomework.31")) })}</AppText> : null}
               </View>
             </SCard>
             {h.status === "cancelled" && h.cancel_reason ? <Notice tone="warning" title={tr("wp5.StaffHomework.36")}>{h.cancel_reason}</Notice> : null}
-            {h.instructions ? <><SSection title={tr("wp5.StaffHomework.37")} icon={BookOpen} /><SCard><AppText color={T.ink} style={{ fontSize: 13.5, lineHeight: 21 }}>{h.instructions}</AppText></SCard></> : null}
-            {h.criteria ? <><SSection title={tr("wp5.StaffHomework.38")} icon={ClipboardList} /><SCard><AppText color={T.ink} style={{ fontSize: 13.5, lineHeight: 21 }}>{h.criteria}</AppText></SCard></> : null}
+            {h.instructions ? <><SSection title={tr("wp5.StaffHomework.37")} icon={BookOpen} /><SCard><AppText color={th.s.ink} style={{ fontSize: 13.5, lineHeight: 21 }}>{h.instructions}</AppText></SCard></> : null}
+            {h.criteria ? <><SSection title={tr("wp5.StaffHomework.38")} icon={ClipboardList} /><SCard><AppText color={th.s.ink} style={{ fontSize: 13.5, lineHeight: 21 }}>{h.criteria}</AppText></SCard></> : null}
             {safeHref(h.link) ? <StaffActions><StaffBtn variant="secondary" title={tr("wp5.StaffHomework.39")} onPress={() => void Linking.openURL(h.link)} /></StaffActions> : null}
             {h.files.length ? <StaffActions>{h.files.map((f) => <StaffBtn key={f.id} variant="secondary" title={`${f.name}`} onPress={() => void open(f)} />)}</StaffActions> : null}
             {isTest ? <Paper id={id} /> : null}
@@ -127,19 +127,19 @@ export const HwDetail: React.FC<{ id: string; onBack: () => void }> = ({ id, onB
   );
 };
 
-const Paper: React.FC<{ id: string }> = ({ id }) => {
+const Paper: React.FC<{ id: string }> = ({ id }) => { const th = useTheme(); 
   const q = useLoad(() => fetchExamPaper(id), [id]);
   const p = q.data;
   if (!p) return null;
   return (
     <View style={{ gap: 8 }}>
       <SSection title={tr("wp5.StaffHomework.47")} icon={FileText} />
-      <AppText color={T.text2} style={{ fontSize: 12.5 }}>{tr("wp5.StaffHomework.51", { v0: p.delivery === "paper" ? tr("wp5.StaffHomework.48") : tr("wp5.StaffHomework.49"), v1: p.duration_minutes ? tr("wp5.StaffHomework.50", { v0: ltr(p.duration_minutes) }) : "", v2: ltr(p.questions.length) })}</AppText>
+      <AppText color={th.s.text2} style={{ fontSize: 12.5 }}>{tr("wp5.StaffHomework.51", { v0: p.delivery === "paper" ? tr("wp5.StaffHomework.48") : tr("wp5.StaffHomework.49"), v1: p.duration_minutes ? tr("wp5.StaffHomework.50", { v0: ltr(p.duration_minutes) }) : "", v2: ltr(p.questions.length) })}</AppText>
       {p.hidden ? <Notice tone="info">{tr("wp5.StaffHomework.52")}</Notice> : p.questions.map((x, i) => (
         <SCard key={i}>
           <View style={{ gap: 4 }}>
-            <AppText weight="extrabold" color={T.ink} style={{ fontSize: 13.5, lineHeight: 21 }}>{`${ltr(i + 1)}. ${x.prompt} (${ltr(x.points)})`}</AppText>
-            {x.options.map((o, j) => <AppText key={j} color={x.correct?.includes(j) ? T.ink : T.text2} weight={x.correct?.includes(j) ? "extrabold" : "regular"} style={{ fontSize: 12.5 }}>{`${String.fromCharCode(65 + j)}) ${o}${x.correct?.includes(j) ? " ✓" : ""}`}</AppText>)}
+            <AppText weight="extrabold" color={th.s.ink} style={{ fontSize: 13.5, lineHeight: 21 }}>{`${ltr(i + 1)}. ${x.prompt} (${ltr(x.points)})`}</AppText>
+            {x.options.map((o, j) => <AppText key={j} color={x.correct?.includes(j) ? th.s.ink : th.s.text2} weight={x.correct?.includes(j) ? "extrabold" : "regular"} style={{ fontSize: 12.5 }}>{`${String.fromCharCode(65 + j)}) ${o}${x.correct?.includes(j) ? " ✓" : ""}`}</AppText>)}
           </View>
         </SCard>
       ))}
@@ -170,29 +170,29 @@ const Subs: React.FC<{ id: string; isTest: boolean }> = ({ id, isTest }) => {
   );
 };
 
-const Student: React.FC<{ r: Row; isTest: boolean; onBack: () => void }> = ({ r, isTest, onBack }) => {
+const Student: React.FC<{ r: Row; isTest: boolean; onBack: () => void }> = ({ r, isTest, onBack }) => { const th = useTheme(); 
   const gid = r["grade"]?.["id"] as string | undefined;
   const fb = useLoad(() => (gid ? fetchFeedbackFiles(gid) : Promise.resolve([])), [gid]);
   return (
     <View style={{ gap: 8 }}>
       <StaffActions><StaffBtn variant="ghost" title={tr("wp5.StaffHomework.61")} onPress={onBack} /></StaffActions>
       <SSection title={r["students"]?.["full_name"] ?? tr("wp5.StaffHomework.62")} icon={UserRound} />
-      <AppText color={T.text2} style={{ fontSize: 12.5 }}>{`${SUB_STATUS[r["sub"]?.["status"] ?? "none"]}${r["grade"] ? ` · ${GRADE_STATUS[r["grade"].status] ?? ""}` : ""}`}</AppText>
-      {r["grade"]?.["score"] != null ? <SCard><AppText color={T.ink} style={{ fontSize: 14 }}>{tr("wp5.StaffHomework.59", { v0: ltr(r["grade"]["score"]) })}</AppText></SCard> : null}
-      {r["grade"]?.["feedback"] ? <SCard><AppText color={T.ink} style={{ fontSize: 13.5, lineHeight: 21 }}>{tr("wp5.StaffHomework.63", { v0: r["grade"]["feedback"] })}</AppText></SCard> : null}
+      <AppText color={th.s.text2} style={{ fontSize: 12.5 }}>{`${SUB_STATUS[r["sub"]?.["status"] ?? "none"]}${r["grade"] ? ` · ${GRADE_STATUS[r["grade"].status] ?? ""}` : ""}`}</AppText>
+      {r["grade"]?.["score"] != null ? <SCard><AppText color={th.s.ink} style={{ fontSize: 14 }}>{tr("wp5.StaffHomework.59", { v0: ltr(r["grade"]["score"]) })}</AppText></SCard> : null}
+      {r["grade"]?.["feedback"] ? <SCard><AppText color={th.s.ink} style={{ fontSize: 13.5, lineHeight: 21 }}>{tr("wp5.StaffHomework.63", { v0: r["grade"]["feedback"] })}</AppText></SCard> : null}
       {(r["atts"] as Row[]).map((a) => (
         <SCard key={a["id"] ?? a["attempt_no"]}>
           <View style={{ gap: 4 }}>
-            <AppText weight="extrabold" color={T.ink} style={{ fontSize: 13.5 }}>{tr("wp5.StaffHomework.65", { v0: ltr(a["attempt_no"]), v1: a["is_late"] ? tr("wp5.StaffHomework.64") : "" })}</AppText>
-            <AppText color={T.text2} style={{ fontSize: 12 }}>{schoolTime(a["submitted_at"])}</AppText>
-            {a["body"] ? <AppText color={T.ink} style={{ fontSize: 13, lineHeight: 20 }}>{isTest ? examAnswersText(String(a["body"])) : String(a["body"])}</AppText> : null}
+            <AppText weight="extrabold" color={th.s.ink} style={{ fontSize: 13.5 }}>{tr("wp5.StaffHomework.65", { v0: ltr(a["attempt_no"]), v1: a["is_late"] ? tr("wp5.StaffHomework.64") : "" })}</AppText>
+            <AppText color={th.s.text2} style={{ fontSize: 12 }}>{schoolTime(a["submitted_at"])}</AppText>
+            {a["body"] ? <AppText color={th.s.ink} style={{ fontSize: 13, lineHeight: 20 }}>{isTest ? examAnswersText(String(a["body"])) : String(a["body"])}</AppText> : null}
             {safeHref(a["link"]) ? <StaffBtn variant="secondary" title={tr("wp5.StaffHomework.66")} onPress={() => void Linking.openURL(a["link"])} /> : null}
           </View>
         </SCard>
       ))}
       {(r["files"] as Row[]).map((x) => <StaffBtn key={x["files"]["id"]} variant="secondary" title={x["files"]["name"]} onPress={() => void open(x["files"])} />)}
       {(fb.data ?? []).map((x) => <StaffBtn key={x.id} variant="secondary" title={tr("wp5.StaffHomework.67", { name: x.name })} onPress={() => void open(x)} />)}
-      {!(r["atts"] as Row[]).length ? <AppText color={T.text2} style={{ fontSize: 12.5 }}>{tr("wp5.StaffHomework.68")}</AppText> : null}
+      {!(r["atts"] as Row[]).length ? <AppText color={th.s.text2} style={{ fontSize: 12.5 }}>{tr("wp5.StaffHomework.68")}</AppText> : null}
     </View>
   );
 };

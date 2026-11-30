@@ -1,3 +1,4 @@
+import { getLang, localeOf } from "@/i18n/core";
 import { tr } from "../../../../i18n/tr";
 import { lazy } from "../../../../i18n/lazyobj";
 // الإشراف التربوي (sv_*): النموذج المشترك. مصدر الويب: src/components/supervision/model.ts (missingFields تطابق private._sv_missing على الخادم).
@@ -64,7 +65,7 @@ export function riyadhParts(iso: string | null | undefined): { date: string; tim
 }
 export function fromRiyadh(date: string, time: string): string | null { return date ? new Date(`${date}T${time || "00:00"}:00+03:00`).toISOString() : null; }
 export function riyadhText(iso: string | null | undefined): string {
-  if (!iso) return "—"; return new Intl.DateTimeFormat("ar-SA-u-ca-gregory-nu-latn", { timeZone: "Asia/Riyadh", dateStyle: "medium", timeStyle: "short" }).format(new Date(iso)) + tr("wp5.model.41");
+  if (!iso) return "—"; return new Intl.DateTimeFormat(localeOf(getLang(), true), { timeZone: "Asia/Riyadh", dateStyle: "medium", timeStyle: "short" }).format(new Date(iso)) + tr("wp5.model.41");
 }
 export const recordNo = (id: string) => `SV-${id.replace(/-/g, "").slice(0, 8).toUpperCase()}`;
 export const sourceLine = (src: SvSource) => (src.type === "official" ? tr("wp5.model.42", { title: (src.title) ?? "", issuer: (src.issuer) ?? "" }) : src.refs?.length ? tr("wp5.model.43") : tr("wp5.model.44"));

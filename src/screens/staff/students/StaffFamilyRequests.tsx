@@ -15,7 +15,7 @@ import { useLoad } from "../../../hooks/useLoad";
 import { dateTimeAr } from "./format";
 import { useDebounced } from "./hooks";
 import { Pager, Panel, Sheet, ltr } from "./kit";
-import { T } from "../../../theme/teacher";
+import { useTheme, useThemedStyles, type Theme } from "../../../theme/ThemeProvider";
 
 import { tr } from "../../../i18n/tr";
 const date = (v: unknown) => dateTimeAr(v ? String(v) : null);
@@ -64,7 +64,7 @@ export const StaffFamilyRequests: React.FC<{ onBack: () => void }> = ({ onBack }
   );
 };
 
-export const Detail: React.FC<{ id: string; decideSchools: string[]; onChanged: () => void }> = ({ id, decideSchools, onChanged }) => {
+export const Detail: React.FC<{ id: string; decideSchools: string[]; onChanged: () => void }> = ({ id, decideSchools, onChanged }) => { const th = useTheme(); 
   const q = useLoad(() => fetchFamilyRequestDetail(id), [id]);
   const [status, setStatus] = useState("accepted"); const [response, setResponse] = useState(""); const [reason, setReason] = useState("");
   const ask = useStaffAsk(); const { busy, run, node } = useRunner();
@@ -80,18 +80,18 @@ export const Detail: React.FC<{ id: string; decideSchools: string[]; onChanged: 
   return (
     <>
       {node}
-      <AppText weight="extrabold" color={T.ink} style={{ fontSize: 14.5, lineHeight: 22 }}>{`${ltr(r["ref"])} · ${q.data?.["student"] ?? ""} · ${FAMILY_REQUEST_KINDS[r["kind"]] ?? r["kind"]}`}</AppText>
-      <AppText color={T.ink} style={{ fontSize: 13.5, lineHeight: 22 }}>{r["body"]}</AppText>
-      <AppText weight="bold" color={T.text2} style={{ fontSize: 13 }}>{FAMILY_STATES[r["status"]] ?? r["status"]}</AppText>
-      {r["response"] ? <AppText color={T.ink} style={{ fontSize: 13 }}>{tr("wp5.StaffFamilyRequests.24", { v0: r["response"] })}</AppText> : null}
-      {r["rejection_reason"] ? <AppText color={T.ink} style={{ fontSize: 13 }}>{tr("wp5.StaffFamilyRequests.25", { v0: r["rejection_reason"] })}</AppText> : null}
+      <AppText weight="extrabold" color={th.s.ink} style={{ fontSize: 14.5, lineHeight: 22 }}>{`${ltr(r["ref"])} · ${q.data?.["student"] ?? ""} · ${FAMILY_REQUEST_KINDS[r["kind"]] ?? r["kind"]}`}</AppText>
+      <AppText color={th.s.ink} style={{ fontSize: 13.5, lineHeight: 22 }}>{r["body"]}</AppText>
+      <AppText weight="bold" color={th.s.text2} style={{ fontSize: 13 }}>{FAMILY_STATES[r["status"]] ?? r["status"]}</AppText>
+      {r["response"] ? <AppText color={th.s.ink} style={{ fontSize: 13 }}>{tr("wp5.StaffFamilyRequests.24", { v0: r["response"] })}</AppText> : null}
+      {r["rejection_reason"] ? <AppText color={th.s.ink} style={{ fontSize: 13 }}>{tr("wp5.StaffFamilyRequests.25", { v0: r["rejection_reason"] })}</AppText> : null}
       {((q.data?.["history"] as Row[] | undefined) ?? []).length ? (
         <Panel title={tr("wp5.StaffFamilyRequests.27")}>
           {((q.data?.["history"] as Row[]) ?? []).map((h) => (
             <View key={h["id"]} style={{ gap: 2 }}>
-              <AppText weight="bold" color={T.ink} style={{ fontSize: 12.5 }}>{`${FAMILY_STATES[h["status"]] ?? h["status"]} · ${h["actor_name"] ?? tr("wp5.StaffFamilyRequests.26")} · ${date(h["created_at"])}`}</AppText>
-              {h["response"] ? <AppText color={T.text2} style={{ fontSize: 12.5 }}>{h["response"]}</AppText> : null}
-              {h["rejection_reason"] ? <AppText color={T.text2} style={{ fontSize: 12.5 }}>{h["rejection_reason"]}</AppText> : null}
+              <AppText weight="bold" color={th.s.ink} style={{ fontSize: 12.5 }}>{`${FAMILY_STATES[h["status"]] ?? h["status"]} · ${h["actor_name"] ?? tr("wp5.StaffFamilyRequests.26")} · ${date(h["created_at"])}`}</AppText>
+              {h["response"] ? <AppText color={th.s.text2} style={{ fontSize: 12.5 }}>{h["response"]}</AppText> : null}
+              {h["rejection_reason"] ? <AppText color={th.s.text2} style={{ fontSize: 12.5 }}>{h["rejection_reason"]}</AppText> : null}
             </View>
           ))}
         </Panel>

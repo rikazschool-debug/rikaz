@@ -8,7 +8,7 @@ import { accessPreview, bulkActions, bulkRun, BULK_LABEL, fetchSectionOptions, p
 import { useLoad } from "../../../hooks/useLoad";
 import { formatAcademicYearAr } from "./format";
 import { Sheet } from "./kit";
-import { T } from "../../../theme/teacher";
+import { useTheme, useThemedStyles, type Theme } from "../../../theme/ThemeProvider";
 
 import { tr } from "../../../i18n/tr";
 /** نص الأثر في نافذة التأكيد؛ الأرقام من الخادم (pp_access_preview) لا من الواجهة. */
@@ -26,7 +26,7 @@ function effectText(action: string, p: AccessPreview) {
 export const BulkBar: React.FC<{
   kind: PersonKind; school: string; caps: PpCaps; tags: Tag[]; canPlace: boolean; count: number; all: boolean; total: number; pageCount: number; names: (id: string) => string | undefined;
   onPage: () => void; onAll: () => void; onClear: () => void; resolveIds: () => Promise<string[]>; onDone: () => void;
-}> = ({ kind, school, caps, tags, canPlace, count, all, total, pageCount, names, onPage, onAll, onClear, resolveIds, onDone }) => {
+}> = ({ kind, school, caps, tags, canPlace, count, all, total, pageCount, names, onPage, onAll, onClear, resolveIds, onDone }) => { const th = useTheme(); 
   const [action, setAction] = useState("");
   const [tag, setTag] = useState("");
   const [section, setSection] = useState("");
@@ -64,7 +64,7 @@ export const BulkBar: React.FC<{
   };
   return (
     <SCard>
-      <AppText weight="extrabold" color={T.ink} style={{ fontSize: 14 }}>{all ? tr("wp5.BulkBar.22", { total }) : tr("wp5.BulkBar.23", { count })}</AppText>
+      <AppText weight="extrabold" color={th.s.ink} style={{ fontSize: 14 }}>{all ? tr("wp5.BulkBar.22", { total }) : tr("wp5.BulkBar.23", { count })}</AppText>
       <StaffActions>
         <StaffBtn title={tr("wp5.BulkBar.24", { pageCount })} variant="secondary" onPress={onPage} />
         {!all && total > pageCount ? <StaffBtn title={tr("wp5.BulkBar.25", { total })} variant="secondary" onPress={onAll} /> : null}
@@ -81,12 +81,12 @@ export const BulkBar: React.FC<{
       {node}
       <Sheet visible={!!report} title={tr("wp5.BulkBar.42", { v0: report?.title ?? "" })} onClose={() => setReport(null)}>
         {report ? (<>
-          {report.out.repeat ? <AppText color={T.text2} style={{ fontSize: 12.5 }}>{tr("wp5.BulkBar.36")}</AppText> : null}
-          <AppText weight="bold" color={T.ink} style={{ fontSize: 13.5 }}>{tr("wp5.BulkBar.37", { ok: report.out.ok, refused: report.out.refused, failed: report.out.failed })}</AppText>
+          {report.out.repeat ? <AppText color={th.s.text2} style={{ fontSize: 12.5 }}>{tr("wp5.BulkBar.36")}</AppText> : null}
+          <AppText weight="bold" color={th.s.ink} style={{ fontSize: 13.5 }}>{tr("wp5.BulkBar.37", { ok: report.out.ok, refused: report.out.refused, failed: report.out.failed })}</AppText>
           {report.out.results.map((r) => (
             <View key={r.id} style={{ gap: 2 }}>
-              <AppText color={T.ink} style={{ fontSize: 13 }}>{`${names(r.id) ?? tr("wp5.BulkBar.38")} — ${r.status === "ok" ? tr("wp5.BulkBar.39") : r.status === "refused" ? tr("wp5.BulkBar.40") : tr("wp5.BulkBar.41")}`}</AppText>
-              {r.reason ? <AppText color="#6B7F79" style={{ fontSize: 11.5, lineHeight: 17 }}>{r.reason}</AppText> : null}
+              <AppText color={th.s.ink} style={{ fontSize: 13 }}>{`${names(r.id) ?? tr("wp5.BulkBar.38")} — ${r.status === "ok" ? tr("wp5.BulkBar.39") : r.status === "refused" ? tr("wp5.BulkBar.40") : tr("wp5.BulkBar.41")}`}</AppText>
+              {r.reason ? <AppText color={th.x.subtitle} style={{ fontSize: 11.5, lineHeight: 17 }}>{r.reason}</AppText> : null}
             </View>
           ))}
         </>) : null}

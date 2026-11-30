@@ -9,7 +9,7 @@ import { useLoad } from "../../../hooks/useLoad";
 
 import { dateTimeAr, formatAcademicYearAr } from "./format";
 import { Flags, KV, Panel, Sheet, TagChip } from "./kit";
-import { T } from "../../../theme/teacher";
+import { useTheme, useThemedStyles, type Theme } from "../../../theme/ThemeProvider";
 
 import { tr } from "../../../i18n/tr";
 import { lazy } from "../../../i18n/lazyobj";
@@ -22,7 +22,7 @@ export const PersonCardSheet: React.FC<{ kind: PersonKind; id: string | null; ta
   <Sheet visible={!!id} title={tr("wp5.PersonCardSheet.12")} onClose={onClose} tall>{id ? <Body kind={kind} id={id} tags={tags} onChanged={onChanged} /> : null}</Sheet>
 );
 
-const Body: React.FC<{ kind: PersonKind; id: string; tags: Tag[]; onChanged: () => void }> = ({ kind, id, tags, onChanged }) => {
+const Body: React.FC<{ kind: PersonKind; id: string; tags: Tag[]; onChanged: () => void }> = ({ kind, id, tags, onChanged }) => { const th = useTheme(); 
   const q = useLoad(() => fetchCard(kind, id), [kind, id]);
   const ask = useStaffAsk();
   const { busy, run, node } = useRunner();
@@ -37,8 +37,8 @@ const Body: React.FC<{ kind: PersonKind; id: string; tags: Tag[]; onChanged: () 
     <>
       {node}
       <View>
-        <AppText weight="extrabold" color={T.ink} style={{ fontSize: 15, lineHeight: 23 }}>{c.display_name || c.full_name}</AppText>
-        <AppText color={T.text2} style={{ fontSize: 12.5, lineHeight: 19 }}>{`${c.full_name} · ${KIND_ONE[kind]}${c.status ? ` · ${STATUS[c.status] ?? c.status}` : ""}`}</AppText>
+        <AppText weight="extrabold" color={th.s.ink} style={{ fontSize: 15, lineHeight: 23 }}>{c.display_name || c.full_name}</AppText>
+        <AppText color={th.s.text2} style={{ fontSize: 12.5, lineHeight: 19 }}>{`${c.full_name} · ${KIND_ONE[kind]}${c.status ? ` · ${STATUS[c.status] ?? c.status}` : ""}`}</AppText>
       </View>
       <Panel title={tr("wp5.PersonCardSheet.22")}>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
@@ -47,22 +47,22 @@ const Body: React.FC<{ kind: PersonKind; id: string; tags: Tag[]; onChanged: () 
           <KV k={tr("wp5.PersonCardSheet.18")} v={!c.has_login ? tr("wp5.PersonCardSheet.19") : c.account?.length ? c.account.map((a) => (a.active ? tr("wp5.PersonCardSheet.1") : tr("wp5.PersonCardSheet.2"))).join(tr("wp5.PersonCardSheet.16")) : tr("wp5.PersonCardSheet.20")} />
         </View>
         {kind === "student" ? <Study id={id} /> : null}
-        <AppText color="#6B7F79" style={{ fontSize: 11.5, lineHeight: 17 }}>{tr("wp5.PersonCardSheet.21")}</AppText>
+        <AppText color={th.x.subtitle} style={{ fontSize: 11.5, lineHeight: 17 }}>{tr("wp5.PersonCardSheet.21")}</AppText>
       </Panel>
       {kind === "guardian" || kind === "student" ? <Relations kind={kind} id={id} /> : null}
       <Panel title={tr("wp5.PersonCardSheet.29")} hint={tr("wp5.PersonCardSheet.30")}>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-          {c.tags.length ? c.tags.map((t) => <TagChip key={t.id} tag={t} onRemove={c.caps.tags_assign ? async () => { if (await ask.confirm(tr("wp5.PersonCardSheet.23", { name: t.name }), undefined, tr("wp5.PersonCardSheet.24"))) void setTag(t.id, false); } : undefined} />) : <AppText color="#6B7F79" style={{ fontSize: 12.5 }}>{tr("wp5.PersonCardSheet.25")}</AppText>}
+          {c.tags.length ? c.tags.map((t) => <TagChip key={t.id} tag={t} onRemove={c.caps.tags_assign ? async () => { if (await ask.confirm(tr("wp5.PersonCardSheet.23", { name: t.name }), undefined, tr("wp5.PersonCardSheet.24"))) void setTag(t.id, false); } : undefined} />) : <AppText color={th.x.subtitle} style={{ fontSize: 12.5 }}>{tr("wp5.PersonCardSheet.25")}</AppText>}
         </View>
         {c.caps.tags_assign && free.length > 0 ? <StaffActions><StaffBtn title={tr("wp5.PersonCardSheet.26")} variant="secondary" disabled={busy} onPress={() => choose(tr("wp5.PersonCardSheet.27"), free.map((t) => t.id), (v) => void setTag(v, true), (v) => free.find((t) => t.id === v)?.name ?? v)} /></StaffActions> : null}
-        {c.caps.tags_assign && free.length === 0 && c.tags.length === 0 ? <AppText color="#6B7F79" style={{ fontSize: 12, lineHeight: 18 }}>{tr("wp5.PersonCardSheet.28")}</AppText> : null}
+        {c.caps.tags_assign && free.length === 0 && c.tags.length === 0 ? <AppText color={th.x.subtitle} style={{ fontSize: 12, lineHeight: 18 }}>{tr("wp5.PersonCardSheet.28")}</AppText> : null}
       </Panel>
       {c.caps.notes_view ? <Notes c={c} kind={kind} id={id} onChange={refresh} ask={ask} /> : null}
       <Panel title={tr("wp5.PersonCardSheet.32")}>
-        {c.events.length === 0 ? <AppText color="#6B7F79" style={{ fontSize: 12.5 }}>{tr("wp5.PersonCardSheet.31")}</AppText> : c.events.map((e, i) => (
+        {c.events.length === 0 ? <AppText color={th.x.subtitle} style={{ fontSize: 12.5 }}>{tr("wp5.PersonCardSheet.31")}</AppText> : c.events.map((e, i) => (
           <View key={i}>
-            <AppText weight="bold" color={T.ink} style={{ fontSize: 13 }}>{EV_TITLE[e.title] ?? e.title}</AppText>
-            <AppText color="#6B7F79" style={{ fontSize: 11.5, lineHeight: 17 }}>{`${when(e.at)} · ${e.by}${e.status ? ` · ${e.status}` : ""}`}</AppText>
+            <AppText weight="bold" color={th.s.ink} style={{ fontSize: 13 }}>{EV_TITLE[e.title] ?? e.title}</AppText>
+            <AppText color={th.x.subtitle} style={{ fontSize: 11.5, lineHeight: 17 }}>{`${when(e.at)} · ${e.by}${e.status ? ` · ${e.status}` : ""}`}</AppText>
           </View>
         ))}
       </Panel>
@@ -80,7 +80,7 @@ const Study: React.FC<{ id: string }> = ({ id }) => {
   return <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>{items.map(([k, v]) => <KV key={k} k={k} v={v} />)}</View>;
 };
 
-const Notes: React.FC<{ c: Card; kind: PersonKind; id: string; onChange: () => void; ask: ReturnType<typeof useStaffAsk> }> = ({ c, kind, id, onChange, ask }) => {
+const Notes: React.FC<{ c: Card; kind: PersonKind; id: string; onChange: () => void; ask: ReturnType<typeof useStaffAsk> }> = ({ c, kind, id, onChange, ask }) => { const th = useTheme(); 
   const [body, setBody] = useState("");
   const [school, setSchool] = useState(c.caps.note_schools[0]?.id ?? "");
   const [choose, chooseNode] = useChoose();
@@ -98,10 +98,10 @@ const Notes: React.FC<{ c: Card; kind: PersonKind; id: string; onChange: () => v
           </StaffActions>
         </View>
       ) : null}
-      {(c.notes ?? []).length === 0 ? <AppText color="#6B7F79" style={{ fontSize: 12.5 }}>{tr("wp5.PersonCardSheet.48")}</AppText> : c.notes!.map((n) => (
-        <View key={n.id} style={{ backgroundColor: "#FFFFFF", borderRadius: 14, padding: 10, gap: 4 }}>
-          <AppText color={T.ink} style={{ fontSize: 13, lineHeight: 20 }}>{n.body}</AppText>
-          <AppText color="#6B7F79" style={{ fontSize: 11.5, lineHeight: 17 }}>{`${n.by} · ${when(n.at)}${n.school ? ` · ${n.school}` : ""}${n.edited ? tr("wp5.PersonCardSheet.49") : ""}`}</AppText>
+      {(c.notes ?? []).length === 0 ? <AppText color={th.x.subtitle} style={{ fontSize: 12.5 }}>{tr("wp5.PersonCardSheet.48")}</AppText> : c.notes!.map((n) => (
+        <View key={n.id} style={{ backgroundColor: th.s.surface, borderRadius: 14, padding: 10, gap: 4 }}>
+          <AppText color={th.s.ink} style={{ fontSize: 13, lineHeight: 20 }}>{n.body}</AppText>
+          <AppText color={th.x.subtitle} style={{ fontSize: 11.5, lineHeight: 17 }}>{`${n.by} · ${when(n.at)}${n.school ? ` · ${n.school}` : ""}${n.edited ? tr("wp5.PersonCardSheet.49") : ""}`}</AppText>
           {n.can_edit ? (
             <StaffActions>
               <StaffBtn title={tr("wp5.PersonCardSheet.50")} variant="secondary" disabled={busy} onPress={async () => { const v = await ask.askText({ title: tr("wp5.PersonCardSheet.51"), message: tr("wp5.PersonCardSheet.52"), label: tr("wp5.PersonCardSheet.41"), confirm: tr("wp5.PersonCardSheet.53") }); if (v) await run(() => editNote(n.id, v), tr("wp5.PersonCardSheet.54"), onChange); }} />
@@ -115,18 +115,18 @@ const Notes: React.FC<{ c: Card; kind: PersonKind; id: string; onChange: () => v
   );
 };
 
-const Relations: React.FC<{ kind: "guardian" | "student"; id: string }> = ({ kind, id }) => {
+const Relations: React.FC<{ kind: "guardian" | "student"; id: string }> = ({ kind, id }) => { const th = useTheme(); 
   const g = kind === "guardian";
   const q = useLoad(() => fetchRelations(kind, id), [kind, id]);
   return (
     <Panel title={`${g ? tr("wp5.PersonCardSheet.74") : tr("wp5.PersonCardSheet.75")}${q.data ? ` (${q.data.length})` : ""}`}>
-      {q.loading && !q.data ? <DataState loading /> : q.error ? <DataState error onRetry={q.reload} /> : !q.data?.length ? <AppText color="#6B7F79" style={{ fontSize: 12.5 }}>{g ? tr("wp5.PersonCardSheet.60") : tr("wp5.PersonCardSheet.61")}</AppText> : q.data.map((l: Row) => {
+      {q.loading && !q.data ? <DataState loading /> : q.error ? <DataState error onRetry={q.reload} /> : !q.data?.length ? <AppText color={th.x.subtitle} style={{ fontSize: 12.5 }}>{g ? tr("wp5.PersonCardSheet.60") : tr("wp5.PersonCardSheet.61")}</AppText> : q.data.map((l: Row) => {
         const flags = [{ label: REL[l["relationship"]] ?? l["relationship"] ?? "—" }, ...(l["verified"] ? [{ label: tr("wp5.PersonCardSheet.62"), tone: "mint" as const }] : []), ...(l["can_follow"] ? [{ label: tr("wp5.PersonCardSheet.63"), tone: "mint" as const }] : []), ...(l["can_pickup"] ? [{ label: tr("wp5.PersonCardSheet.64"), tone: "blue" as const }] : [])];
         if (g) {
           const s = l["students"] ?? {}; const e = (s.enrollments as Row[] | undefined)?.find((x) => x["status"] === "active"); const sec = e?.["sections"];
           return (
-            <View key={l["id"]} style={{ backgroundColor: "#FFFFFF", borderRadius: 14, padding: 10, gap: 8 }}>
-              <AppText weight="bold" color={T.ink} style={{ fontSize: 13.5 }}>{s.full_name}</AppText>
+            <View key={l["id"]} style={{ backgroundColor: th.s.surface, borderRadius: 14, padding: 10, gap: 8 }}>
+              <AppText weight="bold" color={th.s.ink} style={{ fontSize: 13.5 }}>{s.full_name}</AppText>
               <Flags items={flags} />
               <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
                 <KV k={tr("wp5.PersonCardSheet.34")} v={sec?.grades?.stages?.name} /><KV k={tr("wp5.PersonCardSheet.35")} v={sec?.grades?.name} /><KV k={tr("wp5.PersonCardSheet.65")} v={sec?.name ?? (e ? "" : tr("wp5.PersonCardSheet.38"))} /><KV k={tr("wp5.PersonCardSheet.66")} v={STATUS[s.status] ?? s.status} />
@@ -137,8 +137,8 @@ const Relations: React.FC<{ kind: "guardian" | "student"; id: string }> = ({ kin
         }
         const p = l["guardians"] ?? {};
         return (
-          <View key={l["id"]} style={{ backgroundColor: "#FFFFFF", borderRadius: 14, padding: 10, gap: 8 }}>
-            <AppText weight="bold" color={T.ink} style={{ fontSize: 13.5 }}>{p.full_name}</AppText>
+          <View key={l["id"]} style={{ backgroundColor: th.s.surface, borderRadius: 14, padding: 10, gap: 8 }}>
+            <AppText weight="bold" color={th.s.ink} style={{ fontSize: 13.5 }}>{p.full_name}</AppText>
             <Flags items={flags} />
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
               <KV k={tr("wp5.PersonCardSheet.67")} v={p.national_id} isLtr /><KV k={tr("wp5.PersonCardSheet.69")} v={p.phone} isLtr /><KV k={tr("wp5.PersonCardSheet.70")} v={p.email} isLtr /><KV k={tr("wp5.PersonCardSheet.71")} v={p.user_id ? tr("wp5.PersonCardSheet.72") : tr("wp5.PersonCardSheet.73")} />

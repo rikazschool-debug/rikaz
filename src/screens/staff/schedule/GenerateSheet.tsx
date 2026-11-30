@@ -6,7 +6,7 @@ import { DataState } from "../../../components/StudentKit";
 import { useStaffAsk } from "../../../components/staff/StaffKit";
 import { useLoad, errorText } from "../../../hooks/useLoad";
 import { SCard } from "../../../components/student/SKit";
-import { T } from "../../../theme/teacher";
+import { useTheme, useThemedStyles, type Theme } from "../../../theme/ThemeProvider";
 import { genApply, genFinish, genIgnore, genStart, ttInput, type Row } from "../../../api/staff-schedule";
 import { readiness, verify, type TTInput } from "./ttModel";
 import { solve, type SolveResult, type Weights } from "./ttSolver";
@@ -25,7 +25,7 @@ const PRIORITY: Record<string, { label: string; w: Partial<Weights> }> = lazy(()
 
 /** التوليد التلقائي (generate-panel في الويب): فحص الجاهزية ← تشغيل المحرك ← معاينة ← تطبيق/إعادة/تجاهل.
  *  المحرك نفسه (ttSolver) يعمل على خيط الواجهة بدل Web Worker؛ الخادم يعيد فحص البصمة وكل حصة عند التطبيق. */
-export const GenerateSheet: React.FC<{ tt: Row; open: boolean; onClose: () => void; onApplied: () => void }> = ({ tt, open, onClose, onApplied }) => {
+export const GenerateSheet: React.FC<{ tt: Row; open: boolean; onClose: () => void; onApplied: () => void }> = ({ tt, open, onClose, onApplied }) => { const th = useTheme(); 
   const [mode, setMode] = useState<"fill" | "redistribute">("fill");
   const [limit, setLimit] = useState("20");
   const [prio, setPrio] = useState("spread");
@@ -84,13 +84,13 @@ export const GenerateSheet: React.FC<{ tt: Row; open: boolean; onClose: () => vo
           <SCard>
             <Title>{tr("wp5.GenerateSheet.20")}</Title>
             {input.loading ? <DataState loading /> : input.error ? <DataState error onRetry={input.reload} /> : !issues.length ? (
-              <AppText color={T.primary} style={{ fontSize: 12.5, lineHeight: 19 }}>{tr("wp5.GenerateSheet.21")}</AppText>
-            ) : issues.map((i, k) => <AppText key={k} color={i.level === "block" ? T.danger : T.text2} style={{ fontSize: 12.5, lineHeight: 19 }}>{i.level === "block" ? tr("wp5.GenerateSheet.22") : tr("wp5.GenerateSheet.23")}{i.text}</AppText>)}
+              <AppText color={th.s.primary} style={{ fontSize: 12.5, lineHeight: 19 }}>{tr("wp5.GenerateSheet.21")}</AppText>
+            ) : issues.map((i, k) => <AppText key={k} color={i.level === "block" ? th.s.danger : th.s.text2} style={{ fontSize: 12.5, lineHeight: 19 }}>{i.level === "block" ? tr("wp5.GenerateSheet.22") : tr("wp5.GenerateSheet.23")}{i.text}</AppText>)}
           </SCard>
           {busy ? (
             <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }} accessibilityRole="progressbar">
-              <ActivityIndicator color={T.primary} />
-              <AppText color={T.text2} style={{ fontSize: 13, lineHeight: 20 }}>{tr("wp5.GenerateSheet.24", { limit })}</AppText>
+              <ActivityIndicator color={th.s.primary} />
+              <AppText color={th.s.text2} style={{ fontSize: 13, lineHeight: 20 }}>{tr("wp5.GenerateSheet.24", { limit })}</AppText>
             </View>
           ) : <StaffActions><StaffBtn title={tr("wp5.GenerateSheet.25")} disabled={!input.data || blocks.length > 0} onPress={start} /></StaffActions>}
         </>
@@ -100,22 +100,22 @@ export const GenerateSheet: React.FC<{ tt: Row; open: boolean; onClose: () => vo
             <SBadge label={STATUS[res.status].label} tone={STATUS[res.status].tone} />
             <Hint>{tr("wp5.GenerateSheet.26", { length: res.slots.length, v1: (res.ms / 1000).toFixed(1) })}</Hint>
           </View>
-          <AppText color={T.ink} style={{ fontSize: 13, lineHeight: 20 }}>{res.note}</AppText>
+          <AppText color={th.s.ink} style={{ fontSize: 13, lineHeight: 20 }}>{res.note}</AppText>
           <Banner tone={indep.length ? "danger" : "ok"}>{indep.length ? tr("wp5.GenerateSheet.27", { length: indep.length }) : tr("wp5.GenerateSheet.28")}</Banner>
-          {indep.slice(0, 10).map((x) => <AppText key={x} color={T.danger} style={{ fontSize: 12, lineHeight: 18 }}>{x}</AppText>)}
+          {indep.slice(0, 10).map((x) => <AppText key={x} color={th.s.danger} style={{ fontSize: 12, lineHeight: 18 }}>{x}</AppText>)}
           <SCard>
             <Title>{tr("wp5.GenerateSheet.29", { length: res.perCourse.filter((p) => p.placed < p.required || !!p.reason).length })}</Title>
             {[...res.perCourse].sort((a, b) => (a.placed >= a.required ? 1 : 0) - (b.placed >= b.required ? 1 : 0)).map((p) => (
-              <AppText key={p.course_id} color={p.placed < p.required ? T.danger : T.text2} style={{ fontSize: 12, lineHeight: 18 }}>{tr("wp5.GenerateSheet.30", { subject: p.subject, section: p.section, required: p.required, placed: p.placed })}{p.reason ? ` — ${p.reason}` : p.placed >= p.required ? " ✓" : ""}</AppText>
+              <AppText key={p.course_id} color={p.placed < p.required ? th.s.danger : th.s.text2} style={{ fontSize: 12, lineHeight: 18 }}>{tr("wp5.GenerateSheet.30", { subject: p.subject, section: p.section, required: p.required, placed: p.placed })}{p.reason ? ` — ${p.reason}` : p.placed >= p.required ? " ✓" : ""}</AppText>
             ))}
           </SCard>
           <SCard>
             <Title>{tr("wp5.GenerateSheet.31")}</Title>
-            {res.teacherLoads.map((t) => <AppText key={t.teacher_id} color={T.text2} style={{ fontSize: 12, lineHeight: 18 }}>{tr("wp5.GenerateSheet.32", { name: t.name })}{t.weekly_max ?? tr("wp5.GenerateSheet.33")}{tr("wp5.GenerateSheet.34", { before: t.before, after: t.after })}</AppText>)}
+            {res.teacherLoads.map((t) => <AppText key={t.teacher_id} color={th.s.text2} style={{ fontSize: 12, lineHeight: 18 }}>{tr("wp5.GenerateSheet.32", { name: t.name })}{t.weekly_max ?? tr("wp5.GenerateSheet.33")}{tr("wp5.GenerateSheet.34", { before: t.before, after: t.after })}</AppText>)}
           </SCard>
           <SCard>
             <Title>{tr("wp5.GenerateSheet.35", { length: res.softMisses.length })}</Title>
-            {res.softMisses.map((x) => <AppText key={x} color={T.text2} style={{ fontSize: 12, lineHeight: 18 }}>☆ {x}</AppText>)}
+            {res.softMisses.map((x) => <AppText key={x} color={th.s.text2} style={{ fontSize: 12, lineHeight: 18 }}>☆ {x}</AppText>)}
             {!res.softMisses.length ? <Hint>{tr("wp5.GenerateSheet.36")}</Hint> : null}
           </SCard>
           <StaffActions>

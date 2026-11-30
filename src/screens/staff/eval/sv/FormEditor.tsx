@@ -7,7 +7,8 @@ import { AppText, TextField } from "../../../../components/ui";
 import { SelectField } from "../../../../components/SelectField";
 import { StaffBtn as Button, StaffActions, useRunner, useStaffAsk } from "../../../../components/staff/StaffKit";
 import { rpc } from "../../../../api/staff-eval";
-import { T } from "../../../../theme/teacher";
+import { useTheme, useThemedStyles, type Theme } from "../../../../theme/ThemeProvider";
+import { dk } from "../../../../theme/dk";
 import { Tog } from "./ui";
 import { fieldType } from "./forms";
 import type { FieldType, SvField, SvForm, SvSpec } from "./model";
@@ -18,7 +19,7 @@ const lines = (s: string) => s.split("\n").map((x) => x.trim()).filter(Boolean);
 const mv = <X,>(a: X[], i: number, d: number) => { const b = [...a]; const j = i + d; if (j < 0 || j >= b.length) return b; [b[i], b[j]] = [b[j]!, b[i]!]; return b; };
 function newKey(spec: SvSpec) { const used = new Set(spec.sections.flatMap((s) => s.fields.map((f) => f.key))); let i = 1; while (used.has(`f${i}`)) i++; return `f${i}`; }
 
-export function FormEditor({ f, branch, onSaved }: { f: SvForm; branch: boolean; onSaved: () => void }) {
+export function FormEditor({ f, branch, onSaved }: { f: SvForm; branch: boolean; onSaved: () => void }) { const th = useTheme(); 
   const [title, setTitle] = useState(f.title); const [purpose, setPurpose] = useState(f.purpose); const [acc, setAcc] = useState(f.acceptance);
   const [spec, setSpec] = useState<SvSpec>(f.spec); const [open, setOpen] = useState<string | null>(null);
   const ask = useStaffAsk(); const { busy, run, node } = useRunner();
@@ -30,14 +31,14 @@ export function FormEditor({ f, branch, onSaved }: { f: SvForm; branch: boolean;
   return (
     <View style={{ gap: 10 }}><SSection title={tr("wp5.FormEditor.3", { v0: branch ? tr("wp5.FormEditor.2") : "" })} />
       {node}{ask.node}
-      <AppText color={T.text2} style={{ fontSize: 12, lineHeight: 20 }}>{branch ? tr("wp5.FormEditor.4") : ""}{tr("wp5.FormEditor.5")}</AppText>
+      <AppText color={th.s.text2} style={{ fontSize: 12, lineHeight: 20 }}>{branch ? tr("wp5.FormEditor.4") : ""}{tr("wp5.FormEditor.5")}</AppText>
       <TextField label={tr("wp5.FormEditor.6")} value={title} onChangeText={setTitle} />
       <TextField label={tr("wp5.FormEditor.7")} value={purpose} onChangeText={setPurpose} multiline />
       <TextField label={tr("wp5.FormEditor.8")} value={acc} onChangeText={setAcc} multiline />
       <Tog label={tr("wp5.FormEditor.9")} on={!!spec.steps} set={(v) => setSpec({ ...spec, steps: v })} />
       <Tog label={tr("wp5.FormEditor.10")} on={!!spec.print?.section_breaks} set={(v) => setSpec({ ...spec, print: { ...spec.print, section_breaks: v } })} />
       {secs.map((s, si) => (
-        <View key={si} style={{ gap: 8, borderWidth: 1, borderColor: "#D6ECE3", borderRadius: 16, padding: 10 }}>
+        <View key={si} style={{ gap: 8, borderWidth: 1, borderColor: dk(th, "#D6ECE3", "line"), borderRadius: 16, padding: 10 }}>
           <TextField label={tr("wp5.FormEditor.11", { v0: si + 1 })} value={s.title} onChangeText={(v) => setSecs(secs.map((x, i) => (i === si ? { ...x, title: v } : x)))} />
           <StaffActions>
             <Button title={tr("wp5.FormEditor.12")} variant="ghost" disabled={si === 0} onPress={() => setSecs(mv(secs, si, -1))} />
@@ -47,9 +48,9 @@ export function FormEditor({ f, branch, onSaved }: { f: SvForm; branch: boolean;
           {s.fields.map((x, fi) => {
             const id = `${si}-${x.key}`; const isOpen = open === id; const prev = earlier(si, fi);
             return (
-              <View key={x.key} style={{ gap: 6, backgroundColor: "#F4FAF7", borderRadius: 12, padding: 8 }}>
+              <View key={x.key} style={{ gap: 6, backgroundColor: dk(th, "#F4FAF7", "bg"), borderRadius: 12, padding: 8 }}>
                 <TextField label={tr("wp5.FormEditor.18")} value={x.label} onChangeText={(v) => setField(si, fi, { label: v })} />
-                <AppText color={T.text2} style={{ fontSize: 12 }}>{fieldType(x.type)}{x.required ? tr("wp5.FormEditor.19") : ""}{x.when ? tr("wp5.FormEditor.20") : ""}{x.private ? tr("wp5.FormEditor.21") : ""}</AppText>
+                <AppText color={th.s.text2} style={{ fontSize: 12 }}>{fieldType(x.type)}{x.required ? tr("wp5.FormEditor.19") : ""}{x.when ? tr("wp5.FormEditor.20") : ""}{x.private ? tr("wp5.FormEditor.21") : ""}</AppText>
                 <StaffActions>
                   <Button title={tr("wp5.FormEditor.12")} variant="ghost" disabled={fi === 0} onPress={() => setSecs(secs.map((y, i) => (i === si ? { ...y, fields: mv(y.fields, fi, -1) } : y)))} />
                   <Button title={tr("wp5.FormEditor.13")} variant="ghost" disabled={fi === s.fields.length - 1} onPress={() => setSecs(secs.map((y, i) => (i === si ? { ...y, fields: mv(y.fields, fi, 1) } : y)))} />

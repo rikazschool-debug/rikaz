@@ -7,7 +7,7 @@ import { DataState } from "../../../components/StudentKit";
 import { StaffList, useRunner, useStaffAsk } from "../../../components/staff/StaffKit";
 import { useLoad } from "../../../hooks/useLoad";
 import { useAuth } from "../../../hooks/useAuth";
-import { T } from "../../../theme/teacher";
+import { useTheme, useThemedStyles, type Theme } from "../../../theme/ThemeProvider";
 import {
   DAY_NAMES, activateTimetable, addSlot, applyFilter, byCell, createDraft, deleteSlot, discardDraft, dowOf, fetchApprovedAssignments, fetchCurrentTimetable, fetchDaySetup, fetchMyTeacherIds, fetchOptions,
   fetchScope, fetchSlots, fetchTimetables, fetchWeekSubs, publishTimetable, setPinned, slotLabel, startRevision, todayISO, validateTimetable, weekDates, type Row,
@@ -42,7 +42,7 @@ type Ctx = { school: string; role: string; userId: string; departmentId: string 
 export const TimetableTab: React.FC<Ctx> = (c) => (isDraftEditor(c.role, c.perms) ? <Manager {...c} /> : <Viewer {...c} />);
 
 /* ============ العارض: الجدول المنشور حسب النطاق ============ */
-const Viewer: React.FC<Ctx> = ({ school, role, userId, departmentId, perms }) => {
+const Viewer: React.FC<Ctx> = ({ school, role, userId, departmentId, perms }) => { const th = useTheme(); 
   const [date, setDate] = useState(todayISO());
   const [day, setDay] = useState<number | null>(null);
   const [filter, setFilter] = useState("");
@@ -94,7 +94,7 @@ const Viewer: React.FC<Ctx> = ({ school, role, userId, departmentId, perms }) =>
       {myCover.length > 0 ? (
         <SCard>
           <Title>{tr("wp5.Timetable.22")}</Title>
-          {myCover.map((x) => { const s = allSlots.get(x["slot_id"]); const l = s ? slotLabel(s) : null; return <AppText key={x["id"]} color={T.text2} style={{ fontSize: 12.5, lineHeight: 19 }}>{x["date"]} — {s?.["periods"]?.name} — {l?.subject} — {l?.section}</AppText>; })}
+          {myCover.map((x) => { const s = allSlots.get(x["slot_id"]); const l = s ? slotLabel(s) : null; return <AppText key={x["id"]} color={th.s.text2} style={{ fontSize: 12.5, lineHeight: 19 }}>{x["date"]} — {s?.["periods"]?.name} — {l?.subject} — {l?.section}</AppText>; })}
           <Hint>{tr("wp5.Timetable.23")}</Hint>
         </SCard>
       ) : null}
@@ -104,7 +104,7 @@ const Viewer: React.FC<Ctx> = ({ school, role, userId, departmentId, perms }) =>
 };
 
 /* ============ المحرر: مسودات، تحرير، توليد، فحص، نشر، إصدارات ============ */
-const Manager: React.FC<Ctx> = ({ school, role, perms }) => {
+const Manager: React.FC<Ctx> = ({ school, role, perms }) => { const th = useTheme(); 
   const can = (a: "view" | "create" | "edit" | "generate" | "publish" | "revise") => canDraft(role, perms, a);
   const setup = useLoad(() => fetchDaySetup(school), [school]);
   const tts = useLoad(() => fetchTimetables(school), [school]);
@@ -167,9 +167,9 @@ const Manager: React.FC<Ctx> = ({ school, role, perms }) => {
         <SCard>
           <Title>{tr("wp5.Timetable.45")}</Title>
           {(tts.data ?? []).map((t) => (
-            <SCard key={t["id"]} onPress={() => setSel(t["id"])} label={t["name"]} style={t["id"] === sel ? { borderWidth: 1.5, borderColor: T.primary } : undefined}>
-              <AppText weight="bold" color={T.ink} style={{ fontSize: 13.5, lineHeight: 21 }}>{t["name"]}</AppText>
-              <AppText color={T.text2} style={{ fontSize: 12, lineHeight: 18 }}>{ttLabel(t)}</AppText>
+            <SCard key={t["id"]} onPress={() => setSel(t["id"])} label={t["name"]} style={t["id"] === sel ? { borderWidth: 1.5, borderColor: th.s.primary } : undefined}>
+              <AppText weight="bold" color={th.s.ink} style={{ fontSize: 13.5, lineHeight: 21 }}>{t["name"]}</AppText>
+              <AppText color={th.s.text2} style={{ fontSize: 12, lineHeight: 18 }}>{ttLabel(t)}</AppText>
             </SCard>
           ))}
           {!tts.data?.length ? <Hint>{tr("wp5.Timetable.46")}</Hint> : null}
@@ -222,11 +222,11 @@ const Manager: React.FC<Ctx> = ({ school, role, perms }) => {
           {problems ? (
             <Banner tone={problems.length ? "danger" : "ok"}>{problems.length ? tr("wp5.Timetable.76", { length: problems.length }) : tr("wp5.Timetable.77")}</Banner>
           ) : null}
-          {problems?.map((p, i) => <AppText key={i} color={T.text2} style={{ fontSize: 12.5, lineHeight: 19 }}>• {p["message"]}</AppText>)}
+          {problems?.map((p, i) => <AppText key={i} color={th.s.text2} style={{ fontSize: 12.5, lineHeight: 19 }}>• {p["message"]}</AppText>)}
           {slots.loading ? <DataState loading /> : slots.error ? <DataState error onRetry={slots.reload} /> : (
             <DayGrid days={d.studyDays} periods={d.periods} day={curDay} onDay={setDay} cell={(dd, p) => {
               const pd = p["days"] as number[] | null;
-              if (pd && !pd.includes(dd)) return <AppText color="#6B7F79" style={{ fontSize: 12, lineHeight: 18 }}>{tr("wp5.Timetable.78")}</AppText>;
+              if (pd && !pd.includes(dd)) return <AppText color={th.x.subtitle} style={{ fontSize: 12, lineHeight: 18 }}>{tr("wp5.Timetable.78")}</AppText>;
               const here = cells.get(`${dd}|${p["id"]}`) ?? NONE;
               return (
                 <>

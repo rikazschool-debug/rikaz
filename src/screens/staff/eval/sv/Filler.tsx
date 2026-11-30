@@ -7,7 +7,8 @@ import { DateField } from "../../../../components/DateField";
 import { TimeField } from "../../../../components/TimeField";
 import { SelectField } from "../../../../components/SelectField";
 import { StaffBtn as Button, StaffActions } from "../../../../components/staff/StaffKit";
-import { T } from "../../../../theme/teacher";
+import { useTheme, useThemedStyles, type Theme } from "../../../../theme/ThemeProvider";
+import { dk } from "../../../../theme/dk";
 import { ltr } from "../kit";
 import { fromRiyadh, NA, NL, riyadhParts, riyadhText, shown, type SvField, type SvSpec } from "./model";
 
@@ -21,25 +22,25 @@ const COLS: Record<string, { k: string; l: string; t?: string }[]> = lazy(() => 
   recs: [{ k: "text", l: tr("wp5.Filler.9") }, { k: "follow_due", l: tr("wp5.Filler.10"), t: "date" }],
 }));
 
-export const Filler: React.FC<{ spec: SvSpec; data: Data; onChange?: (d: Data) => void; readOnly?: boolean; missing?: string[]; only?: number; hidePrivate?: boolean; people?: { id: string; name: string }[] }> = ({ spec, data, onChange, readOnly, missing = [], only, hidePrivate, people }) => {
+export const Filler: React.FC<{ spec: SvSpec; data: Data; onChange?: (d: Data) => void; readOnly?: boolean; missing?: string[]; only?: number; hidePrivate?: boolean; people?: { id: string; name: string }[] }> = ({ spec, data, onChange, readOnly, missing = [], only, hidePrivate, people }) => { const th = useTheme(); const st = useThemedStyles(mk_st); 
   const set = (k: string, v: unknown) => onChange?.({ ...data, [k]: v });
   return (
     <View style={{ gap: 12 }}>
       {spec.sections.map((sec, si) => (only !== undefined && only !== si) || (hidePrivate && sec.fields.every((f) => f.private)) ? null : (
         <View key={si} style={st.sec}>
-          <AppText weight="extrabold" color={T.ink} style={{ fontSize: 14.5, lineHeight: 22 }}>{sec.title}</AppText>
+          <AppText weight="extrabold" color={th.s.ink} style={{ fontSize: 14.5, lineHeight: 22 }}>{sec.title}</AppText>
           {sec.fields.filter((f) => shown(f, data) && !(hidePrivate && f.private)).map((f) => {
             const miss = missing.some((m) => m === f.label || m.startsWith(f.label + " ") || m.startsWith(f.label + ":"));
             const dep = f.when ? spec.sections.flatMap((x) => x.fields).find((x) => x.key === f.when?.field)?.label ?? f.when.field : null;
             return (
               <View key={f.key} style={{ gap: 4 }}>
-                <AppText weight="bold" color={T.ink} style={{ fontSize: 13, lineHeight: 20 }}>{f.label}{f.required ? " *" : ""}</AppText>
-                {f.when ? <AppText color={T.text2} style={{ fontSize: 11 }}>{tr("wp5.Filler.11", { dep: dep ?? "" })}{f.when.in ? f.when.in.join(tr("wp5.Filler.12")) : f.when.eq}</AppText> : null}
-                {f.private ? <View style={st.priv}><Lock size={12} color={T.text2} /><AppText color={T.text2} style={{ fontSize: 11 }}>{tr("wp5.Filler.13")}</AppText></View> : null}
+                <AppText weight="bold" color={th.s.ink} style={{ fontSize: 13, lineHeight: 20 }}>{f.label}{f.required ? " *" : ""}</AppText>
+                {f.when ? <AppText color={th.s.text2} style={{ fontSize: 11 }}>{tr("wp5.Filler.11", { dep: dep ?? "" })}{f.when.in ? f.when.in.join(tr("wp5.Filler.12")) : f.when.eq}</AppText> : null}
+                {f.private ? <View style={st.priv}><Lock size={12} color={th.s.text2} /><AppText color={th.s.text2} style={{ fontSize: 11 }}>{tr("wp5.Filler.13")}</AppText></View> : null}
                 <FieldInput f={f} v={data[f.key]} set={(v) => set(f.key, v)} ro={!!readOnly} plan={!!spec.sv3_plan} people={people} />
-                {f.help ? <AppText color={T.text2} style={{ fontSize: 11.5, lineHeight: 17 }}>{f.help}</AppText> : null}
-                {f.example && !readOnly ? <AppText color={T.text2} style={{ fontSize: 11.5 }}>{tr("wp5.Filler.14", { example: f.example })}</AppText> : null}
-                {miss && !readOnly ? <AppText color="#E11D48" style={{ fontSize: 11.5 }}>{tr("wp5.Filler.15")}</AppText> : null}
+                {f.help ? <AppText color={th.s.text2} style={{ fontSize: 11.5, lineHeight: 17 }}>{f.help}</AppText> : null}
+                {f.example && !readOnly ? <AppText color={th.s.text2} style={{ fontSize: 11.5 }}>{tr("wp5.Filler.14", { example: f.example })}</AppText> : null}
+                {miss && !readOnly ? <AppText color={th.s.danger} style={{ fontSize: 11.5 }}>{tr("wp5.Filler.15")}</AppText> : null}
               </View>
             );
           })}
@@ -49,9 +50,9 @@ export const Filler: React.FC<{ spec: SvSpec; data: Data; onChange?: (d: Data) =
   );
 };
 
-const RO: React.FC<{ t: string }> = ({ t }) => <View style={st.ro}><AppText color={T.ink} style={{ fontSize: 13, lineHeight: 20 }}>{t || "—"}</AppText></View>;
+const RO: React.FC<{ t: string }> = ({ t }) => { const th = useTheme(); const st = useThemedStyles(mk_st); return (<View style={st.ro}><AppText color={th.s.ink} style={{ fontSize: 13, lineHeight: 20 }}>{t || "—"}</AppText></View>); };
 
-function FieldInput({ f, v, set, ro, plan, people }: { f: SvField; v: unknown; set: (v: unknown) => void; ro: boolean; plan: boolean; people?: { id: string; name: string }[] | undefined }) {
+function FieldInput({ f, v, set, ro, plan, people }: { f: SvField; v: unknown; set: (v: unknown) => void; ro: boolean; plan: boolean; people?: { id: string; name: string }[] | undefined }) { const th = useTheme(); const st = useThemedStyles(mk_st); 
   const str = typeof v === "string" || typeof v === "number" ? String(v) : "";
   if (ro && ["text", "textarea", "date", "number", "select"].includes(f.type)) return <RO t={str} />;
   switch (f.type) {
@@ -91,18 +92,18 @@ function FieldInput({ f, v, set, ro, plan, people }: { f: SvField; v: unknown; s
             const e = m[it.code] ?? {}; const val = e.state ?? e.level ?? "";
             return (
               <View key={it.code} style={st.ind}>
-                <AppText weight="semibold" color={T.ink} style={{ fontSize: 13, lineHeight: 20 }}>{it.label}</AppText>
-                {it.look_for ? <AppText color={T.text2} style={{ fontSize: 11.5 }}>{tr("wp5.Filler.27", { look_for: it.look_for })}</AppText> : null}
+                <AppText weight="semibold" color={th.s.ink} style={{ fontSize: 13, lineHeight: 20 }}>{it.label}</AppText>
+                {it.look_for ? <AppText color={th.s.text2} style={{ fontSize: 11.5 }}>{tr("wp5.Filler.27", { look_for: it.look_for })}</AppText> : null}
                 {ro ? (
                   <View>
-                    <AppText weight="bold" color={T.primary} style={{ fontSize: 13 }}>{e.state === NL ? tr("wp5.Filler.28") : e.state === NA ? tr("wp5.Filler.29", { v0: e.reason ?? "" }) : e.level || "—"}</AppText>
-                    {e.evidence ? <AppText color={T.ink} style={{ fontSize: 12 }}>{tr("wp5.Filler.30", { evidence: e.evidence })}</AppText> : null}
+                    <AppText weight="bold" color={th.s.primary} style={{ fontSize: 13 }}>{e.state === NL ? tr("wp5.Filler.28") : e.state === NA ? tr("wp5.Filler.29", { v0: e.reason ?? "" }) : e.level || "—"}</AppText>
+                    {e.evidence ? <AppText color={th.s.ink} style={{ fontSize: 12 }}>{tr("wp5.Filler.30", { evidence: e.evidence })}</AppText> : null}
                   </View>
                 ) : (
                   <>
                     <SelectField label={tr("wp5.Filler.31")} value={val || null} options={[...(f.levels ?? []).map((l) => ({ value: l, label: l })), { value: NL, label: tr("wp5.Filler.28") }, { value: NA, label: tr("wp5.Filler.32") }]} placeholder={tr("wp5.Filler.33")}
                       onChange={(t) => put(it.code, t === NL || t === NA ? { state: t, reason: e.reason ?? "" } : t ? { level: t, evidence: e.evidence ?? "" } : {})} />
-                    {e.level && f.level_desc?.[e.level] ? <AppText color={T.text2} style={{ fontSize: 11.5 }}>{f.level_desc[e.level]}</AppText> : null}
+                    {e.level && f.level_desc?.[e.level] ? <AppText color={th.s.text2} style={{ fontSize: 11.5 }}>{f.level_desc[e.level]}</AppText> : null}
                     {e.level && f.evidence ? <TextField label={f.evidence === "required" ? tr("wp5.Filler.34") : tr("wp5.Filler.35")} value={e.evidence ?? ""} multiline onChangeText={(t) => put(it.code, { level: e.level!, evidence: t })} /> : null}
                     {e.state === NA ? <TextField label={tr("wp5.Filler.36")} value={e.reason ?? ""} onChangeText={(t) => put(it.code, { state: NA, reason: t })} /> : null}
                   </>
@@ -110,7 +111,7 @@ function FieldInput({ f, v, set, ro, plan, people }: { f: SvField; v: unknown; s
               </View>
             );
           })}
-          <AppText color={T.text2} style={{ fontSize: 11.5, lineHeight: 17 }}>{tr("wp5.Filler.37")}</AppText>
+          <AppText color={th.s.text2} style={{ fontSize: 11.5, lineHeight: 17 }}>{tr("wp5.Filler.37")}</AppText>
         </View>
       );
     }
@@ -118,15 +119,15 @@ function FieldInput({ f, v, set, ro, plan, people }: { f: SvField; v: unknown; s
   }
 }
 
-function Rows({ cols, rows, set, ro, label, people }: { cols: { k: string; l: string; t?: string }[]; rows: Row[]; set: (v: unknown) => void; ro: boolean; label: string; people?: { id: string; name: string }[] | undefined }) {
+function Rows({ cols, rows, set, ro, label, people }: { cols: { k: string; l: string; t?: string }[]; rows: Row[]; set: (v: unknown) => void; ro: boolean; label: string; people?: { id: string; name: string }[] | undefined }) { const th = useTheme(); const st = useThemedStyles(mk_st); 
   const move = (i: number, d: number) => { const b = [...rows]; const j = i + d; if (j < 0 || j >= b.length) return; [b[i], b[j]] = [b[j]!, b[i]!]; set(b); };
   return (
     <View style={{ gap: 10 }}>
       {rows.map((r, i) => (
         <View key={i} style={st.ind}>
-          <AppText weight="bold" color={T.text2} style={{ fontSize: 12 }}>{label} {ltr(i + 1)}</AppText>
+          <AppText weight="bold" color={th.s.text2} style={{ fontSize: 12 }}>{label} {ltr(i + 1)}</AppText>
           {cols.map((c) => ro ? (
-            <View key={c.k}><AppText color={T.text2} style={{ fontSize: 11.5 }}>{c.l}</AppText><RO t={r[c.k] ?? ""} /></View>
+            <View key={c.k}><AppText color={th.s.text2} style={{ fontSize: 11.5 }}>{c.l}</AppText><RO t={r[c.k] ?? ""} /></View>
           ) : c.k === "owner" && people?.length ? <SelectField key={c.k} label={c.l} value={r[c.k] || null} options={people.map((x) => ({ value: x.id, label: x.name }))} onChange={(t) => set(rows.map((x, j) => (j === i ? { ...x, [c.k]: t } : x)))} placeholder={tr("wp5.Filler.18")} />
             : c.t === "date" ? <DateField key={c.k} label={c.l} value={r[c.k] ?? ""} onChange={(t) => set(rows.map((x, j) => (j === i ? { ...x, [c.k]: t } : x)))} />
             : <TextField key={c.k} label={c.l} value={r[c.k] ?? ""} onChangeText={(t) => set(rows.map((x, j) => (j === i ? { ...x, [c.k]: t } : x)))} />)}
@@ -138,9 +139,9 @@ function Rows({ cols, rows, set, ro, label, people }: { cols: { k: string; l: st
   );
 }
 
-const st = StyleSheet.create({
-  sec: { backgroundColor: "#FFFFFF", borderRadius: 20, padding: 14, gap: 12, borderWidth: 1, borderColor: "#D6ECE3" },
-  ro: { backgroundColor: "#F3F9F6", borderRadius: 12, paddingHorizontal: 12, paddingVertical: 8 },
-  ind: { gap: 6, backgroundColor: "#F8FBFA", borderRadius: 14, padding: 10, borderWidth: 1, borderColor: "#E3F0EA" },
+const mk_st = (th: Theme) => StyleSheet.create({
+  sec: { backgroundColor: th.s.surface, borderRadius: 20, padding: 14, gap: 12, borderWidth: 1, borderColor: dk(th, "#D6ECE3", "line") },
+  ro: { backgroundColor: th.s.canvas, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 8 },
+  ind: { gap: 6, backgroundColor: dk(th, "#F8FBFA", "bg"), borderRadius: 14, padding: 10, borderWidth: 1, borderColor: dk(th, "#E3F0EA", "line") },
   priv: { flexDirection: "row", alignItems: "center", gap: 4 },
 });

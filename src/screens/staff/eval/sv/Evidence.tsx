@@ -14,7 +14,7 @@ import { supabase } from "../../../../api/client";
 import { CONFIG } from "../../../../config";
 import { rpc } from "../../../../api/staff-eval";
 import { useLoad } from "../../../../hooks/useLoad";
-import { T } from "../../../../theme/teacher";
+import { useTheme, useThemedStyles, type Theme } from "../../../../theme/ThemeProvider";
 
 import { tr } from "../../../../i18n/tr";
 const LIMIT = 10485760;
@@ -43,7 +43,7 @@ export async function pickAndUploadEvidence(create: (f: { name: string; mime: st
 }
 export async function openEvidence(id: string): Promise<void> { const r = await call("read", id); if (r["url"]) await Linking.openURL(r["url"]); }
 
-export function EvidencePanel({ plan, visit, canWork, recommendations = [] }: { plan?: string; visit?: string; canWork: boolean; recommendations?: RecLite[] }) {
+export function EvidencePanel({ plan, visit, canWork, recommendations = [] }: { plan?: string; visit?: string; canWork: boolean; recommendations?: RecLite[] }) { const th = useTheme(); 
   const q = useLoad(() => rpc<Ev[]>("sv3_file_list", { _plan: plan ?? null, _visit: visit ?? null }), [plan, visit]);
   const [rec, setRec] = useState(""); const [shared, setShared] = useState(false); const { busy, run, node } = useRunner();
   const own = recommendations.filter((r) => r.can_update && r.state !== "completed");
@@ -71,10 +71,10 @@ export function EvidencePanel({ plan, visit, canWork, recommendations = [] }: { 
       {recommendations.length ? <SelectField label={tr("wp5.Evidence.10")} value={rec} options={[{ value: "", label: tr("wp5.Evidence.11") }, ...(canWork ? recommendations : own).map((r) => ({ value: r.id, label: tr("wp5.Evidence.12", { no: r.no, action: r.action }) }))]} onChange={setRec} /> : null}
       {canWork && !plan ? <SChips items={[{ key: "n", label: tr("wp5.Evidence.13") }, { key: "y", label: tr("wp5.Evidence.14") }]} value={shared ? "y" : "n"} onChange={(v) => setShared(v === "y")} label={tr("wp5.Evidence.15")} /> : null}
       <StaffActions><Button title={tr("wp5.Evidence.16")} variant="secondary" disabled={busy || !allowed} onPress={pick} /><Button title={tr("wp5.Evidence.17")} variant="secondary" disabled={busy || !allowed} onPress={shoot} /></StaffActions>
-      <AppText color={T.text2} style={{ fontSize: 12 }}>{tr("wp5.Evidence.18")}{busy ? tr("wp5.Evidence.19") : ""}</AppText>
+      <AppText color={th.s.text2} style={{ fontSize: 12 }}>{tr("wp5.Evidence.18")}{busy ? tr("wp5.Evidence.19") : ""}</AppText>
     </>) : null}
     {q.error ? <Notice tone="error">{tr("wp5.Evidence.20")}</Notice> : null}
     {(q.data ?? []).map((f) => <StaffRow key={f.id} icon={FileText} title={f.name} lines={[f.teacher_visible ? tr("wp5.Evidence.21") : tr("wp5.Evidence.13")]} onPress={() => void open(f)} />)}
-    {!q.loading && !(q.data ?? []).length ? <AppText color={T.text2}>{tr("wp5.Evidence.22")}</AppText> : null}
+    {!q.loading && !(q.data ?? []).length ? <AppText color={th.s.text2}>{tr("wp5.Evidence.22")}</AppText> : null}
   </>);
 }

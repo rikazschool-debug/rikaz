@@ -1,3 +1,4 @@
+import { getLang, localeOf } from "@/i18n/core";
 // منشئ التقارير: دوال مشتركة. مصدر الويب: src/components/reports/core.ts + src/lib/report-builder.ts (القراءة عبر الجداول وRPC نفسها؛ الخادم/RLS هو الحكم).
 import { supabase } from "../../../../api/client";
 
@@ -40,7 +41,7 @@ export const rday = (v: unknown) => {
 };
 export const inPeriod = (v: unknown, p: P) => { const d = rday(v); if (!d) return !p.from && !p.to; return (!p.from || d >= p.from) && (!p.to || d <= p.to); };
 export const lbl = (m: Record<string, string>, v: unknown) => (v == null || v === "" ? "" : m[String(v)] ?? String(v));
-export const timeRiyadh = (v: unknown) => (typeof v === "string" && v ? new Date(v).toLocaleTimeString("ar-SA", { timeZone: "Asia/Riyadh", hour: "2-digit", minute: "2-digit" }) : "");
+export const timeRiyadh = (v: unknown) => (typeof v === "string" && v ? new Date(v).toLocaleTimeString(localeOf(getLang()), { timeZone: "Asia/Riyadh", hour: "2-digit", minute: "2-digit" }) : "");
 
 export async function all(build: (from: number, to: number) => Res, cap = 20000) {
   const out: Row[] = [];

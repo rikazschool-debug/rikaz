@@ -7,7 +7,7 @@ import { DataState } from "../../../components/StudentKit";
 import { SCard } from "../../../components/student/SKit";
 import { StaffList, useRunner, useStaffAsk } from "../../../components/staff/StaffKit";
 import { useLoad } from "../../../hooks/useLoad";
-import { T } from "../../../theme/teacher";
+import { useTheme, useThemedStyles, type Theme } from "../../../theme/ThemeProvider";
 import { DAY_NAMES, affectedSlots, assignSubstitute, availableSubstitutes, cancelSubstitution, dowOf, fetchAbsences, fetchCurrentTimetable, fetchDaySubs, fetchOptions, fetchSlots, recordAbsence, todayISO, type Row } from "../../../api/staff-schedule";
 import { Hint, SBadge, StaffActions, StaffBtn, Title, LTR, hm } from "./bits";
 
@@ -70,7 +70,7 @@ const Absence: React.FC<{ a: Row; date: string; subs: Row[]; onDone: () => void 
   );
 };
 
-const Affected: React.FC<{ s: Row; a: Row; date: string; history: Row[]; onDone: () => void }> = ({ s, a, date, history, onDone }) => {
+const Affected: React.FC<{ s: Row; a: Row; date: string; history: Row[]; onDone: () => void }> = ({ s, a, date, history, onDone }) => { const th = useTheme(); 
   const [open, setOpen] = useState(false);
   const [pick, setPick] = useState("");
   const [reason, setReason] = useState("");
@@ -80,8 +80,8 @@ const Affected: React.FC<{ s: Row; a: Row; date: string; history: Row[]; onDone:
   const active = history.find((x) => x["status"] === "active");
   const cancelled = history.filter((x) => x["status"] === "cancelled");
   return (
-    <View style={{ gap: 8, borderRadius: 16, borderWidth: 1, borderColor: "#E2E8F0", padding: 12 }}>
-      <AppText color={T.ink} style={{ fontSize: 13, lineHeight: 20 }}><AppText weight="bold" color={T.ink}>{s["period_name"]}</AppText>{tr("wp5.Subs.14", { v0: LTR(hm(s["start_time"])), v1: s["subject"], v2: s["section"] })}</AppText>
+    <View style={{ gap: 8, borderRadius: 16, borderWidth: 1, borderColor: th.s.border, padding: 12 }}>
+      <AppText color={th.s.ink} style={{ fontSize: 13, lineHeight: 20 }}><AppText weight="bold" color={th.s.ink}>{s["period_name"]}</AppText>{tr("wp5.Subs.14", { v0: LTR(hm(s["start_time"])), v1: s["subject"], v2: s["section"] })}</AppText>
       {active ? <SBadge label={tr("wp5.Subs.15", { v0: s["substitute_name"] })} tone="mint" /> : null}
       {cancelled.length > 0 ? <Hint>{tr("wp5.Subs.17", { v0: cancelled.map((c) => `${c["teachers"]?.full_name} (${c["cancel_reason"]})`).join(tr("wp5.Subs.16")) })}</Hint> : null}
       {node}
