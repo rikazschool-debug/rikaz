@@ -1,4 +1,5 @@
 import { lazyList, lazyRecord } from "../i18n/lazy";
+import { getLang } from "../i18n/core";
 import { t as tg } from "../i18n/pure";
 /** قواعد عرض بيانات الطالب، منقولة من المنصة كما هي (بلا React) لتبقى الأرقام والتسميات متطابقة. */
 
@@ -79,9 +80,13 @@ const fmt = (() => {
   }
 })();
 /** وقت المدرسة (الرياض) لا ساعة الجهاز. */
+const fmtEn = (() => {
+  try { return new Intl.DateTimeFormat("en-GB-u-ca-gregory-nu-latn", { timeZone: "Asia/Riyadh", dateStyle: "medium", timeStyle: "short" }); } catch { return null; }
+})();
 export function schoolTime(v: string | null | undefined): string {
   if (!v) return "—";
-  return fmt ? fmt.format(new Date(v)) : v;
+  const f = getLang() === "ar" ? fmt : fmtEn;
+  return f ? f.format(new Date(v)) : v;
 }
 const clockFmt = (() => {
   try { return new Intl.DateTimeFormat("ar-SA-u-ca-gregory-nu-latn", { timeZone: "Asia/Riyadh", timeStyle: "short" }); } catch { return null; }

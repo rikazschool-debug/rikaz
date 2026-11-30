@@ -12,15 +12,12 @@ import { AttachBar, PendingList, type PickedFile } from "./ChatMedia";
 import { useAuth } from "../../hooks/useAuth";
 import { errorText, useLoad } from "../../hooks/useLoad";
 import { schoolDay } from "../../lib/chatDay";
-import { schoolTime as schoolTimeAr } from "../../lib/studentData";
+import { schoolTime } from "../../lib/studentData";
 import { SPACING } from "../../theme/tokens";
 import { fmtTime, getLang, useT } from "../../i18n";
 import { ChevronNext } from "../../i18n/rtl";
 import { tintPair } from "../../theme/palettes";
 import { useTheme, type Theme } from "../../theme/ThemeProvider";
-
-/** وقت المنشور: العربية كما كانت، والإنجليزية بتنسيق i18n. */
-const schoolTime = (v: string | null | undefined): string => (getLang() === "ar" ? schoolTimeAr(v) : v ? `${new Date(v).toLocaleDateString("en-GB", { timeZone: "Asia/Riyadh", day: "numeric", month: "short", year: "numeric" })}, ${fmtTime(v)}` : "—");
 
 type View_ = { room?: string; subject?: RoomDetail["subjects"][number] };
 
