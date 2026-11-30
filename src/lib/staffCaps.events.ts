@@ -1,64 +1,65 @@
 import type { Answers, AdmCalRow, CalRow, EvtCaps, Field, GvCaps, GvVisit, Kind } from "../api/staff-events";
+import { tl, lazyObj } from "../i18n/lib";
 
 /**
  * ws/07: دوال صرفة تطابق الويب (src/components/events/shared.tsx و family-visits/shared.tsx).
  * الصلاحيات تأتي من الخادم: evt_caps (evt_trips/evt_general/evt_courses.* + التفويض) وgv_caps (guardian_visits.view|manage|settings|reception).
  */
 
-export const KIND: Record<Kind, string> = { trip: "رحلة مدرسية", general: "فعالية عامة", course: "دورة" };
-export const KIND_PLURAL: Record<Kind, string> = { trip: "الرحلات المدرسية", general: "الفعاليات العامة", course: "الدورات" };
-export const ITEM_STATUS: Record<string, [string, "muted" | "amber" | "mint" | "danger"]> = {
-  draft: ["مسودة", "muted"], published: ["منشورة", "mint"], cancelled: ["ملغاة", "danger"], completed: ["مكتملة", "muted"], archived: ["مؤرشفة", "muted"],
-};
-export const REG_STATE: Record<string, string> = {
-  open: "التسجيل مفتوح", closed: "التسجيل مغلق", not_yet: "لم يبدأ التسجيل", ended: "انتهى التسجيل", no_form: "بانتظار نشر النموذج", draft: "مسودة", cancelled: "ملغاة",
-};
-export const APP_STATUS: Record<string, [string, "muted" | "amber" | "mint" | "danger"]> = {
-  new: ["جديد", "amber"], review: ["قيد المراجعة", "amber"], info_needed: ["مطلوب استكمال", "amber"], accepted: ["مقبول", "mint"], rejected: ["مرفوض", "danger"], cancelled: ["ملغى", "muted"],
-};
-export const AUDIENCE: Record<string, string> = { internal: "طلاب المدارس", external: "طلاب خارجيون", both: "طلاب المدارس والخارجيون" };
-export const MODE: Record<string, string> = { in_person: "حضوري", online: "عن بعد", hybrid: "مدمج" };
-export const ATT: Record<string, string> = { present: "حاضر", late: "متأخر", absent: "غائب", excused: "معتذر" };
-export const CATEGORY: Record<string, string> = { internal: "داخلي", external: "خارجي" };
-export const SOURCE: Record<string, string> = { link: "رابط التسجيل", account: "حساب ركاز", target: "جمهور الفعالية" };
-export const FIELD_KIND: Record<Field["kind"], string> = {
-  section: "قسم (عنوان)", text: "نص قصير", textarea: "نص طويل", number: "رقم", date: "تاريخ", phone: "جوال", email: "بريد إلكتروني", select: "قائمة اختيار", multi: "اختيار متعدد", checkbox: "مربع موافقة", file: "مرفق",
-};
-export const ROLE: Record<string, string> = { name: "اسم المشارك", phone: "جوال التواصل", email: "البريد للتواصل", birth_date: "تاريخ الميلاد", guardian_name: "اسم ولي الأمر" };
-export const STAFF_CAPS: Record<string, string> = { edit: "إدارة الدورة والنموذج والرابط", apps: "عرض الطلبات ومراجعتها", decide: "القبول والرفض", attend: "تسجيل الحضور" };
-export const ACCEPT: Record<string, string> = { pdf: "PDF", image: "صورة", doc: "Word", sheet: "Excel" };
-export const LOG: Record<string, string> = {
-  create: "إنشاء", edit: "تعديل البيانات", publish: "نشر", open_reg: "فتح التسجيل", close_reg: "إغلاق التسجيل", cancel: "إلغاء", complete: "إكمال", archive: "أرشفة",
-  link_enable: "تفعيل الرابط", link_disable: "إيقاف الرابط", link_renew: "تجديد الرابط", staff_set: "تفويض موظف", staff_remove: "سحب تفويض",
-  form_publish: "نشر إصدار النموذج", form_copy: "نسخ نموذج", consent: "رد ولي أمر", attend: "تعديل الحضور",
-  submit: "استلام الطلب", review: "بدء المراجعة", info: "طلب استكمال", accept: "قبول", reject: "رفض", reconsider: "إعادة نظر", reason: "سبب داخلي",
-  notify: "إشعار", withdraw: "سحب المتقدم طلبه", complete_info: "استكمل المتقدم بياناته", file: "إضافة مرفق", file_remove: "حذف مرفق", consent_reset: "تجديد الموافقات بعد تعديل جوهري", form_from_tpl: "تطبيق نموذج طلبات التسجيل", tpl_update: "تحديث نموذج العنصر",
-};
-export const TPL_KIND: Record<string, [string, string]> = {
-  trip: ["نموذج الرحلات المدرسية", "يضبط حقول إنشاء رحلة مدرسية جديدة."],
-  general: ["نموذج الفعاليات العامة", "يضبط حقول إنشاء فعالية عامة جديدة."],
-  course: ["نموذج الدورات", "يضبط حقول إنشاء دورة جديدة."],
-  apply: ["نموذج طلبات التسجيل", "يضبط الحقول التي يعبئها المتقدم عند التسجيل، بما يشمل نموذج التسجيل الخارجي."],
-};
-export const TPL_SOURCE: Record<string, string> = { group: "نموذج المجموعة", school: "تخصيص المدرسة", default: "النموذج الافتراضي" };
-export const TPL_LOG: Record<string, string> = { draft: "حفظ مسودة", publish: "نشر التعديلات", use_school: "تفعيل تخصيص المدرسة", use_group: "العودة لنموذج المجموعة" };
-export const SUGGESTED: Field[] = [
-  { id: "participant_name", kind: "text", label: "اسم المشارك الرباعي", required: true, role: "name", audience: "all" },
-  { id: "birth_date", kind: "date", label: "تاريخ الميلاد", required: true, role: "birth_date", audience: "all" },
-  { id: "age", kind: "number", label: "العمر", min: 3, max: 25, audience: "all" },
-  { id: "school_name", kind: "text", label: "المدرسة الحالية", audience: "external" },
-  { id: "grade", kind: "select", label: "الصف", options: ["الأول", "الثاني", "الثالث", "الرابع", "الخامس", "السادس"], audience: "all" },
-  { id: "guardian_name", kind: "text", label: "اسم ولي الأمر", required: true, role: "guardian_name", audience: "external" },
-  { id: "guardian_phone", kind: "phone", label: "جوال ولي الأمر", required: true, role: "phone", audience: "external" },
-  { id: "contact_email", kind: "email", label: "البريد الإلكتروني", role: "email", audience: "all" },
-  { id: "contact_way", kind: "select", label: "وسيلة التواصل المفضلة", options: ["اتصال", "واتساب", "بريد إلكتروني"], audience: "all" },
-  { id: "notes", kind: "textarea", label: "ملاحظات التسجيل", audience: "all" },
-  { id: "agree_terms", kind: "checkbox", label: "أقر بالاطلاع على شروط الدورة", required: true, audience: "all" },
-];
-export const CAL_KIND: Record<string, { label: string; tone: "mint" | "amber" | "blue" | "violet" | "danger" | "muted" }> = {
-  trip: { label: "رحلة", tone: "mint" }, general: { label: "فعالية", tone: "amber" }, course: { label: "دورة", tone: "blue" },
-  task: { label: "تكليف", tone: "amber" }, decision: { label: "قرار", tone: "danger" }, duty: { label: "مناوبة", tone: "mint" }, meeting: { label: "اجتماع", tone: "violet" },
-};
+export const KIND = lazyObj<Record<Kind, string>>(() => ({ trip: tl("رحلة مدرسية"), general: tl("فعالية عامة"), course: tl("دورة") }));
+export const KIND_PLURAL = lazyObj<Record<Kind, string>>(() => ({ trip: tl("الرحلات المدرسية"), general: tl("الفعاليات العامة"), course: tl("الدورات") }));
+export const ITEM_STATUS = lazyObj<Record<string, [string, "muted" | "amber" | "mint" | "danger"]>>(() => ({
+  draft: [tl("مسودة"), "muted"], published: [tl("منشورة"), "mint"], cancelled: [tl("ملغاة"), "danger"], completed: [tl("مكتملة"), "muted"], archived: [tl("مؤرشفة"), "muted"],
+}));
+export const REG_STATE = lazyObj<Record<string, string>>(() => ({
+  open: tl("التسجيل مفتوح"), closed: tl("التسجيل مغلق"), not_yet: tl("لم يبدأ التسجيل"), ended: tl("انتهى التسجيل"), no_form: tl("بانتظار نشر النموذج"), draft: tl("مسودة"), cancelled: tl("ملغاة"),
+}));
+export const APP_STATUS = lazyObj<Record<string, [string, "muted" | "amber" | "mint" | "danger"]>>(() => ({
+  new: [tl("جديد"), "amber"], review: [tl("قيد المراجعة"), "amber"], info_needed: [tl("مطلوب استكمال"), "amber"], accepted: [tl("مقبول"), "mint"], rejected: [tl("مرفوض"), "danger"], cancelled: [tl("ملغى"), "muted"],
+}));
+export const AUDIENCE = lazyObj<Record<string, string>>(() => ({ internal: tl("طلاب المدارس"), external: tl("طلاب خارجيون"), both: tl("طلاب المدارس والخارجيون") }));
+export const MODE = lazyObj<Record<string, string>>(() => ({ in_person: tl("حضوري"), online: tl("عن بعد"), hybrid: tl("مدمج") }));
+export const ATT = lazyObj<Record<string, string>>(() => ({ present: tl("حاضر"), late: tl("متأخر"), absent: tl("غائب"), excused: tl("معتذر") }));
+export const CATEGORY = lazyObj<Record<string, string>>(() => ({ internal: tl("داخلي"), external: tl("خارجي") }));
+export const SOURCE = lazyObj<Record<string, string>>(() => ({ link: tl("رابط التسجيل"), account: tl("حساب ركاز"), target: tl("جمهور الفعالية") }));
+export const FIELD_KIND = lazyObj<Record<Field["kind"], string>>(() => ({
+  section: tl("قسم (عنوان)"), text: tl("نص قصير"), textarea: tl("نص طويل"), number: tl("رقم"), date: tl("تاريخ"), phone: tl("جوال"), email: tl("بريد إلكتروني"), select: tl("قائمة اختيار"), multi: tl("اختيار متعدد"), checkbox: tl("مربع موافقة"), file: tl("مرفق"),
+}));
+export const ROLE = lazyObj<Record<string, string>>(() => ({ name: tl("اسم المشارك"), phone: tl("جوال التواصل"), email: tl("البريد للتواصل"), birth_date: tl("تاريخ الميلاد"), guardian_name: tl("اسم ولي الأمر") }));
+export const STAFF_CAPS = lazyObj<Record<string, string>>(() => ({ edit: tl("إدارة الدورة والنموذج والرابط"), apps: tl("عرض الطلبات ومراجعتها"), decide: tl("القبول والرفض"), attend: tl("تسجيل الحضور") }));
+export const ACCEPT = lazyObj<Record<string, string>>(() => ({ pdf: "PDF", image: tl("صورة"), doc: "Word", sheet: "Excel" }));
+export const LOG = lazyObj<Record<string, string>>(() => ({
+  create: tl("إنشاء"), edit: tl("تعديل البيانات"), publish: tl("نشر"), open_reg: tl("فتح التسجيل"), close_reg: tl("إغلاق التسجيل"), cancel: tl("إلغاء"), complete: tl("إكمال"), archive: tl("أرشفة"),
+  link_enable: tl("تفعيل الرابط"), link_disable: tl("إيقاف الرابط"), link_renew: tl("تجديد الرابط"), staff_set: tl("تفويض موظف"), staff_remove: tl("سحب تفويض"),
+  form_publish: tl("نشر إصدار النموذج"), form_copy: tl("نسخ نموذج"), consent: tl("رد ولي أمر"), attend: tl("تعديل الحضور"),
+  submit: tl("استلام الطلب"), review: tl("بدء المراجعة"), info: tl("طلب استكمال"), accept: tl("قبول"), reject: tl("رفض"), reconsider: tl("إعادة نظر"), reason: tl("سبب داخلي"),
+  notify: tl("إشعار"), withdraw: tl("سحب المتقدم طلبه"), complete_info: tl("استكمل المتقدم بياناته"), file: tl("إضافة مرفق"), file_remove: tl("حذف مرفق"), consent_reset: tl("تجديد الموافقات بعد تعديل جوهري"), form_from_tpl: tl("تطبيق نموذج طلبات التسجيل"), tpl_update: tl("تحديث نموذج العنصر"),
+}));
+export const TPL_KIND = lazyObj<Record<string, [string, string]>>(() => ({
+  trip: [tl("نموذج الرحلات المدرسية"), tl("يضبط حقول إنشاء رحلة مدرسية جديدة.")],
+  general: [tl("نموذج الفعاليات العامة"), tl("يضبط حقول إنشاء فعالية عامة جديدة.")],
+  course: [tl("نموذج الدورات"), tl("يضبط حقول إنشاء دورة جديدة.")],
+  apply: [tl("نموذج طلبات التسجيل"), tl("يضبط الحقول التي يعبئها المتقدم عند التسجيل، بما يشمل نموذج التسجيل الخارجي.")],
+}));
+export const TPL_SOURCE = lazyObj<Record<string, string>>(() => ({ group: tl("نموذج المجموعة"), school: tl("تخصيص المدرسة"), default: tl("النموذج الافتراضي") }));
+export const TPL_LOG = lazyObj<Record<string, string>>(() => ({ draft: tl("حفظ مسودة"), publish: tl("نشر التعديلات"), use_school: tl("تفعيل تخصيص المدرسة"), use_group: tl("العودة لنموذج المجموعة") }));
+export const SUGGESTED = lazyObj<Field[]>(() => [
+  { id: "participant_name", kind: "text", label: tl("اسم المشارك الرباعي"), required: true, role: "name", audience: "all" },
+  { id: "birth_date", kind: "date", label: tl("تاريخ الميلاد"), required: true, role: "birth_date", audience: "all" },
+  { id: "age", kind: "number", label: tl("العمر"), min: 3, max: 25, audience: "all" },
+  { id: "school_name", kind: "text", label: tl("المدرسة الحالية"), audience: "external" },
+  { id: "grade", kind: "select", label: tl("الصف"), options: [tl("الأول"), tl("الثاني"), tl("الثالث"), tl("الرابع"), tl("الخامس"), tl("السادس")], audience: "all" },
+  { id: "guardian_name", kind: "text", label: tl("اسم ولي الأمر"), required: true, role: "guardian_name", audience: "external" },
+  { id: "guardian_phone", kind: "phone", label: tl("جوال ولي الأمر"), required: true, role: "phone", audience: "external" },
+  { id: "contact_email", kind: "email", label: tl("البريد الإلكتروني"), role: "email", audience: "all" },
+  { id: "contact_way", kind: "select", label: tl("وسيلة التواصل المفضلة"), options: [tl("اتصال"), tl("واتساب"), tl("بريد إلكتروني")], audience: "all" },
+  { id: "notes", kind: "textarea", label: tl("ملاحظات التسجيل"), audience: "all" },
+  { id: "agree_terms", kind: "checkbox", label: tl("أقر بالاطلاع على شروط الدورة"), required: true, audience: "all" },
+]);
+export const CAL_KIND = lazyObj<Record<string, { label: string; tone: "mint" | "amber" | "blue" | "violet" | "danger" | "muted" }>>(() => ({
+  trip: { label: tl("رحلة"), tone: "mint" }, general: { label: tl("فعالية"), tone: "amber" }, course: { label: tl("دورة"), tone: "blue" },
+  task: { label: tl("تكليف"), tone: "amber" }, decision: { label: tl("قرار"), tone: "danger" }, duty: { label: tl("مناوبة"), tone: "mint" }, meeting: { label: tl("اجتماع"), tone: "violet" },
+}));
 const EVT_KINDS = ["trip", "general", "course"];
 
 /** نفس عرض الويب: توقيت الرياض. */
@@ -76,9 +77,9 @@ export const num = (s: string) => `\u2066${s}\u2069`;
 export const visibleFields = (fields: Field[], cat: "internal" | "external") => fields.filter((f) => !f.audience || f.audience === "all" || f.audience === cat);
 export function answerText(f: Field, v: unknown): string {
   if (v === undefined || v === null || v === "") return "—";
-  if (f.kind === "checkbox") return v === true ? "نعم" : "لا";
-  if (f.kind === "file") return Array.isArray(v) && v.length ? `${v.length} ملف` : "—";
-  if (Array.isArray(v)) return v.join("، ");
+  if (f.kind === "checkbox") return v === true ? tl("نعم") : tl("لا");
+  if (f.kind === "file") return Array.isArray(v) && v.length ? `${v.length} ${tl("ملف")}` : "—";
+  if (Array.isArray(v)) return v.join(tl("، "));
   return String(v);
 }
 /** فحص خفيف للإلزامي فقط؛ الخادم هو الحكم. */
@@ -97,7 +98,7 @@ export const newClientKey = () => "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace
 export const canAny = (c: EvtCaps | undefined | null, kind: Kind, action: string) => !!c?.schools.some((s) => s[kind]?.[action]);
 export const hasEvents = (c: EvtCaps | undefined | null) => !!c && (c.schools.length > 0 || c.delegated > 0);
 export type EvtTab = "summary" | "trip" | "general" | "course" | "apps" | "forms" | "reports" | "family";
-export const EVT_TAB_LABELS: Record<EvtTab, string> = { summary: "تقويم الأنشطة", trip: "الرحلات المدرسية", general: "الفعاليات العامة", course: "الدورات", apps: "طلبات المشاركة", forms: "إعدادات النماذج", reports: "التقارير", family: "فعاليات أبنائي" };
+export const EVT_TAB_LABELS = lazyObj<Record<EvtTab, string>>(() => ({ summary: tl("تقويم الأنشطة"), trip: tl("الرحلات المدرسية"), general: tl("الفعاليات العامة"), course: tl("الدورات"), apps: tl("طلبات المشاركة"), forms: tl("إعدادات النماذج"), reports: tl("التقارير"), family: tl("فعاليات أبنائي") }));
 /** التبويبات الظاهرة لهذا المستخدم، كما في صفحة الويب. */
 export function evtTabs(c: EvtCaps, role: string, hasSchool: boolean): EvtTab[] {
   const staff = hasEvents(c);
@@ -139,27 +140,27 @@ export const isEvtKind = (k: string) => EVT_KINDS.includes(k);
 export const tableText = (title: string, head: string[], rows: (string | number)[][]) => [title, head.join("\t"), ...rows.map((r) => r.join("\t"))].join("\n");
 
 /* ---------------- الزيارات ---------------- */
-export const GV_STATUS: Record<string, [string, "muted" | "amber" | "mint" | "danger"]> = {
-  pending: ["بانتظار التأكيد", "amber"], proposed: ["مقترح تعديل", "amber"], confirmed: ["مؤكدة", "mint"], rejected: ["مرفوضة", "danger"],
-  cancelled: ["ملغاة", "danger"], arrived: ["حضر", "mint"], no_show: ["لم يحضر", "danger"], completed: ["مكتملة", "muted"], expired: ["انقضى الموعد", "muted"],
-};
-export const GV_REASONS: Record<string, string> = { academic: "أكاديمي", behavior: "سلوكي", attendance: "الحضور والغياب", health: "صحي", admin: "إداري", other: "أخرى" };
-export const GV_SOURCE: Record<string, string> = { school: "استدعاء من المدرسة", guardian: "طلب من ولي الأمر" };
-export const GV_EVENT: Record<string, string> = {
-  create: "أُنشئت الزيارة", confirm: "تأكيد الموعد", propose: "اقتراح موعد بديل", keep: "رفض التعديل والإبقاء على الموعد المؤكد", decline: "رفض / اعتذار",
-  cancel: "إلغاء", arrive: "تسجيل الوصول", no_show: "لم يحضر", depart: "تسجيل المغادرة", note: "ملاحظة داخلية", host: "تغيير المسؤول", expired: "انقضى الموعد دون تأكيد", proposal_expired: "انقضى الموعد المقترح وبقي الموعد المؤكد",
-};
-export const GV_DAYS = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
+export const GV_STATUS = lazyObj<Record<string, [string, "muted" | "amber" | "mint" | "danger"]>>(() => ({
+  pending: [tl("بانتظار التأكيد"), "amber"], proposed: [tl("مقترح تعديل"), "amber"], confirmed: [tl("مؤكدة"), "mint"], rejected: [tl("مرفوضة"), "danger"],
+  cancelled: [tl("ملغاة"), "danger"], arrived: [tl("حضر"), "mint"], no_show: [tl("لم يحضر"), "danger"], completed: [tl("مكتملة"), "muted"], expired: [tl("انقضى الموعد"), "muted"],
+}));
+export const GV_REASONS = lazyObj<Record<string, string>>(() => ({ academic: tl("أكاديمي"), behavior: tl("سلوكي"), attendance: tl("الحضور والغياب"), health: tl("صحي"), admin: tl("إداري"), other: tl("أخرى") }));
+export const GV_SOURCE = lazyObj<Record<string, string>>(() => ({ school: tl("استدعاء من المدرسة"), guardian: tl("طلب من ولي الأمر") }));
+export const GV_EVENT = lazyObj<Record<string, string>>(() => ({
+  create: tl("أُنشئت الزيارة"), confirm: tl("تأكيد الموعد"), propose: tl("اقتراح موعد بديل"), keep: tl("رفض التعديل والإبقاء على الموعد المؤكد"), decline: tl("رفض / اعتذار"),
+  cancel: tl("إلغاء"), arrive: tl("تسجيل الوصول"), no_show: tl("لم يحضر"), depart: tl("تسجيل المغادرة"), note: tl("ملاحظة داخلية"), host: tl("تغيير المسؤول"), expired: tl("انقضى الموعد دون تأكيد"), proposal_expired: tl("انقضى الموعد المقترح وبقي الموعد المؤكد"),
+}));
+export const GV_DAYS = lazyObj(() => [tl("الأحد"), tl("الاثنين"), tl("الثلاثاء"), tl("الأربعاء"), tl("الخميس"), tl("الجمعة"), tl("السبت")]);
 export type GvTab = "calendar" | "mine" | "school" | "reception" | "settings";
 export function gvTabs(c: GvCaps, guardian: boolean): [GvTab, string][] {
-  return [["calendar", "تقويمي"], ["mine", guardian ? "زياراتي" : "زياراتي ومقابلاتي"],
-    ...(c.view ? [["school", "زيارات المدرسة"] as [GvTab, string]] : []), ...(c.reception ? [["reception", "استقبال اليوم"] as [GvTab, string]] : []),
-    ...(c.settings ? [["settings", "المواعيد والإغلاق"] as [GvTab, string]] : [])];
+  return [["calendar", tl("تقويمي")], ["mine", guardian ? tl("زياراتي") : tl("زياراتي ومقابلاتي")],
+    ...(c.view ? [["school", tl("زيارات المدرسة")] as [GvTab, string]] : []), ...(c.reception ? [["reception", tl("استقبال اليوم")] as [GvTab, string]] : []),
+    ...(c.settings ? [["settings", tl("المواعيد والإغلاق")] as [GvTab, string]] : [])];
 }
 export function awaitingText(v: Pick<GvVisit, "status" | "awaiting">, mySide: "guardian" | "school" | null) {
   if (!["pending", "proposed"].includes(v.status) || !v.awaiting) return null;
-  if (mySide && v.awaiting === mySide) return "بانتظار ردك";
-  return v.awaiting === "guardian" ? "بانتظار رد ولي الأمر" : "بانتظار رد المدرسة";
+  if (mySide && v.awaiting === mySide) return tl("بانتظار ردك");
+  return v.awaiting === "guardian" ? tl("بانتظار رد ولي الأمر") : tl("بانتظار رد المدرسة");
 }
 /** الشريط: أيام فيها خانة حرة → عدد الخانات (نفس CalendarSlotPicker في الويب). */
 export function freeByDay(rows: { day: string; free: boolean }[]) {
@@ -169,17 +170,17 @@ export function freeByDay(rows: { day: string; free: boolean }[]) {
 }
 
 /* ---------------- التعاون ---------------- */
-const ORD = ["الأول", "الثاني", "الثالث", "الرابع", "الخامس", "السادس"];
+const ORD = ["الأول", "الثاني", "الثالث", "الرابع", "الخامس", "السادس"]; // مفاتيح ترجمة tl
 export function standardGrades(stage: string): string[] {
-  if (stage.includes("رياض") || stage.includes("طفول")) return ["المستوى الأول (KG1)", "المستوى الثاني (KG2)", "المستوى الثالث (KG3)"];
-  if (stage.includes("ابتدائ")) return ORD.map((o) => `${o} الابتدائي`);
-  if (stage.includes("متوسط")) return ORD.slice(0, 3).map((o) => `${o} المتوسط`);
-  if (stage.includes("ثانو")) return ORD.slice(0, 3).map((o) => `${o} الثانوي`);
+  if (stage.includes("رياض") || stage.includes("طفول")) return [tl("المستوى الأول (KG1)"), tl("المستوى الثاني (KG2)"), tl("المستوى الثالث (KG3)")];
+  if (stage.includes("ابتدائ")) return ORD.map((o) => `${tl(o)} ${tl("الابتدائي")}`);
+  if (stage.includes("متوسط")) return ORD.slice(0, 3).map((o) => `${tl(o)} ${tl("المتوسط")}`);
+  if (stage.includes("ثانو")) return ORD.slice(0, 3).map((o) => `${tl(o)} ${tl("الثانوي")}`);
   return [];
 }
-export const CO_ROLE: Record<string, string> = { org_owner: "مالك المجموعة", principal: "مدير المدرسة", vice_principal: "الوكيل", dept_head: "رئيس القسم", supervisor: "المشرف التربوي", student_affairs: "شؤون الطلاب والقبول", teacher: "المعلم", counselor: "المرشد الطلابي", nurse: "التوجيه الصحي", security: "الأمن والاستقبال" };
-export const RES_KIND: Record<string, string> = { bulletin: "نشرة إشرافية", guide: "دليل", strategy: "استراتيجية تدريس", assessment_tool: "أداة تقويم", template: "قالب", training: "مادة تدريبية" };
-export const RES_INTERNAL_NOTE = "نموذج داخلي — إعداد المؤسسة وليس اعتمادًا رسميًا من الوزارة أو أي جهة.";
+export const CO_ROLE = lazyObj<Record<string, string>>(() => ({ org_owner: tl("مالك المجموعة"), principal: tl("مدير المدرسة"), vice_principal: tl("الوكيل"), dept_head: tl("رئيس القسم"), supervisor: tl("المشرف التربوي"), student_affairs: tl("شؤون الطلاب والقبول"), teacher: tl("المعلم"), counselor: tl("المرشد الطلابي"), nurse: tl("التوجيه الصحي"), security: tl("الأمن والاستقبال") }));
+export const RES_KIND = lazyObj<Record<string, string>>(() => ({ bulletin: tl("نشرة إشرافية"), guide: tl("دليل"), strategy: tl("استراتيجية تدريس"), assessment_tool: tl("أداة تقويم"), template: tl("قالب"), training: tl("مادة تدريبية") }));
+export const RES_INTERNAL_NOTE = tl("نموذج داخلي — إعداد المؤسسة وليس اعتمادًا رسميًا من الوزارة أو أي جهة.");
 /** حذف المادة: كاتبها أو مالك المجموعة (كما في الويب)؛ الخادم يعيد التحقق. */
 export const canDeleteMaterial = (author: string, me: string, role: string) => author === me || role === "org_owner";
 
@@ -188,10 +189,10 @@ export const addDays = (d: string, n: number) => new Date(Date.parse(d + "T00:00
 export const weekStartOf = (d: string) => addDays(d, -new Date(d + "T00:00:00Z").getUTCDay());
 export const dayName = (d: string) => GV_DAYS[new Date(d + "T00:00:00Z").getUTCDay()]!;
 
-export const TASK_STATUS: Record<string, string> = { new: "جديد", in_progress: "قيد التنفيذ", awaiting_confirmation: "بانتظار التأكيد", done: "منجز", returned: "معاد للاستكمال", cancelled: "ملغى" };
-export const EXEC_STATUS: Record<string, string> = { pending: "لم يوثق", done: "نُفذت", not_done: "تعذر التنفيذ" };
-export const MEETING_STATUS: Record<string, string> = { draft: "مسودة", scheduled: "مجدول", cancelled: "ملغى", held: "منعقد" };
-export const EVT_STATUS_TXT: Record<string, string> = { draft: "مسودة", published: "منشورة", completed: "مكتملة", cancelled: "ملغاة" };
+export const TASK_STATUS = lazyObj<Record<string, string>>(() => ({ new: tl("جديد"), in_progress: tl("قيد التنفيذ"), awaiting_confirmation: tl("بانتظار التأكيد"), done: tl("منجز"), returned: tl("معاد للاستكمال"), cancelled: tl("ملغى") }));
+export const EXEC_STATUS = lazyObj<Record<string, string>>(() => ({ pending: tl("لم يوثق"), done: tl("نُفذت"), not_done: tl("تعذر التنفيذ") }));
+export const MEETING_STATUS = lazyObj<Record<string, string>>(() => ({ draft: tl("مسودة"), scheduled: tl("مجدول"), cancelled: tl("ملغى"), held: tl("منعقد") }));
+export const EVT_STATUS_TXT = lazyObj<Record<string, string>>(() => ({ draft: tl("مسودة"), published: tl("منشورة"), completed: tl("مكتملة"), cancelled: tl("ملغاة") }));
 export const calStatusLabel = (kind: string, status: string) =>
   (kind === "duty" ? EXEC_STATUS[status] : kind === "meeting" ? MEETING_STATUS[status] : ["task", "decision"].includes(kind) ? TASK_STATUS[status] : EVT_STATUS_TXT[status]) ?? status;
-export const kb = (n: number) => `${Math.max(1, Math.round(n / 1024))} ك.ب`;
+export const kb = (n: number) => `${Math.max(1, Math.round(n / 1024))} ${tl("ك.ب")}`;

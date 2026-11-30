@@ -1,19 +1,20 @@
 import type { Role, SchoolPerms } from "../api/types";
+import { tl, lazyObj } from "../i18n/lib";
 
 /** صلاحيات القسم الأكاديمي (ws/03): نفس منطق الويب (workspace-perms.ts + academic.tsx + courses.tsx).
  *  الدور الافتراضي + منح المالك − الأدوات الموقوفة تأتي كلها مسطّحة في perm_my_school؛ الخادم هو الحكم النهائي. */
 type P = SchoolPerms | null | undefined;
 
-export const ACADEMIC_PARTS = [
-  { key: "academic_years", tab: "years", label: "السنوات الدراسية" },
-  { key: "academic_terms", tab: "years", label: "الفصول الدراسية" },
-  { key: "academic_stages", tab: "structure", label: "المراحل" },
-  { key: "academic_grades", tab: "structure", label: "الصفوف" },
-  { key: "academic_sections", tab: "sections", label: "الشعب" },
-  { key: "academic_departments", tab: "subjects", label: "الأقسام" },
-  { key: "academic_subjects", tab: "subjects", label: "المقررات" },
-  { key: "academic_scopes", tab: "scopes", label: "نطاق الوكلاء والمشرفين" },
-] as const;
+export const ACADEMIC_PARTS = lazyObj(() => [
+  { key: "academic_years", tab: "years", label: tl("السنوات الدراسية") },
+  { key: "academic_terms", tab: "years", label: tl("الفصول الدراسية") },
+  { key: "academic_stages", tab: "structure", label: tl("المراحل") },
+  { key: "academic_grades", tab: "structure", label: tl("الصفوف") },
+  { key: "academic_sections", tab: "sections", label: tl("الشعب") },
+  { key: "academic_departments", tab: "subjects", label: tl("الأقسام") },
+  { key: "academic_subjects", tab: "subjects", label: tl("المقررات") },
+  { key: "academic_scopes", tab: "scopes", label: tl("نطاق الوكلاء والمشرفين") },
+] as const);
 export type AcademicTab = "years" | "structure" | "sections" | "subjects" | "scopes";
 const CENTRAL = ["academic_years", "academic_terms", "academic_stages", "academic_grades"];
 

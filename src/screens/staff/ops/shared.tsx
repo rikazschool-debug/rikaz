@@ -1,12 +1,12 @@
 // Ops workstream (ws/14) shared native helpers: date/number formatting (Riyadh), extra icons, small UI atoms.
 // Matches the web design identity via StaffKit/SKit; nothing here calls the network.
-import React from "react";
+import React, { useMemo } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import * as L from "lucide-react-native";
 import type { LucideIcon } from "lucide-react-native";
 import { ICON_SCALE, Check } from "../../../lib/icons";
 import { AppText } from "../../../components/ui";
-import { T } from "../../../theme/teacher";
+import { useTheme, type Theme } from "../../../theme/ThemeProvider";
 
 // ---- icons not yet exported by lib/icons.tsx (same wrap, same scale) ----
 function wrap(C: LucideIcon): LucideIcon {
@@ -80,58 +80,74 @@ export const newKey = () => "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]
 
 // ---- small atoms ----
 /** لوحة بعنوان (Panel في الويب) فوق بطاقة بيضاء ناعمة. */
-export const OpPanel: React.FC<{ title: string; count?: number | null; end?: React.ReactNode; children: React.ReactNode }> = ({ title, count, end, children }) => (
+export const OpPanel: React.FC<{ title: string; count?: number | null; end?: React.ReactNode; children: React.ReactNode }> = ({ title, count, end, children }) => {
+  const th = useTheme(); const st = useSt(th);
+  return (
   <View style={st.panel}>
     <View style={st.panelHead}>
-      <AppText weight="bold" color={T.ink} style={{ fontSize: 14.5 }}>{title}{count != null ? ` (${count})` : ""}</AppText>
+      <AppText weight="bold" color={th.s.ink} style={{ fontSize: 14.5 }}>{title}{count != null ? ` (${count})` : ""}</AppText>
       {end}
     </View>
     {children}
   </View>
-);
+  );
+};
 
 /** شبكة حقائق (تسمية فوق قيمة) كما في DetailHeader. */
-export const FactGrid: React.FC<{ facts: [string, string | null | undefined][] }> = ({ facts }) => (
+export const FactGrid: React.FC<{ facts: [string, string | null | undefined][] }> = ({ facts }) => {
+  const th = useTheme(); const st = useSt(th);
+  return (
   <View style={st.facts}>
     {facts.filter((f): f is [string, string] => !!f[1]).map(([l, v]) => (
       <View key={l} style={st.fact}>
-        <AppText variant="micro" color={T.text2}>{l}</AppText>
-        <AppText weight="semibold" color={T.ink} style={{ fontSize: 12.5, lineHeight: 18 }}>{v}</AppText>
+        <AppText variant="micro" color={th.s.text2}>{l}</AppText>
+        <AppText weight="semibold" color={th.s.ink} style={{ fontSize: 12.5, lineHeight: 18 }}>{v}</AppText>
       </View>
     ))}
   </View>
-);
+  );
+};
 
 /** خانة اختيار (checkbox) بنفس هوية التطبيق. */
-export const OpCheck: React.FC<{ label: string; checked: boolean; onChange: (v: boolean) => void; disabled?: boolean }> = ({ label, checked, onChange, disabled }) => (
+export const OpCheck: React.FC<{ label: string; checked: boolean; onChange: (v: boolean) => void; disabled?: boolean }> = ({ label, checked, onChange, disabled }) => {
+  const th = useTheme(); const st = useSt(th);
+  return (
   <Pressable accessibilityRole="checkbox" accessibilityState={{ checked, disabled }} disabled={disabled} onPress={() => onChange(!checked)} style={st.check} hitSlop={8}>
     <View style={[st.box, checked && st.boxOn, disabled && { opacity: 0.5 }]}>{checked ? <Check size={14} color="#FFFFFF" /> : null}</View>
-    <AppText color={T.ink} style={{ fontSize: 13, flexShrink: 1 }}>{label}</AppText>
+    <AppText color={th.s.ink} style={{ fontSize: 13, flexShrink: 1 }}>{label}</AppText>
   </Pressable>
-);
+  );
+};
 
 /** حالة عرض فارغة داخل لوحة. */
-export const OpEmpty: React.FC<{ title: string; hint?: string }> = ({ title, hint }) => (
+export const OpEmpty: React.FC<{ title: string; hint?: string }> = ({ title, hint }) => {
+  const th = useTheme(); const st = useSt(th);
+  return (
   <View style={{ paddingVertical: 18, alignItems: "center", gap: 4 }}>
-    <AppText weight="semibold" color={T.text2} style={{ fontSize: 13 }}>{title}</AppText>
-    {hint ? <AppText variant="micro" color={T.text2} align="center">{hint}</AppText> : null}
+    <AppText weight="semibold" color={th.s.text2} style={{ fontSize: 13 }}>{title}</AppText>
+    {hint ? <AppText variant="micro" color={th.s.text2} align="center">{hint}</AppText> : null}
   </View>
-);
+  );
+};
 
 /** زر ترقيم «تحميل المزيد». */
-export const OpMore: React.FC<{ title: string; onPress: () => void; disabled?: boolean }> = ({ title, onPress, disabled }) => (
+export const OpMore: React.FC<{ title: string; onPress: () => void; disabled?: boolean }> = ({ title, onPress, disabled }) => {
+  const th = useTheme(); const st = useSt(th);
+  return (
   <Pressable accessibilityRole="button" disabled={disabled} onPress={onPress} style={[st.more, disabled && { opacity: 0.5 }]}>
-    <AppText weight="semibold" color={T.primary} style={{ fontSize: 13 }}>{title}</AppText>
+    <AppText weight="semibold" color={th.x.link} style={{ fontSize: 13 }}>{title}</AppText>
   </Pressable>
-);
+  );
+};
 
-const st = StyleSheet.create({
-  panel: { backgroundColor: "#FFFFFF", borderRadius: 20, borderWidth: 1, borderColor: T.hairline, padding: 14, gap: 10, marginTop: 12 },
+const mk = (t: Theme) => StyleSheet.create({
+  panel: { backgroundColor: t.s.surface, borderRadius: 20, borderWidth: 1, borderColor: t.s.hairline, padding: 14, gap: 10, marginTop: 12 },
   panelHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
   facts: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
   fact: { minWidth: "30%", flexGrow: 1, gap: 2 },
   check: { flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 6 },
-  box: { width: 22, height: 22, borderRadius: 7, borderWidth: 1.5, borderColor: T.text2, alignItems: "center", justifyContent: "center", backgroundColor: "#FFFFFF" },
-  boxOn: { backgroundColor: T.primary, borderColor: T.primary },
+  box: { width: 22, height: 22, borderRadius: 7, borderWidth: 1.5, borderColor: t.s.text2, alignItems: "center", justifyContent: "center", backgroundColor: t.s.surface },
+  boxOn: { backgroundColor: t.isDark ? "#1B8570" : t.s.primary, borderColor: t.isDark ? "#1B8570" : t.s.primary },
   more: { alignSelf: "center", paddingVertical: 10, paddingHorizontal: 18 },
 });
+const useSt = (t: Theme) => useMemo(() => mk(t), [t]);

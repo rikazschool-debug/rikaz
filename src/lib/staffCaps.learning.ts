@@ -1,4 +1,5 @@
 import type { Role, SchoolPerms } from "../api/types";
+import { tl, lazyObj } from "../i18n/lib";
 
 /**
  * صلاحيات الفصول الرقمية والواجبات والاختبارات للكادر الإداري (ws/15).
@@ -41,46 +42,46 @@ export function canAuthorHomework(role: Role, p: P): boolean {
 /* ---------- تبويبات فصل الشعبة (web classroom-room-tabs.ts) ---------- */
 export type RoomTab = "subjects" | "students" | "guardians" | "group";
 export type RoomView = "staff" | "teacher" | "family";
-export const ROOM_TABS: [RoomTab, string][] = [["subjects", "المقررات والمعلمون"], ["students", "الطلاب"], ["guardians", "أولياء الأمور"], ["group", "مجموعة الفصل"]];
+export const ROOM_TABS = lazyObj<[RoomTab, string][]>(() => [["subjects", tl("المقررات والمعلمون")], ["students", tl("الطلاب")], ["guardians", tl("أولياء الأمور")], ["group", tl("مجموعة الفصل")]]);
 /** staff: الكل؛ teacher: بلا قائمة أولياء الأمور؛ family: المقررات والمجموعة فقط. الخادم (section_room_get) يحدد view. */
 export function roomTabsFor(view: RoomView | string): RoomTab[] {
   if (view === "staff") return ["subjects", "students", "guardians", "group"];
   if (view === "teacher") return ["subjects", "students", "group"];
   return ["subjects", "group"];
 }
-export const REL: Record<string, string> = { father: "الأب", mother: "الأم", brother: "الأخ", sister: "الأخت", other: "أخرى" };
+export const REL = lazyObj<Record<string, string>>(() => ({ father: tl("الأب"), mother: tl("الأم"), brother: tl("الأخ"), sister: tl("الأخت"), other: tl("أخرى") }));
 
 /* ---------- تسميات الواجبات والاختبارات (web lib/homework.ts) ---------- */
-export const HW_STATUS: Record<string, string> = {
-  draft: "مسودة",
-  scheduled: "مجدول",
-  published: "منشور",
-  closed: "مغلق للتسليم",
-  archived: "مؤرشف",
-  cancelled: "ملغى",
-};
-export const SUB_STATUS: Record<string, string> = {
-  none: "لم يسلّم",
-  draft: "مسودة (لم ترسل)",
-  submitted: "مسلّم",
-  returned: "أعيد للاستكمال",
-  resubmitted: "أعيد تسليمه",
-  paper: "تسليم ورقي موثق",
-};
-export const GRADE_STATUS: Record<string, string> = {
-  none: "لم يبدأ",
-  in_progress: "تحت التصحيح",
-  graded: "معتمد ولم يُنشر",
-  published: "ظاهرة للطالب وولي الأمر",
-};
-export const TYPE_LABEL: Record<string, string> = { text: "نص", file: "ملفات", link: "رابط", paper: "ورقي" };
-export const LATE_LABEL: Record<string, string> = {
-  none: "لا يُقبل التأخر",
-  allow: "يُقبل التأخر حتى إغلاق التسليم (يُوسم متأخرًا)",
-  until: "يُقبل التأخر حتى موعد نهائي إضافي",
-};
+export const HW_STATUS = lazyObj<Record<string, string>>(() => ({
+  draft: tl("مسودة"),
+  scheduled: tl("مجدول"),
+  published: tl("منشور"),
+  closed: tl("مغلق للتسليم"),
+  archived: tl("مؤرشف"),
+  cancelled: tl("ملغى"),
+}));
+export const SUB_STATUS = lazyObj<Record<string, string>>(() => ({
+  none: tl("لم يسلّم"),
+  draft: tl("مسودة (لم ترسل)"),
+  submitted: tl("مسلّم"),
+  returned: tl("أعيد للاستكمال"),
+  resubmitted: tl("أعيد تسليمه"),
+  paper: tl("تسليم ورقي موثق"),
+}));
+export const GRADE_STATUS = lazyObj<Record<string, string>>(() => ({
+  none: tl("لم يبدأ"),
+  in_progress: tl("تحت التصحيح"),
+  graded: tl("معتمد ولم يُنشر"),
+  published: tl("ظاهرة للطالب وولي الأمر"),
+}));
+export const TYPE_LABEL = lazyObj<Record<string, string>>(() => ({ text: tl("نص"), file: tl("ملفات"), link: tl("رابط"), paper: tl("ورقي") }));
+export const LATE_LABEL = lazyObj<Record<string, string>>(() => ({
+  none: tl("لا يُقبل التأخر"),
+  allow: tl("يُقبل التأخر حتى إغلاق التسليم (يُوسم متأخرًا)"),
+  until: tl("يُقبل التأخر حتى موعد نهائي إضافي"),
+}));
 /** POST_STATUS في الويب (classroom-posts). */
-export const POST_STATUS: Record<string, string> = { draft: "مسودة", published: "منشور", archived: "مؤرشف" };
+export const POST_STATUS = lazyObj<Record<string, string>>(() => ({ draft: tl("مسودة"), published: tl("منشور"), archived: tl("مؤرشف") }));
 
 type Tone = "mint" | "amber" | "danger" | "muted";
 /** web statusTone مصنفة على ألوان StaffKit. */
@@ -96,7 +97,7 @@ export function statusTone(s: string): Tone {
 export type SubFilter = "all" | "missing" | "late" | "returned" | "to_grade" | "to_publish";
 export const SUB_FILTERS: SubFilter[] = ["all", "missing", "late", "returned", "to_grade", "to_publish"];
 export const subFilterLabel = (f: SubFilter, isTest: boolean): string =>
-  ({ all: "الكل", missing: "لم يسلّم", late: "متأخر", returned: "معاد", to_grade: "يحتاج تصحيحًا", to_publish: isTest ? "معتمد للنشر" : "محفوظ سابقًا وغير ظاهر" })[f];
+  ({ all: tl("الكل"), missing: tl("لم يسلّم"), late: tl("متأخر"), returned: tl("معاد"), to_grade: tl("يحتاج تصحيحًا"), to_publish: isTest ? tl("معتمد للنشر") : tl("محفوظ سابقًا وغير ظاهر") })[f];
 
 type Row = Record<string, unknown>;
 export const subSubmitted = (r: Row) => (((r["sub"] as Row | null)?.["attempt_count"] as number | undefined) ?? 0) > 0;
@@ -116,12 +117,12 @@ export function subFilterFn(f: SubFilter, isTest: boolean): (r: Row) => boolean 
 }
 
 /** سجل الأحداث (web homework.$id.tsx Activity). */
-export const HW_EVENT: Record<string, string> = {
-  created: "إنشاء", published: "نشر", scheduled: "جدولة", revised: "تعديل بعد النشر", extended_all: "تمديد للجميع", extended_student: "تمديد لطالب",
-  submitted: "تسليم", returned: "إعادة للاستكمال", paper_recorded: "تسجيل تسليم ورقي", result_published: "حفظ تصحيح وإظهار الدرجة", result_corrected: "تعديل درجة ظاهرة", legacy_revealed: "إظهار تصحيح محفوظ قبل التبسيط", copied: "نسخ",
-  late_join_added: "إلحاق طالب منضم", late_join_pending: "طالب منضم بانتظار القرار", late_join_declined: "عدم إلحاق منضم", join_policy: "تغيير سياسة المنضمين",
-  feedback_file_added_after_publish: "إضافة مرفق ملاحظات بعد ظهور الدرجة", feedback_file_removed_after_publish: "حذف مرفق ملاحظات بعد ظهور الدرجة", feedback_file_removed: "حذف مرفق ملاحظات",
-  "status:closed": "إغلاق", "status:archived": "أرشفة", "status:cancelled": "إلغاء",
-  exam_questions_saved: "حفظ الأسئلة", exam_forms_saved: "إعداد النماذج", exam_result_draft: "نتيجة أولية", exam_result_review: "مراجعة النتيجة", exam_result_approve: "اعتماد النتيجة", exam_paper_recorded: "رصد ورقة اختبار",
-};
-export const hwEventLabel = (action: string, isTest: boolean) => (isTest && action === "legacy_revealed" ? "نشر النتيجة" : HW_EVENT[action] ?? action);
+export const HW_EVENT = lazyObj<Record<string, string>>(() => ({
+  created: tl("إنشاء"), published: tl("نشر"), scheduled: tl("جدولة"), revised: tl("تعديل بعد النشر"), extended_all: tl("تمديد للجميع"), extended_student: tl("تمديد لطالب"),
+  submitted: tl("تسليم"), returned: tl("إعادة للاستكمال"), paper_recorded: tl("تسجيل تسليم ورقي"), result_published: tl("حفظ تصحيح وإظهار الدرجة"), result_corrected: tl("تعديل درجة ظاهرة"), legacy_revealed: tl("إظهار تصحيح محفوظ قبل التبسيط"), copied: tl("نسخ"),
+  late_join_added: tl("إلحاق طالب منضم"), late_join_pending: tl("طالب منضم بانتظار القرار"), late_join_declined: tl("عدم إلحاق منضم"), join_policy: tl("تغيير سياسة المنضمين"),
+  feedback_file_added_after_publish: tl("إضافة مرفق ملاحظات بعد ظهور الدرجة"), feedback_file_removed_after_publish: tl("حذف مرفق ملاحظات بعد ظهور الدرجة"), feedback_file_removed: tl("حذف مرفق ملاحظات"),
+  "status:closed": tl("إغلاق"), "status:archived": tl("أرشفة"), "status:cancelled": tl("إلغاء"),
+  exam_questions_saved: tl("حفظ الأسئلة"), exam_forms_saved: tl("إعداد النماذج"), exam_result_draft: tl("نتيجة أولية"), exam_result_review: tl("مراجعة النتيجة"), exam_result_approve: tl("اعتماد النتيجة"), exam_paper_recorded: tl("رصد ورقة اختبار"),
+}));
+export const hwEventLabel = (action: string, isTest: boolean) => (isTest && action === "legacy_revealed" ? tl("نشر النتيجة") : HW_EVENT[action] ?? action);
