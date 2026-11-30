@@ -21,7 +21,6 @@ import {
 import { AdmTabs, Pager, PeoplePick, Timeline, AdminFilesPanel, FilterSelect } from "./kit";
 import { StaffTaskDetail } from "./TaskDetail";
 import { MeetingRoom } from "../../teacher/MeetingRoom";
-import { T } from "../../../theme/teacher";
 
 import { t as tr } from "../../../i18n";
 import { tp } from "../../../i18n/plural";
