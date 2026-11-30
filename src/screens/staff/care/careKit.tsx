@@ -28,7 +28,7 @@ export const Pick: React.FC<{ label: string; value: string; options: Record<stri
       <AppText variant="label" color={T.ink}>{label}</AppText>
       <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={() => choose(label, keys, onChange, fmt, value)} style={st.pick}>
         <AppText color={value || empty === undefined ? T.ink : T.muted} style={{ fontSize: 14, flex: 1 }} numberOfLines={1}>{value ? fmt(value) : empty ?? tt("common.choose")}</AppText>
-        <ChevronLeft size={16} color={T.muted} />
+        <ChevronNext size={16} color={T.muted} />
       </Pressable>
       {node}
     </View>

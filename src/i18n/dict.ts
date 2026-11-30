@@ -1,3 +1,5 @@
+import { wp6AR } from "./wp6.ar";
+import { wp6EN } from "./wp6.en";
 import { registerDict } from "./core";
 import { ar } from "./ar";
 import { en } from "./en";
@@ -16,5 +18,7 @@ registerDict("ar", wp9Ar);
 registerDict("en", wp9En);
 registerDict("ar", wp7Ar);
 registerDict("en", wp7En);
+registerDict("ar", wp6AR);
+registerDict("en", wp6EN);
 import { wp5Ar } from "./wp5.ar"; import { wp5En } from "./wp5.en"; registerDict("ar", wp5Ar); registerDict("en", wp5En); // WP5
 import { wp5bAr } from "./wp5b.ar"; import { wp5bEn } from "./wp5b.en"; registerDict("ar", wp5bAr); registerDict("en", wp5bEn); // WP5b
