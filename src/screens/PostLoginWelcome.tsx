@@ -1,3 +1,4 @@
+import { useDirIcons } from "../i18n/rtl";
 import React, { useEffect, useState } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 
@@ -44,13 +45,14 @@ export const PostLoginWelcome: React.FC<{ onStart: () => void; onSwitch: () => v
     return () => { alive = false; };
   }, [kind]);
   const kidNames = (kids ?? []).filter((c) => c.verified && c.student && (!active?.schoolId || c.school_id === active.schoolId)).map((c) => (c.student as string).trim().split(/\s+/)[0]);
-  const roleName = active ? (kind === "staff" ? contextLabel(active) : kind === "guardian" ? tr("wp10.PostLoginWelcome.1") : ACCOUNT_KIND_LABEL[kind]) : "";
+  const roleName = active ? (kind === "staff" ? (active.title ?? tr(`wp10.role.${active.role}`)) : kind === "guardian" ? tr("wp10.PostLoginWelcome.1") : ACCOUNT_KIND_LABEL[kind]) : "";
   return <WelcomeView first={(fullName ?? "").trim().split(/\s+/)[0]} school={active?.schoolName || active?.orgName || "—"} roleName={roleName} guardian={kind === "guardian"} kidNames={kidNames} canSwitch={contexts.length > 1} onStart={onStart} onSwitch={onSwitch} />;
 };
 
 export const WelcomeView: React.FC<{ first: string; school: string; roleName: string; guardian: boolean; kidNames: string[]; canSwitch?: boolean; onStart: () => void; onSwitch: () => void }> = ({ first, school, roleName, guardian, kidNames, canSwitch = true, onStart, onSwitch }) => {
   const th = useTheme(); const E = useE(); const st = use_st(th);
   const insets = useSafeAreaInsets();
+  const { ChevronForward } = useDirIcons();
   const showKids = guardian && kidNames.length > 0;
   return (
     <EntryScreen>
@@ -70,7 +72,7 @@ export const WelcomeView: React.FC<{ first: string; school: string; roleName: st
           {showKids ? <Row icon={GraduationCap} bg={E.amberWash} fg={dk(th, "#C2570C", "fg")} label={tr("wp10.PostLoginWelcome.9")} value={kidNames.join(getLang() === "ar" ? "، " : ", ")} pill={{ text: `${kidNames.length} ${kidNames.length === 1 ? tr("wp10.PostLoginWelcome.10") : tr("wp10.PostLoginWelcome.11")}`, bg: dk(th, "#EEF1F0", "bg"), fg: E.text2 }} last /> : null}
         </View>
         <View style={st.actions}>
-          <GradButton title={tr("wp10.PostLoginWelcome.12")} icon={ChevronLeft} onPress={onStart} />
+          <GradButton title={tr("wp10.PostLoginWelcome.12")} icon={ChevronForward} onPress={onStart} />
           {canSwitch ? <Pressable onPress={onSwitch} accessibilityRole="button" accessibilityLabel={tr("wp10.PostLoginWelcome.13")} style={st.switchBtn}>
             <ArrowLeftRight size={22} color={E.ink} />
             <AppText weight="extrabold" color={E.ink} style={st.switchText}>{tr("wp10.PostLoginWelcome.13")}</AppText>

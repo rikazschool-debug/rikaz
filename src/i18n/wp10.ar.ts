@@ -1267,5 +1267,18 @@ export const wp10AR = {
   "wp10.TeacherHr.91": "الخميس",
   "wp10.TeacherHr.92": "الجمعة",
   "wp10.TeacherHr.93": "السبت",
-  "wp10.TeacherHr.94": "٪"
+  "wp10.TeacherHr.94": "٪",
+  "wp10.role.platform_admin": "أدمن المنصة",
+  "wp10.role.org_owner": "مالك المجموعة",
+  "wp10.role.principal": "مدير المدرسة",
+  "wp10.role.vice_principal": "الوكيل",
+  "wp10.role.dept_head": "رئيس القسم",
+  "wp10.role.supervisor": "المشرف التربوي",
+  "wp10.role.student_affairs": "شؤون الطلاب والقبول",
+  "wp10.role.teacher": "المعلم",
+  "wp10.role.guardian": "ولي الأمر",
+  "wp10.role.student": "الطالب",
+  "wp10.role.counselor": "المرشد الطلابي",
+  "wp10.role.nurse": "التوجيه الصحي",
+  "wp10.role.security": "الأمن والاستقبال"
 };

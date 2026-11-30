@@ -1267,5 +1267,18 @@ export const wp10EN = {
   "wp10.TeacherHr.91": "Thursday",
   "wp10.TeacherHr.92": "Friday",
   "wp10.TeacherHr.93": "Saturday",
-  "wp10.TeacherHr.94": "%"
+  "wp10.TeacherHr.94": "%",
+  "wp10.role.platform_admin": "Platform administrator",
+  "wp10.role.org_owner": "Group owner",
+  "wp10.role.principal": "School principal",
+  "wp10.role.vice_principal": "Vice principal",
+  "wp10.role.dept_head": "Department head",
+  "wp10.role.supervisor": "Educational supervisor",
+  "wp10.role.student_affairs": "Student affairs and admissions",
+  "wp10.role.teacher": "Teacher",
+  "wp10.role.guardian": "Guardian",
+  "wp10.role.student": "Student",
+  "wp10.role.counselor": "Student counselor",
+  "wp10.role.nurse": "Health guidance",
+  "wp10.role.security": "Security and reception"
 };

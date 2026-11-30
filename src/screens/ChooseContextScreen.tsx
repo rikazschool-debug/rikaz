@@ -65,7 +65,7 @@ export const ChooseContextScreen: React.FC<{ onClose?: () => void; onBack?: () =
   const selKey = sel ?? active?.key ?? contexts[0]?.key ?? null;
   const selCtx = contexts.find((c) => c.key === selKey) ?? null;
   const personName = fullName?.trim() || "";
-  const nameOf = (c: AppContext) => c.personName || personName || contextLabel(c);
+  const nameOf = (c: AppContext) => c.personName || personName || (c.title ?? tr(`wp10.role.${c.role}`));
 
   return (
     <EntryScreen>
@@ -128,7 +128,7 @@ export const ChooseContextScreen: React.FC<{ onClose?: () => void; onBack?: () =
                   <View style={styles.cardBody}>
                     <AppText weight="extrabold" color={E.ink} numberOfLines={1} style={styles.name}>{nm}</AppText>
                     <View style={styles.pills}>
-                      <View style={[styles.pill, { backgroundColor: kind === "staff" ? E.amberWash : tone.bg }]}><AppText weight="bold" color={kind === "staff" ? dk(th, "#C2570C", "fg") : tone.fg} style={styles.pillText}>{kind === "staff" ? contextLabel(c) : kind === "student" && c.title ? c.title : ACCOUNT_KIND_LABEL[kind]}</AppText></View>
+                      <View style={[styles.pill, { backgroundColor: kind === "staff" ? E.amberWash : tone.bg }]}><AppText weight="bold" color={kind === "staff" ? dk(th, "#C2570C", "fg") : tone.fg} style={styles.pillText}>{kind === "staff" ? (c.title ?? tr(`wp10.role.${c.role}`)) : kind === "student" && c.title ? c.title : ACCOUNT_KIND_LABEL[kind]}</AppText></View>
                       {current ? <View style={[styles.pill, { backgroundColor: dk(th, "#EEF1F0", "bg") }]}><AppText weight="bold" color={E.text2} style={styles.pillText}>{tr("wp10.ChooseContextScreen.16")}</AppText></View> : null}
                     </View>
                     <View style={styles.schoolRow}>
