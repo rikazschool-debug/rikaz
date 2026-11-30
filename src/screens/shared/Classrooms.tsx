@@ -1,3 +1,4 @@
+import { dk } from "../../theme/dk";
 import React, { useEffect, useState } from "react";
 import { ClassGroupRoom } from "../staff/comm/ClassGroupRoom";
 import { Linking, Pressable, ScrollView, StyleSheet, View } from "react-native";
@@ -30,7 +31,7 @@ export const Classrooms: React.FC<{ onBack: () => void; canComment: boolean; gri
 
 const TILE_TINTS = [["#E0F1EB", "#0F5145"], ["#E4ECFD", "#2F55C8"], ["#FFEBD3", "#B45309"], ["#EFE7FD", "#6D3FD1"]] as const;
 /** أنماط تتبع الثيم (تُبنى مرة لكل لوحة). */
-const Panel: React.FC<{ children: React.ReactNode; style?: any }> = ({ children, style }) => { const th = useTheme(); return <View style={[{ backgroundColor: th.s.surface, borderRadius: 22, padding: 16, gap: 8, shadowColor: "#0F3B2E", shadowOpacity: 0.06, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 2 }, style]}>{children}</View>; };
+const Panel: React.FC<{ children: React.ReactNode; style?: any }> = ({ children, style }) => { const th = useTheme(); return <View style={[{ backgroundColor: th.s.surface, borderRadius: 22, padding: 16, gap: 8, shadowColor: dk(th, "#0F3B2E", "fg"), shadowOpacity: 0.06, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 2 }, style]}>{children}</View>; };
 const useStyles = () => { const th = useTheme(); return React.useMemo(() => mk_styles(th), [th]); };
 
 /** اسم المادة والصف من عنوان الفصل («الرياضيات · الصف 3/أ»). */
@@ -120,7 +121,7 @@ const Rooms: React.FC<{ onBack: () => void; onOpen: (id: string) => void; grid?:
           const latest = [...posts].sort((a, b) => (a.created_at < b.created_at ? 1 : -1))[0];
           if (latest) { lastTitle = latest.title; lastAt = latest.created_at; lastBody = latest.body ?? null; }
         }
-        return { id: r.id, students: d.students ? d.students.length : null, subjects: d.subjects.length, teacher: [...new Set(d.subjects.flatMap((x) => x.teachers))].slice(0, 2).join("، ") || null, lastTitle, lastAt, lastBody };
+        return { id: r.id, students: d.students ? d.students.length : null, subjects: d.subjects.length, teacher: [...new Set(d.subjects.flatMap((x) => x.teachers))].slice(0, 2).join(tr("r1107.separator")) || null, lastTitle, lastAt, lastBody };
       }));
       if (!alive) return;
       const m: Record<string, RoomMeta> = {};
@@ -232,7 +233,7 @@ export const Room: React.FC<{ id: string; canComment: boolean; onHomework?: () =
                   return (
                     <Pressable key={sb.classroom_id} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => setCls(sb.classroom_id)} style={[styles.pickItem, on && styles.pickOn]}>
                       <AppText weight="extrabold" color={on ? th.x.link : th.x.title} numberOfLines={1} style={{ fontSize: 14, lineHeight: 20 }}>{sb.subject}{sb.can_post ? ` · ${tr("wpx3.cls.myCourse")}` : ""}</AppText>
-                      <AppText color={th.x.subtitle} numberOfLines={1} style={{ fontSize: 11.5, lineHeight: 16 }}>{sb.teachers.join("، ") || tr("wpx3.cls.noTeacher")}</AppText>
+                      <AppText color={th.x.subtitle} numberOfLines={1} style={{ fontSize: 11.5, lineHeight: 16 }}>{sb.teachers.join(tr("r1107.separator")) || tr("wpx3.cls.noTeacher")}</AppText>
                     </Pressable>
                   );
                 })}
@@ -242,7 +243,7 @@ export const Room: React.FC<{ id: string; canComment: boolean; onHomework?: () =
                   <View style={styles.subHead}>
                     <View style={styles.flex}>
                       <AppText weight="extrabold" color={th.x.title} numberOfLines={1} style={{ fontSize: 15, lineHeight: 22 }}>{cur.subject}</AppText>
-                      <AppText color={th.x.subtitle} numberOfLines={1} style={{ fontSize: 12, lineHeight: 17 }}>{cur.teachers.join("، ") || tr("wpx3.cls.noTeacher")}</AppText>
+                      <AppText color={th.x.subtitle} numberOfLines={1} style={{ fontSize: 12, lineHeight: 17 }}>{cur.teachers.join(tr("r1107.separator")) || tr("wpx3.cls.noTeacher")}</AppText>
                     </View>
                     {onHomework ? <Pressable accessibilityRole="button" onPress={onHomework} style={styles.hwBtn}><AppText weight="bold" color={th.x.link} style={{ fontSize: 12.5 }}>{tr("wpx3.cls.hw")}</AppText></Pressable> : null}
                   </View>
@@ -379,7 +380,7 @@ const Subject: React.FC<{ subject: RoomDetail["subjects"][number]; canComment: b
     </>
   );
   if (embedded) return content;
-  return <SSubPage title={subject.subject} subtitle={subject.teachers?.join("، ") || tr("wpx3.cls.subjPosts")} onBack={onBack} refreshing={q.loading} onRefresh={q.reload}>{content}</SSubPage>;
+  return <SSubPage title={subject.subject} subtitle={subject.teachers?.join(tr("r1107.separator")) || tr("wpx3.cls.subjPosts")} onBack={onBack} refreshing={q.loading} onRefresh={q.reload}>{content}</SSubPage>;
 };
 
 const STATUS_KEY: Record<string, string> = { draft: "wpx3.cls.stDraft", published: "wpx3.cls.stPublished", archived: "wpx3.cls.stArchived" };
