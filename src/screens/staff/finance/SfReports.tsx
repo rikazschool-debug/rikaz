@@ -131,7 +131,7 @@ export const REPORTS: Rep[] = [
   { key: "c_trc", get group() { return tx("fin.922"); }, get title() { return tx("fin.928"); }, src: "adj", get headers() { return ADJ_H(); }, build: adj((r) => r["action"] === "transport_cancel") },
   { key: "c_adj", get group() { return tx("fin.922"); }, get title() { return tx("fin.929"); }, src: "adj", get headers() { return ADJ_H(); }, build: adj(() => true) },
 ];
-const GROUPS = [...new Set(REPORTS.map((r) => r.group))];
+const groups = () => [...new Set(REPORTS.map((r) => r.group))];
 
 const gk = (r: Rec) => [r.stage, r.grade].filter(Boolean).join(" — ");
 
@@ -142,9 +142,9 @@ export const ReportsCatalog: React.FC<{ school: string; year: string; openStuden
   return (
     <>
       <SSection title={tx("fin.930")} />
-      <AppText color={thm.x.subtitle} style={{ fontSize: 12 }}>{tx("fin.931", { length: REPORTS.length, length2: GROUPS.length })}</AppText>
+      <AppText color={thm.x.subtitle} style={{ fontSize: 12 }}>{tx("fin.931", { length: REPORTS.length, length2: groups().length })}</AppText>
       <SSearch value={q} onChange={setQ} placeholder={tx("fin.932")} label={tx("fin.370")} />
-      {GROUPS.map((g) => { const items = list.filter((r) => r.group === g); return items.length ? (
+      {groups().map((g) => { const items = list.filter((r) => r.group === g); return items.length ? (
         <React.Fragment key={g}><SSection title={g} />{items.map((r) => <StaffRow key={r.key} icon={FileBarChart} tone="mint" title={r.title} onPress={() => setOpen(r)} />)}</React.Fragment>) : null; })}
       {!list.length ? <AppText color={thm.x.subtitle}>{tx("fin.805")}</AppText> : null}
     </>

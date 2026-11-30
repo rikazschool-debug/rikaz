@@ -16,8 +16,8 @@ export type NewRec = (kind: "custody" | "expense" | "request" | "need") => void;
 
 const CSTAT = [{ key: "", get label() { return tx("fin.357"); } }, { key: "draft", get label() { return tx("fin.358"); } }, { key: "submitted", get label() { return tx("fin.359"); } }, { key: "approved", get label() { return tx("fin.360"); } }, { key: "disbursed", get label() { return tx("fin.361"); } }, { key: "settling", get label() { return tx("fin.362"); } }, { key: "rejected", get label() { return tx("fin.363"); } }];
 const ESTAT = [{ key: "", get label() { return tx("fin.357"); } }, { key: "draft", get label() { return tx("fin.358"); } }, { key: "submitted", get label() { return tx("fin.364"); } }, { key: "in_review", get label() { return tx("fin.365"); } }, { key: "returned", get label() { return tx("fin.366"); } }, { key: "approved", get label() { return tx("fin.367"); } }, { key: "rejected", get label() { return tx("fin.159"); } }];
-const RSTAT = [{ key: "", get label() { return tx("fin.357"); } }, { key: "open", get label() { return tx("fin.368"); } }, ...Object.entries(R_STATUS).map(([key, label]) => ({ key, label }))];
-const NSTAT = [{ key: "", get label() { return tx("fin.357"); } }, ...Object.entries(N_STATUS).map(([key, label]) => ({ key, label }))];
+const RSTAT = () => [{ key: "", get label() { return tx("fin.357"); } }, { key: "open", get label() { return tx("fin.368"); } }, ...Object.entries(R_STATUS).map(([key, label]) => ({ key, label }))];
+const NSTAT = () => [{ key: "", get label() { return tx("fin.357"); } }, ...Object.entries(N_STATUS).map(([key, label]) => ({ key, label }))];
 
 export const Filters: React.FC<{ q: string; setQ: (v: string) => void; from: string; setFrom: (v: string) => void; to: string; setTo: (v: string) => void }> = ({ q, setQ, from, setFrom, to, setTo }) => (
   <>
@@ -87,7 +87,7 @@ export const RequestList: React.FC<{ org: string; canCreate: boolean; open: Open
   return (
     <>
       <SChips items={[{ key: "", label: tx("fin.398") }, ...Object.entries(R_KIND).map(([key, label]) => ({ key, label }))]} value={kind} onChange={setKind} label={tx("fin.333")} />
-      <SChips items={RSTAT} value={status} onChange={setStatus} label={tx("fin.399")} />
+      <SChips items={RSTAT()} value={status} onChange={setStatus} label={tx("fin.399")} />
       <Filters q={q} setQ={setQ} from={from} setFrom={setFrom} to={to} setTo={setTo} />
       {canCreate ? <StaffActions><Button title={tx("fin.332")} onPress={() => add("request")} /></StaffActions> : null}
       <StaffList loading={l.loading} error={l.error} rows={l.data?.rows} emptyTitle={tx("fin.400")} onRetry={l.reload} render={(r: Row) => (
@@ -108,7 +108,7 @@ export const NeedList: React.FC<{ org: string; open: Open; add: NewRec }> = ({ o
     <>
       {exportNode}
       {l.data?.rows?.length ? <StaffActions><Button title={tx("fin.373")} variant="secondary" onPress={() => void exportTable(tx("fin.401", { n: status ? ` — ${N_STATUS[status] ?? status}` : "", n2: q ? tx("fin.388", { q }) : "", n3: from || to ? tx("fin.374", { n: from || "…", n2: to || "…" }) : "" }), [tx("fin.376"), tx("fin.13"), tx("fin.301"), tx("fin.20"), tx("fin.87"), tx("fin.85"), tx("fin.402"), tx("fin.391")], (l.data!.rows as Row[]).map((r) => [r.ref, r.school ?? "—", r.purpose, day(r.created_at), r.creator ?? "", r.assigned_name ?? tx("fin.403"), r.amount == null ? null : Number(r.amount), N_STATUS[r.status] ?? r.status]))} /></StaffActions> : null}
-      <SChips items={NSTAT} value={status} onChange={setStatus} label={tx("fin.404")} />
+      <SChips items={NSTAT()} value={status} onChange={setStatus} label={tx("fin.404")} />
       <Filters q={q} setQ={setQ} from={from} setFrom={setFrom} to={to} setTo={setTo} />
       {l.data?.can_create !== false ? <StaffActions><Button title={tx("fin.405")} onPress={() => add("need")} /></StaffActions> : null}
       <StaffList loading={l.loading} error={l.error} rows={l.data?.rows} emptyTitle={tx("fin.406")} onRetry={l.reload} render={(r: Row) => (
