@@ -1,5 +1,6 @@
 import { supabase } from "./client";
-import { t, localeOf } from "../i18n";
+import "../i18n/dict";
+import { localeOf, translate as t } from "../i18n/core";
 
 /** واجهة بيانات المواظبة الإدارية (لوحة اليوم، السجلات، المتابعة، المقارنة، البطاقات والمستلمون، رصد الحصص، الإعدادات).
  *  مصدر الويب: components/attendance/staff.tsx, lessons.tsx, calls-settings.tsx. كل إجراء دالة RPC موجودة بالخادم تعيد التحقق من الدور. */

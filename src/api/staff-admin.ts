@@ -1,6 +1,7 @@
 import { supabase } from "./client";
 import { putFile } from "./family";
-import { t, localeOf } from "../i18n";
+import "../i18n/dict";
+import { localeOf, translate as t } from "../i18n/core";
 
 /**
  * قراءات وكتابات أقسام الإدارة: التكليفات والطلبات والنماذج، المناوبات، الاجتماعات والقرارات.

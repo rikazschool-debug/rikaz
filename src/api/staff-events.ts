@@ -1,5 +1,6 @@
 import { supabase } from "./client";
-import { t } from "../i18n";
+import "../i18n/dict";
+import { translate as t } from "../i18n/core";
 
 /**
  * ws/07 events-family-visits-collaboration: كل الاستدعاءات هي نفس RPCs وجداول الويب (evt_*, gv_*, co_*, sv5_res_list).

@@ -1,5 +1,6 @@
 import { supabase } from "./client";
-import { t } from "../i18n";
+import "../i18n/dict";
+import { translate as t } from "../i18n/core";
 import type { Conversation } from "./family";
 
 /** التعاون: المجتمع المهني (محادثة المجموعة) والمكتبة الرقمية — نفس دوال وجداول المنصة، والوصول يقرره _co_ok في الخادم. */

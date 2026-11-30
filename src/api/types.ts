@@ -1,4 +1,5 @@
-import { t } from "../i18n";
+import "../i18n/dict";
+import { translate as t } from "../i18n/core";
 
 export type Role =
   | "platform_admin"

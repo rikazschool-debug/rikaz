@@ -1,5 +1,6 @@
 import { supabase } from "./client";
-import { t } from "../i18n";
+import "../i18n/dict";
+import { translate as t } from "../i18n/core";
 
 /** واجهة بيانات قسم الطلاب وأولياء الأمور والوسوم وطلبات ولي الأمر (الإدارة).
  *  مصدر الويب: students.tsx, guardians.tsx, tags.tsx, family-requests.tsx + crud-page, person-card, bulk-bar, guardian-link-panel, guardian-quick-add, placement-history.

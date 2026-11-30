@@ -1,5 +1,6 @@
 import { supabase } from "./client";
-import { t, localeOf } from "../i18n";
+import "../i18n/dict";
+import { localeOf, translate as t } from "../i18n/core";
 
 /**
  * الموارد البشرية (2): الإجازات، حضور الموظفين، القرارات والمسير، الأرصدة الافتتاحية، العهد العينية، السكن، التأمين، التقارير، طلبات الفريق.

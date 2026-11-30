@@ -1,7 +1,8 @@
 // Ops workstream (ws/14) API: maintenance (mt_*), support (support_*), calls (mq_*), automation (au_*).
 // Mirrors the web RPC contracts exactly (rikazschool-debug/smart-school-management); the server is the authority.
 import { supabase } from "./client";
-import { t } from "../i18n";
+import "../i18n/dict";
+import { translate as t } from "../i18n/core";
 
 const rpc = async <T>(name: string, args: Record<string, unknown>): Promise<T> => {
   const { data, error } = await supabase.rpc(name as never, args as never);
