@@ -8,6 +8,7 @@ import { AppText } from "../../components/ui";
 import { signedFileUrl, type ChatFile, type ChatLimits } from "../../api/family";
 import { clipSeconds, fileKind, fmtSec } from "../../lib/chatFiles";
 import { COLORS, SPACING } from "../../theme/tokens";
+import { useTheme } from "../../theme/ThemeProvider";
 import { ChatImage, ImageViewer } from "../../components/ChatImage";
 
 export type PickedFile = { key: string; uri: string; name: string; mime: string; size: number };
@@ -54,6 +55,7 @@ export const VoicePlayer: React.FC<{ path?: string | null; uri?: string; seconds
 };
 
 export const MessageFiles: React.FC<{ files: ChatFile[]; mine: boolean }> = ({ files, mine }) => {
+  const th = useTheme();
   const tint = mine ? COLORS.primaryForeground : COLORS.primary;
   const [viewing, setViewing] = useState<string | null>(null);
   return (
@@ -64,12 +66,12 @@ export const MessageFiles: React.FC<{ files: ChatFile[]; mine: boolean }> = ({ f
         if (k === "voice") return <VoicePlayer key={f.id} path={f.storage_path} seconds={f.duration} tint={tint} />;
         if (k === "image") return <ImageThumb key={f.id} f={f} onOpen={setViewing} />;
         return (
-          <Pressable key={f.id} accessibilityRole="button" accessibilityLabel={`فتح الملف ${f.name}`} style={[styles.fileCard, { backgroundColor: mine ? "#FFFFFF" : "#F4F9F6" }]}
+          <Pressable key={f.id} accessibilityRole="button" accessibilityLabel={`فتح الملف ${f.name}`} style={[styles.fileCard, { backgroundColor: mine ? "#FFFFFF" : th.s.well }]}
             onPress={async () => { const u = f.storage_path ? await signedFileUrl(f.storage_path, f.name) : null; if (u) void Linking.openURL(u); }}>
             <View style={styles.fileIcon}><FileText size={20} color="#D6453D" /></View>
             <View style={styles.flex}>
-              <AppText weight="extrabold" color="#0F2A25" numberOfLines={1} style={{ fontSize: 15, lineHeight: 22 }}>{f.name}</AppText>
-              <AppText color="#6B7F79" style={{ fontSize: 12, lineHeight: 18 }}>{kb(f.size_bytes)}</AppText>
+              <AppText weight="extrabold" color={mine ? "#0F2A25" : th.x.title} numberOfLines={1} style={{ fontSize: 15, lineHeight: 22 }}>{f.name}</AppText>
+              <AppText color={mine ? "#6B7F79" : th.x.subtitle} style={{ fontSize: 12, lineHeight: 18 }}>{kb(f.size_bytes)}</AppText>
             </View>
           </Pressable>
         );

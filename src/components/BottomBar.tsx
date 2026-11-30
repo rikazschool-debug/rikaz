@@ -1,3 +1,4 @@
+import { useTheme, type Theme } from "../theme/ThemeProvider";
 import React from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -25,19 +26,20 @@ export type BarPalette = { active: string; inactive: string; pill?: string; surf
 
 /** الشريط السفلي العائم كما في التصميم المعتمد: بطاقة بيضاء كبسولية، والتبويب النشط كبسولة زمردية (أيقونة واسم أبيضان بداخلها). الترتيب يبدأ من اليمين. */
 export function BottomBar<K extends string>({ items, value, onChange, palette }: { items: BottomItem<K>[]; value: K; onChange: (k: K) => void; palette?: BarPalette }) {
+  const t = useTheme(); const styles = use_styles(t);
   const insets = useSafeAreaInsets();
   const reduced = useReducedMotion();
   const F = useFontSet();
-  const t = useT();
-  const activeColor = palette?.active ?? COLORS.primary;
-  const inactive = palette?.inactive ?? INACTIVE;
+  const tr = useT();
+  const activeColor = t.isDark ? t.s.primary : palette?.active ?? t.c.primary;
+  const inactive = t.isDark || !palette?.inactive ? t.x.barInactive : palette.inactive;
   return (
     <View pointerEvents="box-none" style={[styles.wrap, { paddingBottom: Math.max(insets.bottom - 4, 4) }]}>
-      <View style={[styles.bar, palette?.surface ? { backgroundColor: palette.surface } : null]} accessibilityRole="tablist">
+      <View style={[styles.bar, palette?.surface && !t.isDark ? { backgroundColor: palette.surface } : null]} accessibilityRole="tablist">
         {items.map((it) => {
           const on = it.key === value;
           const Icon = it.icon;
-          const label = it.labelKey ? t(it.labelKey) : it.label;
+          const label = it.labelKey ? tr(it.labelKey) : it.label;
           const color = on ? "#FFFFFF" : inactive;
           const inner = (
             <>
@@ -71,13 +73,12 @@ export function BottomBar<K extends string>({ items, value, onChange, palette }:
   );
 }
 
-const INACTIVE = "#7C908A";
-const styles = StyleSheet.create({
+const mk_styles = (t: Theme) => StyleSheet.create({
   wrap: { paddingHorizontal: 13, paddingTop: 0 },
   bar: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#FFFFFF",
+    backgroundColor: t.s.surface,
     borderRadius: 26,
     minHeight: 60,
     paddingHorizontal: 5,
@@ -93,3 +94,4 @@ const styles = StyleSheet.create({
   plain: { alignItems: "center", justifyContent: "center", gap: 4, paddingVertical: 5 },
   label: { fontSize: 11.5, lineHeight: 16, includeFontPadding: false },
 });
+const use_styles = (t: Theme) => React.useMemo(() => mk_styles(t), [t]);

@@ -1,3 +1,5 @@
+import { tintPair } from "../../theme/palettes";
+import { useTheme, type Theme } from "../../theme/ThemeProvider";
 import React, { useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { Check, FlaskConical, Globe, Music, Plus, Trophy, type LucideIcon } from "../../lib/icons";
@@ -52,8 +54,9 @@ const actMeta = (e: FamilyEvent): string => {
 };
 
 const ActivityCard: React.FC<{ e: FamilyEvent; idx: number; registered: boolean }> = ({ e, idx, registered }) => {
-  const t = useT();
-  const a = ACT_STYLE[ACT_BY_KIND[e.kind] ?? idx % ACT_STYLE.length]!;
+  const tr = useT();
+  const t = useTheme(); const st = use_st(t);
+  const a0 = ACT_STYLE[ACT_BY_KIND[e.kind] ?? idx % ACT_STYLE.length]!; const a = { ...a0, ...tintPair(t.isDark, a0.bg, a0.fg) };
   const Icon = a.icon;
   const canReg = !registered && REG_KINDS.has(e.kind);
   return (
@@ -61,19 +64,19 @@ const ActivityCard: React.FC<{ e: FamilyEvent; idx: number; registered: boolean 
       <View style={st.actRow}>
         <View style={[st.actTile, { backgroundColor: a.bg }]}><Icon size={28} color={a.fg} strokeWidth={2.2} /></View>
         <View style={st.flex}>
-          <AppText weight="extrabold" color="#0B3B33" numberOfLines={1} style={st.actTitle}>{e.title}</AppText>
-          <AppText variant="caption" color="#7A8B85" numberOfLines={1} style={st.actMeta}>{actMeta(e)}</AppText>
+          <AppText weight="extrabold" color={t.x.title} numberOfLines={1} style={st.actTitle}>{e.title}</AppText>
+          <AppText variant="caption" color={t.x.subtitle} numberOfLines={1} style={st.actMeta}>{actMeta(e)}</AppText>
         </View>
       </View>
       {registered ? (
         <View style={[st.actBtn, st.actBtnLight]}>
-          <Check size={18} color={S.primary} strokeWidth={2.6} />
-          <AppText weight="bold" color={S.primary} style={st.actBtnText}>{t("comm.registered")}</AppText>
+          <Check size={18} color={t.x.link} strokeWidth={2.6} />
+          <AppText weight="bold" color={t.x.link} style={st.actBtnText}>{tr("comm.registered")}</AppText>
         </View>
       ) : (
-        <Pressable accessibilityRole="button" accessibilityLabel={canReg ? t("comm.registerIn", { title: e.title }) : t("comm.detailsOf", { title: e.title })}
+        <Pressable accessibilityRole="button" accessibilityLabel={canReg ? tr("comm.registerIn", { title: e.title }) : tr("comm.detailsOf", { title: e.title })}
           style={({ pressed }) => [st.actBtn, canReg ? st.actBtnDark : st.actBtnLight, pressed && { opacity: 0.85 }]}>
-          <AppText weight="bold" color={canReg ? "#FFFFFF" : S.primary} style={st.actBtnText}>{canReg ? t("comm.register") : t("comm.details")}</AppText>
+          <AppText weight="bold" color={canReg ? "#FFFFFF" : t.s.primary} style={st.actBtnText}>{canReg ? tr("comm.register") : tr("comm.details")}</AppText>
         </Pressable>
       )}
     </View>
@@ -82,14 +85,15 @@ const ActivityCard: React.FC<{ e: FamilyEvent; idx: number; registered: boolean 
 
 /** تبويب الأنشطة داخل التواصل كما في التصميم: بطاقات بأيقونة ملونة وزر إجراء. */
 const ActivityList: React.FC<{ data?: FamilyEvents; loading: boolean; error: boolean; onRetry: () => void; q: string }> = ({ data, loading, error, onRetry, q }) => {
-  const t = useT();
+  const tr = useT();
+  const t = useTheme(); const st = use_st(t);
   const apps = data?.apps ?? [];
   const events = (data?.events ?? []).filter((e) => !q.trim() || e.title.includes(q.trim()) || actMeta(e).includes(q.trim()));
   return (
     <>
-      <View style={st.secRow}><View style={st.secBar} /><AppText weight="extrabold" color="#0F2A25" style={st.secTitle}>{t("comm.schoolActs")}</AppText></View>
+      <View style={st.secRow}><View style={st.secBar} /><AppText weight="extrabold" color={t.x.title} style={st.secTitle}>{tr("comm.schoolActs")}</AppText></View>
       <DataState loading={loading} error={error} empty={!events.length} onRetry={onRetry}
-        emptyTitle={q ? t("comm.noMatch") : t("comm.noActs")}>
+        emptyTitle={q ? tr("comm.noMatch") : tr("comm.noActs")}>
         <View style={st.actList}>
           {events.map((e, i) => <ActivityCard key={`${e.id}-${e.student_id ?? ""}`} e={e} idx={i} registered={apps.some((a) => a.item === e.title)} />)}
         </View>
@@ -100,7 +104,8 @@ const ActivityList: React.FC<{ data?: FamilyEvents; loading: boolean; error: boo
 
 /** التواصل: الرسائل والأنشطة كما في تصميم الطالب. */
 export const StudentComm: React.FC<{ onOpen: (c: Conversation) => void; onNew: () => void; onAccount: () => void; initial?: Tab; previewRows?: Conversation[]; previewEvents?: FamilyEvents }> = ({ onOpen, onNew, onAccount, initial = "chats", previewRows, previewEvents }) => {
-  const t = useT();
+  const tr = useT();
+  const t = useTheme(); const st = use_st(t);
   const { active } = useAuth();
   const [tab, setTab] = useState<Tab>(initial);
   const [q, setQ] = useState("");
@@ -112,32 +117,32 @@ export const StudentComm: React.FC<{ onOpen: (c: Conversation) => void; onNew: (
   const rows = tab === "chats" ? inbox(all, "student", false).filter((c) => matchKind(c, kind) && matchConversation(c, q)) : [];
   const evCount = (previewEvents ?? ev.data)?.events.length ?? 0;
   const subtitle = tab === "events"
-    ? (evCount ? t("comm.actsCount", { n: evCount }) : t("comm.actsNone"))
-    : unread ? t("comm.unread", { n: unread }) : t("comm.unreadNone");
+    ? (evCount ? tr("comm.actsCount", { n: evCount }) : tr("comm.actsNone"))
+    : unread ? tr("comm.unread", { n: unread }) : tr("comm.unreadNone");
   return (
     <View style={st.flex}>
-      <STopBar title={t("title.comm")} subtitle={subtitle} onBell={() => undefined} onAccount={onAccount}
-        action={<Pressable onPress={onNew} accessibilityRole="button" accessibilityLabel={t("comm.newChat")} style={({ pressed }) => [st.plus, pressed && { opacity: 0.85 }]}><Plus size={26} color="#FFFFFF" strokeWidth={2.4} /></Pressable>} />
+      <STopBar title={tr("title.comm")} subtitle={subtitle} onBell={() => undefined} onAccount={onAccount}
+        action={<Pressable onPress={onNew} accessibilityRole="button" accessibilityLabel={tr("comm.newChat")} style={({ pressed }) => [st.plus, pressed && { opacity: 0.85 }]}><Plus size={26} color="#FFFFFF" strokeWidth={2.4} /></Pressable>} />
       <SScreen>
-        <SSearch value={q} onChange={setQ} placeholder={tab === "events" ? t("comm.searchActs") : t("comm.searchChats")} label={tab === "events" ? t("comm.searchActsLabel") : t("comm.searchChatsLabel")} />
-        <View style={st.seg} accessibilityRole="tablist" accessibilityLabel={t("title.comm")}>
-          {([["chats", t("comm.chats")], ["events", t("comm.activities")]] as const).map(([key, label]) => {
+        <SSearch value={q} onChange={setQ} placeholder={tab === "events" ? tr("comm.searchActs") : tr("comm.searchChats")} label={tab === "events" ? tr("comm.searchActsLabel") : tr("comm.searchChatsLabel")} />
+        <View style={st.seg} accessibilityRole="tablist" accessibilityLabel={tr("title.comm")}>
+          {([["chats", tr("comm.chats")], ["events", tr("comm.activities")]] as const).map(([key, label]) => {
             const on = tab === key;
             return (
               <Pressable key={key} onPress={() => { setTab(key); setQ(""); }} accessibilityRole="tab" accessibilityState={{ selected: on }} style={[st.segItem, on && st.segOn]}>
-                <AppText weight="extrabold" color={on ? "#FFFFFF" : "#6B7F79"} style={st.segText}>{label}</AppText>
+                <AppText weight="extrabold" color={on ? "#FFFFFF" : t.x.subtitle} style={st.segText}>{label}</AppText>
               </Pressable>
             );
           })}
         </View>
-        {tab === "chats" ? <SChips label={t("comm.filterByType")} value={kind} onChange={setKind} items={KINDS.map((x) => ({ key: x.key, label: t(x.labelKey) }))} /> : null}
+        {tab === "chats" ? <SChips label={tr("comm.filterByType")} value={kind} onChange={setKind} items={KINDS.map((x) => ({ key: x.key, label: tr(x.labelKey) }))} /> : null}
         <FadeIn key={tab}>
           {tab === "chats" ? (
             <>
-              <View style={st.secRow}><View style={st.secBar} /><AppText weight="extrabold" color="#0F2A25" style={st.secTitle}>{t("comm.conversations")}</AppText></View>
+              <View style={st.secRow}><View style={st.secBar} /><AppText weight="extrabold" color={t.x.title} style={st.secTitle}>{tr("comm.conversations")}</AppText></View>
               <DataState loading={!previewRows && conv.loading} error={!previewRows && conv.error} empty={!rows.length} onRetry={conv.reload}
-                emptyTitle={q ? t("comm.noMatch") : t("comm.noChats")}
-                emptyHint={!q ? t("comm.noChatsHint") : undefined}>
+                emptyTitle={q ? tr("comm.noMatch") : tr("comm.noChats")}
+                emptyHint={!q ? tr("comm.noChatsHint") : undefined}>
                 <ConvRows rows={rows} onOpen={onOpen} />
               </DataState>
             </>
@@ -150,24 +155,25 @@ export const StudentComm: React.FC<{ onOpen: (c: Conversation) => void; onNew: (
   );
 };
 
-const st = StyleSheet.create({
+const mk_st = (t: Theme) => StyleSheet.create({
   flex: { flex: 1 },
-  plus: { width: 54, height: 54, borderRadius: 20, backgroundColor: "#0F5145", alignItems: "center", justifyContent: "center", shadowColor: "#0F5145", shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.3, shadowRadius: 14, elevation: 8 },
-  seg: { flexDirection: "row", backgroundColor: "#FFFFFF", borderRadius: 28, padding: 6, shadowColor: "#0F5145", shadowOpacity: 0.07, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 2 },
+  plus: { width: 54, height: 54, borderRadius: 20, backgroundColor: t.s.primary, alignItems: "center", justifyContent: "center", shadowColor: "#0F5145", shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.3, shadowRadius: 14, elevation: 8 },
+  seg: { flexDirection: "row", backgroundColor: t.s.surface, borderRadius: 28, padding: 6, shadowColor: "#0F5145", shadowOpacity: 0.07, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 2 },
   segItem: { flex: 1, height: 48, borderRadius: 23, alignItems: "center", justifyContent: "center" },
-  segOn: { backgroundColor: "#0F5145" },
+  segOn: { backgroundColor: t.s.primary },
   segText: { fontSize: 15, lineHeight: 22 },
   secRow: { flexDirection: "row", alignItems: "center", gap: 10, marginBottom: 12 },
   secBar: { width: 4, height: 20, borderRadius: 3, backgroundColor: "#176B5D" },
   secTitle: { fontSize: 17, lineHeight: 24 },
   actList: { gap: SPACING.md },
-  actCard: { backgroundColor: S.surface, borderRadius: 24, padding: 14, ...SHADOW.l1 },
+  actCard: { backgroundColor: t.s.surface, borderRadius: 24, padding: 14, ...SHADOW.l1 },
   actRow: { flexDirection: "row", alignItems: "center", gap: SPACING.md },
   actTile: { width: 56, height: 56, borderRadius: 16, alignItems: "center", justifyContent: "center" },
   actTitle: { fontSize: 17, lineHeight: 25 },
   actMeta: { marginTop: 2 },
   actBtn: { marginTop: 10, alignSelf: "flex-end", flexDirection: "row", alignItems: "center", gap: 8, height: 38, paddingHorizontal: 20, borderRadius: 14 },
-  actBtnDark: { backgroundColor: S.primary },
-  actBtnLight: { backgroundColor: "#E3F1EB" },
+  actBtnDark: { backgroundColor: t.s.primary },
+  actBtnLight: { backgroundColor: t.s.mint },
   actBtnText: { fontSize: 14, lineHeight: 20 },
 });
+const use_st = (t: Theme) => React.useMemo(() => mk_st(t), [t]);

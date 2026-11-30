@@ -142,3 +142,23 @@ npx expo start --android
 npm.cmd run typecheck
 npm.cmd test
 ```
+
+### الوضع الداكن (Theming / dark mode)
+الأساس: `src/theme/palettes.ts` (لوحتان: `LIGHT_*` نسخة مطابقة للقيم الحالية، و`DARK_*` مشتقة من أخضر الهوية) و`src/theme/ThemeProvider.tsx`.
+التفضيل (فاتح / داكن / تلقائي) يُحفظ في `expo-secure-store` بالمفتاح `rikaz.theme.mode`. الزر في «حسابي» (`AppearanceRows` داخل `PrivacyRows` و`AccountScreen`).
+
+```tsx
+const t = useTheme();            // { mode, scheme, isDark, c, s, x, setMode }
+t.c.background / t.c.foreground  // مجموعة COLORS
+t.s.canvas / t.s.surface / ...   // مجموعة S (الطالب)
+t.x.title / t.x.subtitle / t.x.link  // ألوان إضافية (نص عنوان، نص فرعي، رابط)
+```
+
+نمط التحويل لأي شاشة:
+1. استبدل `StyleSheet.create({...})` على مستوى الملف بدالة `const mk_X = (t: Theme) => StyleSheet.create({...})` ثم `const use_X = (t: Theme) => React.useMemo(() => mk_X(t), [t])`.
+2. داخل المكوّن: `const t = useTheme(); const st = use_X(t);` واستبدل الألوان الثابتة بقيم `t.c` / `t.s` / `t.x`.
+3. ألوان التصنيفات الملوّنة (خلفية + نص): `tintPair(t.isDark, bg, fg)`.
+4. شريط الحالة: استخدم `<ThemedStatusBar />` بدل `<StatusBar style="dark" />` (لا تستخدمه في شاشة لم تُحوَّل بعد).
+5. ما يبقى أخضر في الوضعين (الهيرو والتدرجات) يبقى ثابتًا. نص أو أيقونة كانت `primary` على خلفية داكنة تصبح `t.x.link`.
+6. الوضع الفاتح يجب أن يبقى مطابقًا: لا تغيّر القيم الفاتحة، وقارن اللقطات قبل الدمج.
+خارج المزوّد يعيد `useTheme()` الوضع الفاتح، فلا يكسر أي شاشة لم تُحوَّل.

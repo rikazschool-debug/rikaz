@@ -1,7 +1,7 @@
 import React from "react";
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { StatusBar } from "expo-status-bar";
+import { ThemedStatusBar } from "../theme/ThemeProvider";
 import { LinearGradient } from "expo-linear-gradient";
 import { ArrowLeftRight, Briefcase, Building2, GraduationCap, Users } from "../lib/icons";
 import { AppText, Card, Notice, SectionHeader, StatusPill } from "../components/ui";
@@ -38,7 +38,7 @@ export const HomeScreen: React.FC<{ onSwitch: () => void }> = ({ onSwitch }) => 
       contentContainerStyle={[styles.content, { paddingTop: insets.top + SPACING.lg }]}
       refreshControl={<RefreshControl refreshing={contextsLoading} onRefresh={() => void reloadContexts()} tintColor={COLORS.primary} colors={[COLORS.primary]} />}
     >
-      <StatusBar style="dark" />
+      <ThemedStatusBar />
 
       <View style={styles.topBar}>
         <View style={styles.logoTile}>

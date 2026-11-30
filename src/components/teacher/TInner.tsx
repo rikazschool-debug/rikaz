@@ -1,7 +1,7 @@
 import React, { forwardRef } from "react";
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, View, type StyleProp, type TextInput, type ViewStyle } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { StatusBar } from "expo-status-bar";
+import { useTheme, ThemedStatusBar } from "../../theme/ThemeProvider";
 import { ChevronRight, Inbox, WifiOff } from "../../lib/icons";
 import { AppText, Button as BaseButton, TextField as BaseTextField } from "../ui";
 import { SBadge, SChips, SPillTabs, SWell } from "../student/SKit";
@@ -19,14 +19,12 @@ export const TC = {
   muted: T.well, mutedForeground: T.text2, foreground: T.ink, destructive: T.danger,
 } as const;
 
-const BTN = { primary: T.primary, primaryPressed: T.primaryPressed, primaryForeground: T.onPrimary };
-const FIELD = { primary: T.primary, border: T.border, inputBackground: T.surface, foreground: T.ink, mutedForeground: T.muted, destructive: T.danger };
 
-export const Button: React.FC<React.ComponentProps<typeof BaseButton>> = ({ colors, ...p }) => <BaseButton {...p} colors={{ ...BTN, ...colors }} />;
-export const TextField = forwardRef<TextInput, React.ComponentProps<typeof BaseTextField>>(({ colors, ...p }, ref) => <BaseTextField ref={ref} {...p} colors={{ ...FIELD, ...colors }} inputStyle={[{ borderRadius: 22, minHeight: 54, borderColor: "#DCEBE4", borderWidth: 1.5, paddingHorizontal: 18 }, p.multiline ? { minHeight: 110, paddingTop: 14, textAlignVertical: "top" } : null, p.inputStyle]} />);
+export const Button: React.FC<React.ComponentProps<typeof BaseButton>> = ({ colors, ...p }) => { const th = useTheme(); return <BaseButton {...p} colors={{ primary: th.s.primary, primaryPressed: th.s.primaryPressed, primaryForeground: th.s.onPrimary, ...colors }} />; };
+export const TextField = forwardRef<TextInput, React.ComponentProps<typeof BaseTextField>>(({ colors, ...p }, ref) => { const th = useTheme(); return <BaseTextField ref={ref} {...p} colors={{ primary: th.s.primary, border: th.s.border, inputBackground: th.s.surface, foreground: th.s.ink, mutedForeground: th.s.muted, destructive: th.s.danger, ...colors }} inputStyle={[{ borderRadius: 22, minHeight: 54, borderColor: th.isDark ? th.s.border : "#DCEBE4", borderWidth: 1.5, paddingHorizontal: 18 }, p.multiline ? { minHeight: 110, paddingTop: 14, textAlignVertical: "top" } : null, p.inputStyle]} />; });
 TextField.displayName = "TeacherTextField";
 
-export const Panel: React.FC<{ children: React.ReactNode; style?: StyleProp<ViewStyle> }> = ({ children, style }) => <View style={[s.panel, style]}>{children}</View>;
+export const Panel: React.FC<{ children: React.ReactNode; style?: StyleProp<ViewStyle> }> = ({ children, style }) => <View style={[s.panel, { backgroundColor: useTheme().s.surface }, style]}>{children}</View>;
 
 const PILL = { primary: "mint", accent: "amber", danger: "danger", success: "mint", muted: "muted" } as const;
 export const Pill: React.FC<{ label: string; tone?: keyof typeof PILL }> = ({ label, tone = "muted" }) => (
@@ -41,10 +39,11 @@ export function SegmentTabs<K extends string>(p: { items: { key: K; label: strin
 }
 
 export const DataState: React.FC<{ loading?: boolean; error?: boolean; missing?: boolean; empty?: boolean; emptyTitle?: string; emptyHint?: string; onRetry?: () => void; children?: React.ReactNode }> = ({ loading, error, missing, empty, emptyTitle, emptyHint, onRetry, children }) => {
+  const th = useTheme();
   if (loading) return (
     <Panel style={s.state}>
       <ActivityIndicator color={T.primary} accessibilityLabel="جارٍ التحميل" />
-      <AppText variant="caption" color={T.text2} align="center">جارٍ تحميل البيانات…</AppText>
+      <AppText variant="caption" color={th.s.text2} align="center">جارٍ تحميل البيانات…</AppText>
     </Panel>
   );
   if (error || missing || empty) {
@@ -53,8 +52,8 @@ export const DataState: React.FC<{ loading?: boolean; error?: boolean; missing?:
     return (
       <Panel style={s.state}>
         <SWell icon={error ? WifiOff : Inbox} tone={error ? "amber" : "mint"} size={56} />
-        <AppText variant="bodyStrong" weight="bold" color={T.ink} align="center" accessibilityRole={error ? "alert" : undefined}>{title}</AppText>
-        {hint ? <AppText variant="caption" color={T.text2} align="center">{hint}</AppText> : null}
+        <AppText variant="bodyStrong" weight="bold" color={th.s.ink} align="center" accessibilityRole={error ? "alert" : undefined}>{title}</AppText>
+        {hint ? <AppText variant="caption" color={th.s.text2} align="center">{hint}</AppText> : null}
         {error && onRetry ? (
           <Pressable onPress={onRetry} accessibilityRole="button" style={({ pressed }) => [s.retry, pressed && { opacity: 0.85 }]}>
             <AppText variant="label" weight="bold" color={T.onPrimary}>إعادة المحاولة</AppText>
@@ -68,6 +67,7 @@ export const DataState: React.FC<{ loading?: boolean; error?: boolean; missing?:
 
 /** Inner page: floating white capsule header (back, optional leading avatar, title and subtitle, optional action) over an emerald-canvas body. */
 export const SubScreen: React.FC<{ title: string; eyebrow?: React.ReactNode; onBack?: () => void; children: React.ReactNode; refreshing?: boolean; onRefresh?: () => void; leading?: React.ReactNode; action?: React.ReactNode; footer?: React.ReactNode; stickBottom?: boolean; scrollToken?: number }> = ({ title, eyebrow, onBack, children, refreshing, onRefresh, leading, action, footer, stickBottom, scrollToken }) => {
+  const th = useTheme();
   const insets = useSafeAreaInsets();
   const scrollRef = React.useRef<ScrollView>(null);
   // المحادثات: ابقَ عند أحدث رسالة ما لم يصعد المستخدم للأعلى بنفسه
@@ -79,24 +79,24 @@ export const SubScreen: React.FC<{ title: string; eyebrow?: React.ReactNode; onB
     return () => clearTimeout(t);
   }, [scrollToken, stickBottom]);
   return (
-    <View style={s.flex}>
-      <StatusBar style="dark" />
+    <View style={[s.flex, { backgroundColor: th.s.canvas }]}>
+      <ThemedStatusBar />
       <View style={[s.headWrap, { paddingTop: insets.top + SPACING.sm + 10 }]}>
-        <View style={s.headRow}>
+        <View style={[s.headRow, { backgroundColor: th.s.surface }]}>
           {onBack ? (
-            <Pressable onPress={onBack} accessibilityRole="button" accessibilityLabel="رجوع" hitSlop={TOUCH.hitSlop} style={({ pressed }) => [s.back, pressed && { backgroundColor: "#DCEFE7" }]}>
-              <ChevronRight size={22} color="#0F2A25" />
+            <Pressable onPress={onBack} accessibilityRole="button" accessibilityLabel="رجوع" hitSlop={TOUCH.hitSlop} style={({ pressed }) => [s.back, { backgroundColor: th.s.mint }, pressed && { backgroundColor: th.s.mintStrong }]}>
+              <ChevronRight size={22} color={th.x.title} />
             </Pressable>
           ) : null}
           {leading}
           <View style={s.titles}>
-            <AppText weight="extrabold" color="#0F2A25" numberOfLines={1} accessibilityRole="header" style={s.title}>{title}</AppText>
-            {eyebrow ? (typeof eyebrow === "string" ? <AppText color="#6B7F79" numberOfLines={1} style={s.sub}>{eyebrow}</AppText> : eyebrow) : null}
+            <AppText weight="extrabold" color={th.x.title} numberOfLines={1} accessibilityRole="header" style={s.title}>{title}</AppText>
+            {eyebrow ? (typeof eyebrow === "string" ? <AppText color={th.x.subtitle} numberOfLines={1} style={s.sub}>{eyebrow}</AppText> : eyebrow) : null}
           </View>
           {action}
         </View>
       </View>
-      <ScrollView ref={scrollRef} style={s.flex} keyboardShouldPersistTaps="handled"
+      <ScrollView ref={scrollRef} style={[s.flex, { backgroundColor: th.s.canvas }]} keyboardShouldPersistTaps="handled"
         scrollEventThrottle={stickBottom ? 100 : undefined}
         onScroll={stickBottom ? (e) => { const m = e.nativeEvent; atBottom.current = m.contentOffset.y + m.layoutMeasurement.height >= m.contentSize.height - 80; } : undefined}
         onContentSizeChange={stickBottom ? () => { if (atBottom.current) scrollRef.current?.scrollToEnd({ animated: false }); } : undefined}

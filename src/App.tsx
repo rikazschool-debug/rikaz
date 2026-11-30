@@ -27,6 +27,7 @@ import { NotificationsList } from "./screens/shared/Notifications";
 import { SubScreen } from "./components/StudentKit";
 import { SSubPage, STopBar, SubChromeContext } from "./components/student/SKit";
 import { FontSetContext, READEX } from "./theme/fontSet";
+import { ThemeProvider, ThemedStatusBar, useTheme } from "./theme/ThemeProvider";
 import { S } from "./theme/student";
 import type { Conversation } from "./api/family";
 import { PostLoginWelcome } from "./screens/PostLoginWelcome";
@@ -62,22 +63,23 @@ const Splash: React.FC<{ loading?: boolean }> = ({ loading }) => (loading ? <Loa
 
 const TabBar: React.FC<{ tab: Tab; onChange: (t: Tab) => void }> = ({ tab, onChange }) => {
   const tr = useT();
+  const th = useTheme();
   const insets = useSafeAreaInsets();
   const items: { key: Tab; labelKey: string; icon: LucideIcon }[] = [
     { key: "home", labelKey: "tabs.home", icon: Home },
     { key: "account", labelKey: "tabs.account", icon: UserRound },
   ];
   return (
-    <View style={[styles.tabBar, { paddingBottom: Math.max(insets.bottom, SPACING.sm) }]} accessibilityRole="tablist">
+    <View style={[styles.tabBar, { paddingBottom: Math.max(insets.bottom, SPACING.sm), backgroundColor: th.c.card, borderTopColor: th.c.border }]} accessibilityRole="tablist">
       {items.map((it) => {
         const on = it.key === tab;
         const Icon = it.icon;
         return (
           <Pressable key={it.key} onPress={() => onChange(it.key)} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={tr(it.labelKey)} style={styles.tabItem}>
-            <View style={[styles.tabIndicator, on && styles.tabIndicatorOn]}>
-              <Icon size={22} color={on ? COLORS.primary : COLORS.mutedForeground} strokeWidth={on ? 2.2 : 1.8} />
+            <View style={[styles.tabIndicator, on && styles.tabIndicatorOn, on && { backgroundColor: th.c.primaryTint }]}>
+              <Icon size={22} color={on ? th.x.link : th.c.mutedForeground} strokeWidth={on ? 2.2 : 1.8} />
             </View>
-            <ScaledText style={[styles.tabLabel, { color: on ? COLORS.primary : COLORS.mutedForeground, fontFamily: on ? FONTS.bold : FONTS.medium }]}>
+            <ScaledText style={[styles.tabLabel, { color: on ? th.x.link : th.c.mutedForeground, fontFamily: on ? FONTS.bold : FONTS.medium }]}>
               {tr(it.labelKey)}
             </ScaledText>
           </Pressable>
@@ -108,6 +110,7 @@ const STUDENT_BAR = { active: "#0F5145", inactive: "#7C908A", surface: "#FFFFFF"
 
 const StudentShell: React.FC<{ onSwitch: () => void }> = ({ onSwitch }) => {
   const t = useT();
+  const th = useTheme();
   const [tab, setTabRaw] = useState<StudentTab>("home");
   const [sub, setSub] = useState<StudentSub | "thread" | "newchat" | null>(null);
   const [conv, setConv] = useState<Conversation | null>(null);
@@ -158,7 +161,7 @@ const StudentShell: React.FC<{ onSwitch: () => void }> = ({ onSwitch }) => {
   return (
     <FontSetContext.Provider value={READEX}>
     <SubChromeContext.Provider value={{ unread, onBell: () => setSub("notifications") }}>
-    <View style={[styles.flex, { backgroundColor: S.canvas }]}>
+    <View style={[styles.flex, { backgroundColor: th.s.canvas }]}>
       {!sub && tab !== "comm" ? <STopBar title={tab === "home" ? t("home.hello", { name: firstName }) : t(STUDENT_TITLES[tab])} subtitle={subtitleFor} unread={unread} onBell={() => setSub("notifications")} onAccount={() => setTab("account")} accountActive={tab === "account"} /> : null}
       <View style={styles.flex}>
         {sub === "thread" && conv ? <Thread conv={conv} onBack={back} />
@@ -185,6 +188,7 @@ const StudentShell: React.FC<{ onSwitch: () => void }> = ({ onSwitch }) => {
 };
 
 const Root: React.FC = () => {
+  const th = useTheme();
   const { status, mustChoose, active, contextsLoading, contextsError, contexts } = useAuth();
   usePresenceBeat(status === "signedIn" && !!active);
   const [tab, setTab] = useState<Tab>("home");
@@ -236,7 +240,7 @@ const Root: React.FC = () => {
   if (accountKind(active.role) === "staff") return <StaffShell key={active.key} onSwitch={() => setPicker(true)} />;
 
   return (
-    <View style={styles.flex}>
+    <View style={[styles.flex, { backgroundColor: th.c.background }]}>
       <View style={styles.flex}>{tab === "home" ? <HomeScreen onSwitch={() => setPicker(true)} /> : <AccountScreen onSwitch={() => setPicker(true)} />}</View>
       <TabBar tab={tab} onChange={setTab} />
     </View>
@@ -252,6 +256,7 @@ export default function App() {
   useEffect(() => { void initLanguage().finally(() => setLangReady(true)); }, []);
   useLang();
   return (
+    <ThemeProvider>
     <SafeAreaProvider>
       {(fontsLoaded || fontError) && langReady ? (
         <AuthProvider>
@@ -261,6 +266,7 @@ export default function App() {
         <Splash />
       )}
     </SafeAreaProvider>
+    </ThemeProvider>
   );
 }
 
