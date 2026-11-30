@@ -14,6 +14,7 @@ import { T } from "../../../theme/teacher";
 import { Hint, hm, ltr, ymd } from "./common";
 
 import { t as tr } from "../../../i18n";
+import { tp } from "../../../i18n/plural";
 import { usePal, type Pal } from "../../../theme/wp12Pal";
 const fmtTick = (v?: string | null) => (v ? `${ymd(new Date(new Date(v).getTime() + 3 * 3600e3).toISOString())} ${hm(v)}` : "—");
 
@@ -57,7 +58,7 @@ export const TodayTab: React.FC<{ school: string; canApprove: boolean }> = ({ sc
       <DateField label={tr("wp12.adm.315")} value={date} max={riyadhToday()} onChange={(v) => v && setDate(v)} />
       {pol ? <Hint>{tr("wp12.att.186", { p0: ltr(String(pol["day_start"]).slice(0, 5)), p1: pol["grace_minutes"], p2: pol["late_from"] === "grace_end" ? tr("wp12.att.158") : tr("wp12.att.145"), p3: ltr(String(pol["absence_review_at"]).slice(0, 5)) })}</Hint>
         : b && !board.error ? <Notice tone="error">{tr("wp12.att.187")}</Notice> : null}
-      {canApprove ? <StaffActions><StaffBtn title={tr("wp12.att.188")} variant="secondary" disabled={busy} onPress={async () => { let n: number | null = null; if (await run(async () => { n = await buildAbsenceReview(school, date); }, tr("wp12.att.189"), refresh)) setMsg({ tone: "success", t: n ? tr("wp12.att.190", { n }) : tr("wp12.att.189") }); }} /></StaffActions> : null}
+      {canApprove ? <StaffActions><StaffBtn title={tr("wp12.att.188")} variant="secondary" disabled={busy} onPress={async () => { let n: number | null = null; if (await run(async () => { n = await buildAbsenceReview(school, date); }, tr("wp12.att.189"), refresh)) setMsg({ tone: "success", t: n ? tp("wp12.att.190", n, { n }) : tr("wp12.att.189") }); }} /></StaffActions> : null}
       {board.error ? <Notice tone="error">{tr("wp12.att.191")}</Notice> : null}
       {!board.loading && !b && !board.error ? <Notice tone="info">{tr("wp12.att.192")}</Notice> : null}
       {b ? <View style={st.grid}>{tiles.map(([l, v]) => (

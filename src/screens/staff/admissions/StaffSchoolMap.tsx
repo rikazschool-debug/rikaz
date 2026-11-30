@@ -18,6 +18,7 @@ import { fmVisible } from "./caps";
 import { CheckRow, FormSheet, kitStyles, KV, ltr, PickField, StatTile } from "./kit";
 
 import { t as tr } from "../../../i18n";
+import { tp } from "../../../i18n/plural";
 import { lazy } from "../../../i18n/wp12lazy";
 import { usePal } from "../../../theme/wp12Pal";
 const CATS: Record<RoomCat, string> = lazy(() => ({
@@ -116,7 +117,7 @@ const Board: React.FC<{ org: string; school: string; canCreate: boolean; canEdit
       <View style={kitStyles.grid}>
         <StatTile label={tr("wp12.ads.317")} value={data.buildings.length} />
         <StatTile label={tr("wp12.ads.318")} value={stats.rooms} />
-        <StatTile label={tr("wp12.ads.319")} value={stats.withCapacity ? tr("wp12.ads.320", { p0: stats.capacity }) : tr("wp12.ads.321")} hint={stats.withCapacity && stats.withCapacity < stats.rooms ? tr("wp12.ads.322", { p0: stats.withCapacity }) : undefined} />
+        <StatTile label={tr("wp12.ads.319")} value={stats.withCapacity ? tp("wp12.ads.320", Number(stats.capacity), { p0: stats.capacity }) : tr("wp12.ads.321")} hint={stats.withCapacity && stats.withCapacity < stats.rooms ? tp("wp12.ads.322", stats.withCapacity, { p0: stats.withCapacity }) : undefined} />
         <StatTile label={tr("wp12.ads.323")} value={stats.noResp} />
         <StatTile label={tr("wp12.ads.280")} value={stats.maintenance} />
         <StatTile label={tr("wp12.ads.281")} value={stats.closed} />
@@ -137,7 +138,7 @@ const Board: React.FC<{ org: string; school: string; canCreate: boolean; canEdit
           <SSearch value={search} onChange={setSearch} placeholder={tr("wp12.ads.331")} label={tr("wp12.ads.332")} />
           <SChips label={tr("wp12.adm.52")} value={status || "all"} onChange={(v) => setStatus(v === "all" ? "" : v)} items={[{ key: "all", label: tr("wp12.adm.53") }, ...Object.entries(ROOM_STATUS).map(([k, v]) => ({ key: k, label: v }))]} />
           {building && bs ? (
-            <StaffRow icon={Building2} tone="blue" title={building.name} lines={[tr("wp12.ads.333", { p0: ltr(building.floors), p1: building.floors === 1 ? tr("wp12.ads.334") : tr("wp12.ads.335"), p2: building.has_basement ? tr("wp12.ads.336") : "", p3: ltr(bs.rooms) }), building.notes, ...bs.byCat.map((c) => `${CATS[c.cat]}: ${ltr(c.count)}`)]}>
+            <StaffRow icon={Building2} tone="blue" title={building.name} lines={[tp("wp12.ads.333", bs.rooms, { p0: ltr(building.floors), p1: building.floors === 1 ? tr("wp12.ads.334") : tr("wp12.ads.335"), p2: building.has_basement ? tr("wp12.ads.336") : "", p3: ltr(bs.rooms) }), building.notes, ...bs.byCat.map((c) => `${CATS[c.cat]}: ${ltr(c.count)}`)]}>
               {canEdit ? <StaffActions><Button title={tr("wp12.ads.337")} variant="secondary" onPress={() => setEditB(building)} /></StaffActions> : null}
             </StaffRow>
           ) : null}
@@ -145,7 +146,7 @@ const Board: React.FC<{ org: string; school: string; canCreate: boolean; canEdit
             const list = shown.filter((r) => r.floor === f);
             return (
               <View key={f} style={{ gap: 8 }}>
-                <SSection title={tr("wp12.ads.338", { p0: floorLabel(f), p1: ltr(list.length) })} />
+                <SSection title={tp("wp12.ads.338", list.length, { p0: floorLabel(f), p1: ltr(list.length) })} />
                 {!list.length ? <AppText color={P.muted} style={{ fontSize: 12.5 }}>{shown.length !== inBuilding.length ? tr("wp12.ads.339") : tr("wp12.ads.340")}</AppText> : null}
                 {list.map((r) => (
                   <StaffRow key={r.id} icon={ICON[r.category] ?? Square} tone={STATUS_TONE[r.status] ?? "mint"} title={r.name} onPress={() => setView(r)}
@@ -264,7 +265,7 @@ const RoomView: React.FC<{ org: string; room: Room; building: Building | undefin
       {room.code ? <KV k={tr("wp12.ads.374")} v={ltr(room.code)} /> : null}
       <KV k={tr("wp12.adm.364")} v={`${building?.name ?? ""} — ${floorLabel(room.floor)}`} />
       <KV k={tr("wp12.adm.52")} v={ROOM_STATUS[room.status] ?? room.status} />
-      <KV k={tr("wp12.ads.375")} v={room.capacity != null ? tr("wp12.ads.320", { p0: ltr(room.capacity) }) : tr("wp12.ads.321")} />
+      <KV k={tr("wp12.ads.375")} v={room.capacity != null ? tp("wp12.ads.320", Number(room.capacity), { p0: ltr(room.capacity) }) : tr("wp12.ads.321")} />
       {room.area != null ? <KV k={tr("wp12.ads.376")} v={tr("wp12.ads.377", { p0: ltr(room.area) })} /> : null}
       {room.equipment ? <KV k={tr("wp12.ads.367")} v={room.equipment} /> : null}
       <SSection title={tr("wp12.ads.369")} />

@@ -23,6 +23,7 @@ import { AdmTabs, Pager, PeoplePick, Timeline } from "./kit";
 import { T } from "../../../theme/teacher";
 
 import { t as tr } from "../../../i18n";
+import { tp } from "../../../i18n/plural";
 import { fmtTs, DAY_NAMES, dayName } from "./kit";
 import { usePal, type Pal } from "../../../theme/wp12Pal";
 const today = () => riyadhToday();
@@ -200,7 +201,7 @@ function WeekRoster({ school, manage }: { school: string; manage: boolean }) {
                 {R.status === "published" ? tr("wp12.adm.185", { p0: R.version ?? 1 }) : tr("wp12.adm.186")}
               </AppText>
               <AppText color={T.ink} style={{ fontSize: 13 }}>{tr("wp12.adm.187", { gapsTotal })}</AppText>
-              {conflicts.length ? <AppText weight="bold" color={P.danger} style={{ fontSize: 12.5 }}>{tr("wp12.adm.188", { p0: conflicts.length })}</AppText> : null}
+              {conflicts.length ? <AppText weight="bold" color={P.danger} style={{ fontSize: 12.5 }}>{tp("wp12.adm.188", conflicts.length, { p0: conflicts.length })}</AppText> : null}
             </View>
             {R.effective_from ? <AppText color={T.text2} style={{ fontSize: 11.5 }}>{tr("wp12.adm.189", { p0: R.effective_from, p1: fmtTs(R.published_at) })}</AppText> : null}
             {manage && R.status === "draft" ? (

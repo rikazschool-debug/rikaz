@@ -23,6 +23,7 @@ import { AdmissionsSettings } from "./AdmissionsSettings";
 import { STATUS } from "./adLabels";
 
 import { t as tr } from "../../../i18n";
+import { tp } from "../../../i18n/plural";
 import { usePal } from "../../../theme/wp12Pal";
 const tone = (s: string): StaffTone => (s === "accepted" ? "mint" : s === "rejected" || s === "withdrawn" || s === "closed" ? "muted" : s === "new" ? "blue" : s === "incomplete" ? "amber" : "violet");
 type Tab = "summary" | "apps" | "settings";
@@ -101,7 +102,7 @@ const Summary: React.FC<{ org: string; me: AdMe; go: (f: Flt) => void }> = ({ or
               <View style={kitStyles.grid}>
                 <StatTile label={tr("wp12.ads.135")} value={Number(st["total"] ?? 0)} />
                 <StatTile label={tr("wp12.ads.136")} value={Number(st["enrolled"] ?? 0)} />
-                <StatTile label={tr("wp12.ads.137")} value={missingCap ? tr("wp12.ads.117") : Number(st["capacity"] ?? 0)} hint={missingCap ? tr("wp12.ads.138", { p0: st["missing_capacity"] }) : undefined} />
+                <StatTile label={tr("wp12.ads.137")} value={missingCap ? tr("wp12.ads.117") : Number(st["capacity"] ?? 0)} hint={missingCap ? tp("wp12.ads.138", Number(st["missing_capacity"]), { p0: st["missing_capacity"] }) : undefined} />
                 <StatTile label={tr("wp12.ads.139")} value={missingCap ? "—" : Math.max(0, Number(st["capacity"]) - Number(st["enrolled"]))} />
               </View>
             </>
@@ -134,7 +135,7 @@ const AppList: React.FC<{ org: string; me: AdMe; flt: Flt; clear: () => void; on
         items={[{ key: "all", label: tr("wp12.adm.83") }, { key: "open", label: tr("wp12.adm.54") }, ...Object.entries(STATUS).map(([k, v]) => ({ key: k, label: v }))]} />
       {schools.length > 1 ? <PickField label={tr("wp12.ads.10")} value={school} onChange={(v) => { setSchool(v); setPage(1); }} options={[{ value: "", label: tr("wp12.adm.83") }, ...schools.map((s) => ({ value: s.id, label: s.name }))]} /> : null}
       {chips.length ? <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, alignItems: "center" }}>{chips.map((c) => <AppText key={c} weight="bold" color={P.green} style={{ fontSize: 12 }}>{c}</AppText>)}<Button title={tr("wp12.adm.267")} variant="ghost" onPress={clear} /></View> : null}
-      <AppText color={P.muted} style={{ fontSize: 12, lineHeight: 18 }}>{tr("wp12.ads.143", { p0: ltr(total) })}</AppText>
+      <AppText color={P.muted} style={{ fontSize: 12, lineHeight: 18 }}>{tp("wp12.ads.143", Number(total), { p0: ltr(total) })}</AppText>
       <StaffList loading={list.loading} error={list.error} rows={list.data?.rows} emptyTitle={tr("wp12.ads.144")} onRetry={list.reload} render={(r) => {
         const overdue = !!r["overdue"];
         return (

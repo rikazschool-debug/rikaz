@@ -24,6 +24,7 @@ import { MeetingRoom } from "../../teacher/MeetingRoom";
 import { T } from "../../../theme/teacher";
 
 import { t as tr } from "../../../i18n";
+import { tp } from "../../../i18n/plural";
 import { fmtTs } from "./kit";
 import { usePal, type Pal } from "../../../theme/wp12Pal";
 const PAGE = 25;
@@ -81,7 +82,7 @@ function MeetingsTab({ school, onOpen, onCreate }: { school: string; onOpen: (id
       <DateField label={tr("wp12.adm.215")} value={from} onChange={(v) => { setFrom(v); reset(); }} />
       <DateField label={tr("wp12.adm.216")} value={to} onChange={(v) => { setTo(v); reset(); }} />
       {canOrganize ? <Button title={tr("wp12.adm.283")} onPress={onCreate} /> : null}
-      <AppText color={T.text2} style={{ fontSize: 11.5 }}>{tr("wp12.adm.284", { total })}</AppText>
+      <AppText color={T.text2} style={{ fontSize: 11.5 }}>{tp("wp12.adm.284", total, { total })}</AppText>
       <StaffList loading={list.loading} error={list.error} rows={list.data} emptyTitle={tr("wp12.adm.285")} onRetry={list.reload} render={(m: MeetingRow) => (
         <StaffRow key={m.id} icon={m.mode === "virtual" ? Video : Users} tone={m.status === "cancelled" ? "muted" : m.status === "held" ? "mint" : "blue"} title={m.title} onPress={() => onOpen(m.id)}
           lines={[tr("wp12.adm.286", { p0: riyadhDate(m.starts_at), p1: riyadhTime(m.starts_at), p2: m.duration_min ?? 0, p3: m.school_name ? ` · ${m.school_name}` : "", p4: m.location ? ` · ${m.location}` : "" }), tr("wp12.adm.287", { p0: m.organizer_name ?? "—", p1: m.members ?? 0 })]}
@@ -117,7 +118,7 @@ function DecisionsTab({ school, onOpenTask }: { school: string; onOpenTask: (id:
         options={[{ value: "mine", label: tr("wp12.adm.49") }, { value: "all", label: tr("wp12.adm.51") }]} />
       <FilterSelect label={tr("wp12.adm.52")} value={status} onChange={(v) => { setStatus(v); reset(); }}
         options={[{ value: "", label: tr("wp12.adm.53") }, { value: "open", label: tr("wp12.adm.54") }, { value: "overdue", label: tr("wp12.adm.294") }, ...Object.entries(TASK_STATUS).map(([k, v]) => ({ value: k, label: v }))]} />
-      <AppText color={T.text2} style={{ fontSize: 11.5 }}>{tr("wp12.adm.295", { total })}</AppText>
+      <AppText color={T.text2} style={{ fontSize: 11.5 }}>{tp("wp12.adm.295", total, { total })}</AppText>
       <StaffList loading={list.loading} error={list.error} rows={list.data} emptyTitle={tr("wp12.adm.296")} onRetry={list.reload} render={(d) => (
         <StaffRow key={d.id} icon={Gavel} tone={d.status === "done" ? "mint" : "violet"} title={d.body} onPress={() => d.task_id && onOpenTask(d.task_id)}
           lines={[tr("wp12.adm.297", { p0: d.assignee_name ?? "—", p1: d.due_date ?? "—", p2: PRIORITY[d.priority] ?? d.priority }), d.meeting_title ? tr("wp12.adm.298", { p0: d.meeting_title }) : null]}
@@ -385,8 +386,8 @@ function MeetingPage({ id, school, onBack }: { id: string; school: string; onBac
             {org && m.status === "draft" ? <Button title={preview ? tr("wp12.adm.368") : tr("wp12.adm.369")} disabled={busy} onPress={() => setPreview((v) => !v)} /> : null}
             {preview && m.status === "draft" ? (
               <View style={[st.panel, st.preview]}>
-                <AppText color={T.ink} style={{ fontSize: 12.5, lineHeight: 19 }}>{tr("wp12.adm.370", { p0: members.length, p1: members.map((x) => nm(x.user_id)).join(tr("wp12.adm.94")) || "—" })}</AppText>
-                {(conflicts.data?.length ?? 0) > 0 ? <AppText color={P.danger} style={{ fontSize: 12.5 }}>{tr("wp12.adm.371", { p0: conflicts.data!.length })}</AppText> : null}
+                <AppText color={T.ink} style={{ fontSize: 12.5, lineHeight: 19 }}>{tp("wp12.adm.370", members.length, { p0: members.length, p1: members.map((x) => nm(x.user_id)).join(tr("wp12.adm.94")) || "—" })}</AppText>
+                {(conflicts.data?.length ?? 0) > 0 ? <AppText color={P.danger} style={{ fontSize: 12.5 }}>{tp("wp12.adm.371", conflicts.data!.length, { p0: conflicts.data!.length })}</AppText> : null}
                 <StaffActions>
                   <Button title={tr("wp12.adm.372")} disabled={busy} onPress={() => void send()} />
                   <Button title={tr("wp12.adm.373")} variant="secondary" onPress={() => setPreview(false)} />

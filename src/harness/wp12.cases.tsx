@@ -12,6 +12,12 @@ import { setLangMemory } from "../i18n";
 import "../i18n/dict";
 import { ThemeProvider, useTheme } from "../theme/ThemeProvider";
 import { ADMISSIONS_CASE_DATA, admissionsCase } from "./admissions.cases";
+import { StaffAdmin } from "../screens/staff/admin/StaffAdmin";
+import { StaffTaskDetail } from "../screens/staff/admin/TaskDetail";
+import { StaffRequestDetail } from "../screens/staff/admin/RequestDetail";
+import { StaffDuties } from "../screens/staff/admin/StaffDuties";
+import { StaffMeetings } from "../screens/staff/admin/StaffMeetings";
+import { StaffCollaboration } from "../screens/staff/collaboration/StaffCollaboration";
 import { StaffAttendance } from "../screens/staff/StaffAttendance";
 
 const rawHash0 = typeof window !== "undefined" ? decodeURIComponent(window.location.hash.replace("#", "")) : "";
@@ -62,6 +68,39 @@ const TBL: Record<string, unknown> = {
 };
 const AD = ADMISSIONS_CASE_DATA[head] ?? { MOCKS: {}, TBL: {} };
 Object.assign(RPC, AD.MOCKS ?? {}); Object.assign(TBL, AD.TBL ?? {});
+
+const Z = "2026-11-30T05:00:00Z";
+const ADM_RPC: Record<string, unknown> = {
+  adm_summary: { tasks_today: 3, tasks_overdue: 2, tasks_needs_action: 1, requests_new: 4, requests_open_mine: 2, duty_gaps_week: 1, duty_changes_open: 1, duties_today_mine: 2, meetings_upcoming_mine: 2, decisions_open_mine: 3 },
+  adm_task_list: [
+    { id: "t1", title: "تجهيز تقرير الأداء الشهري", status: "in_progress", priority: "high", start_date: "2026-11-28", progress: 40, overdue: true, needs_me: false, assignee_name: "سارة العتيبي", assigner_name: "عبدالله الراشد", total: 3 },
+    { id: "t2", title: "مراجعة خطة الأنشطة الصفية", status: "new", priority: "normal", start_date: "2026-11-30", progress: 0, needs_me: true, assignee_name: "ماجد الحربي", assigner_name: "عبدالله الراشد", total: 3 },
+    { id: "t3", title: "تحديث سجل المعدات", status: "blocked", priority: "low", start_date: "2026-11-25", progress: 60, blocked: true, assignee_name: "أحمد الغامدي", assigner_name: "عبدالله الراشد", total: 3 },
+  ],
+  adm_request_list: [
+    { id: "r1", form_name: "طلب صيانة", form_version: 2, status: "submitted", submitted_by: "نورة السبيعي", handler: null, handling: false, submitted_at: Z, total: 2 },
+    { id: "r2", form_name: "طلب إجازة", form_version: 1, status: "in_progress", submitted_by: "فهد الدوسري", handler: "سارة العتيبي", handling: true, submitted_at: Z, total: 2 },
+  ],
+  adm_duty_list: [
+    { id: "d1", post: "الفسحة الأولى", date: "2026-11-30", start_time: "09:30:00", end_time: "10:00:00", status: "assigned", exec_status: "pending", ack_at: null, rev: 1, user_name: "خالد العتيبي", kind: "break", total: 2 },
+    { id: "d2", post: "بوابة الدخول", date: "2026-11-30", start_time: "06:30:00", end_time: "07:00:00", status: "assigned", exec_status: "done", ack_at: Z, rev: 1, user_name: "ماجد الحربي", kind: "gate", total: 2 },
+  ],
+  adm_meeting_list: [
+    { id: "m1", title: "اجتماع الإدارة الأسبوعي", status: "scheduled", live_status: null, mode: "in_person", starts_at: "2026-12-01T06:00:00Z", duration_min: 45, location: "قاعة الاجتماعات", school_name: "مدرسة الاختبار", organizer_name: "عبدالله الراشد", members: 6, my_rsvp: "pending", am_organizer: true, total: 2 },
+    { id: "m2", title: "لقاء أولياء الأمور", status: "draft", live_status: null, mode: "online", starts_at: "2026-12-03T07:00:00Z", duration_min: 60, location: null, school_name: "مدرسة الاختبار", organizer_name: "سارة العتيبي", members: 12, my_rsvp: "accepted", am_organizer: false, total: 2 },
+  ],
+  adm_decision_list: [],
+  _co_ok: true,
+};
+const ADM_TBL: Record<string, unknown> = {
+  adm_tasks: [{ id: "t1", title: "تجهيز تقرير الأداء الشهري", description: "جمع مؤشرات الحضور والتحصيل وإعداد ملخص للإدارة", status: "in_progress", priority: "high", start_date: "2026-11-28", due_date: "2026-11-29", progress: 40, rev: 2, assignee: "u1", assigner: "u2", participants: null, acknowledged_at: Z, proof_required: null, needs_confirmation: true, blocked_reason: null, done_at: null }],
+  adm_requests: [{ id: "r1", form_id: "f1", form_name: "طلب صيانة", form_version: 2, status: "submitted", rev: 1, submitted_by: "u1", handler_user: null, handler_note: null, answers: { "الموقع": "الصف 3/أ", "الوصف": "عطل في جهاز العرض" }, fields: [{ key: "الموقع", label: "الموقع", type: "text", required: true }, { key: "الوصف", label: "الوصف", type: "longtext", required: false }], updated_at: Z }],
+  adm_forms: [{ id: "f1", allow_files: false }],
+  adm_events: [{ id: "e1", action: "created", details: null, created_at: Z }],
+  co_materials: [{ id: "c1", title: "ورقة عمل: الكسور", description: "نموذج للمراجعة", category: "worksheet", author: "u1", author_name: "ريم القحطاني", author_role: "teacher", author_branch: "مدرسة الاختبار", created_at: Z, stage_name: "الابتدائية", grade_name: "الثالث", co_reactions: [] }],
+  stages: [{ id: "st1", name: "الابتدائية" }], grades: [{ name: "الثالث", stage_id: "st1" }],
+};
+Object.assign(RPC, ADM_RPC); Object.assign(TBL, ADM_TBL);
 const realFetch = globalThis.fetch;
 globalThis.fetch = ((input: RequestInfo | URL, init?: RequestInit) => {
   const url = String(typeof input === "string" ? input : (input as Request).url ?? input);
@@ -86,6 +125,15 @@ const Inner: React.FC = () => {
   const t = useTheme();
   const wrap = (n: React.ReactNode) => <View style={{ flex: 1, backgroundColor: t.s.canvas }}>{n}</View>;
   const adm = base === "a" ? admissionsCase(head, wrap) : null;
+  const noop = () => undefined;
+  if (head === "adm") return wrap(<StaffAdmin onBack={noop} />);
+  if (head === "adm-req") return wrap(<StaffAdmin onBack={noop} initialTab="requests" />);
+  if (head === "adm-task") return wrap(<StaffTaskDetail id="t1" onBack={noop} />);
+  if (head === "adm-reqd") return wrap(<StaffRequestDetail id="r1" onBack={noop} />);
+  if (head === "adm-duties") return wrap(<StaffDuties onBack={noop} />);
+  if (head === "adm-meet") return wrap(<StaffMeetings onBack={noop} />);
+  if (head === "col") return wrap(<StaffCollaboration onBack={noop} />);
+  if (head === "col-lib") return wrap(<StaffCollaboration onBack={noop} initialTab="library" />);
   return adm ?? wrap(<StaffAttendance onBack={() => undefined} />);
 };
 export default function Harness() {

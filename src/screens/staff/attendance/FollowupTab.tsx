@@ -15,6 +15,7 @@ import { FOLLOWUP_HEADERS, followupRow } from "./exports";
 import { TimelineSheet } from "./RecordsTab";
 
 import { t as tr } from "../../../i18n";
+import { tp } from "../../../i18n/plural";
 export const FollowupTab: React.FC<{ school: string }> = ({ school }) => {
   const [days, setDays] = useState("30"); const [min, setMin] = useState("3");
   const ex = useExport(); const { active } = useAuth();
@@ -27,7 +28,7 @@ export const FollowupTab: React.FC<{ school: string }> = ({ school }) => {
       <Hint>{tr("wp12.att.42")}</Hint>
       <TextField label={tr("wp12.att.43")} keyboardType="number-pad" ltr value={days} onChangeText={(v) => setDays(v.replace(/[^0-9]/g, ""))} />
       <TextField label={tr("wp12.att.44")} keyboardType="number-pad" ltr value={min} onChangeText={(v) => setMin(v.replace(/[^0-9]/g, ""))} />
-      {q.data?.length ? <StaffActions><StaffBtn title={tr("wp12.att.45")} variant="secondary" onPress={() => void ex.exportTable(tr("wp12.att.46"), FOLLOWUP_HEADERS, (q.data ?? []).map(followupRow), [active?.schoolName ?? "", tr("wp12.att.47", { d, m })])} /></StaffActions> : null}
+      {q.data?.length ? <StaffActions><StaffBtn title={tr("wp12.att.45")} variant="secondary" onPress={() => void ex.exportTable(tr("wp12.att.46"), FOLLOWUP_HEADERS, (q.data ?? []).map(followupRow), [active?.schoolName ?? "", tp("wp12.att.47", d, { d, m })])} /></StaffActions> : null}
       {ex.node}
       <StaffList loading={q.loading} error={q.error} rows={q.data} emptyTitle={tr("wp12.att.48")} onRetry={q.reload} render={(r) => (
         <StaffRow key={r["student_id"]} icon={AlertTriangle} tone="amber" title={r["student_name"]} lines={[r["section"], tr("wp12.att.49", { p0: r["late"], p1: r["absent"], p2: r["early_out"] })]} onPress={() => setTl({ id: r["student_id"], name: r["student_name"] })} />

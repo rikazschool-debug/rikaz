@@ -19,7 +19,12 @@ import { Hint, hm, StatusPill, ymd } from "./common";
 import { DataState } from "../../../components/StudentKit";
 
 import { t as tr } from "../../../i18n";
+<<<<<<< HEAD
 import { lazy } from "../../../i18n/wp12lazy";
+=======
+import { tp } from "../../../i18n/plural";
+import { lazy } from "../../../i18n/lazy";
+>>>>>>> d3ed487 (feat(i18n): plural keys, admin/collab harness cases [skip eas])
 import { usePal } from "../../../theme/wp12Pal";
 export const TimelineSheet: React.FC<{ student: { id: string; name: string } | null; days?: number; onClose: () => void }> = ({ student, days = 30, onClose }) => (
   <Sheet visible={!!student} title={tr("wp12.att.100", { p0: student?.name ?? "" })} onClose={onClose} tall>{student ? <Timeline id={student.id} days={days} /> : null}</Sheet>
@@ -30,7 +35,7 @@ const Timeline: React.FC<{ id: string; days: number }> = ({ id, days }) => {
   const q = useLoad(() => fetchTimeline(id, days), [id, days]);
   if (q.loading) return <DataState loading />;
   if (q.error) return <DataState error onRetry={q.reload} />;
-  if (!q.data?.length) return <DataState empty emptyTitle={tr("wp12.att.101", { days })} />;
+  if (!q.data?.length) return <DataState empty emptyTitle={tp("wp12.att.101", days, { days })} />;
   return <View style={{ gap: 8 }}>{q.data.map((e, i) => (
     <View key={i} style={{ flexDirection: "row", gap: 10, alignItems: "center", borderWidth: 1, borderColor: P.border, borderRadius: 12, paddingHorizontal: 10, paddingVertical: 8 }}>
       <AppText color={P.muted} style={{ fontSize: 12, width: 78 }}>{ymd(e.date)}</AppText>
@@ -59,7 +64,7 @@ export const RecordsTab: React.FC<{ school: string; canCorrect: boolean }> = ({ 
       <SSearch value={search} onChange={setSearch} placeholder={tr("wp12.att.4")} label={tr("wp12.att.102")} />
       <SChips label={tr("wp12.adm.52")} value={status} onChange={setStatus} items={[{ key: "all", label: tr("wp12.adm.53") }, ...Object.entries(DAY_STATUS).map(([key, label]) => ({ key, label }))]} />
       {sections.length > 1 ? <SChips label={tr("wp12.att.103")} value={section} onChange={setSection} items={[{ key: "all", label: tr("wp12.att.104") }, ...sections.map((x) => ({ key: x, label: x }))]} /> : null}
-      <Hint>{tr("wp12.att.105", { p0: rows.length })}</Hint>
+      <Hint>{tp("wp12.att.105", rows.length, { p0: rows.length })}</Hint>
       {rows.length ? <StaffActions><StaffBtn title={tr("wp12.att.106")} variant="secondary" onPress={() => void ex.exportTable(tr("wp12.att.107", { from, to }), RECORD_HEADERS, rows.map(recordRow), [active?.schoolName ?? "", [s && tr("wp12.att.108", { s }), status !== "all" && tr("wp12.adm.14", { p0: DAY_STATUS[status] ?? status }), section !== "all" && tr("wp12.att.109", { section })].filter(Boolean).join(" · ")])} /></StaffActions> : null}
       {ex.node}
       <StaffList loading={q.loading} error={q.error} rows={rows.slice(0, 300)} emptyTitle={all.length ? tr("wp12.att.110") : tr("wp12.att.111")} onRetry={q.reload} render={(d) => (

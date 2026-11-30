@@ -15,7 +15,12 @@ import { DataState } from "../../../components/StudentKit";
 import { Hint, hm, ltr, ymd } from "./common";
 
 import { t as tr, fmtDate } from "../../../i18n";
+<<<<<<< HEAD
 import { lazy } from "../../../i18n/wp12lazy";
+=======
+import { tp } from "../../../i18n/plural";
+import { lazy } from "../../../i18n/lazy";
+>>>>>>> d3ed487 (feat(i18n): plural keys, admin/collab harness cases [skip eas])
 import { usePal, type Pal } from "../../../theme/wp12Pal";
 type St = "present" | "absent" | "late" | "excused";
 const ST: Record<St, string> = lazy(() => ({ present: tr("wp12.adm.381"), absent: tr("wp12.adm.382"), late: tr("wp12.adm.65"), excused: tr("wp12.att.36") }));
@@ -62,7 +67,7 @@ const EditWindow: React.FC<{ school: string }> = ({ school }) => {
   return (
     <View style={{ gap: 8, borderWidth: 1, borderColor: P.borderTile, borderRadius: 16, padding: 12, backgroundColor: P.surface }}>
       {node}
-      <SelectField label={tr("wp12.att.71")} value={String(v)} options={[0, 1, 2, 3, 7].map((n) => ({ value: String(n), label: n === 0 ? tr("wp12.att.72") : tr("wp12.att.73", { n }) }))} onChange={(x) => void run(() => saveEditDays(school, Number(x)), tr("wp12.att.74"), q.reload)} />
+      <SelectField label={tr("wp12.att.71")} value={String(v)} options={[0, 1, 2, 3, 7].map((n) => ({ value: String(n), label: n === 0 ? tr("wp12.att.72") : tp("wp12.att.73", n, { n }) }))} onChange={(x) => void run(() => saveEditDays(school, Number(x)), tr("wp12.att.74"), q.reload)} />
       <Hint>{tr("wp12.att.75")}</Hint>
     </View>
   );

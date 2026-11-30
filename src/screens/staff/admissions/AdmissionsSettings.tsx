@@ -12,6 +12,7 @@ import { useLoad } from "../../../hooks/useLoad";
 import { fmt, ltr, PickField } from "./kit";
 
 import { t as tr } from "../../../i18n";
+import { tp } from "../../../i18n/plural";
 import { usePal } from "../../../theme/wp12Pal";
 /** قيم «المدرسة» في نموذج التسجيل بالموقع (نفس FORM_SCHOOLS بالويب). */
 const FORM_SCHOOLS = ["قناديل الشرق", "أجيال المعالي", "الضاحية (بنات)", "الضاحية (بنين)"];
@@ -83,7 +84,7 @@ const Connections: React.FC<{ org: string }> = ({ org }) => {
         <View style={{ gap: 10 }}>
           {l.data.map((s) => (
             <StaffRow key={s["id"]} icon={SlidersHorizontal} tone={s["is_active"] ? "mint" : "muted"} title={s["name"]} chips={[{ label: s["is_active"] ? tr("wp12.ads.93") : tr("wp12.ads.94"), tone: s["is_active"] ? "mint" : "muted" }]}
-              lines={[tr("wp12.ads.95", { p0: s["secret_hint"], p1: ltr(s["received"]) }), tr("wp12.ads.96", { p0: fmt(s["last_seen_at"]) }), s["last_error"]]}>
+              lines={[tp("wp12.ads.95", Number(s["received"]), { p0: s["secret_hint"], p1: ltr(s["received"]) }), tr("wp12.ads.96", { p0: fmt(s["last_seen_at"]) }), s["last_error"]]}>
               <StaffActions>
                 <Button title={tr("wp12.ads.97")} variant="secondary" disabled={busy} onPress={async () => { await run(async () => { setShown(await adSourceRotate(s["id"])); l.reload(); }, tr("wp12.ads.98")); }} />
                 <Button title={s["is_active"] ? tr("wp12.ads.99") : tr("wp12.adm.97")} variant="ghost" disabled={busy} onPress={() => run(async () => { await adSourceSetActive(s["id"], !s["is_active"]); l.reload(); }, s["is_active"] ? tr("wp12.ads.100") : tr("wp12.ads.101"))} />
