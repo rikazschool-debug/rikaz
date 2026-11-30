@@ -4,7 +4,7 @@ import { DAY_SOURCE, DAY_STATUS, type Row } from "../../../api/staff-attendance"
 import { code128Svg } from "../../../lib/code128";
 import { hm } from "./time";
 
-import { t as tr, isRtlLang, getLang } from "../../../i18n";
+import { t as tr, isRtlLang, getLang } from "../../../i18n/pure";
 import { lazy } from "../../../i18n/wp12lazy";
 export const RECORD_HEADERS = lazy(() => ([tr("wp12.adm.315"), tr("wp12.ads.6"), tr("wp12.att.103"), tr("wp12.adm.52"), tr("wp12.att.122"), tr("wp12.att.211"), tr("wp12.ads.15"), tr("wp12.adm.432")]), true);
 /** نفس صف الشاشة يغذّي Excel وPDF وCSV. */
