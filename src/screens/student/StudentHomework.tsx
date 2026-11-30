@@ -54,7 +54,7 @@ export const HomeworkListView: React.FC<{ rows: HomeworkRow[]; tab: Tab; onTab: 
           {groups[g.key].map((r) => {
             const sty = subjectStyle(r.subject, "homework");
             const Icon = r.kind === "test" ? PencilLine : sty.icon;
-            const bg = r.kind === "test" ? dk(th, "#FDEBD3", "bg") : sty.bg; const fg = r.kind === "test" ? dk(th, "#C46A0A", "fg") : sty.fg;
+            const bg = r.kind === "test" ? dk(th, "#FDEBD3", "bg") : dk(th, sty.bg, "bg"); const fg = r.kind === "test" ? dk(th, "#C46A0A", "fg") : dk(th, sty.fg, "fg");
             const pillLabel = r.sub_status === "none" ? tr("wp9.1046") : r.sub_status === "draft" ? tr("wp9.1047") : SUB_STATUS[r.sub_status] ?? r.sub_status;
             const pill = r.kind === "test" && ["none", "draft"].includes(r.sub_status) ? { label: tr("wp9.1048"), bg: dk(th, "#EDE4FB", "bg"), fg: dk(th, "#7A3FD6", "fg") } : { label: pillLabel, ...((p) => ({ bg: dk(th, p.bg, "bg"), fg: dk(th, p.fg, "fg") }))(PILL[r.sub_status] ?? PILL.none!) };
             return (

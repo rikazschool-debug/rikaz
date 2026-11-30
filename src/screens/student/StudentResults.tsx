@@ -8,11 +8,11 @@ import { FadeIn } from "../../components/FadeIn";
 import { DataState } from "../../components/StudentKit";
 import { SCard, SPillTabs, SSection, SSubBar } from "../../components/student/SKit";
 import { fetchResults } from "../../api/student";
-import { itemValue, schoolDate, type ResultRow } from "../../lib/studentData";
+import { itemValue, type ResultRow } from "../../lib/studentData";
 import { subjectStyle } from "../../lib/subjectStyle";
 import { useStudentQuery } from "./useStudentData";
 import { S } from "../../theme/student";
-import { t as tr } from "../../i18n";
+import { t as tr, localeOf, getLang } from "../../i18n";
 
 const pct = (r: ResultRow) => (r.total != null && r.max_total ? (r.total / r.max_total) * 100 : null);
 const one = (n: number) => (Math.round(n * 10) / 10).toString();
@@ -63,10 +63,10 @@ export const ResultsView: React.FC<{ rows: ResultRow[]; periods: string[]; perio
             return (
               <SCard key={r.id} style={st.card}>
                 <View style={st.head}>
-                  <View style={[st.chip, { backgroundColor: sty.bg }]}><Icon size={26} color={sty.fg} /></View>
+                  <View style={[st.chip, { backgroundColor: dk(th, sty.bg, "bg") }]}><Icon size={26} color={dk(th, sty.fg, "fg")} /></View>
                   <View style={st.flex}>
                     <AppText weight="extrabold" color={dk(th, "#0F2A25", "fg")} numberOfLines={2} style={st.name}>{r.subject_name}</AppText>
-                    <AppText color={dk(th, "#6B7F79", "fg")} numberOfLines={1} style={st.sub}>{tr("wp9.1076", { p0: schoolDate(r.published_at), p1: r.version > 1 ? tr("wp9.1247", { p0: r.version }) : "" })}</AppText>
+                    <AppText color={dk(th, "#6B7F79", "fg")} numberOfLines={1} style={st.sub}>{tr("wp9.1076", { p0: sDate(r.published_at), p1: r.version > 1 ? tr("wp9.1247", { p0: r.version }) : "" })}</AppText>
                   </View>
                   {r.total != null ? (
                     <AppText weight="extrabold" color={dk(th, "#0F5145", "fg")} style={st.score}>
@@ -115,6 +115,7 @@ export const StudentResults: React.FC<{ onBack: () => void }> = ({ onBack }) => 
   );
 };
 
+const sDate = (v: string) => { try { return new Intl.DateTimeFormat(localeOf(getLang(), true), { timeZone: "Asia/Riyadh" }).format(new Date(v)); } catch { return v; } };
 const mk_st = (th: Theme) => StyleSheet.create({
   flex: { flex: 1 },
   content: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 40, gap: 18, width: "100%", maxWidth: 600, alignSelf: "center" },

@@ -8,7 +8,6 @@ import { DataState } from "../../../components/StudentKit";
 import { useChoose } from "../../../components/ChoiceSheet";
 import { AppText, Notice } from "../../../components/ui";
 import { ChevronDown } from "../../../lib/icons";
-import { T } from "../../../theme/teacher";
 import { StaffActions, StaffBtn } from "../../../components/staff/StaffKit";
 import { t as tr, localeOf } from "../../../i18n";
 
@@ -49,8 +48,8 @@ export const Tiles: React.FC<{ items: { key: string; label: string; n: number; w
   <View style={st.tiles}>
     {items.map((x) => (
       <Pressable key={x.key} accessibilityRole="button" accessibilityLabel={`${x.label}: ${x.n}`} onPress={() => onPick(x.key)} style={[st.tile, value === x.key && st.tileOn]}>
-        <AppText weight="extrabold" color={x.warn && x.n ? dk(th, "#9A5B0A", "fg") : T.ink} style={{ fontSize: 20, lineHeight: 26 }}>{String(x.n)}</AppText>
-        <AppText color={T.text2} style={{ fontSize: 11.5, lineHeight: 17 }}>{x.label}</AppText>
+        <AppText weight="extrabold" color={x.warn && x.n ? dk(th, "#9A5B0A", "fg") : th.s.ink} style={{ fontSize: 20, lineHeight: 26 }}>{String(x.n)}</AppText>
+        <AppText color={th.s.text2} style={{ fontSize: 11.5, lineHeight: 17 }}>{x.label}</AppText>
       </Pressable>
     ))}
   </View>
@@ -71,8 +70,8 @@ export const ViewOnly: React.FC = () => <Notice tone="info">{tr("wp9.1189")}</No
 export const FormCard: React.FC<{ title: string; hint?: string; children: React.ReactNode; actions?: React.ReactNode }> = ({ title, hint, children, actions }) => { const th = useTheme(); const st = use_st(th); return (
   <SCard>
     <View style={{ gap: 12 }}>
-      <AppText weight="extrabold" color={T.ink} style={{ fontSize: 15, lineHeight: 23 }}>{title}</AppText>
-      {hint ? <AppText color={T.text2} style={{ fontSize: 12, lineHeight: 18 }}>{hint}</AppText> : null}
+      <AppText weight="extrabold" color={th.s.ink} style={{ fontSize: 15, lineHeight: 23 }}>{title}</AppText>
+      {hint ? <AppText color={th.s.text2} style={{ fontSize: 12, lineHeight: 18 }}>{hint}</AppText> : null}
       {children}
       {actions ? <View style={st.actions}>{actions}</View> : null}
     </View>
@@ -83,7 +82,7 @@ export const FormCard: React.FC<{ title: string; hint?: string; children: React.
 export const Line: React.FC<{ k: string; v?: React.ReactNode }> = ({ k, v }) => { const th = useTheme(); const st = use_st(th); return (
   <View style={st.line}>
     <AppText color={dk(th, "#6B7F79", "fg")} style={{ fontSize: 12, lineHeight: 18 }}>{k}</AppText>
-    <AppText weight="semibold" color={T.ink} style={{ fontSize: 13.5, lineHeight: 21 }}>{v === undefined || v === null || v === "" ? "—" : v}</AppText>
+    <AppText weight="semibold" color={th.s.ink} style={{ fontSize: 13.5, lineHeight: 21 }}>{v === undefined || v === null || v === "" ? "—" : v}</AppText>
   </View>
 ); };
 
@@ -92,15 +91,14 @@ export const Hint: React.FC<{ children: React.ReactNode; tone?: "warn" | "danger
 ); };
 
 /** سجل الإجراءات: سطر لكل حدث. */
-export const EventLog: React.FC<{ title?: string; rows: { at: string; label: string; by?: string | null; reason?: string | null }[] }> = ({ title = tr("wp9.1001"), rows }) =>
-  rows.length ? (
+export const EventLog: React.FC<{ title?: string; rows: { at: string; label: string; by?: string | null; reason?: string | null }[] }> = ({ title = tr("wp9.1001"), rows }) => { const th = useTheme(); return rows.length ? (
     <SCard>
       <View style={{ gap: 6 }}>
-        <AppText weight="extrabold" color={T.ink} style={{ fontSize: 13.5 }}>{title}</AppText>
+        <AppText weight="extrabold" color={th.s.ink} style={{ fontSize: 13.5 }}>{title}</AppText>
         {rows.map((e, i) => <Hint key={i}>{ltr(stamp(e.at))} · {e.label}{e.by ? ` · ${e.by}` : ""}{e.reason ? ` — ${e.reason}` : ""}</Hint>)}
       </View>
     </SCard>
-  ) : null;
+  ) : null; };
 
 export const Badge = SBadge;
 export { StaffBtn };
