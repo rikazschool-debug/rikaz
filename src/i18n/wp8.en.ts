@@ -933,7 +933,7 @@ export const wp8en: Dict = {
   "fin.931": "⁦{length}⁩ reports in ⁦{length2}⁩ groups, from the same financial accounts source.",
   "fin.932": "Search by report name",
   "fin.933": "{label}: All",
-  "fin.934": "→ All reports",
+  "fin.934": "← All reports",
   "fin.935": "Share (CSV)",
   "fin.936": "Payment status",
   "fin.937": "Result count",
