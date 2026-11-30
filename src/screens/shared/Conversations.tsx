@@ -25,7 +25,20 @@ import { AttachBar, MessageFiles, PendingList, VoiceRecorder, type PickedFile, t
 import { useAuth } from "../../hooks/useAuth";
 import { errorText, useLoad } from "../../hooks/useLoad";
 import { schoolClock, schoolTime } from "../../lib/studentData";
-import { COLORS, FONTS, SPACING } from "../../theme/tokens";
+import { FONTS, SPACING } from "../../theme/tokens";
+import { tintPair } from "../../theme/palettes";
+import { useT, t as tI18n } from "../../i18n";
+import { translate } from "../../i18n/core";
+import { lazyRecord } from "../../i18n/lazy";
+import { useStartAlign } from "../../i18n/rtl";
+
+// أدوار الموظفين وأنواع المحادثات: تسميات عرض من قاموس wpx2 (النص العربي نفسه) لأن ملفات api خارج نطاق هذه الحزمة.
+const ROLE_L = lazyRecord("wpx2.conv", ["roleOrgOwner", "rolePrincipal", "roleVicePrincipal", "roleDeptHead", "roleSupervisor", "roleStudentAffairs", "roleTeacher", "roleStudent", "roleGuardian", "roleCounselor", "roleNurse", "roleSecurity"] as const);
+const ROLE_LK: Record<string, keyof typeof ROLE_L> = { org_owner: "roleOrgOwner", principal: "rolePrincipal", vice_principal: "roleVicePrincipal", dept_head: "roleDeptHead", supervisor: "roleSupervisor", student_affairs: "roleStudentAffairs", teacher: "roleTeacher", student: "roleStudent", guardian: "roleGuardian", counselor: "roleCounselor", nurse: "roleNurse", security: "roleSecurity" };
+const roleLabel = (r: string) => ROLE_L[ROLE_LK[r] ?? ""] ?? r;
+const KIND_L = lazyRecord("wpx2.conv", ["kindFamily", "kindDirect", "kindGroup", "kindStudent"] as const);
+const KIND_LK: Record<string, keyof typeof KIND_L> = { family: "kindFamily", direct: "kindDirect", group: "kindGroup", student: "kindStudent" };
+const kindLabel = (k: string) => KIND_L[KIND_LK[k] ?? ""] ?? KIND_LABEL[k] ?? "";
 
 type Role = "student" | "guardian";
 
@@ -43,7 +56,7 @@ const PeerAvatar: React.FC<{ path: string | null | undefined; title: string | nu
     fetchPeerAvatarUrl(path).then((u) => { if (live && u) setUrl(u); }).catch(() => undefined);
     return () => { live = false; };
   }, [path]);
-  if (url && !broken) return <Image source={{ uri: url }} onError={() => setBroken(true)} style={{ width: size, height: size, borderRadius: size / 2 }} resizeMode="cover" accessibilityLabel="الصورة الشخصية" />;
+  if (url && !broken) return <Image source={{ uri: url }} onError={() => setBroken(true)} style={{ width: size, height: size, borderRadius: size / 2 }} resizeMode="cover" accessibilityLabel={tI18n("avatar.alt")} />;
   const t = String(title ?? "؟");
   const initial = (strip ? t.replace(/^أ\.\s*/, "") : t).trim().charAt(0) || "؟";
   return <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: tint.bg, alignItems: "center", justifyContent: "center" }}><AppText weight={weight ?? "bold"} color={tint.fg} style={textStyle}>{initial}</AppText></View>;
@@ -51,6 +64,7 @@ const PeerAvatar: React.FC<{ path: string | null | undefined; title: string | nu
 
 /** قائمة المحادثات (الوارد/الأرشيف) مع زر محادثة جديدة. */
 export const ConversationList: React.FC<{ role: Role | "teacher"; onOpen: (c: Conversation) => void; onNew?: () => void }> = ({ role, onOpen, onNew }) => {
+  const tr = useT();
   const th = useTheme(); const styles = use_styles(th);
   const { active } = useAuth();
   const [box, setBox] = useState<"inbox" | "archive">("inbox");
@@ -63,27 +77,27 @@ export const ConversationList: React.FC<{ role: Role | "teacher"; onOpen: (c: Co
   const rows = t ? all.filter((c) => `${c.title ?? ""} ${c.student_name ?? ""} ${c.last_body ?? ""}`.includes(t)) : all;
   return (
     <View style={styles.gap}>
-      <SSearch value={term} onChange={setTerm} placeholder="ابحث في المحادثات…" label="البحث في المحادثات" />
+      <SSearch value={term} onChange={setTerm} placeholder={tr("wpx2.conv.1")} label={tr("wpx2.conv.2")} />
       <View style={styles.row}>
-        <View style={styles.flex}><Chips label="الصندوق" value={box} onChange={setBox} items={[{ key: "inbox", label: role === "student" ? "رسائلي" : "الوارد" }, { key: "archive", label: "الأرشيف" }]} /></View>
-        {onNew ? <Pressable onPress={onNew} accessibilityRole="button" accessibilityLabel="محادثة جديدة" style={styles.plus}><Plus size={20} color={th.c.primaryForeground} /></Pressable> : null}
+        <View style={styles.flex}><Chips label={tr("wpx2.conv.6")} value={box} onChange={setBox} items={[{ key: "inbox", label: tr(role === "student" ? "wpx2.conv.3" : "wpx2.conv.4") }, { key: "archive", label: tr("wpx2.conv.5") }]} /></View>
+        {onNew ? <Pressable onPress={onNew} accessibilityRole="button" accessibilityLabel={tr("wpx2.conv.7")} style={styles.plus}><Plus size={20} color={th.c.primaryForeground} /></Pressable> : null}
       </View>
-      <DataState loading={q.loading} error={q.error} empty={!rows.length} emptyTitle={t ? "لا نتائج مطابقة" : box === "archive" ? "الأرشيف فارغ" : "لا توجد محادثات"} emptyHint={box === "inbox" && onNew ? (role === "teacher" ? "ابدأ محادثة جديدة من زر +" : "ابدأ محادثة جديدة مع إدارة المدرسة من زر +") : undefined} onRetry={q.reload}>
+      <DataState loading={q.loading} error={q.error} empty={!rows.length} emptyTitle={t ? tr("wpx2.conv.8") : box === "archive" ? tr("wpx2.conv.9") : tr("wpx2.conv.10")} emptyHint={box === "inbox" && onNew ? tr(role === "teacher" ? "wpx2.conv.11" : "wpx2.conv.12") : undefined} onRetry={q.reload}>
         <Panel>
           {rows.map((c, i) => (
-            <Pressable key={c.id} onPress={() => onOpen(c)} accessibilityRole="button" accessibilityLabel={`${c.title ?? ""}${c.unread ? `، ${c.unread} غير مقروءة` : ""}`} style={({ pressed }) => [styles.conv, i > 0 && styles.border, pressed && { backgroundColor: th.c.muted }]}>
+            <Pressable key={c.id} onPress={() => onOpen(c)} accessibilityRole="button" accessibilityLabel={c.unread ? tr("wpx2.conv.13", { title: c.title ?? "", n: c.unread }) : (c.title ?? "")} style={({ pressed }) => [styles.conv, i > 0 && styles.border, pressed && { backgroundColor: th.c.muted }]}>
               <View>
-                <PeerAvatar path={c.avatar_path} title={c.title} size={42} tint={AVATAR_TINTS[i % AVATAR_TINTS.length]!} />
-                {pres.get(c.id) ? <View accessibilityLabel={pres.get(c.id)!.online ? "متصل" : "غير متصل"} style={[styles.pdot, { backgroundColor: pres.get(c.id)!.online ? "#18A058" : "#B7C4BF" }]} /> : null}
+                <PeerAvatar path={c.avatar_path} title={c.title} size={42} tint={tintPair(th.isDark, AVATAR_TINTS[i % AVATAR_TINTS.length]!.bg, AVATAR_TINTS[i % AVATAR_TINTS.length]!.fg)} />
+                {pres.get(c.id) ? <View accessibilityLabel={pres.get(c.id)!.online ? tr("wpx2.conv.14") : tr("wpx2.conv.15")} style={[styles.pdot, { backgroundColor: pres.get(c.id)!.online ? "#18A058" : th.s.muted }]} /> : null}
               </View>
               <View style={styles.flex}>
                 <View style={styles.row}>
-                  <AppText variant="bodyStrong" weight={c.unread ? "extrabold" : "semibold"} style={styles.flex} numberOfLines={1}>{c.title ?? "محادثة"}</AppText>
+                  <AppText variant="bodyStrong" weight={c.unread ? "extrabold" : "semibold"} style={styles.flex} numberOfLines={1}>{c.title ?? tr("wpx2.conv.16")}</AppText>
                   {c.last_at ? <AppText variant="micro" color={th.c.mutedForeground}>{schoolTime(c.last_at)}</AppText> : null}
                 </View>
-                <AppText variant="micro" color={th.c.mutedForeground} numberOfLines={1}>{`${KIND_LABEL[c.kind] ?? ""}${c.student_name ? ` · ${c.student_name}` : ""}`}</AppText>
+                <AppText variant="micro" color={th.c.mutedForeground} numberOfLines={1}>{`${kindLabel(c.kind)}${c.student_name ? ` · ${c.student_name}` : ""}`}</AppText>
                 <View style={styles.row}>
-                  <AppText variant="caption" color={th.c.mutedForeground} style={styles.flex} numberOfLines={1}>{c.last_body ?? "لا رسائل بعد"}</AppText>
+                  <AppText variant="caption" color={th.c.mutedForeground} style={styles.flex} numberOfLines={1}>{c.last_body ?? tr("wpx2.conv.17")}</AppText>
                   {c.unread ? <View style={styles.badge}><AppText variant="micro" weight="bold" color={th.c.primaryForeground}>{String(c.unread)}</AppText></View> : null}
                 </View>
               </View>
@@ -96,21 +110,16 @@ export const ConversationList: React.FC<{ role: Role | "teacher"; onOpen: (c: Co
 };
 
 /** المحادثة نفسها: الرسائل الأحدث، تحميل الأقدم، الرد، والتعليم كمقروء. */
-const REPORT_REASONS = ["محتوى مسيء", "تنمّر أو تحرش", "محتوى غير لائق", "سبب آخر"];
+const REPORT_REASON_KEYS = ["wpx2.conv.18", "wpx2.conv.19", "wpx2.conv.20", "wpx2.conv.21"] as const;
 
 /** يسأل عن السبب (ورقة سفلية) ثم يرسل البلاغ إلى مراجعي المدرسة. */
 type Asker = ReturnType<typeof useStaffAsk>;
 async function askReport(ask: Asker, messageId: string) {
-  const reason = await ask.choose("إبلاغ عن الرسالة", REPORT_REASONS, "اختر سبب البلاغ. سيصل البلاغ إلى مراجعي المدرسة.");
+  const reason = await ask.choose(tI18n("wpx2.conv.22"), REPORT_REASON_KEYS.map((k) => tI18n(k)), tI18n("wpx2.conv.23"));
   if (!reason) return;
-  try { await reportMessage(messageId, reason); await ask.info("تم إرسال البلاغ", "شكرًا لك. ستراجعه إدارة المدرسة."); }
-  catch (e) { await ask.info("تعذّر إرسال البلاغ", errorText(e, "حاول مرة أخرى لاحقًا.")); }
+  try { await reportMessage(messageId, reason); await ask.info(tI18n("wpx2.conv.24"), tI18n("wpx2.conv.25")); }
+  catch (e) { await ask.info(tI18n("wpx2.conv.26"), errorText(e, tI18n("wpx2.conv.27"))); }
 }
-
-const ROLE_LABEL: Record<string, string> = {
-  org_owner: "مالك المؤسسة", principal: "مدير المدرسة", vice_principal: "الوكيل", dept_head: "رئيس قسم", supervisor: "مشرف تربوي", student_affairs: "شؤون الطلاب",
-  teacher: "معلم", student: "طالب", guardian: "ولي أمر", counselor: "مرشد", nurse: "التوجيه الصحي", security: "الأمن",
-};
 
 /** مجموعة مادة مؤرشفة: فتح فصل الشعبة النشط على تبويب مجموعة الفصل (الويب: /app/classrooms/section/:id?tab=group). */
 const SuccessorRoom: React.FC<{ id: string; onBack: () => void }> = ({ id, onBack }) => {
@@ -125,7 +134,9 @@ const SuccessorRoom: React.FC<{ id: string; onBack: () => void }> = ({ id, onBac
 };
 
 export const Thread: React.FC<{ conv: Conversation; onBack: () => void; preview?: Message[]; eyebrow?: string; peerOnline?: boolean; topSlot?: React.ReactNode; extraActions?: { label: string; run: () => void }[]; onChanged?: () => void }> = ({ conv, onBack, preview, eyebrow, peerOnline, topSlot, extraActions, onChanged }) => {
+  const tr = useT();
   const th = useTheme(); const styles = use_styles(th);
+  const align = useStartAlign();
   const ask = useStaffAsk();
   const [rows, setRows] = useState<Message[] | null>(preview ?? null);
   const [error, setError] = useState(false);
@@ -156,19 +167,19 @@ export const Thread: React.FC<{ conv: Conversation; onBack: () => void; preview?
   useEffect(() => { if (preview || !conv.professional) return; void coSenderLabels(conv.id).then(setLabels).catch(() => setLabels([])); }, [conv.id, conv.professional, rows?.length]); // eslint-disable-line react-hooks/exhaustive-deps
   const nameOf = (m: Message) => {
     const l = labels.find((x) => x["message_id"] === m.id);
-    return l?.["name"] ? [l["name"], ROLE_LABEL[l["role"]] ?? l["role"], l["branch"]].filter(Boolean).join(" · ") : `${m.sender_name ?? ""}${m.sender_label ? ` · ${m.sender_label}` : ""}`;
+    return l?.["name"] ? [l["name"], l["role"] ? roleLabel(l["role"]) : "", l["branch"]].filter(Boolean).join(" · ") : `${m.sender_name ?? ""}${m.sender_label ? ` · ${m.sender_label}` : ""}`;
   };
-  const failMsg = (e: unknown) => setSendErr(errorText(e, "تعذّر تنفيذ العملية. حاول مرة أخرى."));
+  const failMsg = (e: unknown) => setSendErr(errorText(e, tr("wpx2.conv.28")));
   const canReply = conv.allow_replies !== false || isMod;
   const messageMenu = async (m: Message) => {
     const acts: { label: string; run: () => Promise<void> | void }[] = [];
-    if (canReply && !readOnly) acts.push({ label: "رد", run: () => { setEditing(null); setReplyTo(m); } });
-    if (isMod) acts.push({ label: m.pinned_at ? "إلغاء التثبيت" : "تثبيت", run: async () => { try { await pinMessage(m.id, !m.pinned_at); load(); } catch (e) { failMsg(e); } } });
-    if (m.mine) acts.push({ label: "تعديل", run: () => { setReplyTo(null); setEditing({ id: m.id }); setBody(m.body ?? ""); } });
-    if (m.mine || isGroup) acts.push({ label: "حذف", run: async () => { if (!(await ask.confirm("حذف الرسالة؟", "يبقى أثرها «حُذفت هذه الرسالة».", "حذف"))) return; try { await deleteMessage(m.id); load(); } catch (e) { failMsg(e); } } });
-    if (!m.mine) acts.push({ label: "إبلاغ", run: () => askReport(ask, m.id) });
+    if (canReply && !readOnly) acts.push({ label: tr("wpx2.conv.29"), run: () => { setEditing(null); setReplyTo(m); } });
+    if (isMod) acts.push({ label: tr(m.pinned_at ? "wpx2.conv.30" : "wpx2.conv.31"), run: async () => { try { await pinMessage(m.id, !m.pinned_at); load(); } catch (e) { failMsg(e); } } });
+    if (m.mine) acts.push({ label: tr("wpx2.conv.32"), run: () => { setReplyTo(null); setEditing({ id: m.id }); setBody(m.body ?? ""); } });
+    if (m.mine || isGroup) acts.push({ label: tr("wpx2.conv.33"), run: async () => { if (!(await ask.confirm(tr("wpx2.conv.34"), tr("wpx2.conv.35"), tr("wpx2.conv.33")))) return; try { await deleteMessage(m.id); load(); } catch (e) { failMsg(e); } } });
+    if (!m.mine) acts.push({ label: tr("wpx2.conv.36"), run: () => askReport(ask, m.id) });
     if (!acts.length) return;
-    const c = await ask.choose("خيارات الرسالة", acts.map((a) => a.label));
+    const c = await ask.choose(tr("wpx2.conv.37"), acts.map((a) => a.label));
     await acts.find((a) => a.label === c)?.run();
   };
   useEffect(() => { if (preview) return; void fetchChatLimits(conv.id).then(setLimits).catch(() => setLimits(null)); }, [conv.id]);
@@ -199,72 +210,72 @@ export const Thread: React.FC<{ conv: Conversation; onBack: () => void; preview?
       const ids: string[] = [];
       for (const f of pending) ids.push(await uploadChatFile(conv.id, f));
       await sendMessage(conv.id, body.trim(), key.current, ids, replyTo?.id ?? null); key.current = newKey(); setBody(""); setPending([]); setReplyTo(null); setSentTick((n) => n + 1); load();
-    } catch (e) { setSendErr(errorText(e, "تعذّر إرسال الرسالة. حاول مرة أخرى.")); } finally { setBusy(false); }
+    } catch (e) { setSendErr(errorText(e, tr("wpx2.conv.48"))); } finally { setBusy(false); }
   };
   const sendVoice = async (c: VoiceClip) => {
     setSendErr(null);
     try { const id = await uploadVoice(conv.id, c); await sendMessage(conv.id, "", newKey(), [id]); setSentTick((n) => n + 1); load(); }
-    catch (e) { setSendErr(errorText(e, "تعذّر إرسال التسجيل.")); throw e; }
+    catch (e) { setSendErr(errorText(e, tr("wpx2.conv.49"))); throw e; }
   };
-  const composerFooter = readOnly ? <Notice tone="info">هذه المحادثة للقراءة فقط.</Notice> : (
+  const composerFooter = readOnly ? <Notice tone="info">{tr("wpx2.conv.38")}</Notice> : (
     <View style={styles.gap}>
     {replyTo && !editing ? (
       <View style={styles.editBar}>
-        <AppText weight="bold" color={th.x.link} numberOfLines={1} style={{ flex: 1, fontSize: 12.5 }}>{`رد على ${replyTo.mine ? "رسالتك" : (replyTo.sender_label ? `${replyTo.sender_name} · ${replyTo.sender_label}` : replyTo.sender_name) ?? ""}: ${replyTo.body ?? "مرفق"}`}</AppText>
-        <Pressable onPress={() => setReplyTo(null)} accessibilityRole="button" accessibilityLabel="إلغاء الرد" hitSlop={8}><X size={16} color={th.x.link} /></Pressable>
+        <AppText weight="bold" color={th.x.link} numberOfLines={1} style={{ flex: 1, fontSize: 12.5 }}>{tr("wpx2.conv.39", { who: replyTo.mine ? tr("wpx2.conv.40") : (replyTo.sender_label ? `${replyTo.sender_name} · ${replyTo.sender_label}` : replyTo.sender_name) ?? "", body: replyTo.body ?? tr("wpx2.conv.41") })}</AppText>
+        <Pressable onPress={() => setReplyTo(null)} accessibilityRole="button" accessibilityLabel={tr("wpx2.conv.42")} hitSlop={8}><X size={16} color={th.x.link} /></Pressable>
       </View>
     ) : null}
     {editing ? (
       <View style={styles.editBar}>
         <Pencil size={14} color={th.x.link} />
-        <AppText weight="bold" color={th.x.link} style={{ flex: 1, fontSize: 13 }}>تعديل الرسالة</AppText>
-        <Pressable onPress={() => { setEditing(null); setBody(""); }} accessibilityRole="button" accessibilityLabel="إلغاء التعديل" hitSlop={8}><X size={16} color={th.x.link} /></Pressable>
+        <AppText weight="bold" color={th.x.link} style={{ flex: 1, fontSize: 13 }}>{tr("wpx2.conv.43")}</AppText>
+        <Pressable onPress={() => { setEditing(null); setBody(""); }} accessibilityRole="button" accessibilityLabel={tr("wpx2.conv.44")} hitSlop={8}><X size={16} color={th.x.link} /></Pressable>
       </View>
     ) : null}
-    {pending.length ? <PendingList items={pending} onRemove={(k) => setPending((x) => x.filter((p) => p.key !== k))} /> : null}
+    {pending.length ? <PendingList items={pending} onRemove={(pk) => setPending((x) => x.filter((p) => p.key !== pk))} /> : null}
     <View style={styles.composerCard}>
     <View style={styles.composer}>
       <View style={[styles.tools, recording && { flex: 1, flexWrap: "nowrap" }]}>
         {allowFiles && !recording && !editing ? <AttachBar disabled={busy} onPick={(f) => setPending((x) => [...x, ...f])} onError={setSendErr} /> : null}
         {limits?.voice ? <VoiceRecorder limits={limits} disabled={busy} onSend={sendVoice} onError={setSendErr} onActive={setRecording} /> : null}
       </View>
-      {recording ? null : <ScaledTextInput value={body} onChangeText={setBody} placeholder="اكتب رسالة…" placeholderTextColor="#8A9C96" multiline maxLength={4000} accessibilityLabel="نص الرسالة" style={styles.input} />}
-      {recording ? null : <Pressable onPress={() => void send()} disabled={busy || (!body.trim() && !pending.length)} accessibilityRole="button" accessibilityLabel="إرسال" style={[styles.plus, busy && { opacity: 0.5 }]}><Send size={22} color={th.c.primaryForeground} /></Pressable>}
+      {recording ? null : <ScaledTextInput value={body} onChangeText={setBody} placeholder={tr("wpx2.conv.45")} placeholderTextColor={th.s.muted} multiline maxLength={4000} accessibilityLabel={tr("wpx2.conv.46")} style={[styles.input, { textAlign: align }]} />}
+      {recording ? null : <Pressable onPress={() => void send()} disabled={busy || (!body.trim() && !pending.length)} accessibilityRole="button" accessibilityLabel={tr("wpx2.conv.47")} style={[styles.plus, busy && { opacity: 0.5 }]}><Send size={22} color={th.c.primaryForeground} /></Pressable>}
     </View>
     </View>
     </View>
   );
 
   if (succOpen && succ) return <SuccessorRoom id={succ} onBack={() => setSuccOpen(false)} />;
-  if (showFiles) return <ConvAttachments convId={conv.id} title={conv.title ?? "محادثة"} onBack={() => setShowFiles(false)} />;
+  if (showFiles) return <ConvAttachments convId={conv.id} title={conv.title ?? tr("wpx2.conv.16")} onBack={() => setShowFiles(false)} />;
   return (
-    <SubScreen title={conv.title ?? "محادثة"} eyebrow={<View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>{peerOnline || peer?.online ? <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: "#18A058" }} /> : null}<AppText color={peer?.online ? "#18A058" : th.x.subtitle} numberOfLines={1} style={{ fontSize: 13, lineHeight: 19 }}>{peer ? (peer.online ? "متصل" : lastSeenText(peer.last_seen)) : eyebrow ?? `${KIND_LABEL[conv.kind] ?? "محادثة"}${conv.student_name ? ` · ${conv.student_name}` : ""}`}</AppText></View>} onBack={onBack} footer={composerFooter} stickBottom scrollToken={sentTick}
+    <SubScreen title={conv.title ?? tr("wpx2.conv.16")} eyebrow={<View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>{peerOnline || peer?.online ? <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: "#18A058" }} /> : null}<AppText color={peer?.online ? "#18A058" : th.x.subtitle} numberOfLines={1} style={{ fontSize: 13, lineHeight: 19 }}>{peer ? (peer.online ? tr("wpx2.conv.14") : lastSeenText(peer.last_seen)) : eyebrow ?? `${kindLabel(conv.kind) || tr("wpx2.conv.16")}${conv.student_name ? ` · ${conv.student_name}` : ""}`}</AppText></View>} onBack={onBack} footer={composerFooter} stickBottom scrollToken={sentTick}
       action={<Pressable onPress={() => { (async () => {
         const last = [...(rows ?? [])].reverse().find((m) => !m.mine && !m.deleted_at);
         const opts: { label: string; run: () => Promise<void> | void }[] = [
-          { label: "عرض المرفقات", run: () => setShowFiles(true) },
-          { label: muted ? "إلغاء الكتم" : "كتم الإشعارات", run: async () => { try { await setMemberPrefs(conv.id, { muted: !muted }); setMuted(!muted); onChanged?.(); } catch (e) { failMsg(e); } } },
-          { label: mineArchived ? "إخراج من الأرشيف" : "أرشفة لدي", run: async () => { try { await setMemberPrefs(conv.id, { archived: !mineArchived }); setMineArchived(!mineArchived); onChanged?.(); } catch (e) { failMsg(e); } } },
+          { label: tr("wpx2.conv.52"), run: () => setShowFiles(true) },
+          { label: tr(muted ? "wpx2.conv.53" : "wpx2.conv.54"), run: async () => { try { await setMemberPrefs(conv.id, { muted: !muted }); setMuted(!muted); onChanged?.(); } catch (e) { failMsg(e); } } },
+          { label: tr(mineArchived ? "wpx2.conv.55" : "wpx2.conv.56"), run: async () => { try { await setMemberPrefs(conv.id, { archived: !mineArchived }); setMineArchived(!mineArchived); onChanged?.(); } catch (e) { failMsg(e); } } },
           ...(extraActions ?? []).map((x) => ({ label: x.label, run: x.run })),
-          ...(last ? [{ label: "إبلاغ عن آخر رسالة", run: () => askReport(ask, last.id) }] : []),
+          ...(last ? [{ label: tr("wpx2.conv.57"), run: () => askReport(ask, last.id) }] : []),
         ];
-        const c = await ask.choose("خيارات المحادثة", opts.map((o) => o.label));
+        const c = await ask.choose(tr("wpx2.conv.51"), opts.map((o) => o.label));
         await opts.find((o) => o.label === c)?.run();
-      })(); }} accessibilityRole="button" accessibilityLabel="خيارات المحادثة" hitSlop={10} style={{ width: 46, height: 46, borderRadius: 16, backgroundColor: th.s.mint, alignItems: "center", justifyContent: "center" }}><MoreVertical size={20} color={th.x.title} /></Pressable>}
+      })(); }} accessibilityRole="button" accessibilityLabel={tr("wpx2.conv.51")} hitSlop={10} style={{ width: 46, height: 46, borderRadius: 16, backgroundColor: th.s.mint, alignItems: "center", justifyContent: "center" }}><MoreVertical size={20} color={th.x.title} /></Pressable>}
       leading={<PeerAvatar path={conv.avatar_path} title={conv.title} size={46} tint={{ bg: th.s.mint, fg: th.x.link }} strip weight="extrabold" textStyle={styles.hInitial} />}>
-      <DataState loading={!rows && !error} error={error} empty={!!rows && !rows.length} emptyTitle="لا رسائل بعد" emptyHint={readOnly ? undefined : "اكتب رسالتك الأولى بالأسفل."} onRetry={load}>
+      <DataState loading={!rows && !error} error={error} empty={!!rows && !rows.length} emptyTitle={tr("wpx2.conv.17")} emptyHint={readOnly ? undefined : tr("wpx2.conv.69")} onRetry={load}>
         <View style={styles.gap}>
           {topSlot}
-          {succ ? <Pressable onPress={() => setSuccOpen(true)} accessibilityRole="link" style={styles.pinBox}><AppText weight="bold" color={th.x.link} style={{ fontSize: 13 }}>انتقلت المحادثة إلى مجموعة الشعبة — افتح مجموعة الشعبة النشطة</AppText></Pressable> : null}
-          {conv.status === "archived" ? <Notice tone="info">🔒 هذه المجموعة مؤرشفة: الرسائل السابقة للقراءة فقط، ولا يمكن الإرسال.</Notice> : null}
-          {mineArchived && conv.status !== "archived" ? <Notice tone="info">هذه المحادثة في أرشيفك أنت فقط؛ ما زالت نشطة للآخرين ويمكنك الإرسال فيها.</Notice> : null}
-          {muted ? <Notice tone="info">الإشعارات مكتومة لهذه المحادثة.</Notice> : null}
+          {succ ? <Pressable onPress={() => setSuccOpen(true)} accessibilityRole="link" style={styles.pinBox}><AppText weight="bold" color={th.x.link} style={{ fontSize: 13 }}>{tr("wpx2.conv.58")}</AppText></Pressable> : null}
+          {conv.status === "archived" ? <Notice tone="info">{tr("wpx2.conv.59")}</Notice> : null}
+          {mineArchived && conv.status !== "archived" ? <Notice tone="info">{tr("wpx2.conv.60")}</Notice> : null}
+          {muted ? <Notice tone="info">{tr("wpx2.conv.61")}</Notice> : null}
           {(rows ?? []).some((m) => m.pinned_at && !m.deleted_at) ? (
             <View style={styles.pinBox}>
-              {(rows ?? []).filter((m) => m.pinned_at && !m.deleted_at).map((m) => <View key={m.id} style={{ flexDirection: "row", alignItems: "center", gap: 6 }}><Pin size={13} color={th.x.link} /><AppText color={th.x.title} numberOfLines={1} style={{ flex: 1, fontSize: 12.5, lineHeight: 19 }}>{m.body || "مرفق"}</AppText></View>)}
+              {(rows ?? []).filter((m) => m.pinned_at && !m.deleted_at).map((m) => <View key={m.id} style={{ flexDirection: "row", alignItems: "center", gap: 6 }}><Pin size={13} color={th.x.link} /><AppText color={th.x.title} numberOfLines={1} style={{ flex: 1, fontSize: 12.5, lineHeight: 19 }}>{m.body || tr("wpx2.conv.41")}</AppText></View>)}
             </View>
           ) : null}
-          {more && rows?.length ? <Button title="عرض الرسائل الأقدم" variant="ghost" onPress={() => void older()} /> : null}
+          {more && rows?.length ? <Button title={tr("wpx2.conv.62")} variant="ghost" onPress={() => void older()} /> : null}
           {(rows ?? []).map((m, i, all) => {
             const day = m.created_at ? schoolDay(m.created_at) : "";
             const prev = i > 0 ? all[i - 1]!.created_at : null;
@@ -272,15 +283,15 @@ export const Thread: React.FC<{ conv: Conversation; onBack: () => void; preview?
             return (
             <React.Fragment key={m.id}>
             {newDay ? <View style={styles.dayChip}><AppText variant="micro" weight="bold" color={th.x.link}>{day}</AppText></View> : null}
-            <Pressable onLongPress={canAct && !m.deleted_at ? () => void messageMenu(m) : undefined} accessibilityLabel={canAct && !m.deleted_at ? "خيارات الرسالة (ضغطة مطولة)" : undefined} style={[styles.bubble, m.mine ? styles.mine : styles.theirs]}>
+            <Pressable onLongPress={canAct && !m.deleted_at ? () => void messageMenu(m) : undefined} accessibilityLabel={canAct && !m.deleted_at ? tr("wpx2.conv.70") : undefined} style={[styles.bubble, m.mine ? styles.mine : styles.theirs]}>
               {!m.mine && (conv.kind === "group" || conv.kind === "family") ? <AppText variant="micro" weight="bold" color={th.x.link}>{nameOf(m)}</AppText> : null}
-              {m.reply_to ? (() => { const par = all.find((x) => x.id === m.reply_to); return <View style={styles.quote}><AppText numberOfLines={1} color={m.mine ? "#BFD8CF" : th.x.subtitle} style={{ fontSize: 12, lineHeight: 18 }}>{par ? `رد على ${par.mine ? "أنت" : par.sender_name ?? ""}: ${par.deleted_at ? "رسالة محذوفة" : par.body || "مرفق"}` : "رد على رسالة أقدم"}</AppText></View>; })() : null}
+              {m.reply_to ? (() => { const par = all.find((x) => x.id === m.reply_to); return <View style={styles.quote}><AppText numberOfLines={1} color={m.mine ? th.s.onPrimaryMuted : th.x.subtitle} style={{ fontSize: 12, lineHeight: 18 }}>{par ? tr("wpx2.conv.39", { who: par.mine ? tr("wpx2.conv.63") : par.sender_name ?? "", body: par.deleted_at ? tr("wpx2.conv.64") : par.body || tr("wpx2.conv.41") }) : tr("wpx2.conv.65")}</AppText></View>; })() : null}
               {m.files?.length && !m.deleted_at ? <MessageFiles files={m.files} mine={m.mine} /> : null}
-              {m.body || m.deleted_at ? <AppText variant="body" style={{ fontSize: 16, lineHeight: 27 }} color={m.mine ? th.c.primaryForeground : th.c.foreground}>{m.deleted_at ? "حُذفت هذه الرسالة" : m.body ?? ""}</AppText> : null}
+              {m.body || m.deleted_at ? <AppText variant="body" style={{ fontSize: 16, lineHeight: 27 }} color={m.mine ? th.c.primaryForeground : th.c.foreground}>{m.deleted_at ? tr("wpx2.conv.50") : m.body ?? ""}</AppText> : null}
               <View style={styles.meta}>
-                {m.edited_at && !m.deleted_at ? <AppText color={m.mine ? "#BFD8CF" : th.x.subtitle} style={styles.time}>• معدّلة</AppText> : null}
-                {m.mine && !m.deleted_at ? <Check size={13} color="#BFD8CF" strokeWidth={3} /> : null}
-                {m.created_at ? <AppText color={m.mine ? "#BFD8CF" : th.x.subtitle} style={styles.time}>{schoolClock(m.created_at)}</AppText> : null}
+                {m.edited_at && !m.deleted_at ? <AppText color={m.mine ? th.s.onPrimaryMuted : th.x.subtitle} style={styles.time}>{tr("wpx2.conv.66")}</AppText> : null}
+                {m.mine && !m.deleted_at ? <Check size={13} color={th.s.onPrimaryMuted} strokeWidth={3} /> : null}
+                {m.created_at ? <AppText color={m.mine ? th.s.onPrimaryMuted : th.x.subtitle} style={styles.time}>{schoolClock(m.created_at)}</AppText> : null}
 
               </View>
             </Pressable>
@@ -290,7 +301,7 @@ export const Thread: React.FC<{ conv: Conversation; onBack: () => void; preview?
           {busy ? (
             <View style={[styles.bubble, styles.mine, { opacity: 0.75, flexDirection: "row", alignItems: "center", gap: 8 }]} accessibilityLiveRegion="polite">
               <ActivityIndicator size="small" color={th.c.primaryForeground} />
-              <AppText color={th.c.primaryForeground} style={{ fontSize: 14 }}>{pending.length ? "جارٍ رفع المرفقات وإرسالها…" : "جارٍ الإرسال…"}</AppText>
+              <AppText color={th.c.primaryForeground} style={{ fontSize: 14 }}>{tr(pending.length ? "wpx2.conv.67" : "wpx2.conv.68")}</AppText>
             </View>
           ) : null}
         </View>
@@ -307,7 +318,9 @@ const KID_TINTS = [{ bg: "#DDF1EB", fg: "#0F7A6A" }, { bg: "#FDEFD9", fg: "#C46A
 const TEACHER_TINTS = [{ bg: "#FDEFD9", fg: "#C46A0A" }, { bg: "#FCE4EE", fg: "#C0306C" }, { bg: "#E6EEFF", fg: "#2F5BD3" }, { bg: "#EDE4FB", fg: "#7A3FD6" }, { bg: "#DDF1EB", fg: "#0F7A6A" }];
 
 export const NewChat: React.FC<{ role: Role; onBack: () => void; onCreated: (id: string) => void; previewContacts?: Contact[]; previewKids?: GuardianKid[]; previewTo?: string }> = ({ role, onBack, onCreated, previewContacts, previewKids, previewTo }) => {
+  const tr = useT();
   const th = useTheme(); const styles = use_styles(th);
+  const align = useStartAlign();
   const { active } = useAuth();
   const loadedKids = useLoad(() => (role === "guardian" ? fetchGuardianLinks(active?.schoolId ?? "") : Promise.resolve([])), [role, active?.schoolId]);
   const kids: { data: GuardianKid[] | null | undefined; loading: boolean; error: boolean; reload: () => void } = previewKids ? { data: previewKids, loading: false, error: false, reload: () => undefined } : loadedKids;
@@ -336,7 +349,7 @@ export const NewChat: React.FC<{ role: Role; onBack: () => void; onCreated: (id:
   const all = (contacts.data ?? []).filter((c) => !q || c.full_name.includes(q) || (c.label ?? "").includes(q));
   const admins = all.filter((c) => c.kind !== "teacher");
   const teachers = all.filter((c) => c.kind === "teacher");
-  const kidFirst = (link?.name ?? "").split(/\s+/)[0] || "ابنك";
+  const kidFirst = (link?.name ?? "").split(/\s+/)[0] || tr("wpx2.conv.83");
   const contactRow = (c: Contact, i: number, teacher: boolean) => {
     const on = to === c.user_id;
     const tint = teacher ? TEACHER_TINTS[i % TEACHER_TINTS.length]! : null;
@@ -348,48 +361,48 @@ export const NewChat: React.FC<{ role: Role; onBack: () => void; onCreated: (id:
           <AppText color={th.x.subtitle} style={{ fontSize: 13, lineHeight: 19 }}>{teacher ? c.label ?? "" : c.label ? c.full_name : ""}</AppText>
         </View>
         {teacher ? (
-          <View style={[styles.cAvatar, { backgroundColor: tint!.bg }]}><AppText weight="extrabold" color={tint!.fg} style={styles.hInitial}>{c.full_name.replace(/^أ\.\s*/, "").trim().charAt(0)}</AppText></View>
+          <View style={[styles.cAvatar, { backgroundColor: tintPair(th.isDark, tint!.bg, tint!.fg).bg }]}><AppText weight="extrabold" color={tintPair(th.isDark, tint!.bg, tint!.fg).fg} style={styles.hInitial}>{c.full_name.replace(/^أ\.\s*/, "").trim().charAt(0)}</AppText></View>
         ) : (
-          <View style={[styles.cAvatar, { backgroundColor: "#DDF1EB" }]}><Home size={24} color="#0F7A6A" /></View>
+          <View style={[styles.cAvatar, { backgroundColor: tintPair(th.isDark, "#DDF1EB", "#0F7A6A").bg }]}><Home size={24} color={tintPair(th.isDark, "#DDF1EB", "#0F7A6A").fg} /></View>
         )}
       </Pressable>
     );
   };
   return (
-    <SubScreen title="محادثة جديدة" eyebrow={showPicker ? "اختر الابن ثم جهة التواصل" : "اختر جهة من الإدارة"} onBack={onBack}
-      action={showPicker ? undefined : <Pressable onPress={() => { setShowQ((v) => !v); setTerm(""); }} accessibilityRole="button" accessibilityLabel="بحث في الجهات" hitSlop={6} style={({ pressed }) => [styles.searchBtn, pressed && { opacity: 0.7 }]}><Search size={22} color={th.x.link} /></Pressable>}>
+    <SubScreen title={tr("wpx2.conv.7")} eyebrow={tr(showPicker ? "wpx2.conv.71" : "wpx2.conv.72")} onBack={onBack}
+      action={showPicker ? undefined : <Pressable onPress={() => { setShowQ((v) => !v); setTerm(""); }} accessibilityRole="button" accessibilityLabel={tr("wpx2.conv.73")} hitSlop={6} style={({ pressed }) => [styles.searchBtn, pressed && { opacity: 0.7 }]}><Search size={22} color={th.x.link} /></Pressable>}>
       {role === "guardian" ? (
-        <DataState loading={kids.loading} error={kids.error} empty={!kids.data?.length} emptyTitle="لا يوجد أبناء موثّقون في هذه المدرسة" onRetry={kids.reload}>
+        <DataState loading={kids.loading} error={kids.error} empty={!kids.data?.length} emptyTitle={tr("wpx2.conv.74")} onRetry={kids.reload}>
           {showPicker ? (<>
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}><AppText weight="extrabold" color={th.x.title} style={{ fontSize: 20, lineHeight: 28, flex: 1 }}>اختر الابن</AppText><View style={styles.step}><AppText weight="extrabold" color="#fff" style={{ fontSize: 16 }}>1</AppText></View></View>
-          <View style={{ flexDirection: "row", gap: 12 }}>{(kids.data ?? []).map((k, i) => { const on = kid === k.student_id; const tint = KID_TINTS[i % KID_TINTS.length]!; return (
-            <Pressable key={k.student_id} onPress={() => { setKid(k.student_id); setTo(""); }} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={k.name} style={[styles.kidCard, on && { borderColor: "#0F5145", backgroundColor: th.s.surface }]}>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}><AppText weight="extrabold" color={th.x.title} style={{ fontSize: 20, lineHeight: 28, flex: 1 }}>{tr("wpx2.conv.75")}</AppText><View style={styles.step}><AppText weight="extrabold" color="#fff" style={{ fontSize: 16 }}>1</AppText></View></View>
+          <View style={{ flexDirection: "row", gap: 12 }}>{(kids.data ?? []).map((k, i) => { const on = kid === k.student_id; const tint = tintPair(th.isDark, KID_TINTS[i % KID_TINTS.length]!.bg, KID_TINTS[i % KID_TINTS.length]!.fg); return (
+            <Pressable key={k.student_id} onPress={() => { setKid(k.student_id); setTo(""); }} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={k.name} style={[styles.kidCard, on && { borderColor: th.s.primary, backgroundColor: th.s.surface }]}>
               <View style={[styles.cAvatar, { width: 64, height: 64, borderRadius: 32, backgroundColor: tint.bg }]}><AppText weight="extrabold" color={tint.fg} style={{ fontSize: 24, lineHeight: 32 }}>{k.name.trim().charAt(0)}</AppText></View>
               <AppText weight="extrabold" color={th.x.title} style={{ fontSize: 16 }}>{k.name}</AppText>
               {[k.grade, k.section].filter(Boolean).length ? <AppText color={th.x.subtitle} style={{ fontSize: 13, lineHeight: 19 }}>{[k.grade, k.section].filter(Boolean).join(" · ")}</AppText> : null}
               <View style={[styles.radio, on && styles.radioOn, { position: "absolute", top: 12, end: 12 }]}>{on ? <Check size={14} color="#fff" strokeWidth={3} /> : null}</View>
             </Pressable>); })}</View>
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}><AppText weight="extrabold" color={th.x.title} style={{ fontSize: 20, lineHeight: 28, flex: 1 }}>اختر جهة التواصل</AppText><View style={styles.step}><AppText weight="extrabold" color="#fff" style={{ fontSize: 16 }}>2</AppText></View></View>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}><AppText weight="extrabold" color={th.x.title} style={{ fontSize: 20, lineHeight: 28, flex: 1 }}>{tr("wpx2.conv.76")}</AppText><View style={styles.step}><AppText weight="extrabold" color="#fff" style={{ fontSize: 16 }}>2</AppText></View></View>
           </>) : null}
         </DataState>
       ) : null}
       {role === "student" || kid ? (
-        <DataState loading={contacts.loading} error={contacts.error} empty={!all.length} emptyTitle={q ? "لا نتائج مطابقة" : "لا توجد جهة إدارية متاحة حاليًا"} onRetry={contacts.reload}>
-          {showPicker ? <SSearch value={term} onChange={setTerm} placeholder="ابحث عن معلم أو إداري" label="البحث عن جهة" /> : showQ ? <ScaledTextInput value={term} onChangeText={setTerm} placeholder="ابحث عن جهة…" placeholderTextColor="#8A9C96" accessibilityLabel="بحث في الجهات" style={styles.searchField} /> : null}
+        <DataState loading={contacts.loading} error={contacts.error} empty={!all.length} emptyTitle={tr(q ? "wpx2.conv.8" : "wpx2.conv.77")} onRetry={contacts.reload}>
+          {showPicker ? <SSearch value={term} onChange={setTerm} placeholder={tr("wpx2.conv.78")} label={tr("wpx2.conv.79")} /> : showQ ? <ScaledTextInput value={term} onChangeText={setTerm} placeholder={tr("wpx2.conv.80")} placeholderTextColor={th.s.muted} accessibilityLabel={tr("wpx2.conv.73")} style={[styles.searchField, { textAlign: align }]} /> : null}
           {showPicker ? (
             <View style={{ gap: 10 }}>
-              {admins.length ? <AppText weight="bold" color={th.x.subtitle} style={{ fontSize: 13, lineHeight: 19 }}>الإدارة</AppText> : null}
+              {admins.length ? <AppText weight="bold" color={th.x.subtitle} style={{ fontSize: 13, lineHeight: 19 }}>{tr("wpx2.conv.81")}</AppText> : null}
               {admins.map((c, i) => contactRow(c, i, false))}
-              {teachers.length ? <AppText weight="bold" color={th.x.subtitle} style={{ fontSize: 13, lineHeight: 19 }}>{`معلمو ${kidFirst}`}</AppText> : null}
+              {teachers.length ? <AppText weight="bold" color={th.x.subtitle} style={{ fontSize: 13, lineHeight: 19 }}>{tr("wpx2.conv.82", { name: kidFirst })}</AppText> : null}
               {teachers.map((c, i) => contactRow(c, i, true))}
             </View>
           ) : (
             <>
-              <SSection title="جهات الإدارة" end={<AppText weight="bold" color={th.x.subtitle} style={{ fontSize: 13 }}>{`${all.length} جهات`}</AppText>} />
+              <SSection title={tr("wpx2.conv.84")} end={<AppText weight="bold" color={th.x.subtitle} style={{ fontSize: 13 }}>{tr("wpx2.conv.85", { n: all.length })}</AppText>} />
               <Panel>
                 {all.map((c, i) => (
                   <Pressable key={c.user_id} onPress={() => setTo(c.user_id)} accessibilityRole="radio" accessibilityState={{ checked: to === c.user_id }} style={[styles.conv, i > 0 && styles.border, to === c.user_id && styles.rowOn]}>
-                    <View style={[styles.cAvatar, { backgroundColor: CT[i % CT.length]!.bg }]}><AppText weight="extrabold" color={CT[i % CT.length]!.fg} style={styles.hInitial}>{(c.label ?? c.full_name).replace(/^أ\.\s*/, "").replace(/^ال/, "").trim().charAt(0)}</AppText></View>
+                    <View style={[styles.cAvatar, { backgroundColor: tintPair(th.isDark, CT[i % CT.length]!.bg, CT[i % CT.length]!.fg).bg }]}><AppText weight="extrabold" color={tintPair(th.isDark, CT[i % CT.length]!.bg, CT[i % CT.length]!.fg).fg} style={styles.hInitial}>{(c.label ?? c.full_name).replace(/^أ\.\s*/, "").replace(/^ال/, "").trim().charAt(0)}</AppText></View>
                     <View style={styles.flex}><AppText weight="extrabold" color={th.x.title} style={{ fontSize: 16 }}>{c.label ?? c.full_name}</AppText>{c.label ? <AppText color={th.x.subtitle} style={{ fontSize: 14 }}>{c.full_name}</AppText> : null}</View>
                     <View style={[styles.radio, to === c.user_id && styles.radioOn]}>{to === c.user_id ? <Check size={14} color="#fff" strokeWidth={3} /> : null}</View>
                   </Pressable>
@@ -400,16 +413,16 @@ export const NewChat: React.FC<{ role: Role; onBack: () => void; onCreated: (id:
         </DataState>
       ) : null}
       {showPicker ? (
-        <Pressable onPress={() => void start()} disabled={busy || !to || !link} accessibilityRole="button" accessibilityLabel="بدء المحادثة" style={[styles.startBtn, (busy || !to || !link) && { opacity: 0.6 }]}>
+        <Pressable onPress={() => void start()} disabled={busy || !to || !link} accessibilityRole="button" accessibilityLabel={tr("wpx2.conv.89")} style={[styles.startBtn, (busy || !to || !link) && { opacity: 0.6 }]}>
           <MessageCircle size={22} color="#FFFFFF" />
-          <AppText weight="extrabold" color="#FFFFFF" style={{ fontSize: 17, lineHeight: 24 }}>بدء المحادثة</AppText>
+          <AppText weight="extrabold" color="#FFFFFF" style={{ fontSize: 17, lineHeight: 24 }}>{tr("wpx2.conv.89")}</AppText>
         </Pressable>
       ) : (
         <>
-          <SSection title="رسالتك" />
-          <ScaledTextInput value={body} onChangeText={setBody} multiline maxLength={4000} placeholder={to ? `اكتب رسالتك ل${(contacts.data ?? []).find((c) => c.user_id === to)?.label ?? ""}…` : "اكتب رسالتك…"} placeholderTextColor="#8A9C96" accessibilityLabel="الرسالة الأولى (اختياري)" style={styles.area} />
+          <SSection title={tr("wpx2.conv.90")} />
+          <ScaledTextInput value={body} onChangeText={setBody} multiline maxLength={4000} placeholder={to ? tr("wpx2.conv.86", { label: (contacts.data ?? []).find((c) => c.user_id === to)?.label ?? "" }) : tr("wpx2.conv.87")} placeholderTextColor={th.s.muted} accessibilityLabel={tr("wpx2.conv.88")} style={[styles.area, { textAlign: align }]} />
           {err ? <Notice tone="error">{err}</Notice> : null}
-          <GradButton title="بدء المحادثة" icon={Send} onPress={() => void start()} loading={busy} disabled={!to} />
+          <GradButton title={tr("wpx2.conv.89")} icon={Send} onPress={() => void start()} loading={busy} disabled={!to} />
         </>
       )}
       {showPicker && err ? <Notice tone="error">{err}</Notice> : null}
@@ -417,15 +430,12 @@ export const NewChat: React.FC<{ role: Role; onBack: () => void; onCreated: (id:
   );
 };
 
-const ROLE_AR: Record<string, string> = {
-  principal: "مدير المدرسة", vice_principal: "الوكيل", dept_head: "رئيس قسم", supervisor: "مشرف تربوي",
-  student_affairs: "شؤون الطلاب", teacher: "معلم", counselor: "مرشد", nurse: "التوجيه الصحي", security: "الأمن",
-};
-
 /** محادثة المعلم الجديدة: مع ولي أمر طالب من تكليفه الساري، أو مع زميل في مدرسته — كما في المنصة. */
 type GuardianRow = { guardian_id: string; full_name: string; relationship: string | null; student_id: string; student: string; section: string | null };
 export const TeacherNewChat: React.FC<{ onBack: () => void; onCreated: (id: string) => void; previewPicked?: string[] }> = ({ onBack, onCreated, previewPicked }) => {
+  const tr = useT();
   const th = useTheme(); const styles = use_styles(th);
+  const align = useStartAlign();
   const { active } = useAuth();
   const school = active?.schoolId ?? "";
   const [mode, setMode] = useState<"family" | "staff">("family");
@@ -481,42 +491,42 @@ export const TeacherNewChat: React.FC<{ onBack: () => void; onCreated: (id: stri
   const check = (on: boolean) => <View style={[styles.gCheck, on && styles.gCheckOn]}>{on ? <Check size={16} color="#FFFFFF" strokeWidth={3} /> : null}</View>;
   const composer = (
     <View style={styles.newComposer}>
-      <Pressable onPress={() => void start()} accessibilityRole="button" accessibilityLabel="بدء المحادثة" disabled={busy || (mode === "staff" ? !to : !picked.length)} style={({ pressed }) => [styles.newSend, (busy || (mode === "staff" ? !to : !picked.length)) && { opacity: 0.5 }, pressed && { opacity: 0.85 }]}>
+      <Pressable onPress={() => void start()} accessibilityRole="button" accessibilityLabel={tr("wpx2.conv.89")} disabled={busy || (mode === "staff" ? !to : !picked.length)} style={({ pressed }) => [styles.newSend, (busy || (mode === "staff" ? !to : !picked.length)) && { opacity: 0.5 }, pressed && { opacity: 0.85 }]}>
         <View style={{ transform: [{ scaleX: -1 }] }}><Send size={22} color="#FFFFFF" /></View>
       </Pressable>
-      <ScaledTextInput value={body} onChangeText={setBody} placeholder="اكتب رسالتك الأولى..." placeholderTextColor="#8A9B96" style={styles.newInput} multiline maxLength={4000} />
+      <ScaledTextInput value={body} onChangeText={setBody} placeholder={tr("wpx2.conv.111")} placeholderTextColor={th.s.muted} style={[styles.newInput, { textAlign: align }]} multiline maxLength={4000} />
     </View>
   );
   return (
-    <TSubScreen title="محادثة جديدة" eyebrow="اختر المستلم ثم اكتب رسالتك" onBack={onBack} footer={composer}>
-      <View style={{ flexDirection: "row", gap: 12 }}>{([["family", "ولي أمر طالب", "تواصل مع أسرة الطالب", Users, "#FDEFD9", "#C46A0A"], ["staff", "زميل", "معلم أو إداري", Briefcase, "#E6EEFF", "#2F5BD3"]] as const).map(([k, l, h, I, bg, fg]) => { const on = mode === k; return (
-        <Pressable key={k} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={l} onPress={() => { setMode(k); setTo(""); setPicked([]); setSec(""); setSearch(""); }} style={[styles.kidCard, on && { borderColor: "#0F5145" }]}>
-          <View style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: bg, alignItems: "center", justifyContent: "center" }}><I size={24} color={fg} /></View>
+    <TSubScreen title={tr("wpx2.conv.7")} eyebrow={tr("wpx2.conv.91")} onBack={onBack} footer={composer}>
+      <View style={{ flexDirection: "row", gap: 12 }}>{([["family", tr("wpx2.conv.92"), tr("wpx2.conv.93"), Users, "#FDEFD9", "#C46A0A"], ["staff", tr("wpx2.conv.94"), tr("wpx2.conv.95"), Briefcase, "#E6EEFF", "#2F5BD3"]] as const).map(([k, l, h, I, bg, fg]) => { const on = mode === k; return (
+        <Pressable key={k} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={l} onPress={() => { setMode(k); setTo(""); setPicked([]); setSec(""); setSearch(""); }} style={[styles.kidCard, on && { borderColor: th.s.primary }]}>
+          <View style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: tintPair(th.isDark, bg, fg).bg, alignItems: "center", justifyContent: "center" }}><I size={24} color={tintPair(th.isDark, bg, fg).fg} /></View>
           <AppText weight="extrabold" color={th.x.title} numberOfLines={1} style={{ fontSize: 15, lineHeight: 22 }}>{l}</AppText>
           <AppText variant="caption" color={th.x.subtitle} align="center" numberOfLines={1}>{h}</AppText>
           {on ? <View style={[styles.gCheck, styles.gCheckOn, { position: "absolute", top: 12, end: 12 }]}><Check size={16} color="#FFFFFF" strokeWidth={3} /></View> : null}
         </Pressable>); })}</View>
-      <SSearch value={search} onChange={setSearch} placeholder="ابحث بالاسم أو اسم الطالب" label="بحث بالاسم" />
+      <SSearch value={search} onChange={setSearch} placeholder={tr("wpx2.conv.96")} label={tr("wpx2.conv.97")} />
       {mode === "family" ? (
         <>
           {sections.length ? (
             <View style={styles.chipRow}>
               {["", ...sections].map((c) => { const on = sec === c; return (
                 <Pressable key={c || "all"} onPress={() => setSec(c)} accessibilityRole="button" accessibilityState={{ selected: on }} style={[styles.chip, on && styles.chipOn]}>
-                  <AppText weight="extrabold" color={on ? "#0F5145" : th.x.title} style={{ fontSize: 14, lineHeight: 20 }}>{c || "الكل"}</AppText>
+                  <AppText weight="extrabold" color={on ? th.s.primary : th.x.title} style={{ fontSize: 14, lineHeight: 20 }}>{c || tr("wpx2.conv.98")}</AppText>
                 </Pressable>); })}
             </View>
           ) : null}
-          <View style={styles.secHead}><View style={styles.secBar} /><AppText weight="extrabold" color={th.x.title} style={{ fontSize: 17, lineHeight: 24 }}>أولياء الأمور</AppText></View>
-          <DataState loading={students.loading || guardians.loading} error={students.error || guardians.error} empty={!shownGuardians.length} emptyTitle="لا يوجد أولياء أمور موثّقون لطلابك" onRetry={guardians.reload}>
+          <View style={styles.secHead}><View style={styles.secBar} /><AppText weight="extrabold" color={th.x.title} style={{ fontSize: 17, lineHeight: 24 }}>{tr("wpx2.conv.99")}</AppText></View>
+          <DataState loading={students.loading || guardians.loading} error={students.error || guardians.error} empty={!shownGuardians.length} emptyTitle={tr("wpx2.conv.100")} onRetry={guardians.reload}>
             <Panel>
               {shownGuardians.slice(0, 80).map((r, i) => {
                 const on = picked.includes(r.guardian_id);
-                const tint = GT[i % GT.length]!;
+                const tint = tintPair(th.isDark, GT[i % GT.length]!.bg, GT[i % GT.length]!.fg);
                 return (
                   <Pressable key={`${r.guardian_id}:${r.student_id}`} onPress={() => setPicked(on ? picked.filter((y) => y !== r.guardian_id) : [...picked, r.guardian_id])} accessibilityRole="checkbox" accessibilityState={{ checked: on }} style={[styles.conv, i > 0 && styles.border]}>
                     <View style={[styles.gAvatar, { backgroundColor: tint.bg }]}><AppText weight="extrabold" color={tint.fg} style={{ fontSize: 18, lineHeight: 26 }}>{r.full_name.trim().charAt(0)}</AppText></View>
-                    <View style={styles.flex}><AppText variant="bodyStrong">{r.full_name}</AppText><AppText variant="micro" color={th.c.mutedForeground} numberOfLines={1}>{[`${r.relationship === "أم" ? "ولية أمر" : "ولي أمر"} ${r.student}`, r.section].filter(Boolean).join(" · ")}</AppText></View>
+                    <View style={styles.flex}><AppText variant="bodyStrong">{r.full_name}</AppText><AppText variant="micro" color={th.c.mutedForeground} numberOfLines={1}>{[`${tr(r.relationship === "أم" ? "wpx2.conv.102" : "wpx2.conv.101")} ${r.student}`, r.section].filter(Boolean).join(" · ")}</AppText></View>
                     {check(on)}
                   </Pressable>
                 );
@@ -525,10 +535,10 @@ export const TeacherNewChat: React.FC<{ onBack: () => void; onCreated: (id: stri
           </DataState>
           {pickedRows.length ? (
             <View style={{ gap: 8 }}>
-              <AppText variant="label" weight="bold">{`المستلمون (${pickedRows.length})`}</AppText>
+              <AppText variant="label" weight="bold">{tr("wpx2.conv.103", { n: pickedRows.length })}</AppText>
               <View style={styles.chipRow}>
                 {pickedRows.map((r) => (
-                  <Pressable key={r.guardian_id} onPress={() => setPicked(picked.filter((y) => y !== r.guardian_id))} accessibilityRole="button" accessibilityLabel={`إزالة ${r.full_name}`} style={styles.pickChip}>
+                  <Pressable key={r.guardian_id} onPress={() => setPicked(picked.filter((y) => y !== r.guardian_id))} accessibilityRole="button" accessibilityLabel={tr("wpx2.conv.104", { name: r.full_name })} style={styles.pickChip}>
                     <AppText weight="bold" color={th.x.link} style={{ fontSize: 13, lineHeight: 19 }}>{r.full_name}</AppText>
                     <X size={14} color={th.x.link} />
                   </Pressable>
@@ -541,31 +551,31 @@ export const TeacherNewChat: React.FC<{ onBack: () => void; onCreated: (id: stri
         <>
           {csMe.data || xb.data?.me ? (
             <View style={styles.chipRow}>
-              {([["school", "زملاء هذه المدرسة"], ...(xb.data?.me ? [["xbranch", "زميل في فرع آخر"]] : []), ...(csMe.data ? [["cs", "خدمة العملاء — أي مدرسة وأي شخص"]] : [])] as [string, string][]).map(([k, l]) => { const on = subMode === k; return (
+              {([["school", tr("wpx2.conv.105")], ...(xb.data?.me ? [["xbranch", tr("wpx2.conv.106")]] : []), ...(csMe.data ? [["cs", tr("wpx2.conv.107")]] : [])] as [string, string][]).map(([k, l]) => { const on = subMode === k; return (
                 <Pressable key={k} onPress={() => { setSub(k as "school" | "xbranch" | "cs"); setTo(""); }} accessibilityRole="button" accessibilityState={{ selected: on }} style={[styles.chip, on && styles.chipOn]}>
-                  <AppText weight="extrabold" color={on ? "#0F5145" : th.x.title} style={{ fontSize: 13.5, lineHeight: 20 }}>{l}</AppText>
+                  <AppText weight="extrabold" color={on ? th.s.primary : th.x.title} style={{ fontSize: 13.5, lineHeight: 20 }}>{l}</AppText>
                 </Pressable>); })}
             </View>
           ) : null}
-          {subMode === "cs" ? <AppText color={th.x.subtitle} style={{ fontSize: 12.5, lineHeight: 19 }}>ابحث بالاسم واختر الفرع والدور؛ يشمل الموظفين وأولياء الأمور في المدارس المصرح لك بها.</AppText> : subMode === "xbranch" ? <AppText color={th.x.subtitle} style={{ fontSize: 12.5, lineHeight: 19 }}>ابحث بالاسم واختر الفرع؛ يظهر بجوار كل اسم الدور والفرع. المراسلة لا تمنح وصولًا لبيانات الفرع الآخر.</AppText> : null}
+          {subMode === "cs" ? <AppText color={th.x.subtitle} style={{ fontSize: 12.5, lineHeight: 19 }}>{tr("wpx2.conv.108")}</AppText> : subMode === "xbranch" ? <AppText color={th.x.subtitle} style={{ fontSize: 12.5, lineHeight: 19 }}>{tr("wpx2.conv.109")}</AppText> : null}
           {subMode === "school" ? (
-            <DataState loading={staff.loading} error={staff.error} empty={!shownStaff.length} emptyTitle="لا يوجد زملاء" onRetry={staff.reload}>
+            <DataState loading={staff.loading} error={staff.error} empty={!shownStaff.length} emptyTitle={tr("wpx2.conv.110")} onRetry={staff.reload}>
               <Panel>
                 {shownStaff.slice(0, 80).map((x, i) => (
                   <Pressable key={x.user_id} onPress={() => setTo(x.user_id)} accessibilityRole="radio" accessibilityState={{ checked: to === x.user_id }} style={[styles.conv, i > 0 && styles.border]}>
                     {check(to === x.user_id)}
-                    <View style={styles.flex}><AppText variant="bodyStrong">{x.full_name}</AppText><AppText variant="micro" color={th.c.mutedForeground}>{[x.role && (ROLE_AR[x.role] ?? ""), x.department].filter(Boolean).join(" · ")}</AppText></View>
+                    <View style={styles.flex}><AppText variant="bodyStrong">{x.full_name}</AppText><AppText variant="micro" color={th.c.mutedForeground}>{[x.role && roleLabel(x.role), x.department].filter(Boolean).join(" · ")}</AppText></View>
                   </Pressable>
                 ))}
               </Panel>
             </DataState>
           ) : (
-            <DataState loading={wide.loading && !wide.data} error={wide.error} empty={!(wide.data ?? []).length} emptyTitle="لا نتائج مطابقة" onRetry={wide.reload}>
+            <DataState loading={wide.loading && !wide.data} error={wide.error} empty={!(wide.data ?? []).length} emptyTitle={tr("wpx2.conv.8")} onRetry={wide.reload}>
               <Panel>
                 {(wide.data ?? []).slice(0, 80).map((x, i) => (
                   <Pressable key={x.user_id} onPress={() => setTo(x.user_id)} accessibilityRole="radio" accessibilityState={{ checked: to === x.user_id }} style={[styles.conv, i > 0 && styles.border]}>
                     {check(to === x.user_id)}
-                    <View style={styles.flex}><AppText variant="bodyStrong">{x.full_name}</AppText><AppText variant="micro" color={th.c.mutedForeground}>{[(x.roles ?? []).map((r) => ROLE_LABEL[r] ?? r).join("، "), x.school_name, x.dept_name].filter(Boolean).join(" · ")}</AppText></View>
+                    <View style={styles.flex}><AppText variant="bodyStrong">{x.full_name}</AppText><AppText variant="micro" color={th.c.mutedForeground}>{[(x.roles ?? []).map((r) => roleLabel(r)).join(tr("wpx2.conv.112")), x.school_name, x.dept_name].filter(Boolean).join(" · ")}</AppText></View>
                   </Pressable>
                 ))}
               </Panel>
@@ -584,53 +594,53 @@ export { Pill };
 const GT = [{ bg: "#DDF1EB", fg: "#0F7A6A" }, { bg: "#EDE4FB", fg: "#7A3FD6" }, { bg: "#FDEFD9", fg: "#C46A0A" }, { bg: "#EDE4FB", fg: "#7A3FD6" }, { bg: "#FCE4EE", fg: "#C0306C" }];
 const CT = [{ bg: "#EDE4FB", fg: "#7A3FD6" }, { bg: "#E6EEFF", fg: "#2F5BD3" }, { bg: "#FDEFD9", fg: "#C46A0A" }, { bg: "#FCE4EE", fg: "#C0306C" }, { bg: "#DDF1EB", fg: "#0F7A6A" }, { bg: "#FAF1D2", fg: "#A67C00" }];
 const mk_styles = (t: Theme) => StyleSheet.create({
-  editBar: { flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: "#E3F2EC", borderRadius: 14, paddingHorizontal: 12, paddingVertical: 8 },
-  quote: { borderStartWidth: 2, borderStartColor: "#7FB5A5", paddingStart: 8 },
-  pinBox: { backgroundColor: "#EAF4F0", borderRadius: 14, padding: 10, gap: 6 },
+  editBar: { flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: t.s.mint, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 8 },
+  quote: { borderStartWidth: 2, borderStartColor: t.s.secondary, paddingStart: 8 },
+  pinBox: { backgroundColor: t.s.mint, borderRadius: 14, padding: 10, gap: 6 },
   step: { width: 36, height: 36, borderRadius: 18, backgroundColor: t.s.primary, alignItems: "center", justifyContent: "center" },
-  gCheck: { width: 26, height: 26, borderRadius: 13, borderWidth: 2, borderColor: "#C9D6D1", alignItems: "center", justifyContent: "center" },
-  gCheckOn: { backgroundColor: t.s.primary, borderColor: "#0F5145" },
+  gCheck: { width: 26, height: 26, borderRadius: 13, borderWidth: 2, borderColor: t.s.border, alignItems: "center", justifyContent: "center" },
+  gCheckOn: { backgroundColor: t.s.primary, borderColor: t.s.primary },
   gAvatar: { width: 46, height: 46, borderRadius: 23, alignItems: "center", justifyContent: "center" },
   chipRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   chip: { height: 40, paddingHorizontal: 18, borderRadius: 20, backgroundColor: t.s.surface, borderWidth: 2, borderColor: "transparent", alignItems: "center", justifyContent: "center" },
-  chipOn: { borderColor: "#0F5145" },
+  chipOn: { borderColor: t.s.primary },
   secHead: { flexDirection: "row", alignItems: "center", gap: 10, marginTop: 4 },
-  secBar: { width: 4, height: 20, borderRadius: 3, backgroundColor: "#176B5D" },
-  pickChip: { flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: "#DFF0E8", borderRadius: 18, paddingHorizontal: 12, paddingVertical: 8 },
+  secBar: { width: 4, height: 20, borderRadius: 3, backgroundColor: t.s.primary },
+  pickChip: { flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: t.s.mint, borderRadius: 18, paddingHorizontal: 12, paddingVertical: 8 },
   newComposer: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 16, paddingVertical: 10, backgroundColor: t.s.canvas },
-  newInput: { flex: 1, minHeight: 48, maxHeight: 120, borderWidth: 1.5, borderColor: t.s.border, borderRadius: 26, backgroundColor: t.s.surface, paddingHorizontal: 18, paddingVertical: 10, fontFamily: FONTS.regular, fontSize: 15, textAlign: "right", color: t.c.foreground },
-  newSend: { width: 52, height: 52, borderRadius: 26, backgroundColor: "#11524A", alignItems: "center", justifyContent: "center" },
+  newInput: { flex: 1, minHeight: 48, maxHeight: 120, borderWidth: 1.5, borderColor: t.s.border, borderRadius: 26, backgroundColor: t.s.surface, paddingHorizontal: 18, paddingVertical: 10, fontFamily: FONTS.regular, fontSize: 15, color: t.c.foreground },
+  newSend: { width: 52, height: 52, borderRadius: 26, backgroundColor: t.x.bubbleMine, alignItems: "center", justifyContent: "center" },
   kidCard: { flex: 1, alignItems: "center", gap: 8, paddingVertical: 20, borderRadius: 28, backgroundColor: t.s.surface, borderWidth: 1.5, borderColor: "transparent" },
   meta: { flexDirection: "row", alignItems: "center", gap: 6 },
   time: { fontSize: 12, lineHeight: 18 },
   cAvatar: { width: 54, height: 54, borderRadius: 27, alignItems: "center", justifyContent: "center" },
-  rowOn: { backgroundColor: "#E9F5F0", borderRadius: 18 },
+  rowOn: { backgroundColor: t.s.mint, borderRadius: 18 },
   searchBtn: { width: 46, height: 46, borderRadius: 16, backgroundColor: t.s.mint, alignItems: "center", justifyContent: "center" },
-  searchField: { borderWidth: 1.5, borderColor: t.s.border, borderRadius: 18, backgroundColor: t.s.surface, paddingHorizontal: 16, paddingVertical: 12, fontFamily: FONTS.regular, fontSize: 15, textAlign: "right", color: t.c.foreground },
-  area: { minHeight: 90, borderWidth: 1.5, borderColor: t.s.border, borderRadius: 24, backgroundColor: t.s.surface, padding: 16, fontFamily: FONTS.regular, fontSize: 15, textAlign: "right", textAlignVertical: "top", color: t.c.foreground },
+  searchField: { borderWidth: 1.5, borderColor: t.s.border, borderRadius: 18, backgroundColor: t.s.surface, paddingHorizontal: 16, paddingVertical: 12, fontFamily: FONTS.regular, fontSize: 15, color: t.c.foreground },
+  area: { minHeight: 90, borderWidth: 1.5, borderColor: t.s.border, borderRadius: 24, backgroundColor: t.s.surface, padding: 16, fontFamily: FONTS.regular, fontSize: 15, textAlignVertical: "top", color: t.c.foreground },
   hAvatar: { width: 46, height: 46, borderRadius: 23, alignItems: "center", justifyContent: "center" },
   hInitial: { fontSize: 20, lineHeight: 28 },
   tools: { flexDirection: "row", alignItems: "center", gap: SPACING.xs, flexWrap: "wrap" },
   flex: { flex: 1 },
   gap: { gap: SPACING.md },
   row: { flexDirection: "row", alignItems: "center", gap: SPACING.sm },
-  plus: { width: 54, height: 54, borderRadius: 27, backgroundColor: "#11524A", alignItems: "center", justifyContent: "center" },
+  plus: { width: 54, height: 54, borderRadius: 27, backgroundColor: t.x.bubbleMine, alignItems: "center", justifyContent: "center" },
   conv: { flexDirection: "row", alignItems: "center", gap: SPACING.md, paddingVertical: SPACING.md, minHeight: 56 },
   border: { borderTopWidth: 1, borderTopColor: t.c.border },
   pdot: { position: "absolute", bottom: 0, end: 0, width: 13, height: 13, borderRadius: 7, borderWidth: 2, borderColor: t.s.surface },
   avatar: { width: 42, height: 42, borderRadius: 21, backgroundColor: t.c.primaryTint, alignItems: "center", justifyContent: "center" },
   badge: { minWidth: 20, height: 20, borderRadius: 10, backgroundColor: t.c.primary, alignItems: "center", justifyContent: "center", paddingHorizontal: 5 },
   bubble: { maxWidth: "82%", borderRadius: 26, paddingHorizontal: 16, paddingVertical: 10, gap: 4 },
-  dayChip: { alignSelf: "center", backgroundColor: "#E3F2EC", borderRadius: 16, paddingHorizontal: SPACING.lg, paddingVertical: 6 },
-  mine: { alignSelf: "flex-end", backgroundColor: "#11524A", borderBottomEndRadius: 24 },
+  dayChip: { alignSelf: "center", backgroundColor: t.s.mint, borderRadius: 16, paddingHorizontal: SPACING.lg, paddingVertical: 6 },
+  mine: { alignSelf: "flex-end", backgroundColor: t.x.bubbleMine, borderBottomEndRadius: 24 },
   theirs: { alignSelf: "flex-start", backgroundColor: t.c.card, borderTopStartRadius: 24, shadowColor: "#0F172A", shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.05, shadowRadius: 8, elevation: 1 },
   composerCard: { backgroundColor: t.c.card, borderRadius: 40, padding: 8, gap: SPACING.xs, shadowColor: "#0F172A", shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.1, shadowRadius: 18, elevation: 8 },
   composer: { flexDirection: "row", alignItems: "center", gap: SPACING.sm },
-  input: { flex: 1, minHeight: 46, maxHeight: 140, borderWidth: 0, borderRadius: 26, backgroundColor: "transparent", paddingHorizontal: SPACING.lg, paddingVertical: SPACING.sm, fontFamily: FONTS.regular, fontSize: 15, textAlign: "right", color: t.c.foreground },
-  radio: { width: 30, height: 30, borderRadius: 15, borderWidth: 2, borderColor: "#D3E0DB", alignItems: "center", justifyContent: "center" },
+  input: { flex: 1, minHeight: 46, maxHeight: 140, borderWidth: 0, borderRadius: 26, backgroundColor: "transparent", paddingHorizontal: SPACING.lg, paddingVertical: SPACING.sm, fontFamily: FONTS.regular, fontSize: 15, color: t.c.foreground },
+  radio: { width: 30, height: 30, borderRadius: 15, borderWidth: 2, borderColor: t.s.border, alignItems: "center", justifyContent: "center" },
   contactCard: { backgroundColor: t.s.surface, borderRadius: 24, paddingHorizontal: 14, paddingVertical: 12, borderWidth: 1.5, borderColor: "transparent" },
-  contactOn: { borderColor: "#0F5145" },
+  contactOn: { borderColor: t.s.primary },
   startBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10, minHeight: 64, borderRadius: 32, backgroundColor: t.s.primary },
-  radioOn: { borderColor: "#11524A", backgroundColor: "#11524A" },
+  radioOn: { borderColor: t.s.primary, backgroundColor: t.s.primary },
 });
 const use_styles = (t: Theme) => React.useMemo(() => mk_styles(t), [t]);
