@@ -1,4 +1,5 @@
 import { supabase } from "./client";
+import { t, localeOf } from "../i18n";
 
 /**
  * الموارد البشرية (2): الإجازات، حضور الموظفين، القرارات والمسير، الأرصدة الافتتاحية، العهد العينية، السكن، التأمين، التقارير، طلبات الفريق.
@@ -15,7 +16,7 @@ const clean = (o: Record<string, string>) => Object.fromEntries(Object.entries(o
 /* ---------- تواريخ وأرقام ---------- */
 export const riyadhToday = () => new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10);
 export const addDays = (d: string, n: number) => new Date(new Date(d + "T00:00:00Z").getTime() + n * 864e5).toISOString().slice(0, 10);
-export const AR_MONTHS = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];
+export const AR_MONTHS: string[] = (() => { const k = ["month.jan", "month.feb", "month.mar", "month.apr", "month.may", "month.jun", "month.jul", "month.aug", "month.sep", "month.oct", "month.nov", "month.dec"]; const a = new Array<string>(12); k.forEach((x, i) => Object.defineProperty(a, i, { get: () => t(x), enumerable: true, configurable: true })); return a; })();
 export const mon = (m: string | null | undefined) => {
   const x = /^(\d{4})-(\d{2})/.exec(m ?? "");
   if (!x) return "—";
@@ -30,10 +31,10 @@ const riyadhYm = (offset: number) => {
 };
 export const thisMonth = () => riyadhYm(0);
 export const nextMonth = () => riyadhYm(1);
-export const sar = (n: number | string | null | undefined, cur = "SAR") => `${Number(n ?? 0).toLocaleString("ar-SA-u-nu-latn", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${cur === "SAR" ? "ر.س" : cur}`;
-export const tm = (s: string | null | undefined) => (s ? new Date(s).toLocaleTimeString("ar-SA-u-nu-latn", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Riyadh" }) : "—");
-export const dtm = (s: string) => new Date(s).toLocaleString("ar-SA-u-nu-latn", { dateStyle: "short", timeStyle: "short", timeZone: "Asia/Riyadh" });
-export const mins = (n: number) => (n ? `${Math.floor(n / 60)}س ${n % 60}د` : "0");
+export const sar = (n: number | string | null | undefined, cur = "SAR") => `${Number(n ?? 0).toLocaleString(localeOf(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${cur === "SAR" ? t("hr.curSar") : cur}`;
+export const tm = (s: string | null | undefined) => (s ? new Date(s).toLocaleTimeString(localeOf(), { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Riyadh" }) : "—");
+export const dtm = (s: string) => new Date(s).toLocaleString(localeOf(), { dateStyle: "short", timeStyle: "short", timeZone: "Asia/Riyadh" });
+export const mins = (n: number) => (n ? t("hr.hrMin", { h: Math.floor(n / 60), m: n % 60 }) : "0");
 export const dt16 = (s: string | null | undefined) => (s ? s.slice(0, 16).replace("T", " ") : "");
 /** تحويل الأرقام العربية-الهندية إلى لاتينية (للإدخال). */
 export const latin = (s: string) => s.replace(/[٠-٩]/g, (c) => String("٠١٢٣٤٥٦٧٨٩".indexOf(c)));
@@ -53,11 +54,11 @@ export type LeaveType = { id: string; name: string; is_active: boolean; policies
 export type LeaveCaps = { enabled: boolean; settings_admin: boolean; team: boolean; caps: Record<"view" | "approve" | "balances" | "settings" | "export", boolean> };
 export type LeaveSetup = { work_days: number[] | null; updated_at: string | null; can_edit: boolean; schools: { id: string; name: string }[]; types: LeaveType[] };
 export type BalRow = { employee_id: string; employee: string; employee_no: string; school: string | null; type_id: string; type: string; year: number; opening?: number; granted: number; adjusted: number; taken: number; balance: number; pending: number };
-export const LV_STATUS: Record<string, string> = { pending_manager: "بانتظار المدير المباشر", pending_hr: "بانتظار الموارد البشرية", returned: "أُعيد للتعديل", rejected: "مرفوض", approved: "معتمدة", cancelled: "ملغاة", superseded: "عُدّلت بطلب لاحق" };
-export const LV_EVENT: Record<string, string> = { request: "تقديم الطلب", resubmit: "تعديل وإعادة إرسال", "manager:approve": "موافقة المدير المباشر", "manager:return": "إرجاع من المدير", "manager:reject": "رفض المدير", "hr:approve": "اعتماد الموارد البشرية", "hr:return": "إرجاع من الموارد البشرية", "hr:reject": "رفض الموارد البشرية", cancel: "إلغاء", change: "طلب تعديل المدة", early_return: "تسجيل عودة مبكرة" };
-export const WEEKDAYS = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
-export const daysTxt = (n: number) => `${Number(n)} يوم`;
-export const policyTxt = (p: LeavePolicy) => [p.uses_balance ? `استحقاق ${Number(p.annual_days)} يوم سنويًا` : "لا يُخصم من رصيد", p.count_mode === "work" ? "تُحتسب أيام العمل" : "تُحتسب الأيام التقويمية", p.max_days ? `حد الطلب ${Number(p.max_days)} يوم` : null, p.allow_negative ? "يسمح بالسالب" : null].filter(Boolean).join(" · ");
+export const LV_STATUS: Record<string, string> = { get pending_manager() { return t("hr.lv.pending_manager"); }, get pending_hr() { return t("hr.lv.pending_hr"); }, get returned() { return t("hr.lv.returned"); }, get rejected() { return t("hr.lv.rejected"); }, get approved() { return t("hr.lv.approved"); }, get cancelled() { return t("hr.lv.cancelled"); }, get superseded() { return t("hr.lv.superseded"); } };
+export const LV_EVENT: Record<string, string> = { get request() { return t("hr.lvEv.request"); }, get resubmit() { return t("hr.lvEv.resubmit"); }, get "manager:approve"() { return t("hr.lvEv.manager:approve"); }, get "manager:return"() { return t("hr.lvEv.manager:return"); }, get "manager:reject"() { return t("hr.lvEv.manager:reject"); }, get "hr:approve"() { return t("hr.lvEv.hr:approve"); }, get "hr:return"() { return t("hr.lvEv.hr:return"); }, get "hr:reject"() { return t("hr.lvEv.hr:reject"); }, get cancel() { return t("hr.lvEv.cancel"); }, get change() { return t("hr.lvEv.change"); }, get early_return() { return t("hr.lvEv.early_return"); } };
+export const WEEKDAYS: string[] = (() => { const k = ["day.sun", "day.mon", "day.tue", "day.wed", "day.thu", "day.fri", "day.sat"]; const a = new Array<string>(7); k.forEach((x, i) => Object.defineProperty(a, i, { get: () => t(x), enumerable: true, configurable: true })); return a; })();
+export const daysTxt = (n: number) => t("hr.days", { n: Number(n) });
+export const policyTxt = (p: LeavePolicy) => [p.uses_balance ? t("hr.pol.annualEntitlement", { n: Number(p.annual_days) }) : t("hr.pol.noBalanceDeduct"), p.count_mode === "work" ? t("hr.pol.workDaysCounted") : t("hr.pol.calendarDaysCounted"), p.max_days ? t("hr.pol.maxRequest", { n: Number(p.max_days) }) : null, p.allow_negative ? t("hr.pol.allowNegative") : null].filter(Boolean).join(" · ");
 export const leaveCaps = (org: string) => rpc<LeaveCaps>("hr_leave_caps", { _org: org });
 export const leaveSetup = (org: string) => rpc<LeaveSetup>("hr_leave_setup", { _org: org });
 export const leaveList = (org: string, f: Record<string, string>) => rpc<LeaveRow[]>("hr_leave_list", { _org: org, _f: clean(f) });
@@ -77,8 +78,9 @@ export const leavePolicySave = (org: string, type: string, p: Record<string, unk
 
 /* ---------- الاستئذان بالساعة ---------- */
 export type PermRow = { id: string; employee: string; employee_no: string; school: string | null; kind: string; kind_label: string; date_from: string; date_to: string | null; time_from: string | null; time_to: string | null; minutes: number | null; reason: string; status: string; rev: number; requested_at: string; manager: string | null; manager_by: string | null; hr_by: string | null; decision_reason: string | null; can: { decide: boolean; cancel: boolean } };
-export const PM_KIND: [string, string][] = [["late_arrival", "تأخر صباحي"], ["early_exit", "خروج مبكر"], ["out_return", "خروج وعودة"], ["mission", "مهمة رسمية"], ["absence", "غياب بعذر"]];
-export const PM_STATUS: Record<string, string> = { pending_manager: "بانتظار المدير المباشر", pending_hr: "بانتظار الموارد البشرية", approved: "معتمد", rejected: "مرفوض", cancelled: "ملغى" };
+const pmPair = (v: string, key: string): [string, string] => { const a = [v, ""] as unknown as [string, string]; Object.defineProperty(a, 1, { get: () => t(key), enumerable: true, configurable: true }); return a; };
+export const PM_KIND: [string, string][] = [pmPair("late_arrival", "hr.pmKind.late_arrival"), pmPair("early_exit", "hr.pmKind.early_exit"), pmPair("out_return", "hr.pmKind.out_return"), pmPair("mission", "hr.pmKind.mission"), pmPair("absence", "hr.pmKind.absence")];
+export const PM_STATUS: Record<string, string> = { get pending_manager() { return t("hr.pm.pending_manager"); }, get pending_hr() { return t("hr.pm.pending_hr"); }, get approved() { return t("hr.pm.approved"); }, get rejected() { return t("hr.pm.rejected"); }, get cancelled() { return t("hr.pm.cancelled"); } };
 export const permList = (org: string, f: { team?: boolean; status?: string; kind?: string }) => rpc<PermRow[]>("hr_perm_list", { _org: org, _f: { ...(f.team ? { team: true } : {}), ...(f.status ? { status: f.status } : {}), ...(f.kind ? { kind: f.kind } : {}) } });
 export const permDecide = (id: string, rev: number, decision: "approve" | "reject", reason: string | null) => rpc("hr_perm_decide", { _id: id, _rev: rev, _decision: decision, _reason: reason });
 
@@ -97,8 +99,8 @@ export type AttRep = AttEmp & { present: number; late: number; absent: number; i
 export type EmpDays = { employee: { employee: string; employee_no: string; school: string | null }; days: AttDay[]; punches: { at: string; source: string; reason: string | null }[] };
 export type AttSite = { school_id: string; school: string; lat: number | null; lng: number | null; radius_m: number | null; max_accuracy_m: number | null };
 export type TeamAttRow = { employee: string; status: string; first_in: string | null; last_out: string | null; late_min: number; early_min: number };
-export const AT_STATUS: Record<string, string> = { present: "حاضر", late: "متأخر", absent: "غائب", incomplete: "بصمة ناقصة", leave: "إجازة معتمدة", off: "يوم راحة", holiday: "عطلة", excused: "معذور", no_shift: "بلا وردية", pending: "اليوم جارٍ" };
-export const SOURCE: Record<string, string> = { manual: "يدوي", import: "استيراد", device: "جهاز", mobile: "جوال", correction: "تصحيح معتمد" };
+export const AT_STATUS: Record<string, string> = { get present() { return t("hr.at.present"); }, get late() { return t("hr.at.late"); }, get absent() { return t("hr.at.absent"); }, get incomplete() { return t("hr.at.incomplete"); }, get leave() { return t("hr.at.leave"); }, get off() { return t("hr.at.off"); }, get holiday() { return t("hr.at.holiday"); }, get excused() { return t("hr.at.excused"); }, get no_shift() { return t("hr.at.no_shift"); }, get pending() { return t("hr.at.pending"); } };
+export const SOURCE: Record<string, string> = { get manual() { return t("hr.src.manual"); }, get import() { return t("hr.src.import"); }, get device() { return t("hr.src.device"); }, get mobile() { return t("hr.src.mobile"); }, get correction() { return t("hr.src.correction"); } };
 export const attCaps = (org: string) => rpc<AttCaps>("hr_att_caps", { _org: org });
 export const attBoard = (org: string, date: string, f: Record<string, string>) => rpc<Board>("hr_att_board", { _org: org, _date: date, _f: clean(f) });
 export const attEmpDays = (emp: string, from: string, to: string) => rpc<EmpDays>("hr_att_emp_days", { _emp: emp, _from: from, _to: to });
@@ -135,26 +137,26 @@ export type RunD = Run & { policies: Record<Topic, Pol>; allow_partial_exception
 export type Dec = { id: string; employee_id: string; employee: string; employee_no: string; item: string; kind: string; amount: number | null; hours: number | null; category: string; mode: string; from_month: string; to_month: string | null; reason: string; status: string; rev: number; created_by: string; approved_by: string; cancel_reason: string | null; can: { approve: boolean; cancel: boolean } };
 export type PaySetup = { items: { id: string; name: string; kind: string; is_active: boolean }[]; leave_types: { id: string; name: string }[]; unpaid_leave_types: string[]; day_divisor: number | null; finance_link: string | null; link_by: string; link_at: string | null; can_items: boolean; can_settings: boolean };
 export type PayPolList = { current: Record<Topic, Pol>; history: (NonNullable<Pol> & { topic: Topic })[]; can_edit: boolean; allow_partial_exception: boolean; exc_by: string | null; exc_at: string | null; exc_reason: string | null; is_owner: boolean; leave_types: { id: string; name: string }[] };
-export const RUN_STATUS: Record<string, string> = { draft: "مسودة", finance_review: "تحت المراجعة المالية", approved: "معتمد من الإدارة العامة" };
-export const POST_STATUS: Record<string, string> = { pending_link: "بانتظار إعداد الربط المالي", posted: "مُرحّل" };
-export const PAY_STATUS: Record<string, string> = { pending_link: "بانتظار إعداد الربط المالي", paid: "مدفوع" };
-export const ADV_STATUS: Record<string, string> = { requested: "بانتظار الاعتماد", approved: "معتمدة", rejected: "مرفوضة", cancelled: "ملغاة", closed: "مسددة بالكامل" };
-export const DEC_STATUS: Record<string, string> = { draft: "مسودة بانتظار الاعتماد", approved: "معتمد", cancelled: "ملغى" };
-export const KIND_L: Record<string, string> = { earning: "استحقاق", deduction: "استقطاع" };
-export const SRC_L: Record<string, string> = { contract: "العقد", decision: "قرار", advance: "قسط سلفة", leave: "إجازة", overtime: "عمل إضافي", gosi: "التأمينات" };
-export const CAT_L: Record<string, string> = { general: "عام", bonus: "مكافأة", penalty: "جزاء", promotion: "ترقية", comp_change: "تعديل تعويض", overtime: "عمل إضافي (ساعات)", settlement: "تسوية نهاية خدمة" };
-export const RUN_EV: Record<string, string> = { create: "إنشاء", prepare: "إعادة احتساب", submit: "إرسال للمراجعة المالية", review: "مراجعة مالية", return: "إرجاع للتعديل", approve: "اعتماد الإدارة العامة", publish: "نشر القسائم", post: "تأكيد القيد", pay: "تأكيد الصرف", "resolve:exclude": "استبعاد موظف", "resolve:confirm": "تأكيد بنود شهر جزئي", "resolve:clear": "إلغاء معالجة" };
-export const TOPIC_L: Record<Topic, string> = { proration: "الاحتساب الجزئي للشهر", gosi: "التأمينات الاجتماعية", overtime: "العمل الإضافي", eos: "نهاية الخدمة والتسوية", unpaid_leave: "الإجازة غير المدفوعة" };
-export const HOLD_L: Record<Topic, string> = { proration: "يُعلّق راتب من بدأ أو انتهت خدمته داخل الشهر", gosi: "يُعلّق كل موظف مشمول في المسير", overtime: "تُعلّق قرارات ساعات العمل الإضافي المعتمدة", eos: "تُعلّق تسوية من تنتهي خدمته داخل الشهر", unpaid_leave: "تُعلّق الإجازات غير المدفوعة المعتمدة" };
-export function policySummary(t: Topic, p: Pol, leaveTypes: { id: string; name: string }[] = []) {
-  if (!p) return "غير مضبوطة";
-  if (p.status === "not_applicable") return "لا تنطبق (قرار موثق)";
+export const RUN_STATUS: Record<string, string> = { get draft() { return t("hr.run.draft"); }, get finance_review() { return t("hr.run.finance_review"); }, get approved() { return t("hr.run.approved"); } };
+export const POST_STATUS: Record<string, string> = { get pending_link() { return t("hr.post.pending_link"); }, get posted() { return t("hr.post.posted"); } };
+export const PAY_STATUS: Record<string, string> = { get pending_link() { return t("hr.pay.pending_link"); }, get paid() { return t("hr.pay.paid"); } };
+export const ADV_STATUS: Record<string, string> = { get requested() { return t("hr.adv.requested"); }, get approved() { return t("hr.adv.approved"); }, get rejected() { return t("hr.adv.rejected"); }, get cancelled() { return t("hr.adv.cancelled"); }, get closed() { return t("hr.adv.closed"); } };
+export const DEC_STATUS: Record<string, string> = { get draft() { return t("hr.dec.draft"); }, get approved() { return t("hr.dec.approved"); }, get cancelled() { return t("hr.dec.cancelled"); } };
+export const KIND_L: Record<string, string> = { get earning() { return t("hr.kind.earning"); }, get deduction() { return t("hr.kind.deduction"); } };
+export const SRC_L: Record<string, string> = { get contract() { return t("hr.srcL.contract"); }, get decision() { return t("hr.srcL.decision"); }, get advance() { return t("hr.srcL.advance"); }, get leave() { return t("hr.srcL.leave"); }, get overtime() { return t("hr.srcL.overtime"); }, get gosi() { return t("hr.srcL.gosi"); } };
+export const CAT_L: Record<string, string> = { get general() { return t("hr.cat.general"); }, get bonus() { return t("hr.cat.bonus"); }, get penalty() { return t("hr.cat.penalty"); }, get promotion() { return t("hr.cat.promotion"); }, get comp_change() { return t("hr.cat.comp_change"); }, get overtime() { return t("hr.cat.overtime"); }, get settlement() { return t("hr.cat.settlement"); } };
+export const RUN_EV: Record<string, string> = { get create() { return t("hr.runEv.create"); }, get prepare() { return t("hr.runEv.prepare"); }, get submit() { return t("hr.runEv.submit"); }, get review() { return t("hr.runEv.review"); }, get return() { return t("hr.runEv.return"); }, get approve() { return t("hr.runEv.approve"); }, get publish() { return t("hr.runEv.publish"); }, get post() { return t("hr.runEv.post"); }, get pay() { return t("hr.runEv.pay"); }, get "resolve:exclude"() { return t("hr.runEv.resolve:exclude"); }, get "resolve:confirm"() { return t("hr.runEv.resolve:confirm"); }, get "resolve:clear"() { return t("hr.runEv.resolve:clear"); } };
+export const TOPIC_L: Record<Topic, string> = { get proration() { return t("hr.topic.proration"); }, get gosi() { return t("hr.topic.gosi"); }, get overtime() { return t("hr.topic.overtime"); }, get eos() { return t("hr.topic.eos"); }, get unpaid_leave() { return t("hr.topic.unpaid_leave"); } };
+export const HOLD_L: Record<Topic, string> = { get proration() { return t("hr.hold.proration"); }, get gosi() { return t("hr.hold.gosi"); }, get overtime() { return t("hr.hold.overtime"); }, get eos() { return t("hr.hold.eos"); }, get unpaid_leave() { return t("hr.hold.unpaid_leave"); } };
+export function policySummary(topic: Topic, p: Pol, leaveTypes: { id: string; name: string }[] = []) {
+  if (!p) return t("hr.polUnset");
+  if (p.status === "not_applicable") return t("hr.polNA");
   const x = p.params as { method?: string; divisor?: number; base?: string; employee_rate?: number; employer_rate?: number; cap?: number | null; nationalities?: string[]; month_days?: number; day_hours?: number; multiplier?: number; basis?: string; types?: string[] };
-  if (t === "proration") return x.method === "calendar" ? "أيام الشهر الفعلية" : `شهر ثابت ${x.divisor} يومًا`;
-  if (t === "gosi") return `حصة الموظف ${x.employee_rate}% · صاحب العمل ${x.employer_rate}% من ${x.base === "basic" ? "الأساسي" : "كل البنود الشهرية"}${x.cap ? ` · حد ${x.cap}` : ""}${x.nationalities?.length ? ` · للجنسيات: ${x.nationalities.join("، ")}` : ""}`;
-  if (t === "overtime") return `أجر الساعة = ${x.base === "basic" ? "الأساسي" : "البنود الشهرية"} ÷ (${x.month_days} × ${x.day_hours}) × ${x.multiplier}`;
-  if (t === "eos") return `تسوية مستقلة بقرار — ${x.basis}`;
-  return `${(x.types ?? []).map((id) => leaveTypes.find((l) => l.id === id)?.name ?? "نوع").join("، ")} · اليوم = الأساسي ÷ ${x.divisor}`;
+  if (topic === "proration") return x.method === "calendar" ? t("hr.polActualDays") : t("hr.polFixedMonth", { n: x.divisor ?? 0 });
+  if (topic === "gosi") return t("hr.polGosi", { er: x.employee_rate ?? 0, em: x.employer_rate ?? 0, base: x.base === "basic" ? t("hr.baseBasic") : t("hr.baseAllItems") }) + (x.cap ? t("hr.polCap", { cap: x.cap }) : "") + (x.nationalities?.length ? t("hr.polNats", { list: x.nationalities.join(t("adm.listSep")) }) : "");
+  if (topic === "overtime") return t("hr.polOvertime", { base: x.base === "basic" ? t("hr.baseBasic") : t("hr.baseMonthlyItems"), md: x.month_days ?? 0, dh: x.day_hours ?? 0, mul: x.multiplier ?? 0 });
+  if (topic === "eos") return t("hr.polEos", { basis: x.basis ?? "" });
+  return t("hr.polUnpaid", { types: (x.types ?? []).map((id) => leaveTypes.find((l) => l.id === id)?.name ?? t("hr.polType")).join(t("adm.listSep")), div: x.divisor ?? 0 });
 }
 export const moneyCaps = (org: string) => rpc<MoneyCaps>("hr_money_caps", { _org: org });
 export const payRuns = (org: string) => rpc<Run[]>("hr_pay_runs", { _org: org });
@@ -190,9 +192,9 @@ export const openCancel = (id: string, rev: number, reason: string) => rpc("hr_o
 export type AssetCustody = { id: string; employee_id: string; employee: string; handed_at: string; condition_out: string; ack_at: string | null; closed_at: string | null; outcome: string | null; condition_in: string | null; close_note: string | null };
 export type Asset = { id: string; school_id: string; school: string; name: string; category: string; serial: string | null; notes: string | null; status: string; can_manage: boolean; open: AssetCustody | null; history: AssetCustody[] };
 export type AssetCaps = { hr: boolean; schools: { id: string; name: string; manage: boolean; export: boolean }[] };
-export const AS_CAT: Record<string, string> = { device: "جهاز", key: "مفتاح", vehicle: "مركبة", furniture: "أثاث", uniform: "زي", other: "أخرى" };
-export const AS_STATUS: Record<string, string> = { available: "متاح", assigned: "في عهدة", lost: "مفقود", damaged: "تالف", retired: "مستبعد" };
-export const AS_OUT: Record<string, string> = { returned: "أُرجع", transferred: "نُقل لموظف آخر", lost: "فُقد", damaged: "تلف" };
+export const AS_CAT: Record<string, string> = { get device() { return t("hr.asCat.device"); }, get key() { return t("hr.asCat.key"); }, get vehicle() { return t("hr.asCat.vehicle"); }, get furniture() { return t("hr.asCat.furniture"); }, get uniform() { return t("hr.asCat.uniform"); }, get other() { return t("hr.asCat.other"); } };
+export const AS_STATUS: Record<string, string> = { get available() { return t("hr.asStatus.available"); }, get assigned() { return t("hr.asStatus.assigned"); }, get lost() { return t("hr.asStatus.lost"); }, get damaged() { return t("hr.asStatus.damaged"); }, get retired() { return t("hr.asStatus.retired"); } };
+export const AS_OUT: Record<string, string> = { get returned() { return t("hr.asOut.returned"); }, get transferred() { return t("hr.asOut.transferred"); }, get lost() { return t("hr.asOut.lost"); }, get damaged() { return t("hr.asOut.damaged"); } };
 export const assetCaps = (org: string) => rpc<AssetCaps>("hr_asset_caps", { _org: org });
 export const assetList = (org: string, school: string, q: string, status: string) => rpc<Asset[]>("hr_asset_list", { _org: org, _school: school || null, _q: q.trim() || null, _status: status || null });
 export const assetSave = (org: string, p: { school: string; name: string; category: string; serial: string; notes: string }) => rpc("hr_asset_save", { _org: org, _id: null, _school: p.school, _name: p.name, _category: p.category, _serial: p.serial, _notes: p.notes });
@@ -205,7 +207,7 @@ export const assetSetStatus = (asset: string, status: string, reason: string) =>
 type ExtCaps = Record<"view" | "manage" | "approve" | "convert" | "export" | "org" | "sensitive" | "assign" | "review" | "publish" | "evaluator" | "evidence", boolean>;
 export type Ext = { owner: boolean; hr: boolean; items: { ext: string; enabled: boolean; reason: string | null; by: string | null; at: string }[]; housing: ExtCaps; housing_schools: { id: string; name: string }[]; insurance: ExtCaps; insurance_schools: { id: string; name: string }[] };
 export type ExtPerson = { id: string; name: string; employee_no: string; job_title: string | null };
-export const EXT_L: Record<string, string> = { recruit: "التوظيف", performance: "الأداء الوظيفي", insurance: "التأمين الطبي", housing: "السكن" };
+export const EXT_L: Record<string, string> = { get recruit() { return t("hr.ext.recruit"); }, get performance() { return t("hr.ext.performance"); }, get insurance() { return t("hr.ext.insurance"); }, get housing() { return t("hr.ext.housing"); } };
 export const extList = (org: string) => rpc<Ext>("hr_ext_list", { _org: org });
 export const extPeople = (school: string, ext: string) => rpc<ExtPerson[]>("hr_ext_people", { _school: school, _ext: ext });
 export const extSet = (org: string, ext: string, on: boolean, reason: string) => rpc("hr_ext_set", { _org: org, _ext: ext, _on: on, _reason: reason });
@@ -214,8 +216,8 @@ export type Occ = { stay_id: string; employee_id: string; employee: string; empl
 export type HsUnit = { id: string; label: string; capacity: number; active: boolean; occupants: Occ[] };
 export type HsProp = { id: string; name: string; kind: string; address: string | null; notes: string | null; active: boolean; school_id: string; school: string; can_manage: boolean; units: HsUnit[] };
 export type HsHist = { id: string; employee: string; employee_no: string; property: string; unit: string; school: string; start_date: string; end_date: string | null; end_kind: string | null; end_reason: string | null; by: string; closed_by: string | null };
-export const HS_KIND: Record<string, string> = { building: "مبنى", apartment: "شقة", compound: "مجمع سكني", house: "فيلا/منزل" };
-export const HS_END: Record<string, string> = { vacated: "إخلاء", moved: "نقل" };
+export const HS_KIND: Record<string, string> = { get building() { return t("hr.hsKind.building"); }, get apartment() { return t("hr.hsKind.apartment"); }, get compound() { return t("hr.hsKind.compound"); }, get house() { return t("hr.hsKind.house"); } };
+export const HS_END: Record<string, string> = { get vacated() { return t("hr.hsEnd.vacated"); }, get moved() { return t("hr.hsEnd.moved"); } };
 export const hsList = (org: string) => rpc<HsProp[]>("hr_hs_list", { _org: org });
 export const hsHistory = (org: string, f: { state: string; from: string; to: string }) => rpc<HsHist[]>("hr_hs_history", { _org: org, _f: f });
 export const hsPropertySave = (org: string, p: Record<string, unknown>) => rpc("hr_hs_property_save", { _org: org, _id: null, _p: p });
@@ -228,8 +230,8 @@ export type InCls = { id: string; name: string; coverage: string | null; annual_
 export type InPol = { id: string; policy_no: string; company_id: string; company: string; start_date: string; end_date: string; alert_days: number; renewal_of: string | null; renewed: boolean; state: string; classes: InCls[]; members: number };
 export type InOv = { can_org: boolean; integration: string; companies: { id: string; name: string; contact: string | null; active: boolean }[]; policies: InPol[] };
 export type InMember = { id: string; kind: string; employee_id: string; employee: string; employee_no?: string; school?: string; policy_id: string; policy_no: string; company: string; class: string; coverage: string | null; annual_limit: number | null; dep_name: string | null; dep_relation: string | null; dep_national_id: string | null; dep_birth: string | null; member_no: string | null; start_date: string; end_date: string; end_reason?: string | null; status: string };
-export const IN_ST: Record<string, string> = { active: "سارية", expiring: "تقترب من الانتهاء", pending: "لم تبدأ", expired: "انتهت الوثيقة", ended: "منتهية" };
-export const IN_REL: Record<string, string> = { spouse: "زوج/زوجة", son: "ابن", daughter: "ابنة", father: "أب", mother: "أم", other: "أخرى" };
+export const IN_ST: Record<string, string> = { get active() { return t("hr.inSt.active"); }, get expiring() { return t("hr.inSt.expiring"); }, get pending() { return t("hr.inSt.pending"); }, get expired() { return t("hr.inSt.expired"); }, get ended() { return t("hr.inSt.ended"); } };
+export const IN_REL: Record<string, string> = { get spouse() { return t("hr.inRel.spouse"); }, get son() { return t("hr.inRel.son"); }, get daughter() { return t("hr.inRel.daughter"); }, get father() { return t("hr.inRel.father"); }, get mother() { return t("hr.inRel.mother"); }, get other() { return t("hr.inRel.other"); } };
 export const inOverview = (org: string) => rpc<InOv>("hr_in_overview", { _org: org });
 export const inMembers = (org: string, policy: string, status: string) => rpc<InMember[]>("hr_in_members", { _org: org, _f: { policy, status } });
 export const inCompanySave = (org: string, p: Record<string, unknown>) => rpc("hr_in_company_save", { _org: org, _id: null, _p: p });

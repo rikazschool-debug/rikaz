@@ -1,4 +1,5 @@
 import { supabase } from "./client";
+import { t } from "../i18n";
 import { putFile, signedFileUrl } from "./family";
 
 /**
@@ -26,11 +27,16 @@ export const myId = async () => (await supabase.auth.getUser()).data.user?.id ??
 export const newClientKey = () => "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (c) => { const r = (Math.random() * 16) | 0; return (c === "x" ? r : (r & 0x3) | 0x8).toString(16); });
 
 /* ------------------------------------------------------------------ ثوابت الويب (src/lib/comm.tsx) */
-export const GROUP_TYPE_LABEL: Record<string, string> = { committee: "لجنة", department: "قسم", team: "فريق عمل", custom: "مجموعة مخصصة", section: "مجموعة فصل (قديمة)", class: "مجموعة الشعبة", course: "مجموعة مادة (مؤرشفة)" };
-export const PRIORITY_LABEL: Record<string, string> = { normal: "عادي", important: "مهم", urgent: "عاجل" };
+export const GROUP_TYPE_LABEL: Record<string, string> = {
+  get committee() { return t("commApi.groupType.committee"); }, get department() { return t("commApi.groupType.department"); }, get team() { return t("commApi.groupType.team"); },
+  get custom() { return t("commApi.groupType.custom"); }, get section() { return t("commApi.groupType.section"); }, get class() { return t("commApi.groupType.class"); }, get course() { return t("commApi.groupType.course"); },
+};
+export const PRIORITY_LABEL: Record<string, string> = { get normal() { return t("commApi.priority.normal"); }, get important() { return t("commApi.priority.important"); }, get urgent() { return t("commApi.priority.urgent"); } };
 export const ROLE_AR: Record<string, string> = {
-  org_owner: "مدير النظام", principal: "مدير المدرسة", vice_principal: "الوكيل", dept_head: "رئيس القسم", supervisor: "المشرف التربوي", student_affairs: "شؤون الطلاب والقبول",
-  teacher: "المعلم", guardian: "ولي الأمر", student: "الطالب", counselor: "المرشد الطلابي", nurse: "التوجيه الصحي", security: "الأمن والاستقبال",
+  get org_owner() { return t("commApi.role.org_owner"); }, get principal() { return t("commApi.role.principal"); }, get vice_principal() { return t("commApi.role.vice_principal"); },
+  get dept_head() { return t("commApi.role.dept_head"); }, get supervisor() { return t("commApi.role.supervisor"); }, get student_affairs() { return t("commApi.role.student_affairs"); },
+  get teacher() { return t("commApi.role.teacher"); }, get guardian() { return t("commApi.role.guardian"); }, get student() { return t("commApi.role.student"); },
+  get counselor() { return t("commApi.role.counselor"); }, get nurse() { return t("commApi.role.nurse"); }, get security() { return t("commApi.role.security"); },
 };
 
 /* ------------------------------------------------------------------ التعاميم */

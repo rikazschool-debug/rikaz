@@ -3,6 +3,7 @@ import { wp6EN } from "./wp6.en";
 import { registerDict } from "./core";
 import { ar } from "./ar";
 import { en } from "./en";
+<<<<<<< HEAD
 import { wp1Ar } from "./wp1.ar";
 import { wp1En } from "./wp1.en";
 import { wp9Ar } from "./wp9.ar";
@@ -21,10 +22,13 @@ import { wpx2Ar } from "./wpx2.ar";
 import { wpx2En } from "./wpx2.en";
 import { wp4ar } from "./wp4.ar";
 import { wp4en } from "./wp4.en";
+import { wp3ar } from "./wp3.ar";
+import { wp3en } from "./wp3.en";
 
 registerDict("ar", ar);
 registerDict("ar", wp12Ar);
 registerDict("en", en);
+<<<<<<< HEAD
 registerDict("ar", wp1Ar);
 registerDict("en", wp1En);
 registerDict("ar", wp9Ar);
@@ -54,3 +58,5 @@ import "./wpx3.register";
 registerDict("ar", wpx2Ar);
 registerDict("en", wpx2En);
 registerDict("ar", wp4ar); registerDict("en", wp4en);
+registerDict("ar", wp3ar);
+registerDict("en", wp3en);

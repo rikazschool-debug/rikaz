@@ -1,4 +1,5 @@
 import { supabase } from "./client";
+import { t } from "../i18n";
 
 /**
  * قراءات وكتابات أقسام الطالب وولي الأمر، منقولة كما هي من صفحات منصة ركاز.
@@ -43,7 +44,7 @@ export const fetchChatLimits = (conv: string) => rpc<ChatLimits | null>("cs_conv
 export async function putFile(rec: { id: string; storage_path: string }, uri: string, mime: string) {
   const buf = await (await fetch(uri)).arrayBuffer();
   const up = await supabase.storage.from(BUCKET).upload(rec.storage_path, buf, { contentType: mime });
-  if (up.error) { await supabase.from("files").delete().eq("id", rec.id); throw new Error("تعذر رفع الملف؛ أعد المحاولة."); }
+  if (up.error) { await supabase.from("files").delete().eq("id", rec.id); throw new Error(t("fam.uploadFailed")); }
   return rec.id;
 }
 export async function uploadChatFile(conv: string, f: { uri: string; name: string; mime: string; size: number }): Promise<string> {
@@ -110,7 +111,7 @@ export function inbox(rows: Conversation[], role: string, archive: boolean): Con
     return true;
   });
 }
-export const KIND_LABEL: Record<string, string> = { family: "تواصل أسرة", direct: "محادثة داخلية", group: "مجموعة", student: "محادثة طالب" };
+export const KIND_LABEL: Record<string, string> = { get family() { return t("fam.kind.family"); }, get direct() { return t("fam.kind.direct"); }, get group() { return t("fam.kind.group"); }, get student() { return t("fam.kind.student"); } };
 
 /* ---------- الفصول الرقمية ---------- */
 export type SectionRoom = { id: string; title: string; subjects?: number | null; teachers?: number | null; posts?: number | null };
@@ -164,12 +165,13 @@ export async function addComment(post: Post, body: string) {
 }
 
 /* ---------- الخروج والاستئذان ---------- */
-export const PICKUP_KIND: Record<string, string> = { quick: "استلام سريع", permission: "استئذان" };
+export const PICKUP_KIND: Record<string, string> = { get quick() { return t("att.pickup.kind.quick"); }, get permission() { return t("att.pickup.kind.permission"); } };
 export const PICKUP_STATUS: Record<string, string> = {
-  submitted: "مقدم", under_review: "تحت المراجعة", approved: "معتمد", rejected: "مرفوض", arrived: "وصل المستلم",
-  preparing: "جارٍ التجهيز", ready: "جاهز", handed_over: "تم التسليم", cancelled: "ملغى",
+  get submitted() { return t("att.pickup.status.submitted"); }, get under_review() { return t("att.pickup.status.under_review"); }, get approved() { return t("att.pickup.status.approved"); },
+  get rejected() { return t("att.pickup.status.rejected"); }, get arrived() { return t("att.pickup.status.arrived"); },
+  get preparing() { return t("att.pickup.status.preparing"); }, get ready() { return t("att.pickup.status.ready"); }, get handed_over() { return t("att.pickup.status.handed_over"); }, get cancelled() { return t("att.pickup.status.cancelled"); },
 };
-export const MOVE_LABEL: Record<string, string> = { in: "دخول", out: "خروج", return: "عودة" };
+export const MOVE_LABEL: Record<string, string> = { get in() { return t("att.move.in"); }, get out() { return t("att.move.out"); }, get return() { return t("att.move.return"); } };
 export const CANCELLABLE = ["submitted", "under_review", "approved", "arrived"];
 export type PickupRequest = { id: string; student_id: string; kind: string; status: string; reason: string | null; pickup_name: string | null; planned_at: string | null; created_at: string; decision_note: string | null; handed_at: string | null; decided_at?: string | null; en_route_at?: string | null; students?: { full_name: string } | null };
 export type PickupChild = { student_id: string; can_pickup: boolean; name: string };
@@ -201,14 +203,14 @@ export type Delegate = { name: string; relationship: string; phone: string; id_l
 export type Recipient = { mode: "self" | "authorized" | "one_time"; person: string; delegate: Delegate };
 /** نفس تحقق المنصة قبل الإرسال؛ الخادم يعيد التحقق. */
 export function recipientError(r: Recipient): string | null {
-  if (r.mode === "authorized" && !r.person) return "اختر المستلم المعتمد";
+  if (r.mode === "authorized" && !r.person) return t("fam.recip.choose");
   if (r.mode === "one_time") {
     const d = r.delegate;
-    if (d.name.trim().split(/\s+/).length < 3) return "اكتب الاسم الكامل للمفوَّض (ثلاثي على الأقل)";
-    if (!d.relationship.trim()) return "صلة القرابة أو العلاقة مطلوبة";
-    if (!/^\+?[0-9]{9,15}$/.test(d.phone.replace(/[\s-]/g, ""))) return "رقم الجوال غير صحيح";
-    if (!/^[0-9]{4}$/.test(d.id_last4)) return "آخر 4 أرقام من هوية المفوَّض مطلوبة";
-    if (!d.ack) return "إقرار التفويض مطلوب";
+    if (d.name.trim().split(/\s+/).length < 3) return t("fam.recip.nameMin");
+    if (!d.relationship.trim()) return t("fam.recip.relReq");
+    if (!/^\+?[0-9]{9,15}$/.test(d.phone.replace(/[\s-]/g, ""))) return t("fam.recip.phoneBad");
+    if (!/^[0-9]{4}$/.test(d.id_last4)) return t("fam.recip.idLast4");
+    if (!d.ack) return t("fam.recip.ackReq");
   }
   return null;
 }
@@ -239,7 +241,7 @@ export async function uploadPickupFile(pickup: string, f: { uri: string; name: s
 export const removePickupFile = (file: string) => rpc<unknown>("remove_pickup_file", { _file: file });
 export const cancelPickup = (id: string, reason: string | null) => rpc<unknown>("cancel_pickup", { _id: id, _reason: reason });
 
-const ATT: Record<string, string> = { present: "حاضر", late: "متأخر", pending_review: "غياب يحتاج مراجعة", absent: "غائب", excused: "غياب بعذر", in_school_absent: "دخل المدرسة ولم يحضر الفصل" };
+const ATT: Record<string, string> = { get present() { return t("att.status.present"); }, get late() { return t("att.status.late"); }, get pending_review() { return t("att.status.pending_review"); }, get absent() { return t("att.status.absent"); }, get excused() { return t("att.status.excused"); }, get in_school_absent() { return t("att.status.in_school_absent"); } };
 /** الخط الزمني لآخر 30 يومًا: الحضور، الخروج من البوابة، طلبات الاستلام (حركات الدخول لا تُعرض). */
 export async function fetchTimeline(student: string, from: string): Promise<TimelineItem[]> {
   const [a, g, p] = await Promise.all([
@@ -249,7 +251,7 @@ export async function fetchTimeline(student: string, from: string): Promise<Time
   ]);
   for (const r of [a, g, p]) if (r.error) throw r.error;
   const out: TimelineItem[] = [];
-  for (const r of (a.data ?? []) as Json[]) out.push({ at: String(r.first_in_at ?? `${r.date}T00:00:00`), kind: "attendance", label: `${ATT[String(r.status)] ?? r.status}${r.late_minutes ? ` (${r.late_minutes} دقيقة)` : ""}`, note: r.note as string | null });
+  for (const r of (a.data ?? []) as Json[]) out.push({ at: String(r.first_in_at ?? `${r.date}T00:00:00`), kind: "attendance", label: `${ATT[String(r.status)] ?? r.status}${r.late_minutes ? t("fam.lateMinParen", { n: Number(r.late_minutes) }) : ""}`, note: r.note as string | null });
   for (const r of (g.data ?? []) as Json[]) if (r.kind !== "in") out.push({ at: String(r.at), kind: "gate", label: MOVE_LABEL[String(r.kind)] ?? String(r.kind), note: r.note as string | null });
   for (const r of (p.data ?? []) as Json[]) out.push({ at: String(r.handed_at ?? r.created_at), kind: "pickup", label: `${PICKUP_KIND[String(r.kind)] ?? r.kind} · ${PICKUP_STATUS[String(r.status)] ?? r.status}`, note: (r.pickup_name as string | null) ?? null });
   return out.sort((x, y) => y.at.localeCompare(x.at));
@@ -287,9 +289,9 @@ export async function fetchSelfStudent(): Promise<string | null> {
 }
 
 /* ---------- الفعاليات ---------- */
-export const EVT_KIND: Record<string, string> = { trip: "رحلة مدرسية", general: "فعالية عامة", course: "دورة", exhibition: "معرض", competition: "مسابقة" };
-export const EVT_STATUS: Record<string, string> = { draft: "مسودة", published: "منشورة", cancelled: "ملغاة", completed: "مكتملة", archived: "مؤرشفة" };
-export const APP_STATUS: Record<string, string> = { new: "جديد", review: "قيد المراجعة", info_needed: "مطلوب استكمال", accepted: "مقبول", rejected: "مرفوض", cancelled: "ملغى" };
+export const EVT_KIND: Record<string, string> = { get trip() { return t("fam.evtKind.trip"); }, get general() { return t("fam.evtKind.general"); }, get course() { return t("fam.evtKind.course"); }, get exhibition() { return t("fam.evtKind.exhibition"); }, get competition() { return t("fam.evtKind.competition"); } };
+export const EVT_STATUS: Record<string, string> = { get draft() { return t("fam.evtStatus.draft"); }, get published() { return t("fam.evtStatus.published"); }, get cancelled() { return t("fam.evtStatus.cancelled"); }, get completed() { return t("fam.evtStatus.completed"); }, get archived() { return t("fam.evtStatus.archived"); } };
+export const APP_STATUS: Record<string, string> = { get new() { return t("fam.appStatus.new"); }, get review() { return t("fam.appStatus.review"); }, get info_needed() { return t("fam.appStatus.info_needed"); }, get accepted() { return t("fam.appStatus.accepted"); }, get rejected() { return t("fam.appStatus.rejected"); }, get cancelled() { return t("fam.appStatus.cancelled"); } };
 export type FamilyEvent = {
   id: string; kind: string; title: string; description: string | null; status: string; location: string | null; school: string | null;
   student_id: string | null; student: string | null; cancel_reason: string | null; conditions: string | null;
@@ -323,8 +325,8 @@ export const openCircular = (id: string) => rpc<unknown>("open_circular", { _id:
 export const ackCircular = (id: string) => rpc<unknown>("ack_circular", { _id: id });
 
 /* ---------- طلبات ولي الأمر ---------- */
-export const REQ_KIND: Record<string, string> = { leave: "طلب إجازة", early_leave: "استئذان انصراف مبكر", mother_account: "إضافة حساب دخول للأم", withdrawal: "طلب انسحاب", data_change: "طلب تعديل بيانات", section_change: "طلب تغيير الشعبة", other: "أخرى" };
-export const REQ_STATUS: Record<string, string> = { review: "قيد المراجعة", processing: "قيد المراجعة", accepted: "مقبول", rejected: "مرفوض" };
+export const REQ_KIND: Record<string, string> = { get leave() { return t("fam.reqKind.leave"); }, get early_leave() { return t("fam.reqKind.early_leave"); }, get mother_account() { return t("fam.reqKind.mother_account"); }, get withdrawal() { return t("fam.reqKind.withdrawal"); }, get data_change() { return t("fam.reqKind.data_change"); }, get section_change() { return t("fam.reqKind.section_change"); }, get other() { return t("fam.reqKind.other"); } };
+export const REQ_STATUS: Record<string, string> = { get review() { return t("fam.reqStatus.review"); }, get processing() { return t("fam.reqStatus.processing"); }, get accepted() { return t("fam.reqStatus.accepted"); }, get rejected() { return t("fam.reqStatus.rejected"); } };
 export type FamilyRequest = { id: string; ref: string | null; kind: string; body: string; status: string; response: string | null; rejection_reason: string | null; created_at: string; title?: string | null; date_from?: string | null; date_to?: string | null; students?: { full_name: string } | null };
 export async function fetchFamilyRequests(orgId: string): Promise<FamilyRequest[]> {
   const me = await uid();
@@ -337,9 +339,9 @@ export async function fetchFamilyRequests(orgId: string): Promise<FamilyRequest[
 export const createFamilyRequest = (student: string, kind: string, body: string) => rpc<unknown>("family_request_create", { _student: student, _kind: kind, _body: body });
 
 /* ---------- الزيارات ---------- */
-export const VISIT_STATUS: Record<string, string> = { pending: "بانتظار التأكيد", proposed: "مقترح تعديل", confirmed: "مؤكدة", rejected: "مرفوضة", cancelled: "ملغاة", arrived: "حضر", no_show: "لم يحضر", completed: "مكتملة", expired: "انقضى الموعد" };
-export const VISIT_REASON: Record<string, string> = { academic: "أكاديمي", behavior: "سلوكي", attendance: "الحضور والغياب", health: "صحي", admin: "إداري", other: "أخرى" };
-export const VISIT_SOURCE: Record<string, string> = { school: "استدعاء من المدرسة", guardian: "طلب من ولي الأمر" };
+export const VISIT_STATUS: Record<string, string> = { get pending() { return t("fam.visitStatus.pending"); }, get proposed() { return t("fam.visitStatus.proposed"); }, get confirmed() { return t("fam.visitStatus.confirmed"); }, get rejected() { return t("fam.visitStatus.rejected"); }, get cancelled() { return t("fam.visitStatus.cancelled"); }, get arrived() { return t("fam.visitStatus.arrived"); }, get no_show() { return t("fam.visitStatus.no_show"); }, get completed() { return t("fam.visitStatus.completed"); }, get expired() { return t("fam.visitStatus.expired"); } };
+export const VISIT_REASON: Record<string, string> = { get academic() { return t("fam.visitReason.academic"); }, get behavior() { return t("fam.visitReason.behavior"); }, get attendance() { return t("fam.visitReason.attendance"); }, get health() { return t("fam.visitReason.health"); }, get admin() { return t("fam.visitReason.admin"); }, get other() { return t("fam.visitReason.other"); } };
+export const VISIT_SOURCE: Record<string, string> = { get school() { return t("fam.visitSource.school"); }, get guardian() { return t("fam.visitSource.guardian"); } };
 export type Visit = { id: string; rev: number; school_id: string; student_id: string; student: string | null; guardian?: string | null; section?: string | null; host: string | null; host_subject?: string | null; slot_date: string; slot_time: string; status: string; source: string; reason_cat: string | null; details: string | null; awaiting: string | null; conf_date: string | null; conf_time: string | null; decision_reason: string | null };
 export const ACTIVE_VISIT = ["pending", "proposed", "confirmed"];
 export async function fetchVisits(schoolId: string): Promise<Visit[]> {

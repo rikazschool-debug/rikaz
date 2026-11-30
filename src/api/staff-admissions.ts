@@ -1,4 +1,5 @@
 import { supabase } from "./client";
+import { t } from "../i18n";
 
 /**
  * واجهة بيانات مسار القبول والوثائق والخريطة المدرسية للكادر الإداري.
@@ -88,7 +89,7 @@ export async function uploadOdDraft(org: string, school: string | null, f: Picke
   const rec = d[0]!;
   const buf = await (await fetch(f.uri)).arrayBuffer();
   const up = await supabase.storage.from("rikaz-files").upload(rec.storage_path, buf, { contentType: f.mime });
-  if (up.error) throw new Error("فشل رفع الملف، حاول مرة أخرى");
+  if (up.error) throw new Error(t("adm.uploadFailed"));
   return rec.id;
 }
 /** رابط تنزيل موقّع لملف وثيقة (null إن لم يملك صلاحية التنزيل). */

@@ -1,4 +1,5 @@
 import { supabase } from "./client";
+import { t } from "../i18n";
 
 /**
  * ws/07 events-family-visits-collaboration: كل الاستدعاءات هي نفس RPCs وجداول الويب (evt_*, gv_*, co_*, sv5_res_list).
@@ -138,17 +139,17 @@ export const pickFacets = (purpose: "evt_staff" | "visit_host", school: string):
 export async function uploadItemFile(item: string, f: { uri: string; name: string; mime: string; size: number }) {
   const rows = await rpc<{ id: string; storage_path: string }[]>("create_evt_file", { _item: item, _name: f.name, _mime: f.mime || "application/octet-stream", _size: f.size });
   const s = rows[0];
-  if (!s) throw new Error("تعذر تجهيز الرفع.");
+  if (!s) throw new Error(t("eventsApi.prepareFailed"));
   const buf = await (await fetch(f.uri)).arrayBuffer();
   const up = await supabase.storage.from("rikaz-files").upload(s.storage_path, buf, { contentType: f.mime || "application/octet-stream" });
-  if (up.error) throw new Error("تعذر رفع الملف؛ أعد المحاولة.");
+  if (up.error) throw new Error(t("fam.uploadFailed"));
 }
 /** رفع مرفق في طلب تسجيل من حساب ركاز: يجهز الخادم الخانة ثم تُرفع البايتات بجلسة المستخدم. */
 export async function uploadApplyFile(item: string, clientKey: string, field: string, f: { uri: string; name: string; mime: string; size: number }): Promise<string> {
   const s = await rpc<{ id: string; path: string }>("evt_file_prepare", { _item: item, _client_key: clientKey, _field: field, _name: f.name, _mime: f.mime, _size: f.size });
   const buf = await (await fetch(f.uri)).arrayBuffer();
   const up = await supabase.storage.from("rikaz-files").upload(s.path, buf, { contentType: f.mime || "application/octet-stream" });
-  if (up.error) throw new Error("تعذر رفع الملف؛ أعد المحاولة.");
+  if (up.error) throw new Error(t("fam.uploadFailed"));
   return s.id;
 }
 

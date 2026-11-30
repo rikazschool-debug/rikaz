@@ -1,4 +1,5 @@
 import { supabase } from "./client";
+import { t } from "../i18n";
 import { fetchMyProfile } from "./profile";
 
 const BUCKET = "avatars";
@@ -30,13 +31,13 @@ export async function fetchPeerAvatarUrl(path: string): Promise<string | null> {
 export async function uploadMyAvatar(file: { uri: string; mime: string }, oldPath: string | null): Promise<void> {
   const { data: u } = await supabase.auth.getUser();
   const uid = u.user?.id;
-  if (!uid) throw new Error("يجب تسجيل الدخول");
+  if (!uid) throw new Error(t("avatar.loginRequired"));
   const ext = file.mime === "image/png" ? "png" : "jpg";
   const path = `${uid}/avatar-${Date.now()}.${ext}`;
   const buf = await (await fetch(file.uri)).arrayBuffer();
   const up = await supabase.storage.from(BUCKET).upload(path, buf, { contentType: file.mime });
-  if (up.error) throw new Error("تعذر رفع الصورة؛ أعد المحاولة.");
+  if (up.error) throw new Error(t("avatar.uploadFailed"));
   const { error } = await supabase.rpc("set_my_avatar" as never, { _path: path } as never);
-  if (error) { await supabase.storage.from(BUCKET).remove([path]); throw new Error("تعذر حفظ الصورة؛ أعد المحاولة."); }
+  if (error) { await supabase.storage.from(BUCKET).remove([path]); throw new Error(t("avatar.saveFailed")); }
   if (oldPath) await supabase.storage.from(BUCKET).remove([oldPath]);
 }
