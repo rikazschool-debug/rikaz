@@ -7,6 +7,7 @@ import { SSearch } from "../../../components/student/SKit";
 import { StaffList, StaffRow, StaffActions, StaffBtn, useRunner, useStaffAsk } from "../../../components/staff/StaffKit";
 import { AS_CAT, AS_OUT, AS_STATUS, LTR, assetCaps, assetClose, assetHand, assetList, assetPeople, assetSave, assetSetStatus, type Asset, type AssetCaps } from "../../../api/staff-hr-b";
 import { ExportBar, FormSheet, Hint, HrPage, Pick, TextField, toneOf, useLoad } from "./kit";
+import { t as tr } from "../../../i18n";
 
 type Mode = "hand" | "returned" | "transferred" | "lost" | "damaged";
 
@@ -21,7 +22,7 @@ const Card: React.FC<{ a: Asset; onDone: () => void }> = ({ a, onDone }) => {
   const open = (m: Mode) => { setF({ emp: "", cond: "", note: "" }); setMode(m); };
   const submit = async () => {
     if (!mode) return;
-    const ok = mode === "hand" ? await run(() => assetHand(a.id, f.emp, f.cond), "سُلّم الصنف؛ بانتظار إقرار الموظف", onDone) : await run(() => assetClose(o!.id, mode, f.cond, f.note, mode === "transferred" ? f.emp : null), "سُجّل الإجراء", onDone);
+    const ok = mode === "hand" ? await run(() => assetHand(a.id, f.emp, f.cond), tr("w11.384"), onDone) : await run(() => assetClose(o!.id, mode, f.cond, f.note, mode === "transferred" ? f.emp : null), tr("w11.385"), onDone);
     if (ok) reset();
   };
   const needEmp = mode === "hand" || mode === "transferred";
@@ -30,24 +31,24 @@ const Card: React.FC<{ a: Asset; onDone: () => void }> = ({ a, onDone }) => {
     <>
       {ask.node}
       <StaffRow icon={Package} tone="blue" title={a.name} chips={[{ label: AS_CAT[a.category] ?? a.category }, { label: AS_STATUS[a.status] ?? a.status, tone: toneOf(a.status) }]}
-        lines={[`${a.school}${a.serial ? ` · رقم ${LTR(a.serial)}` : ""}${a.notes ? ` · ${a.notes}` : ""}`, o && `في عهدة ${o.employee} منذ ${LTR(o.handed_at.slice(0, 10))} · ${o.ack_at ? "أقرّ بالاستلام" : "بانتظار إقراره"} · الحالة عند التسليم: ${o.condition_out}`,
-          ...(a.history.length > (o ? 1 : 0) ? a.history.map((h) => `${h.employee} · ${LTR(h.handed_at.slice(0, 10))} ← ${h.closed_at ? `${LTR(h.closed_at.slice(0, 10))} ${AS_OUT[h.outcome ?? ""] ?? ""}${h.condition_in ? ` (${h.condition_in})` : ""}${h.close_note ? ` — ${h.close_note}` : ""}` : "مفتوحة"}`) : [])]}>
+        lines={[`${a.school}${a.serial ? tr("w11.386", { p0: LTR(a.serial) }) : ""}${a.notes ? ` · ${a.notes}` : ""}`, o && tr("w11.387", { employee: o.employee, p1: LTR(o.handed_at.slice(0, 10)), p2: o.ack_at ? tr("w11.388") : tr("w11.389"), condition_out: o.condition_out }),
+          ...(a.history.length > (o ? 1 : 0) ? a.history.map((h) => `${h.employee} · ${LTR(h.handed_at.slice(0, 10))} ← ${h.closed_at ? `${LTR(h.closed_at.slice(0, 10))} ${AS_OUT[h.outcome ?? ""] ?? ""}${h.condition_in ? ` (${h.condition_in})` : ""}${h.close_note ? ` — ${h.close_note}` : ""}` : tr("w11.189")}`) : [])]}>
         {node}
         {a.can_manage ? (
           <StaffActions>
-            {a.status === "available" ? <StaffBtn title="تسليم لموظف" onPress={() => open("hand")} /> : null}
-            {o ? <><StaffBtn title="استلام (إرجاع)" variant="secondary" onPress={() => open("returned")} /><StaffBtn title="نقل لموظف آخر" variant="secondary" onPress={() => open("transferred")} /><StaffBtn title="توثيق فقد" variant="ghost" onPress={() => open("lost")} /><StaffBtn title="توثيق تلف" variant="ghost" onPress={() => open("damaged")} /></> : null}
-            {["lost", "damaged", "retired"].includes(a.status) ? <StaffBtn title="إعادة متاح" variant="ghost" disabled={busy} onPress={async () => { const r = await ask.askText({ title: "سبب إعادة الصنف متاحًا", label: "السبب" }); if (r) await run(() => assetSetStatus(a.id, "available", r), "حُدّثت الحالة", onDone); }} /> : null}
-            {a.status !== "assigned" && a.status !== "retired" ? <StaffBtn title="استبعاد" variant="ghost" disabled={busy} onPress={async () => { const r = await ask.askText({ title: "سبب استبعاد الصنف", label: "السبب" }); if (r) await run(() => assetSetStatus(a.id, "retired", r), "حُدّثت الحالة", onDone); }} /> : null}
+            {a.status === "available" ? <StaffBtn title={tr("w11.390")} onPress={() => open("hand")} /> : null}
+            {o ? <><StaffBtn title={tr("w11.391")} variant="secondary" onPress={() => open("returned")} /><StaffBtn title={tr("w11.392")} variant="secondary" onPress={() => open("transferred")} /><StaffBtn title={tr("w11.393")} variant="ghost" onPress={() => open("lost")} /><StaffBtn title={tr("w11.394")} variant="ghost" onPress={() => open("damaged")} /></> : null}
+            {["lost", "damaged", "retired"].includes(a.status) ? <StaffBtn title={tr("w11.395")} variant="ghost" disabled={busy} onPress={async () => { const r = await ask.askText({ title: tr("w11.396"), label: tr("w11.397") }); if (r) await run(() => assetSetStatus(a.id, "available", r), tr("w11.398"), onDone); }} /> : null}
+            {a.status !== "assigned" && a.status !== "retired" ? <StaffBtn title={tr("w11.399")} variant="ghost" disabled={busy} onPress={async () => { const r = await ask.askText({ title: tr("w11.400"), label: tr("w11.397") }); if (r) await run(() => assetSetStatus(a.id, "retired", r), tr("w11.398"), onDone); }} /> : null}
           </StaffActions>
         ) : null}
       </StaffRow>
-      <FormSheet open={!!mode} title={mode === "hand" ? `تسليم — ${a.name}` : mode ? `${AS_OUT[mode]} — ${a.name}` : ""} onClose={reset} busy={busy} submitLabel="تأكيد" onSubmit={submit}
+      <FormSheet open={!!mode} title={mode === "hand" ? tr("w11.401", { name: a.name }) : mode ? `${AS_OUT[mode]} — ${a.name}` : ""} onClose={reset} busy={busy} submitLabel={tr("w11.402")} onSubmit={submit}
         canSubmit={(!needEmp || !!f.emp) && (!needNote || !!f.note.trim()) && (mode === "lost" || mode === "hand" || mode === "damaged" || true)}>
-        {needEmp ? <Pick label="الموظف المستلم" value={f.emp} onChange={(v) => setF({ ...f, emp: v })} placeholder="اختر الموظف…" options={(people.data ?? []).filter((p) => p.id !== o?.employee_id).map((p) => ({ value: p.id, label: `${p.name} (${p.no})` }))} /> : null}
-        {mode !== "lost" ? <TextField label={mode === "hand" ? "حالة الصنف عند التسليم" : "حالة الصنف عند الاستلام"} value={f.cond} onChangeText={(v) => setF({ ...f, cond: v })} /> : null}
-        {mode !== "hand" ? <TextField label={needNote ? "وصف الفقد أو التلف (مطلوب)" : "ملاحظة"} value={f.note} onChangeText={(v) => setF({ ...f, note: v })} /> : null}
-        {needNote ? <Hint>لا يُخصم أي مبلغ تلقائيًا؛ أي تحميل مالي يمر بقرار مستقل في الرواتب.</Hint> : null}
+        {needEmp ? <Pick label={tr("w11.403")} value={f.emp} onChange={(v) => setF({ ...f, emp: v })} placeholder={tr("w11.319")} options={(people.data ?? []).filter((p) => p.id !== o?.employee_id).map((p) => ({ value: p.id, label: `${p.name} (${p.no})` }))} /> : null}
+        {mode !== "lost" ? <TextField label={mode === "hand" ? tr("w11.404") : tr("w11.405")} value={f.cond} onChangeText={(v) => setF({ ...f, cond: v })} /> : null}
+        {mode !== "hand" ? <TextField label={needNote ? tr("w11.406") : tr("w11.407")} value={f.note} onChangeText={(v) => setF({ ...f, note: v })} /> : null}
+        {needNote ? <Hint>{tr("w11.408")}</Hint> : null}
       </FormSheet>
     </>
   );
@@ -64,22 +65,22 @@ const Body: React.FC<{ org: string; caps: AssetCaps }> = ({ org, caps }) => {
   return (
     <>
       {node}
-      <Pick label="الفرع" value={school} onChange={setSchool} options={[{ value: "", label: "كل الفروع" }, ...caps.schools.map((s) => ({ value: s.id, label: s.name }))]} />
-      <Pick label="الحالة" value={status} onChange={setStatus} options={[{ value: "", label: "كل الحالات" }, ...Object.entries(AS_STATUS).map(([k, v]) => ({ value: k, label: v }))]} />
-      <SSearch value={qs} onChange={setQs} placeholder="بحث بالاسم أو الرقم التسلسلي" label="بحث" />
-      {mg.length ? <StaffBtn title="صنف جديد" onPress={() => setNf({ school: mg[0]!.id, name: "", category: "device", serial: "", notes: "" })} /> : null}
-      <ExportBar show={caps.schools.some((x) => x.export)} label="تصدير Excel / PDF" title="العهد العينية" head={["الصنف", "النوع", "الرقم التسلسلي", "الفرع", "الحالة", "الموظف", "تاريخ التسليم", "الإقرار"]}
-        rows={(q.data ?? []).map((a) => [a.name, AS_CAT[a.category] ?? "", a.serial ?? "", a.school, AS_STATUS[a.status] ?? "", a.open?.employee ?? "", a.open?.handed_at.slice(0, 10) ?? "", a.open ? (a.open.ack_at ? "أقرّ" : "بانتظار") : ""])}
-        notes={[school ? caps.schools.find((x) => x.id === school)?.name ?? "" : "كل الفروع", status ? AS_STATUS[status] ?? "" : "كل الحالات", `${(q.data ?? []).length} صنف`]} />
-      <StaffList loading={q.loading} error={!!q.error} rows={q.data} emptyTitle="لا توجد أصناف" onRetry={q.reload} render={(a) => <Card key={a.id} a={a} onDone={q.reload} />} />
-      <FormSheet open={!!nf} title="صنف جديد" onClose={() => setNf(null)} busy={busy} submitLabel="حفظ الصنف" canSubmit={!!nf?.name.trim()}
-        onSubmit={async () => { if (nf && (await run(() => assetSave(org, nf), "أُضيف الصنف", q.reload))) setNf(null); }}>
+      <Pick label={tr("w11.409")} value={school} onChange={setSchool} options={[{ value: "", label: tr("w11.410") }, ...caps.schools.map((s) => ({ value: s.id, label: s.name }))]} />
+      <Pick label={tr("w11.223")} value={status} onChange={setStatus} options={[{ value: "", label: tr("w11.224") }, ...Object.entries(AS_STATUS).map(([k, v]) => ({ value: k, label: v }))]} />
+      <SSearch value={qs} onChange={setQs} placeholder={tr("w11.411")} label={tr("w11.412")} />
+      {mg.length ? <StaffBtn title={tr("w11.413")} onPress={() => setNf({ school: mg[0]!.id, name: "", category: "device", serial: "", notes: "" })} /> : null}
+      <ExportBar show={caps.schools.some((x) => x.export)} label={tr("w11.414")} title={tr("w11.415")} head={[tr("w11.416"), tr("w11.417"), tr("w11.418"), tr("w11.409"), tr("w11.223"), tr("w11.419"), tr("w11.420"), tr("w11.421")]}
+        rows={(q.data ?? []).map((a) => [a.name, AS_CAT[a.category] ?? "", a.serial ?? "", a.school, AS_STATUS[a.status] ?? "", a.open?.employee ?? "", a.open?.handed_at.slice(0, 10) ?? "", a.open ? (a.open.ack_at ? tr("w11.422") : tr("w11.423")) : ""])}
+        notes={[school ? caps.schools.find((x) => x.id === school)?.name ?? "" : tr("w11.410"), status ? AS_STATUS[status] ?? "" : tr("w11.224"), tr("w11.424", { length: (q.data ?? []).length })]} />
+      <StaffList loading={q.loading} error={!!q.error} rows={q.data} emptyTitle={tr("w11.425")} onRetry={q.reload} render={(a) => <Card key={a.id} a={a} onDone={q.reload} />} />
+      <FormSheet open={!!nf} title={tr("w11.413")} onClose={() => setNf(null)} busy={busy} submitLabel={tr("w11.426")} canSubmit={!!nf?.name.trim()}
+        onSubmit={async () => { if (nf && (await run(() => assetSave(org, nf), tr("w11.427"), q.reload))) setNf(null); }}>
         {nf ? <>
-          <Pick label="الفرع" value={nf.school} onChange={(v) => setNf({ ...nf, school: v })} options={mg.map((s) => ({ value: s.id, label: s.name }))} />
-          <TextField label="اسم الصنف" value={nf.name} onChangeText={(v) => setNf({ ...nf, name: v })} />
-          <Pick label="النوع" value={nf.category} onChange={(v) => setNf({ ...nf, category: v })} options={Object.entries(AS_CAT).map(([k, v]) => ({ value: k, label: v }))} />
-          <TextField label="الرقم التسلسلي (إن وجد)" value={nf.serial} onChangeText={(v) => setNf({ ...nf, serial: v })} />
-          <TextField label="ملاحظات" value={nf.notes} onChangeText={(v) => setNf({ ...nf, notes: v })} />
+          <Pick label={tr("w11.409")} value={nf.school} onChange={(v) => setNf({ ...nf, school: v })} options={mg.map((s) => ({ value: s.id, label: s.name }))} />
+          <TextField label={tr("w11.428")} value={nf.name} onChangeText={(v) => setNf({ ...nf, name: v })} />
+          <Pick label={tr("w11.417")} value={nf.category} onChange={(v) => setNf({ ...nf, category: v })} options={Object.entries(AS_CAT).map(([k, v]) => ({ value: k, label: v }))} />
+          <TextField label={tr("w11.429")} value={nf.serial} onChangeText={(v) => setNf({ ...nf, serial: v })} />
+          <TextField label={tr("w11.430")} value={nf.notes} onChangeText={(v) => setNf({ ...nf, notes: v })} />
         </> : null}
       </FormSheet>
     </>
@@ -87,7 +88,7 @@ const Body: React.FC<{ org: string; caps: AssetCaps }> = ({ org, caps }) => {
 };
 
 export const HrAssets: React.FC<{ onBack: () => void }> = ({ onBack }) => (
-  <HrPage<AssetCaps> title="العهد العينية" subtitle="أجهزة ومفاتيح وغيرها. للأصل عهدة نشطة واحدة فقط، وأي أثر مالي للفقد أو التلف يمر بقرار مستقل." onBack={onBack} load={assetCaps} locked={(c) => !c.hr} allowed={(c) => c.schools.length > 0}>
+  <HrPage<AssetCaps> title={tr("w11.415")} subtitle={tr("w11.431")} onBack={onBack} load={assetCaps} locked={(c) => !c.hr} allowed={(c) => c.schools.length > 0}>
     {(c, _r, org) => <Body org={org} caps={c} />}
   </HrPage>
 );

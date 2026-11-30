@@ -15,8 +15,10 @@ import { useLoad } from "../../../hooks/useLoad";
 import { fetchResults, type Row } from "../../../api/staff-academic";
 import { T } from "../../../theme/teacher";
 import { fmtDate, ltr } from "./academicData";
+import { t as tr } from "../../../i18n";
+import { lz } from "../../../i18n/lazy";
 
-export const ENTRY_STATUS: Record<string, string> = { missing: "لم تُرصد", score: "درجة", absent: "غائب", exempt: "معفى" };
+export const ENTRY_STATUS: Record<string, string> = lz({ missing: "§w11.291", score: "§w11.292", absent: "§w11.293", exempt: "§w11.294" });
 const val = (i: Row) => (i["status"] === "score" ? `${ltr(i["score"])} / ${ltr(i["max"])}` : ENTRY_STATUS[i["status"]] ?? "—");
 
 export const StaffResults: React.FC<{ onBack: () => void }> = ({ onBack }) => {
@@ -38,20 +40,20 @@ export const StaffResults: React.FC<{ onBack: () => void }> = ({ onBack }) => {
   const name = people.find(([id]) => id === kid)?.[1].name ?? "";
   const shown = people.filter(([, p]) => !search.trim() || p.name.includes(search.trim()));
   return (
-    <SSubPage title="النتائج" subtitle="تظهر بعد اعتمادها ونشرها من إدارة المدرسة فقط" onBack={onBack} refreshing={q.loading} onRefresh={q.reload}>
-      <AppText color="#6B7F79" style={{ fontSize: 12, lineHeight: 18 }}>تظهر هنا النتائج بعد اعتمادها ونشرها من إدارة المدرسة فقط. لا تُعرض تقديرات نجاح أو رسوب أو ترتيب بين الطلاب.</AppText>
-      {q.loading && !q.data ? <DataState loading /> : q.error ? <DataState error onRetry={q.reload} /> : !people.length ? <DataState empty emptyTitle="لا توجد نتائج منشورة بعد" /> : !kid ? (
+    <SSubPage title={tr("w11.295")} subtitle={tr("w11.296")} onBack={onBack} refreshing={q.loading} onRefresh={q.reload}>
+      <AppText color="#6B7F79" style={{ fontSize: 12, lineHeight: 18 }}>{tr("w11.297")}</AppText>
+      {q.loading && !q.data ? <DataState loading /> : q.error ? <DataState error onRetry={q.reload} /> : !people.length ? <DataState empty emptyTitle={tr("w11.298")} /> : !kid ? (
         <View style={{ gap: 10 }}>
-          <SSearch value={search} onChange={setSearch} placeholder="ابحث باسم الطالب" label="بحث الطلاب" />
-          {!shown.length ? <DataState empty emptyTitle="لا يوجد طلاب مطابقون" /> : shown.map(([id, p]) => (
+          <SSearch value={search} onChange={setSearch} placeholder={tr("w11.274")} label={tr("w11.275")} />
+          {!shown.length ? <DataState empty emptyTitle={tr("w11.281")} /> : shown.map(([id, p]) => (
             <StaffRow key={id} icon={Award} tone="amber" title={p.name} lines={[p.section]} onPress={() => { setKid(id); setPeriod(""); }} />
           ))}
         </View>
       ) : (
         <View style={{ gap: 12 }}>
-          <View style={st.bar}>{people.length > 1 ? <StaffBtn title="كل الطلاب" variant="secondary" onPress={() => setKid("")} /> : null}</View>
-          {periods.length > 1 ? <SChips label="الفترة" items={[{ key: "", label: "كل الفترات" }, ...periods.map((p) => ({ key: p, label: p }))]} value={period} onChange={setPeriod} /> : null}
-          {!rows.length ? <DataState empty emptyTitle={`لا توجد نتائج منشورة لـ ${name} بعد`} emptyHint="تظهر النتيجة بعد اعتمادها ونشرها من إدارة المدرسة." /> : (
+          <View style={st.bar}>{people.length > 1 ? <StaffBtn title={tr("w11.299")} variant="secondary" onPress={() => setKid("")} /> : null}</View>
+          {periods.length > 1 ? <SChips label={tr("w11.300")} items={[{ key: "", label: tr("w11.301") }, ...periods.map((p) => ({ key: p, label: p }))]} value={period} onChange={setPeriod} /> : null}
+          {!rows.length ? <DataState empty emptyTitle={tr("w11.302", { name })} emptyHint={tr("w11.303")} /> : (
             <>
               <SSection title={name} />
               {rows[0]!["section_name"] ? <AppText color={T.text2} style={st.line}>{rows[0]!["section_name"]}</AppText> : null}
@@ -60,9 +62,9 @@ export const StaffResults: React.FC<{ onBack: () => void }> = ({ onBack }) => {
                   <View style={st.head}>
                     <View style={{ flex: 1 }}>
                       <AppText weight="extrabold" color={T.ink} style={st.title}>{r["subject_name"]}</AppText>
-                      <AppText color={T.text2} style={st.line}>{`${r["period_name"]} • نُشرت ${fmtDate(r["published_at"])}${r["version"] > 1 ? ` • محدّثة (إصدار ${ltr(r["version"])})` : ""}`}</AppText>
+                      <AppText color={T.text2} style={st.line}>{tr("w11.304", { p0: r["period_name"], p1: fmtDate(r["published_at"]), p2: r["version"] > 1 ? tr("w11.305", { p0: ltr(r["version"]) }) : "" })}</AppText>
                     </View>
-                    {r["total"] != null ? <AppText weight="extrabold" color={T.ink} style={{ fontSize: 17 }}>{`${ltr(r["total"])} / ${ltr(r["max_total"])}`}</AppText> : <SBadge label="غير مكتمل" tone="muted" />}
+                    {r["total"] != null ? <AppText weight="extrabold" color={T.ink} style={{ fontSize: 17 }}>{`${ltr(r["total"])} / ${ltr(r["max_total"])}`}</AppText> : <SBadge label={tr("w11.283")} tone="muted" />}
                   </View>
                   <View style={{ marginTop: 8 }}>
                     {(r["items"] as Row[]).map((i, n) => (
@@ -72,7 +74,7 @@ export const StaffResults: React.FC<{ onBack: () => void }> = ({ onBack }) => {
                       </View>
                     ))}
                   </View>
-                  {r["note"] ? <View style={st.note}><AppText color={T.ink} style={st.line}>{`ملاحظة المعلم: ${r["note"]}`}</AppText></View> : null}
+                  {r["note"] ? <View style={st.note}><AppText color={T.ink} style={st.line}>{tr("w11.306", { p0: r["note"] })}</AppText></View> : null}
                   {r["change_note"] ? <AppText color="#6B7F79" style={[st.line, { marginTop: 4 }]}>{r["change_note"]}</AppText> : null}
                 </SCard>
               ))}

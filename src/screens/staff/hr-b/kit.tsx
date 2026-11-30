@@ -11,6 +11,7 @@ import { useAuth } from "../../../hooks/useAuth";
 import { useLoad } from "../../../hooks/useLoad";
 import { useExport } from "../../../components/staff/useExport";
 import { T } from "../../../theme/teacher";
+import { t as tr } from "../../../i18n";
 
 export { SBadge, SCard, SSection, StaffBtn, StaffActions, useRunner, useStaffAsk, useLoad, DateField, TimeField, TextField, Notice, AppText };
 
@@ -59,12 +60,12 @@ export function Pick({ label, value, options, onChange, placeholder }: { label: 
   return (
     <View style={{ gap: 6 }}>
       <AppText weight="semibold" color={T.ink} style={{ fontSize: 13 }}>{label}</AppText>
-      <Pressable accessibilityRole="button" accessibilityLabel={`${label}: ${cur?.label ?? placeholder ?? "اختر"}`} onPress={() => setOpen(true)} style={st.pick}>
-        <AppText weight="semibold" color={cur ? T.ink : "#8A9697"} style={{ flex: 1, fontSize: 14, textAlign: "right" }} numberOfLines={1}>{cur?.label ?? placeholder ?? "اختر"}</AppText>
+      <Pressable accessibilityRole="button" accessibilityLabel={`${label}: ${cur?.label ?? placeholder ?? tr("w11.1")}`} onPress={() => setOpen(true)} style={st.pick}>
+        <AppText weight="semibold" color={cur ? T.ink : "#8A9697"} style={{ flex: 1, fontSize: 14, textAlign: "right" }} numberOfLines={1}>{cur?.label ?? placeholder ?? tr("w11.1")}</AppText>
         <ChevronDown size={18} color="#0F5145" />
       </Pressable>
       <Modal visible={open} transparent animationType="slide" onRequestClose={() => setOpen(false)}>
-        <Pressable style={st.backdrop} onPress={() => setOpen(false)} accessibilityLabel="إغلاق">
+        <Pressable style={st.backdrop} onPress={() => setOpen(false)} accessibilityLabel={tr("w11.3")}>
           <Pressable style={st.sheet} onPress={() => undefined}>
             <View style={st.grab} />
             <AppText weight="extrabold" color={T.ink} style={{ fontSize: 16, lineHeight: 24 }}>{label}</AppText>
@@ -79,7 +80,7 @@ export function Pick({ label, value, options, onChange, placeholder }: { label: 
                 );
               })}
             </ScrollView>
-            <StaffBtn title="إغلاق" variant="secondary" onPress={() => setOpen(false)} />
+            <StaffBtn title={tr("w11.3")} variant="secondary" onPress={() => setOpen(false)} />
           </Pressable>
         </Pressable>
       </Modal>
@@ -96,11 +97,11 @@ export const Toggle: React.FC<{ label: string; value: boolean; onChange: (v: boo
 );
 
 /** نموذج في ورقة سفلية بدل صفحات/نوافذ النظام. */
-export function FormSheet({ open, title, desc, onClose, onSubmit, submitLabel = "حفظ", busy, canSubmit = true, children }: { open: boolean; title: string; desc?: string; onClose: () => void; onSubmit: () => void; submitLabel?: string; busy?: boolean; canSubmit?: boolean; children: React.ReactNode }) {
+export function FormSheet({ open, title, desc, onClose, onSubmit, submitLabel = tr("w11.17"), busy, canSubmit = true, children }: { open: boolean; title: string; desc?: string; onClose: () => void; onSubmit: () => void; submitLabel?: string; busy?: boolean; canSubmit?: boolean; children: React.ReactNode }) {
   return (
     <Modal visible={open} transparent animationType="slide" onRequestClose={onClose}>
       <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1 }}>
-        <Pressable style={st.backdrop} onPress={onClose} accessibilityLabel="إغلاق">
+        <Pressable style={st.backdrop} onPress={onClose} accessibilityLabel={tr("w11.3")}>
           <Pressable style={[st.sheet, { maxHeight: "90%" }]} onPress={() => undefined}>
             <View style={st.grab} />
             <AppText weight="extrabold" color={T.ink} style={{ fontSize: 16, lineHeight: 24 }}>{title}</AppText>
@@ -108,7 +109,7 @@ export function FormSheet({ open, title, desc, onClose, onSubmit, submitLabel = 
             <ScrollView keyboardShouldPersistTaps="handled" style={{ flexGrow: 0 }} contentContainerStyle={{ gap: 12, paddingBottom: 4 }}>{children}</ScrollView>
             <StaffActions>
               <StaffBtn title={submitLabel} disabled={busy || !canSubmit} onPress={onSubmit} />
-              <StaffBtn title="إلغاء" variant="secondary" onPress={onClose} />
+              <StaffBtn title={tr("w11.18")} variant="secondary" onPress={onClose} />
             </StaffActions>
           </Pressable>
         </Pressable>
@@ -124,11 +125,11 @@ export function HrPage<C>({ title, subtitle, onBack, load, locked, allowed, chil
   const c = q.data;
   return (
     <SSubPage title={title} subtitle={subtitle} onBack={onBack} refreshing={q.loading && !!c} onRefresh={q.reload}>
-      {!org ? <DataState empty emptyTitle="لا توجد مؤسسة مرتبطة بحسابك" emptyHint="هذا القسم يعمل على مستوى المؤسسة." />
+      {!org ? <DataState empty emptyTitle={tr("w11.1167")} emptyHint={tr("w11.1168")} />
         : q.loading && !c ? <DataState loading />
         : q.error || !c ? <DataState error onRetry={q.reload} />
-        : locked?.(c) ? <Locked title="غير مفعّل لمؤسستك" text="هذا القسم معلّق من مالك المنصة. بياناته محفوظة، ويعود الوصول عند إعادة تفعيله." />
-        : !allowed(c) ? <Locked title="ليست لديك صلاحية لهذه الصفحة في السياق الحالي." text="بدّل الدور أو المدرسة من حسابك." />
+        : locked?.(c) ? <Locked title={tr("w11.1169")} text={tr("w11.1170")} />
+        : !allowed(c) ? <Locked title={tr("w11.663")} text={tr("w11.664")} />
         : children(c, q.reload, org)}
     </SSubPage>
   );
@@ -145,7 +146,7 @@ export const Locked: React.FC<{ title: string; text: string }> = ({ title, text 
 );
 
 /** قائمة محمَّلة بنفس حالات StaffList مع إعادة تحميل يدوية. */
-export const ReadOnlyNote: React.FC<{ children?: React.ReactNode }> = ({ children }) => <Notice tone="info">{children ?? "عرض فقط."}</Notice>;
+export const ReadOnlyNote: React.FC<{ children?: React.ReactNode }> = ({ children }) => <Notice tone="info">{children ?? tr("w11.1171")}</Notice>;
 
 export const toneOf = (s: string): BadgeTone => (s === "approved" || s === "active" || s === "paid" || s === "posted" || s === "closed" || s === "present" || s === "available" ? "mint" : s.startsWith("pending") || s === "late" || s === "incomplete" || s === "requested" || s === "draft" || s === "expiring" || s === "finance_review" || s === "assigned" ? "amber" : s === "rejected" || s === "returned" || s === "absent" || s === "lost" || s === "damaged" ? "danger" : "muted");
 
@@ -166,7 +167,7 @@ const st = StyleSheet.create({
 });
 
 /** تصدير جدول (Excel / PDF / CSV) بنفس أعمدة الويب؛ يظهر فقط عند وجود صلاحية التصدير وصفوف. */
-export const ExportBar: React.FC<{ title: string; head: string[]; rows: (string | number | null | undefined)[][]; notes?: string[]; show?: boolean; label?: string }> = ({ title, head, rows, notes, show = true, label = "تصدير" }) => {
+export const ExportBar: React.FC<{ title: string; head: string[]; rows: (string | number | null | undefined)[][]; notes?: string[]; show?: boolean; label?: string }> = ({ title, head, rows, notes, show = true, label = tr("w11.1145") }) => {
   const { exportTable, node } = useExport();
   if (!show || !rows.length) return null;
   return <><StaffActions><StaffBtn title={label} variant="ghost" onPress={() => void exportTable(title, head, rows.map((r) => r.map((v) => (v === null || v === undefined ? "" : v))), notes)} /></StaffActions>{node}</>;

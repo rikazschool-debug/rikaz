@@ -1,3 +1,4 @@
+import { t as tr } from "../../../i18n";
 /** تنسيق السنة الدراسية «1448/1449 هـ» (web: lib/academic-year.ts). الاسم المخزّن لا يتغير. */
 export function formatAcademicYear(name: string | null | undefined): string {
   const raw = String(name ?? "").trim();
@@ -6,7 +7,7 @@ export function formatAcademicYear(name: string | null | undefined): string {
   if (first == null) return raw;
   const hijri = first < 1700;
   const second = nums[1] != null && nums[1] === first + 1 ? nums[1] : first + 1;
-  return `${first}/${second} ${hijri ? "هـ" : "م"}`;
+  return `${first}/${second} ${hijri ? tr("w11.307") : tr("w11.308")}`;
 }
 /** أرقام/تواريخ داخل نص عربي تُعزل LTR. */
 export const ltr = (s: string | number | null | undefined) => `\u2066${s ?? "—"}\u2069`;

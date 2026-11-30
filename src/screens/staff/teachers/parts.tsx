@@ -5,12 +5,13 @@ import { AppText } from "../../../components/ui";
 import { fetchPresence, type Presence } from "../../../api/staff-teachers";
 import { lastSeenText } from "../../../hooks/usePresence";
 import type { StaffTone } from "../../../components/staff/StaffKit";
+import { t as tr } from "../../../i18n";
 
 /** ورقة سفلية عامة للنماذج (بدل النوافذ المنبثقة للنظام). */
 export const FormSheet: React.FC<{ visible: boolean; title: string; onClose: () => void; children: React.ReactNode }> = ({ visible, title, onClose, children }) => (
   <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
     <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={st.fill}>
-      <Pressable style={st.backdrop} onPress={onClose} accessibilityLabel="إغلاق">
+      <Pressable style={st.backdrop} onPress={onClose} accessibilityLabel={tr("w11.3")}>
         <Pressable style={st.sheet} onPress={() => undefined}>
           <View style={st.grab} />
           <AppText weight="extrabold" color="#0F2A25" style={st.title}>{title}</AppText>
@@ -37,12 +38,12 @@ export const FilterButton: React.FC<{ label: string; options: FilterOpt[]; value
         <AppText weight="bold" color={on ? "#0F5145" : "#4E6760"} numberOfLines={1} style={{ fontSize: 12.5, lineHeight: 18, maxWidth: 160 }}>{label}{on ? ` · ${multi && names.length > 1 ? `${names.length}` : names[0]}` : ""}</AppText>
       </Pressable>
       <Modal visible={open} transparent animationType="slide" onRequestClose={() => setOpen(false)}>
-        <Pressable style={st.backdrop} onPress={() => setOpen(false)} accessibilityLabel="إغلاق">
+        <Pressable style={st.backdrop} onPress={() => setOpen(false)} accessibilityLabel={tr("w11.3")}>
           <Pressable style={[st.sheet, { maxHeight: "75%" }]} onPress={() => undefined}>
             <View style={st.grab} />
             <AppText weight="extrabold" color="#0F2A25" style={st.title}>{label}</AppText>
             <ScrollView style={{ flexGrow: 0 }}>
-              {options.length === 0 ? <AppText color="#6B7F79" style={{ fontSize: 13, paddingVertical: 10 }}>لا توجد خيارات</AppText> : null}
+              {options.length === 0 ? <AppText color="#6B7F79" style={{ fontSize: 13, paddingVertical: 10 }}>{tr("w11.1248")}</AppText> : null}
               {options.map((o) => {
                 const sel = (multi ? draft : value).includes(o.value);
                 return (
@@ -54,8 +55,8 @@ export const FilterButton: React.FC<{ label: string; options: FilterOpt[]; value
               })}
             </ScrollView>
             <View style={st.actions}>
-              {multi ? <Pressable accessibilityRole="button" onPress={() => { onChange(draft); setOpen(false); }} style={[st.btn, { backgroundColor: "#0F5145" }]}><AppText weight="bold" color="#FFFFFF" style={st.btnT}>تطبيق</AppText></Pressable> : null}
-              <Pressable accessibilityRole="button" onPress={() => { onChange([]); setOpen(false); }} style={[st.btn, { backgroundColor: "#E6F3EE" }]}><AppText weight="bold" color="#0F5145" style={st.btnT}>مسح</AppText></Pressable>
+              {multi ? <Pressable accessibilityRole="button" onPress={() => { onChange(draft); setOpen(false); }} style={[st.btn, { backgroundColor: "#0F5145" }]}><AppText weight="bold" color="#FFFFFF" style={st.btnT}>{tr("w11.1143")}</AppText></Pressable> : null}
+              <Pressable accessibilityRole="button" onPress={() => { onChange([]); setOpen(false); }} style={[st.btn, { backgroundColor: "#E6F3EE" }]}><AppText weight="bold" color="#0F5145" style={st.btnT}>{tr("w11.1249")}</AppText></Pressable>
             </View>
           </Pressable>
         </Pressable>
@@ -66,8 +67,8 @@ export const FilterButton: React.FC<{ label: string; options: FilterOpt[]; value
 
 /** شارات حالة الاتصال (edu_staff_presence): الخادم يحدد الاتصال. */
 export function presenceChips(p: Presence | undefined): { label: string; tone: StaffTone }[] {
-  if (!p) return [{ label: "حالة الاتصال غير متاحة", tone: "muted" }];
-  return p.online ? [{ label: "متصل", tone: "mint" }] : [{ label: "غير متصل", tone: "muted" }, { label: lastSeenText(p.last_seen), tone: "muted" }];
+  if (!p) return [{ label: tr("w11.1250"), tone: "muted" }];
+  return p.online ? [{ label: tr("w11.570"), tone: "mint" }] : [{ label: tr("w11.1251"), tone: "muted" }, { label: lastSeenText(p.last_seen), tone: "muted" }];
 }
 
 /** حالة الاتصال تُحدَّث كل 30 ثانية كما في الويب. */

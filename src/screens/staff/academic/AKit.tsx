@@ -8,6 +8,7 @@ import { StaffActions, StaffBtn, StaffList, StaffRow, useRunner, useStaffAsk, ty
 import { COLORS } from "../../../theme/tokens";
 import { T } from "../../../theme/teacher";
 import { PAGE, type Row } from "../../../api/staff-academic";
+import { t as tr } from "../../../i18n";
 
 export type Opt = { value: string; label: string };
 
@@ -19,9 +20,9 @@ export function PickField({ label, value, options, onChange, placeholder, disabl
   return (
     <View style={st.field}>
       <AppText variant="label" color={COLORS.foreground}>{label}{required ? " *" : ""}</AppText>
-      <Pressable accessibilityRole="button" accessibilityLabel={`${label}: ${cur?.label ?? "اختر"}`} accessibilityState={{ disabled: !!disabled }} disabled={disabled}
-        onPress={() => choose(label, opts, onChange, (v) => (v === "" ? "بدون" : options.find((o) => o.value === v)?.label ?? v), value)} style={[st.box, disabled && { opacity: 0.55 }]}>
-        <AppText weight="semibold" color={cur ? COLORS.foreground : "#8A9697"} style={st.boxText} numberOfLines={1}>{cur?.label ?? placeholder ?? "اختر"}</AppText>
+      <Pressable accessibilityRole="button" accessibilityLabel={`${label}: ${cur?.label ?? tr("w11.1")}`} accessibilityState={{ disabled: !!disabled }} disabled={disabled}
+        onPress={() => choose(label, opts, onChange, (v) => (v === "" ? tr("w11.2") : options.find((o) => o.value === v)?.label ?? v), value)} style={[st.box, disabled && { opacity: 0.55 }]}>
+        <AppText weight="semibold" color={cur ? COLORS.foreground : "#8A9697"} style={st.boxText} numberOfLines={1}>{cur?.label ?? placeholder ?? tr("w11.1")}</AppText>
         <ChevronDown size={18} color="#0F5145" />
       </Pressable>
       {node}
@@ -53,7 +54,7 @@ export function FormSheet({ visible, title, onClose, children }: { visible: bool
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1 }}>
-        <Pressable style={st.backdrop} onPress={onClose} accessibilityLabel="إغلاق">
+        <Pressable style={st.backdrop} onPress={onClose} accessibilityLabel={tr("w11.3")}>
           <Pressable style={st.sheet} onPress={() => undefined}>
             <View style={st.grab} />
             <AppText weight="extrabold" color={T.ink} style={{ fontSize: 16, lineHeight: 24 }}>{title}</AppText>
@@ -95,7 +96,7 @@ export function FieldsForm({ fields, values, setValues }: { fields: FieldDef[]; 
 
 /** يحوّل قيم النموذج إلى حمولة الكتابة كما في الويب. أول خطأ إلزامي يعاد برسالة عربية. */
 export function buildPayload(fields: FieldDef[], v: Row): { out: Row } | { error: string } {
-  for (const f of fields) if (f.required && (v[f.key] === undefined || v[f.key] === "" || v[f.key] === null)) return { error: `حقل «${f.label}» مطلوب` };
+  for (const f of fields) if (f.required && (v[f.key] === undefined || v[f.key] === "" || v[f.key] === null)) return { error: tr("w11.4", { label: f.label }) };
   const out: Row = {};
   for (const f of fields) {
     if (f.transient) continue;
@@ -149,21 +150,21 @@ export function CrudSection(p: CrudProps) {
     if ("error" in b) return setFormErr(b.error);
     setFormErr(null);
     const id = editing && editing !== "new" ? (editing["id"] as string) : null;
-    await run(() => p.save(id, b.out), "تم الحفظ", () => { setEditing(null); reload(); });
+    await run(() => p.save(id, b.out), tr("w11.5"), () => { setEditing(null); reload(); });
   };
   const del = async (r: Row) => {
     if (!p.remove) return;
-    if (!(await ask.confirm("تأكيد الحذف؟", "لن يُحذف السجل إن كان مرتبطًا بسجلات أخرى.", "حذف"))) return;
-    await run(() => p.remove!(r), "تم الحذف", reload);
+    if (!(await ask.confirm(tr("w11.6"), tr("w11.7"), tr("w11.8")))) return;
+    await run(() => p.remove!(r), tr("w11.9"), reload);
   };
   return (
     <View style={{ gap: 10 }}>
       <View style={st.titleRow}>
         <AppText weight="extrabold" color={T.ink} style={{ fontSize: 15.5, lineHeight: 24, flex: 1 }}>{p.title}</AppText>
-        {p.canCreate ? <StaffBtn title="إضافة" onPress={() => openForm("new")} /> : null}
+        {p.canCreate ? <StaffBtn title={tr("w11.10")} onPress={() => openForm("new")} /> : null}
       </View>
       {p.hint ? <AppText color="#6B7F79" style={{ fontSize: 12, lineHeight: 18 }}>{p.hint}</AppText> : null}
-      {!p.canEdit && !p.canCreate ? <Notice tone="info">عرض فقط</Notice> : null}
+      {!p.canEdit && !p.canCreate ? <Notice tone="info">{tr("w11.11")}</Notice> : null}
       {p.header}
       {p.searchPlaceholder ? <SSearch value={search} onChange={setSearch} placeholder={p.searchPlaceholder} label={p.searchPlaceholder} /> : null}
       {editing ? null : node}
@@ -174,21 +175,21 @@ export function CrudSection(p: CrudProps) {
             {p.canEdit || p.canDelete || p.extraActions ? (
               <StaffActions>
                 {p.extraActions?.(r, reload)}
-                {p.canEdit ? <StaffBtn title="تعديل" variant="secondary" disabled={busy} onPress={() => openForm(r)} /> : null}
-                {p.canDelete ? <StaffBtn title="حذف" variant="ghost" disabled={busy} onPress={() => void del(r)} /> : null}
+                {p.canEdit ? <StaffBtn title={tr("w11.12")} variant="secondary" disabled={busy} onPress={() => openForm(r)} /> : null}
+                {p.canDelete ? <StaffBtn title={tr("w11.8")} variant="ghost" disabled={busy} onPress={() => void del(r)} /> : null}
               </StaffActions>
             ) : null}
           </StaffRow>
         );
       }} />
-      {more && !loading ? <StaffBtn title="عرض المزيد" variant="secondary" onPress={() => void loadMore()} /> : null}
-      <FormSheet visible={!!editing} title={editing === "new" ? `${p.formTitle ?? p.title} — إضافة` : `${p.formTitle ?? p.title} — تعديل`} onClose={() => !busy && setEditing(null)}>
+      {more && !loading ? <StaffBtn title={tr("w11.13")} variant="secondary" onPress={() => void loadMore()} /> : null}
+      <FormSheet visible={!!editing} title={editing === "new" ? tr("w11.14", { p0: p.formTitle ?? p.title }) : tr("w11.15", { p0: p.formTitle ?? p.title })} onClose={() => !busy && setEditing(null)}>
         <FieldsForm fields={p.fields} values={values} setValues={setValues} />
         {formErr ? <Notice tone="error">{formErr}</Notice> : null}
         {node}
         <StaffActions>
-          <StaffBtn title={busy ? "جارٍ الحفظ…" : "حفظ"} disabled={busy} onPress={() => void submit()} />
-          <StaffBtn title="إلغاء" variant="secondary" disabled={busy} onPress={() => setEditing(null)} />
+          <StaffBtn title={busy ? tr("w11.16") : tr("w11.17")} disabled={busy} onPress={() => void submit()} />
+          <StaffBtn title={tr("w11.18")} variant="secondary" disabled={busy} onPress={() => setEditing(null)} />
         </StaffActions>
       </FormSheet>
       {ask.node}

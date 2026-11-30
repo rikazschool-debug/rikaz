@@ -13,9 +13,11 @@ import { useLoad } from "../../../hooks/useLoad";
 import { fetchDirectory, fetchDirectoryTools, fetchHrIdentity, updateDirectory, type DirectoryRow, type StaffTools } from "../../../api/staff-teachers";
 import { ACCOUNT_LABEL, staffCounts } from "../../../lib/staffCaps.teachers";
 import { FilterButton, FormSheet, ltr, presenceChips, usePresenceMap, type FilterOpt } from "./parts";
+import { t as tr } from "../../../i18n";
+import { lz } from "../../../i18n/lazy";
 
 type FKey = "department" | "job_title" | "assignment_note" | "tag" | "account";
-const FILTERS: [FKey, string, string][] = [["department", "القسم", "بلا قسم"], ["job_title", "المسمى الوظيفي", "بلا مسمى وظيفي"], ["assignment_note", "الإسناد", "بلا إسناد"], ["tag", "الوسوم", ""], ["account", "حالة حساب الدخول", ""]];
+const FILTERS: [FKey, string, string][] = lz([["department", "§w11.126", "§w11.1173"], ["job_title", "§w11.1174", "§w11.1175"], ["assignment_note", "§w11.1176", "§w11.1177"], ["tag", "§w11.1178", ""], ["account", "§w11.1179", ""]]);
 const NONE = "__null";
 const nf = new Intl.NumberFormat("ar-SA");
 
@@ -60,7 +62,7 @@ export const StaffDirectoryView: React.FC<{ school: string; idView: boolean }> =
   return (
     <>
       {node}
-      <AppText color="#6B7F79" style={{ fontSize: 12.5, lineHeight: 19 }}>الكادر التابع لمدرستك من سجلات الموارد البشرية، كل موظف مرة واحدة مع حالة حساب الدخول.</AppText>
+      <AppText color="#6B7F79" style={{ fontSize: 12.5, lineHeight: 19 }}>{tr("w11.1180")}</AppText>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
         {Object.entries(counts).map(([label, n]) => (
           <View key={label} style={{ width: "48.5%" }}>
@@ -68,40 +70,40 @@ export const StaffDirectoryView: React.FC<{ school: string; idView: boolean }> =
           </View>
         ))}
       </View>
-      <SSearch value={s} onChange={setS} placeholder="بحث في الكادر" label="بحث في الكادر" />
+      <SSearch value={s} onChange={setS} placeholder={tr("w11.1181")} label={tr("w11.1181")} />
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
         {FILTERS.filter(([k]) => k !== "tag" || tagView).map(([k, label, empty]) => (
           <FilterButton key={k} multi label={label} options={options(k, empty)} value={filters[k] ?? []} onChange={(v) => setFilters((o) => ({ ...o, [k]: v }))} />
         ))}
       </View>
-      {tools.error ? <Notice tone="error">تعذّر تحميل الوسوم وإجراءات التعديل. <AppText weight="bold" color="#0F5145" onPress={tools.reload}>إعادة المحاولة</AppText></Notice> : null}
-      {idView && ident.error ? <Notice tone="error">تعذّر تحميل الهويات. <AppText weight="bold" color="#0F5145" onPress={ident.reload}>إعادة المحاولة</AppText></Notice> : null}
-      {T && !anyEdit ? <Notice>عرض فقط: لا تملك صلاحية تعديل الإسناد أو الوسوم.</Notice> : null}
+      {tools.error ? <Notice tone="error">{tr("w11.1182")} <AppText weight="bold" color="#0F5145" onPress={tools.reload}>{tr("w11.1183")}</AppText></Notice> : null}
+      {idView && ident.error ? <Notice tone="error">{tr("w11.1184")} <AppText weight="bold" color="#0F5145" onPress={ident.reload}>{tr("w11.1183")}</AppText></Notice> : null}
+      {T && !anyEdit ? <Notice>{tr("w11.1185")}</Notice> : null}
       {pk.length > 0 ? (
         <SCard>
-          <AppText weight="bold" color="#0F2A25" style={{ fontSize: 13.5, lineHeight: 21, marginBottom: 8 }}>المحددون: {nf.format(pk.length)}</AppText>
+          <AppText weight="bold" color="#0F2A25" style={{ fontSize: 13.5, lineHeight: 21, marginBottom: 8 }}>{tr("w11.1186")} {nf.format(pk.length)}</AppText>
           <StaffActions>
-            {canAssign ? <StaffBtn title="الإسناد" variant="secondary" disabled={busy} onPress={() => setMode("assignment")} /> : null}
-            {canTags ? <StaffBtn title="الوسوم" variant="secondary" disabled={busy} onPress={() => setMode("tags")} /> : null}
-            <StaffBtn title="إلغاء التحديد" variant="ghost" onPress={() => setPicked([])} />
+            {canAssign ? <StaffBtn title={tr("w11.1176")} variant="secondary" disabled={busy} onPress={() => setMode("assignment")} /> : null}
+            {canTags ? <StaffBtn title={tr("w11.1178")} variant="secondary" disabled={busy} onPress={() => setMode("tags")} /> : null}
+            <StaffBtn title={tr("w11.1187")} variant="ghost" onPress={() => setPicked([])} />
           </StaffActions>
         </SCard>
       ) : anyEdit && rows.length > 0 ? (
-        <StaffActions><StaffBtn title="تحديد الكادر المعروض" variant="ghost" onPress={() => setPicked(rows.filter(editable).map((r) => r.employee_id))} /></StaffActions>
+        <StaffActions><StaffBtn title={tr("w11.1188")} variant="ghost" onPress={() => setPicked(rows.filter(editable).map((r) => r.employee_id))} /></StaffActions>
       ) : null}
-      <SSection title="الكادر" />
-      <StaffList loading={dir.loading} error={dir.error} rows={rows} emptyTitle={all.length ? "لا نتائج مطابقة" : "لا يوجد موظفون مكلّفون بهذه المدرسة في الموارد البشرية"} onRetry={reloadAll} render={(r) => {
+      <SSection title={tr("w11.1189")} />
+      <StaffList loading={dir.loading} error={dir.error} rows={rows} emptyTitle={all.length ? tr("w11.1190") : tr("w11.1191")} onRetry={reloadAll} render={(r) => {
         const on = picked.includes(r.employee_id);
         const tg = tagView ? tagsOf(r.employee_id) : [];
         return (
           <StaffRow key={r.employee_id} icon={on ? Check : r.kind === "تعليمي" ? Users : UserRound} tone={on ? "blue" : r.account === "linked" ? "mint" : "muted"} title={r.full_name}
             onPress={anyEdit && editable(r) ? () => toggle(r.employee_id) : undefined}
-            lines={[`الرقم الوظيفي: ${ltr(r.employee_no)}`, idView ? `الهوية: ${ltr(idOf(r))}` : null, `الجوال: ${ltr(r.phone)}`, `القسم: ${r.department || "—"} · المسمى: ${r.job_title || "—"}`, `الإسناد: ${r.assignment_note || "—"}`]}
+            lines={[tr("w11.1192", { p0: ltr(r.employee_no) }), idView ? tr("w11.1193", { p0: ltr(idOf(r)) }) : null, tr("w11.1194", { p0: ltr(r.phone) }), tr("w11.1195", { p0: r.department || "—", p1: r.job_title || "—" }), tr("w11.1196", { p0: r.assignment_note || "—" })]}
             chips={[{ label: ACCOUNT_LABEL[r.account], tone: r.account === "linked" ? "mint" : "muted" }, ...tg.map((t) => ({ label: t.name, tone: "violet" as const })), ...presenceChips(presence?.get(r.employee_id))]} />
         );
       }} />
       <SheetAction school={school} mode={mode} ids={pk.map((r) => r.employee_id)} initial={pk.length === 1 ? pk[0]?.assignment_note ?? "" : ""} tags={tagOpts} busy={busy}
-        onClose={() => setMode(null)} onDo={async (fn) => { let n = 0; const ok = await run(async () => { n = await fn(); }, "", () => { setMode(null); setPicked([]); reloadAll(); }); if (ok) setMsg({ tone: "success", t: `حُفظ التغيير لـ ${nf.format(n)} من الكادر` }); return ok; }} />
+        onClose={() => setMode(null)} onDo={async (fn) => { let n = 0; const ok = await run(async () => { n = await fn(); }, "", () => { setMode(null); setPicked([]); reloadAll(); }); if (ok) setMsg({ tone: "success", t: tr("w11.1197", { p0: nf.format(n) }) }); return ok; }} />
       {ask.node}
     </>
   );
@@ -119,20 +121,20 @@ const SheetAction: React.FC<{ school: string; mode: "assignment" | "tags" | null
   const valid = assignment ? reason.trim().length >= 3 : choices.some((t) => t.id === tag);
   const save = () => onDo(() => (assignment ? updateDirectory(school, ids, { action: "assignment", value: value.trim(), reason: reason.trim() }) : updateDirectory(school, ids, { action: op, tag })));
   return (
-    <FormSheet visible={!!mode} title={assignment ? "تعديل الإسناد" : "إدارة الوسوم"} onClose={() => { if (!busy) onClose(); }}>
-      <AppText color="#6B7F79" style={{ fontSize: 12.5, lineHeight: 19 }}>{ids.length} من الكادر المحدد{assignment ? " · يُحفظ في البيانات الوظيفية للموظف. اتركه فارغًا لمسحه." : ""}</AppText>
+    <FormSheet visible={!!mode} title={assignment ? tr("w11.1198") : tr("w11.1199")} onClose={() => { if (!busy) onClose(); }}>
+      <AppText color="#6B7F79" style={{ fontSize: 12.5, lineHeight: 19 }}>{ids.length} {tr("w11.1200")}{assignment ? tr("w11.1201") : ""}</AppText>
       {assignment ? (
         <>
-          <TextField label="الإسناد الجديد" value={value} onChangeText={setValue} maxLength={500} />
-          <TextField label="سبب التعديل" value={reason} onChangeText={setReason} maxLength={500} />
+          <TextField label={tr("w11.1202")} value={value} onChangeText={setValue} maxLength={500} />
+          <TextField label={tr("w11.1203")} value={reason} onChangeText={setReason} maxLength={500} />
         </>
       ) : (
         <>
-          <SelectField label="الإجراء" value={op} options={[{ value: "tag_add", label: "إضافة وسم" }, { value: "tag_remove", label: "إزالة وسم" }]} onChange={(v) => { setOp(v === "tag_remove" ? "tag_remove" : "tag_add"); setTag(""); }} />
-          <SelectField label="الوسم" value={tag || null} placeholder={choices.length ? "اختر الوسم" : "لا توجد وسوم متاحة"} options={choices.map((t) => ({ value: t.id, label: t.name }))} onChange={setTag} />
+          <SelectField label={tr("w11.1204")} value={op} options={[{ value: "tag_add", label: tr("w11.1205") }, { value: "tag_remove", label: tr("w11.1206") }]} onChange={(v) => { setOp(v === "tag_remove" ? "tag_remove" : "tag_add"); setTag(""); }} />
+          <SelectField label={tr("w11.1207")} value={tag || null} placeholder={choices.length ? tr("w11.1208") : tr("w11.1209")} options={choices.map((t) => ({ value: t.id, label: t.name }))} onChange={setTag} />
         </>
       )}
-      <StaffActions><StaffBtn title={busy ? "جارٍ الحفظ…" : "حفظ"} disabled={!valid || busy} onPress={() => void save()} /><StaffBtn title="إلغاء" variant="secondary" disabled={busy} onPress={onClose} /></StaffActions>
+      <StaffActions><StaffBtn title={busy ? tr("w11.16") : tr("w11.17")} disabled={!valid || busy} onPress={() => void save()} /><StaffBtn title={tr("w11.18")} variant="secondary" disabled={busy} onPress={onClose} /></StaffActions>
     </FormSheet>
   );
 };

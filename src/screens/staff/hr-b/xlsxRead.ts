@@ -3,6 +3,7 @@
 import * as DocumentPicker from "expo-document-picker";
 import * as FileSystem from "expo-file-system";
 import { strFromU8, unzipSync } from "fflate";
+import { t as tr } from "../../../i18n";
 
 export type PickedSheet = { name: string; rows: string[][] };
 const MAX = 5 * 1024 * 1024;
@@ -62,11 +63,11 @@ export async function pickSheet(): Promise<PickedSheet | null> {
   const r = await DocumentPicker.getDocumentAsync({ type: ["application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "application/vnd.ms-excel", "text/csv", "text/comma-separated-values"], copyToCacheDirectory: true });
   const a = r.canceled ? null : r.assets?.[0];
   if (!a) return null;
-  if ((a.size ?? 0) > MAX) throw new Error("الحد الأقصى لحجم الملف 5 ميجابايت");
+  if ((a.size ?? 0) > MAX) throw new Error(tr("w11.1172"));
   try {
     const f = new FileSystem.File(a.uri);
     const isCsv = /\.csv$/i.test(a.name) || (a.mimeType ?? "").includes("csv");
     if (isCsv) return { name: a.name, rows: parseCsv(await f.text()) };
     return { name: a.name, rows: parseXlsx(await f.bytes()) };
-  } catch { throw new Error("تعذّر قراءة الملف"); }
+  } catch { throw new Error(tr("w11.437")); }
 }
