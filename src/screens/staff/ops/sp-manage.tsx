@@ -5,19 +5,22 @@ import { AppText, TextField } from "../../../components/ui";
 import { StaffBtn as Button, useRunner, useStaffAsk } from "../../../components/staff/StaffKit";
 import { useLoad } from "../../../hooks/useLoad";
 import { orgSchools, supportAction, supportEscalate, supportRouteDepartments, supportSetDepartment, type Row } from "../../../api/staff-ops";
-import { T } from "../../../theme/teacher";
+import { useTheme } from "../../../theme/ThemeProvider";
+import { useT } from "../../../i18n";
 import { OpCheck, OpPanel, ltr, newKey } from "./shared";
 import { SpRoutePicker, type SpRouteCand } from "./sp-route";
 import { useChoose } from "../../../components/ChoiceSheet";
 
 export function SpManagePanel({ d, onChange }: { d: Row; onChange: () => void }) {
-  const t = d.ticket as Row;
+  const tr = useT();
+  const th = useTheme();
+  const tk = d.ticket as Row;
   const can = d.can as Row;
-  const open = !["closed", "cancelled"].includes(t.status);
+  const open = !["closed", "cancelled"].includes(tk.status);
   const [who, setWho] = useState<SpRouteCand | null>(null);
-  const [dept, setDept] = useState<string>(t.department_id ?? "");
-  const depts = useLoad(() => (can.assign ? supportRouteDepartments(String(t.school_id), String(t.id)) : Promise.resolve([] as Row[])), [can.assign, t.school_id, t.id]);
-  const curDept = (depts.data ?? []).find((x) => x.id === t.department_id)?.name as string | undefined;
+  const [dept, setDept] = useState<string>(tk.department_id ?? "");
+  const depts = useLoad(() => (can.assign ? supportRouteDepartments(String(tk.school_id), String(tk.id)) : Promise.resolve([] as Row[])), [can.assign, tk.school_id, tk.id]);
+  const curDept = (depts.data ?? []).find((x) => x.id === tk.department_id)?.name as string | undefined;
   const [branch, setBranch] = useState("");
   const [xOn, setXOn] = useState(false);
   const [xBranch, setXBranch] = useState("");
@@ -29,53 +32,53 @@ export function SpManagePanel({ d, onChange }: { d: Row; onChange: () => void })
   const { run, node } = useRunner();
   const ask = useStaffAsk();
   const [choose, chooseNode] = useChoose();
-  const branches = useLoad(() => (can.transfer ? orgSchools(String(t.org_id), true) : Promise.resolve([] as Row[])), [can.transfer, t.org_id]);
+  const branches = useLoad(() => (can.transfer ? orgSchools(String(tk.org_id), true) : Promise.resolve([] as Row[])), [can.transfer, tk.org_id]);
 
   const action = (a: string, value: string | null, r: string | null) =>
     run(async () => {
-      await supportAction(String(t.id), a, Number(t.rev), r, value);
+      await supportAction(String(tk.id), a, Number(tk.rev), r, value);
       setWho(null); setXWho(null); setXOn(false); setBranch(""); setReason("");
       onChange();
-    }, "تم");
+    }, tr("sp.mg.done"));
   const escalate = () =>
     run(async () => {
       if (!esc) return;
-      await supportEscalate(String(t.id), esc.title, esc.body, escKey);
+      await supportEscalate(String(tk.id), esc.title, esc.body, escKey);
       setEsc(null); setEscKey(newKey());
       onChange();
-    }, "أُرسلت تذكرة إلى دعم المنصة");
+    }, tr("sp.mg.escSent"));
   const saveDept = () =>
     run(async () => {
-      await supportSetDepartment(String(t.id), dept || null, Number(t.rev));
+      await supportSetDepartment(String(tk.id), dept || null, Number(tk.rev));
       onChange();
-    }, "حُدّث القسم");
+    }, tr("sp.mg.deptSaved"));
 
   if (!open || !(can.assign || can.transfer || can.escalate)) return null;
-  const otherBranches = (branches.data ?? []).filter((s) => s.id !== t.school_id);
+  const otherBranches = (branches.data ?? []).filter((s) => s.id !== tk.school_id);
 
   return (
-    <OpPanel title="الإسناد والتحويل">
+    <OpPanel title={tr("sp.mg.panel")}>
       {node}
       {can.assign ? (
         <View style={{ gap: 8 }}>
-          <AppText variant="label" color={T.ink}>إسناد المعالجة لشخص <AppText variant="micro" color={T.text2}>— يرى هذه التذكرة فقط، وتُسحب صلاحيته فور تغيير المسؤول</AppText></AppText>
-          <AppText variant="micro" color={T.text2}>القسم الموجّه إليه حاليًا: {curDept ?? "بدون قسم"} — اختيار القسم لا يمنح أفراده الاطلاع على التذكرة.</AppText>
-          <SpRoutePicker school={String(t.school_id)} ticket={String(t.id)} dept={dept} onDept={setDept} who={who} onWho={setWho} />
-          <View style={st.row}>
-            <Button title="إسناد" disabled={!who} onPress={() => void action("assign", who!.user_id, null)} />
-            {(dept || null) !== (t.department_id ?? null) ? <Button title="حفظ القسم الموجّه إليه" variant="secondary" onPress={() => void saveDept()} /> : null}
-            {t.assignee ? <Button title="سحب الإسناد" variant="secondary" onPress={() => void (async () => { if (await ask.confirm("سحب الإسناد من المسؤول الحالي؟")) void action("assign", "", null); })()} /> : null}
+          <AppText variant="label" color={th.s.ink}>{tr("sp.mg.assignLabel")} <AppText variant="micro" color={th.s.text2}>{tr("sp.mg.assignNote")}</AppText></AppText>
+          <AppText variant="micro" color={th.s.text2}>{tr("sp.mg.curDept", { v: curDept ?? tr("sp.mg.noDept") })}</AppText>
+          <SpRoutePicker school={String(tk.school_id)} ticket={String(tk.id)} dept={dept} onDept={setDept} who={who} onWho={setWho} />
+          <View style={st(th).row}>
+            <Button title={tr("sp.mg.assign")} disabled={!who} onPress={() => void action("assign", who!.user_id, null)} />
+            {(dept || null) !== (tk.department_id ?? null) ? <Button title={tr("sp.mg.saveDept")} variant="secondary" onPress={() => void saveDept()} /> : null}
+            {tk.assignee ? <Button title={tr("sp.mg.unassign")} variant="secondary" onPress={() => void (async () => { if (await ask.confirm(tr("sp.mg.unassignConfirm"))) void action("assign", "", null); })()} /> : null}
           </View>
           {can.transfer ? (
-            <View style={st.xbox}>
-              <OpCheck label="إسناد لمختص من فرع آخر" checked={xOn} onChange={(v) => { setXOn(v); setXBranch(""); setXWho(null); setXDept(""); }} />
+            <View style={st(th).xbox}>
+              <OpCheck label={tr("sp.mg.xToggle")} checked={xOn} onChange={(v) => { setXOn(v); setXBranch(""); setXWho(null); setXDept(""); }} />
               {xOn ? (
                 <>
-                  <AppText variant="micro" color={T.text2}>تبقى التذكرة في فرعها الحالي، ويُسجَّل الإسناد بين الفروع في سجل التذكرة. الخادم يتحقق من صلاحيتك للإحالة إلى الفرع المختار.</AppText>
-                  <Button title={xBranch ? String(otherBranches.find((s) => s.id === xBranch)?.name ?? "—") : "اختر الفرع"} variant="secondary"
-                    onPress={() => choose("فرع المختص", otherBranches.map((s) => String(s.name)), (l) => { const s = otherBranches.find((x) => x.name === l); setXBranch(s ? String(s.id) : ""); setXWho(null); setXDept(""); })} />
-                  {xBranch ? <SpRoutePicker school={xBranch} ticket={String(t.id)} dept={xDept} onDept={setXDept} who={xWho} onWho={setXWho} /> : null}
-                  <Button title="إسناد للمختص من الفرع الآخر" disabled={!xWho} onPress={() => void action("assign", xWho!.user_id, null)} />
+                  <AppText variant="micro" color={th.s.text2}>{tr("sp.mg.xNote")}</AppText>
+                  <Button title={xBranch ? String(otherBranches.find((s) => s.id === xBranch)?.name ?? "—") : tr("sp.mg.pickBranch")} variant="secondary"
+                    onPress={() => choose(tr("sp.mg.xBranchTitle"), otherBranches.map((s) => String(s.name)), (l) => { const s = otherBranches.find((x) => x.name === l); setXBranch(s ? String(s.id) : ""); setXWho(null); setXDept(""); })} />
+                  {xBranch ? <SpRoutePicker school={xBranch} ticket={String(tk.id)} dept={xDept} onDept={setXDept} who={xWho} onWho={setXWho} /> : null}
+                  <Button title={tr("sp.mg.xAssign")} disabled={!xWho} onPress={() => void action("assign", xWho!.user_id, null)} />
                 </>
               ) : null}
             </View>
@@ -83,29 +86,29 @@ export function SpManagePanel({ d, onChange }: { d: Row; onChange: () => void })
         </View>
       ) : null}
       {can.transfer ? (
-        <View style={st.section}>
-          <AppText variant="label" color={T.ink}>تحويل إلى فرع آخر <AppText variant="micro" color={T.text2}>— ينتقل الاطلاع لمدير الفرع الجديد ويُلغى الإسناد الحالي</AppText></AppText>
-          <Button title={branch ? String(otherBranches.find((s) => s.id === branch)?.name ?? "—") : "اختر الفرع"} variant="secondary"
-            onPress={() => choose("تحويل إلى فرع", otherBranches.map((s) => String(s.name)), (l) => { const s = otherBranches.find((x) => x.name === l); setBranch(s ? String(s.id) : ""); })} />
-          <TextField label="سبب التحويل (إلزامي)" value={reason} onChangeText={setReason} />
-          <Button title="تحويل" variant="secondary" disabled={!branch || reason.trim().length < 3} onPress={() => void action("transfer", branch, reason.trim())} />
+        <View style={st(th).section}>
+          <AppText variant="label" color={th.s.ink}>{tr("sp.mg.transferLabel")} <AppText variant="micro" color={th.s.text2}>{tr("sp.mg.transferNote")}</AppText></AppText>
+          <Button title={branch ? String(otherBranches.find((s) => s.id === branch)?.name ?? "—") : tr("sp.mg.pickBranch")} variant="secondary"
+            onPress={() => choose(tr("sp.mg.transferTo"), otherBranches.map((s) => String(s.name)), (l) => { const s = otherBranches.find((x) => x.name === l); setBranch(s ? String(s.id) : ""); })} />
+          <TextField label={tr("sp.mg.reason")} value={reason} onChangeText={setReason} />
+          <Button title={tr("sp.mg.transfer")} variant="secondary" disabled={!branch || reason.trim().length < 3} onPress={() => void action("transfer", branch, reason.trim())} />
         </View>
       ) : null}
       {can.escalate ? (
-        <View style={st.section}>
-          {(t.escalations ?? []).length > 0 ? (
-            <AppText color={T.ink} style={{ fontSize: 13 }}>مُصعّدة إلى المنصة: {(t.escalations as Row[]).map((x) => ltr(x.ref)).join(" · ")}</AppText>
+        <View style={st(th).section}>
+          {(tk.escalations ?? []).length > 0 ? (
+            <AppText color={th.s.ink} style={{ fontSize: 13 }}>{tr("sp.mg.escalated", { list: (tk.escalations as Row[]).map((x) => ltr(x.ref)).join(" · ") })}</AppText>
           ) : null}
           {!esc ? (
-            <Button title="تصعيد إلى دعم المنصة" variant="secondary" onPress={() => setEsc({ title: String(t.title), body: "" })} />
+            <Button title={tr("sp.mg.escalate")} variant="secondary" onPress={() => setEsc({ title: String(tk.title), body: "" })} />
           ) : (
             <View style={{ gap: 8 }}>
-              <AppText variant="micro" color={T.text2}>تُنشأ تذكرة منصة جديدة بما تكتبه هنا فقط؛ لا تُرسل التذكرة الداخلية ولا ردودها ولا مرفقاتها.</AppText>
-              <TextField label="عنوان تذكرة المنصة" value={esc.title} maxLength={200} onChangeText={(v) => setEsc({ ...esc, title: v })} />
-              <TextField label="ما تريد مشاركته مع المنصة" placeholder="اكتب ما تريد مشاركته مع فريق المنصة" value={esc.body} onChangeText={(v) => setEsc({ ...esc, body: v })} multiline />
-              <View style={st.row}>
-                <Button title="إرسال للمنصة" onPress={() => void escalate()} />
-                <Button title="إلغاء" variant="secondary" onPress={() => setEsc(null)} />
+              <AppText variant="micro" color={th.s.text2}>{tr("sp.mg.escNote")}</AppText>
+              <TextField label={tr("sp.mg.escTitle")} value={esc.title} maxLength={200} onChangeText={(v) => setEsc({ ...esc, title: v })} />
+              <TextField label={tr("sp.mg.escBody")} placeholder={tr("sp.mg.escPh")} value={esc.body} onChangeText={(v) => setEsc({ ...esc, body: v })} multiline />
+              <View style={st(th).row}>
+                <Button title={tr("sp.mg.escSend")} onPress={() => void escalate()} />
+                <Button title={tr("common.cancel")} variant="secondary" onPress={() => setEsc(null)} />
               </View>
             </View>
           )}
@@ -117,8 +120,8 @@ export function SpManagePanel({ d, onChange }: { d: Row; onChange: () => void })
   );
 }
 
-const st = StyleSheet.create({
+const st = (th: ReturnType<typeof useTheme>) => StyleSheet.create({
   row: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  section: { gap: 8, borderTopWidth: 1, borderTopColor: T.hairline, paddingTop: 10 },
-  xbox: { gap: 8, borderWidth: 1, borderStyle: "dashed", borderColor: T.border, borderRadius: 12, padding: 10 },
+  section: { gap: 8, borderTopWidth: 1, borderTopColor: th.s.hairline, paddingTop: 10 },
+  xbox: { gap: 8, borderWidth: 1, borderStyle: "dashed", borderColor: th.s.border, borderRadius: 12, padding: 10 },
 });
