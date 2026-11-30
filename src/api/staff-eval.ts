@@ -1,5 +1,6 @@
 import { supabase } from "./client";
-import { t } from "../i18n";
+import "../i18n/dict";
+import { translate as t } from "../i18n/core";
 
 /** استدعاء RPC موجود في منصة الويب بنفس الاسم والمعاملات (الخادم هو الحكم). */
 export const rpc = async <T>(name: string, args: Record<string, unknown> = {}): Promise<T> => {

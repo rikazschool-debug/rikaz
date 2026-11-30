@@ -3,7 +3,8 @@
  * كل القراءات والكتابات عبر نفس RPCs الويب (pc_* للمشتريات والعهد، sf_* لحسابات الطلاب). الخادم هو الحكم؛ لا RPC جديد.
  */
 import { supabase } from "./client";
-import { t } from "../i18n";
+import "../i18n/dict";
+import { translate as t } from "../i18n/core";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export type Row = any;

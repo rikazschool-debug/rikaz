@@ -4,7 +4,8 @@
  * كل القراءات والكتابات عبر نفس دوال hr_* في الويب؛ الخادم يحدد النطاق والحقول المخفية.
  */
 import { supabase } from "./client";
-import { t } from "../i18n";
+import "../i18n/dict";
+import { translate as t } from "../i18n/core";
 
 type Json = Record<string, unknown>;
 export async function rpc<T>(name: string, args: Json = {}): Promise<T> {
