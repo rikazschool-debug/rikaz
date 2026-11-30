@@ -15,6 +15,8 @@ import { wp11ar } from "./wp11.ar";
 import { wp11en } from "./wp11.en";
 import { wp8ar } from "./wp8.ar";
 import { wp8en } from "./wp8.en";
+import { wp2ar } from "./wp2.ar";
+import { wp2en } from "./wp2.en";
 
 registerDict("ar", ar);
 registerDict("ar", wp12Ar);
@@ -38,3 +40,5 @@ registerDict("ar", wp11bar);
 registerDict("en", wp11ben);
 registerDict("ar", wp8ar);
 registerDict("en", wp8en);
+registerDict("ar", wp2ar);
+registerDict("en", wp2en);
