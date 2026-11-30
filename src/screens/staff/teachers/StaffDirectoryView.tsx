@@ -1,6 +1,7 @@
 /** الكادر التعليمي والإداري: دليل الموارد البشرية للقراءة مع تعديل الإسناد والوسوم.
  *  مصدر الويب: src/routes/_authenticated/app/teachers.tsx (StaffPage) + components/staff-directory.tsx + staff-directory-model.ts + staff-directory-actions.tsx.
  *  مفاتيح الصلاحية: people_staff.view (أو مدير/مالك)، people_identity.view (عمود الهوية)؛ الإسناد والوسوم تحكمها أعلام staff_directory_tools لكل موظف (assignment_edit / tags_edit) والخادم هو الحكم. */
+import { useTheme, type Theme } from "../../../theme/ThemeProvider";
 import React, { useMemo, useState } from "react";
 import { View } from "react-native";
 import { SCard, SSection } from "../../../components/student/SKit";
@@ -14,14 +15,16 @@ import { fetchDirectory, fetchDirectoryTools, fetchHrIdentity, updateDirectory, 
 import { ACCOUNT_LABEL, staffCounts } from "../../../lib/staffCaps.teachers";
 import { FilterButton, FormSheet, ltr, presenceChips, usePresenceMap, type FilterOpt } from "./parts";
 import { t as tr } from "../../../i18n";
+import { fmtNumber } from "../../../i18n/core";
 import { lz } from "../../../i18n/lazy";
 
 type FKey = "department" | "job_title" | "assignment_note" | "tag" | "account";
 const FILTERS: [FKey, string, string][] = lz([["department", "§w11.126", "§w11.1173"], ["job_title", "§w11.1174", "§w11.1175"], ["assignment_note", "§w11.1176", "§w11.1177"], ["tag", "§w11.1178", ""], ["account", "§w11.1179", ""]]);
 const NONE = "__null";
-const nf = new Intl.NumberFormat("ar-SA");
+const nf = { format: (n: number) => fmtNumber(n) };
 
 export const StaffDirectoryView: React.FC<{ school: string; idView: boolean }> = ({ school, idView }) => {
+  const th = useTheme(); 
   const dir = useLoad(() => fetchDirectory(school), [school]);
   const tools = useLoad<StaffTools | null>(() => fetchDirectoryTools(school), [school]);
   const ident = useLoad(() => (idView ? fetchHrIdentity(school) : Promise.resolve(new Map<string, string | null>())), [school, idView]);
@@ -62,11 +65,11 @@ export const StaffDirectoryView: React.FC<{ school: string; idView: boolean }> =
   return (
     <>
       {node}
-      <AppText color="#6B7F79" style={{ fontSize: 12.5, lineHeight: 19 }}>{tr("w11.1180")}</AppText>
+      <AppText color={th.x.subtitle} style={{ fontSize: 12.5, lineHeight: 19 }}>{tr("w11.1180")}</AppText>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
         {Object.entries(counts).map(([label, n]) => (
           <View key={label} style={{ width: "48.5%" }}>
-            <SCard><AppText color="#6B7F79" style={{ fontSize: 12.5, lineHeight: 19 }}>{label}</AppText><AppText weight="extrabold" color="#0F2A25" style={{ fontSize: 22, lineHeight: 30 }}>{nf.format(n)}</AppText></SCard>
+            <SCard><AppText color={th.x.subtitle} style={{ fontSize: 12.5, lineHeight: 19 }}>{label}</AppText><AppText weight="extrabold" color={th.x.title} style={{ fontSize: 22, lineHeight: 30 }}>{nf.format(n)}</AppText></SCard>
           </View>
         ))}
       </View>
@@ -76,12 +79,12 @@ export const StaffDirectoryView: React.FC<{ school: string; idView: boolean }> =
           <FilterButton key={k} multi label={label} options={options(k, empty)} value={filters[k] ?? []} onChange={(v) => setFilters((o) => ({ ...o, [k]: v }))} />
         ))}
       </View>
-      {tools.error ? <Notice tone="error">{tr("w11.1182")} <AppText weight="bold" color="#0F5145" onPress={tools.reload}>{tr("w11.1183")}</AppText></Notice> : null}
-      {idView && ident.error ? <Notice tone="error">{tr("w11.1184")} <AppText weight="bold" color="#0F5145" onPress={ident.reload}>{tr("w11.1183")}</AppText></Notice> : null}
+      {tools.error ? <Notice tone="error">{tr("w11.1182")} <AppText weight="bold" color={th.x.link} onPress={tools.reload}>{tr("w11.1183")}</AppText></Notice> : null}
+      {idView && ident.error ? <Notice tone="error">{tr("w11.1184")} <AppText weight="bold" color={th.x.link} onPress={ident.reload}>{tr("w11.1183")}</AppText></Notice> : null}
       {T && !anyEdit ? <Notice>{tr("w11.1185")}</Notice> : null}
       {pk.length > 0 ? (
         <SCard>
-          <AppText weight="bold" color="#0F2A25" style={{ fontSize: 13.5, lineHeight: 21, marginBottom: 8 }}>{tr("w11.1186")} {nf.format(pk.length)}</AppText>
+          <AppText weight="bold" color={th.x.title} style={{ fontSize: 13.5, lineHeight: 21, marginBottom: 8 }}>{tr("w11.1186")} {nf.format(pk.length)}</AppText>
           <StaffActions>
             {canAssign ? <StaffBtn title={tr("w11.1176")} variant="secondary" disabled={busy} onPress={() => setMode("assignment")} /> : null}
             {canTags ? <StaffBtn title={tr("w11.1178")} variant="secondary" disabled={busy} onPress={() => setMode("tags")} /> : null}
@@ -111,6 +114,7 @@ export const StaffDirectoryView: React.FC<{ school: string; idView: boolean }> =
 
 /** staff-directory-actions.tsx: «تعديل الإسناد» (السبب 3 أحرف على الأقل) أو «إدارة الوسوم» (إضافة/إزالة). */
 const SheetAction: React.FC<{ school: string; mode: "assignment" | "tags" | null; ids: string[]; initial: string; tags: StaffTools["tags"]; busy: boolean; onClose: () => void; onDo: (fn: () => Promise<number>) => Promise<boolean> }> = ({ school, mode, ids, initial, tags, busy, onClose, onDo }) => {
+  const th = useTheme(); 
   const [value, setValue] = useState(initial);
   const [reason, setReason] = useState("");
   const [tag, setTag] = useState("");
@@ -122,7 +126,7 @@ const SheetAction: React.FC<{ school: string; mode: "assignment" | "tags" | null
   const save = () => onDo(() => (assignment ? updateDirectory(school, ids, { action: "assignment", value: value.trim(), reason: reason.trim() }) : updateDirectory(school, ids, { action: op, tag })));
   return (
     <FormSheet visible={!!mode} title={assignment ? tr("w11.1198") : tr("w11.1199")} onClose={() => { if (!busy) onClose(); }}>
-      <AppText color="#6B7F79" style={{ fontSize: 12.5, lineHeight: 19 }}>{ids.length} {tr("w11.1200")}{assignment ? tr("w11.1201") : ""}</AppText>
+      <AppText color={th.x.subtitle} style={{ fontSize: 12.5, lineHeight: 19 }}>{ids.length} {tr("w11.1200")}{assignment ? tr("w11.1201") : ""}</AppText>
       {assignment ? (
         <>
           <TextField label={tr("w11.1202")} value={value} onChangeText={setValue} maxLength={500} />

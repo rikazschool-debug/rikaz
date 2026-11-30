@@ -4,7 +4,8 @@
  * لا مفاتيح إضافية؛ القسم يظهر في الويب لمن تمنحه قائمة الدور ولا يوجد له مفتاح في staffNav بعد (يضيفه المُدمِج).
  * خارج النطاق: تبويب «متابعة الفروع» لمالك المؤسسة فقط.
  */
-import React, { useEffect, useState } from "react";
+import { useTheme, type Theme } from "../../../theme/ThemeProvider";
+import React, { useMemo, useEffect, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { Archive, ClipboardList } from "../../../lib/icons";
 import { SBadge, SCard, SChips, SSearch, SSection, SSubPage } from "../../../components/student/SKit";
@@ -57,6 +58,7 @@ export const StaffGrades: React.FC<{ onBack: () => void }> = ({ onBack }) => {
 };
 
 function Books({ school, period, onOpen }: { school: string; period: Row | undefined; onOpen: (id: string) => void }) {
+  const th = useTheme(); const st2 = useMemo(() => mk_st2(th), [th]); 
   const q = useLoad(() => (period ? fetchGbOverview(school, period["id"]) : Promise.resolve([] as Row[])), [school, period?.["id"]]);
   const [st, setSt] = useState(""); const [search, setSearch] = useState("");
   if (!period) return <DataState empty emptyTitle={tr("w11.217")} emptyHint={tr("w11.218")} />;
@@ -64,7 +66,7 @@ function Books({ school, period, onOpen }: { school: string; period: Row | undef
   return (
     <View style={{ gap: 10 }}>
       <SSection title={tr("w11.219", { p0: period["name"] })} />
-      <AppText color="#6B7F79" style={st2.line}>{tr("w11.220")}</AppText>
+      <AppText color={th.x.subtitle} style={st2.line}>{tr("w11.220")}</AppText>
       <SSearch value={search} onChange={setSearch} placeholder={tr("w11.221")} label={tr("w11.222")} />
       <SChips label={tr("w11.223")} items={[{ key: "", label: tr("w11.224") }, ...Object.entries(GB_STATUS).map(([k, v]) => ({ key: k, label: v }))]} value={st} onChange={setSt} />
       <StaffList loading={q.loading} error={q.error} rows={rows} emptyTitle={tr("w11.225")} onRetry={q.reload} render={(r) => (
@@ -80,30 +82,31 @@ function Books({ school, period, onOpen }: { school: string; period: Row | undef
 }
 
 function Plans({ school }: { school: string }) {
+  const th = useTheme(); const st2 = useMemo(() => mk_st2(th), [th]); 
   const q = useLoad(() => fetchPlans(school), [school]);
   return (
     <View style={{ gap: 10 }}>
       <SSection title={tr("w11.209")} />
-      <AppText color="#6B7F79" style={st2.line}>{tr("w11.232")}</AppText>
+      <AppText color={th.x.subtitle} style={st2.line}>{tr("w11.232")}</AppText>
       <StaffList loading={q.loading} error={q.error} rows={q.data} emptyTitle={tr("w11.233")} onRetry={q.reload} render={(p) => {
         const items = [...(p["grade_plan_items"] ?? [])].sort((a: Row, b: Row) => a["sort_order"] - b["sort_order"]);
         const sw = items.reduce((s: number, i: Row) => s + Number(i["weight"]), 0);
         return (
           <SCard key={p["id"]}>
             <View style={st2.head}>
-              <AppText weight="extrabold" color={T.ink} style={st2.title}>{tr("w11.234", { p0: p["name"], p1: ltr(p["version"]) })}</AppText>
+              <AppText weight="extrabold" color={th.s.ink} style={st2.title}>{tr("w11.234", { p0: p["name"], p1: ltr(p["version"]) })}</AppText>
               <SBadge label={PLAN_STATUS[p["status"]] ?? p["status"]} tone="muted" />
             </View>
-            <AppText color={T.text2} style={st2.line}>{tr("w11.235", { p0: formatAcademicYear(p["academic_years"]?.["name"]), p1: p["terms"] ? ` • ${p["terms"]["name"]}` : "", p2: p["scope"] === "subject" ? tr("w11.236", { p0: p["subjects"]?.["name"] }) : p["scope"] === "grade" ? tr("w11.237", { p0: p["grades"]?.["name"] }) : tr("w11.238"), p3: ltr(p["effective_from"]) })}</AppText>
+            <AppText color={th.s.text2} style={st2.line}>{tr("w11.235", { p0: formatAcademicYear(p["academic_years"]?.["name"]), p1: p["terms"] ? ` • ${p["terms"]["name"]}` : "", p2: p["scope"] === "subject" ? tr("w11.236", { p0: p["subjects"]?.["name"] }) : p["scope"] === "grade" ? tr("w11.237", { p0: p["grades"]?.["name"] }) : tr("w11.238"), p3: ltr(p["effective_from"]) })}</AppText>
             <View style={{ marginTop: 6 }}>
               {items.map((i: Row) => (
                 <View key={i["id"]} style={st2.item}>
-                  <AppText color={T.ink} style={[st2.line, { flex: 1 }]}>{i["name"]}</AppText>
-                  <AppText color={T.text2} style={st2.line}>{tr("w11.239", { p0: ltr(i["max_score"]), p1: ltr(i["weight"]), p2: i["source"] === "homework" ? tr("w11.240") : tr("w11.241") })}</AppText>
+                  <AppText color={th.s.ink} style={[st2.line, { flex: 1 }]}>{i["name"]}</AppText>
+                  <AppText color={th.s.text2} style={st2.line}>{tr("w11.239", { p0: ltr(i["max_score"]), p1: ltr(i["weight"]), p2: i["source"] === "homework" ? tr("w11.240") : tr("w11.241") })}</AppText>
                 </View>
               ))}
             </View>
-            <AppText color={sw === Number(p["total"]) ? "#6B7F79" : "#B3261E"} style={[st2.line, { marginTop: 6 }]}>{tr("w11.242", { p0: ltr(sw), p1: ltr(p["total"]), p2: ltr(p["decimals"]), p3: p["absent_policy"] === "zero" ? tr("w11.243") : tr("w11.244"), p4: p["exempt_policy"] === "redistribute" ? tr("w11.245") : tr("w11.246") })}</AppText>
+            <AppText color={sw === Number(p["total"]) ? th.x.subtitle : th.s.danger} style={[st2.line, { marginTop: 6 }]}>{tr("w11.242", { p0: ltr(sw), p1: ltr(p["total"]), p2: ltr(p["decimals"]), p3: p["absent_policy"] === "zero" ? tr("w11.243") : tr("w11.244"), p4: p["exempt_policy"] === "redistribute" ? tr("w11.245") : tr("w11.246") })}</AppText>
           </SCard>
         );
       }} />
@@ -112,10 +115,11 @@ function Plans({ school }: { school: string }) {
 }
 
 function Periods({ data }: { data: ReturnType<typeof useLoad<Row[]>> }) {
+  const th = useTheme(); const st2 = useMemo(() => mk_st2(th), [th]); 
   return (
     <View style={{ gap: 10 }}>
       <SSection title={tr("w11.210")} />
-      <AppText color="#6B7F79" style={st2.line}>{tr("w11.247")}</AppText>
+      <AppText color={th.x.subtitle} style={st2.line}>{tr("w11.247")}</AppText>
       <StaffList loading={data.loading} error={data.error} rows={data.data} emptyTitle={tr("w11.248")} onRetry={data.reload} render={(p) => (
         <StaffRow key={p["id"]} icon={ClipboardList} tone="blue" title={p["name"]} chips={[{ label: PERIOD_STATUS[p["status"]] ?? p["status"], tone: p["status"] === "open" ? "mint" : "muted" }]}
           lines={[tr("w11.249", { p0: ltr(p["entry_start"]), p1: ltr(p["entry_end"]) }), tr("w11.250", { p0: ltr(p["submit_by"]), p1: ltr(p["review_by"]) }), tr("w11.251", { p0: ltr(p["approve_by"]), p1: ltr(p["publish_by"]) }), p["status_reason"]]} />
@@ -125,13 +129,14 @@ function Periods({ data }: { data: ReturnType<typeof useLoad<Row[]>> }) {
 }
 
 function Corrections({ school, period }: { school: string; period: Row | undefined }) {
+  const th = useTheme(); const st2 = useMemo(() => mk_st2(th), [th]); 
   const q = useLoad(() => (period ? fetchGbCorrections(school, period["id"]) : Promise.resolve([] as Row[])), [school, period?.["id"]]);
   if (!period) return <DataState empty emptyTitle={tr("w11.217")} />;
   const v = (s: string, n: unknown) => (s === "score" ? ltr(String(n)) : ENTRY_STATUS[s] ?? s);
   return (
     <View style={{ gap: 10 }}>
       <SSection title={tr("w11.252")} />
-      <AppText color="#6B7F79" style={st2.line}>{tr("w11.253")}</AppText>
+      <AppText color={th.x.subtitle} style={st2.line}>{tr("w11.253")}</AppText>
       <StaffList loading={q.loading} error={q.error} rows={q.data} emptyTitle={tr("w11.254")} onRetry={q.reload} render={(r) => (
         <StaffRow key={r["id"]} icon={ClipboardList} tone={r["status"] === "pending" ? "amber" : r["status"] === "approved" ? "mint" : "danger"} title={r["student_name"]} chips={[{ label: CORR_STATUS[r["status"]] ?? r["status"] }]}
           lines={[`${r["course_label"]} — ${r["item_name"]}`, `${v(r["old_status"], r["old_score"])} ← ${v(r["new_status"], r["new_score"])}`, tr("w11.255", { p0: r["reason"] }), r["evidence"], r["decision_note"]]} />
@@ -141,6 +146,7 @@ function Corrections({ school, period }: { school: string; period: Row | undefin
 }
 
 function Gradebook({ id, onBack }: { id: string; onBack: () => void }) {
+  const th = useTheme(); const st2 = useMemo(() => mk_st2(th), [th]); 
   const q = useLoad(() => fetchGbSheet(id), [id]);
   const pub = useLoad(() => (q.data?.["gradebook"]?.["status"] === "published" ? fetchGbPublished(id) : Promise.resolve([] as Row[])), [id, q.data?.["gradebook"]?.["status"]]);
   const [search, setSearch] = useState(""); const [filter, setFilter] = useState("all");
@@ -158,11 +164,11 @@ function Gradebook({ id, onBack }: { id: string; onBack: () => void }) {
     <SSubPage title={g["course_label"]} subtitle={tr("w11.257", { p0: period["name"], p1: plan["name"], p2: plan["version"] })} onBack={onBack} refreshing={q.loading} onRefresh={q.reload}>
       <View style={st2.head}><SBadge label={GB_STATUS[g["status"]] ?? g["status"]} tone={g["status"] === "returned" ? "danger" : g["status"] === "approved" || g["status"] === "published" ? "mint" : "muted"} /></View>
       <SCard>
-        <AppText color={T.text2} style={st2.line}>{tr("w11.258", { p0: ltr(period["entry_start"]), p1: ltr(period["entry_end"]), p2: ltr(plan["total"]) })}</AppText>
-        <AppText color={T.ink} style={st2.line}>{tr("w11.259", { p0: ltr(`${cellsTotal ? Math.round((1000 * filled) / cellsTotal) / 10 : 0}%`), p1: ltr(filled), p2: ltr(cellsTotal) })}</AppText>
-        <AppText color={T.ink} style={st2.line}>{tr("w11.260", { p0: fmtDateTime(g["last_saved_at"]), p1: g["last_saved_by_name"] ? ` — ${g["last_saved_by_name"]}` : "" })}</AppText>
-        <AppText color={T.ink} style={st2.line}>{tr("w11.261", { p0: ltr(g["revision"]), p1: g["reviewed_revision"] != null ? tr("w11.262", { p0: ltr(g["reviewed_revision"]) }) : "", p2: g["approved_revision"] != null ? tr("w11.263", { p0: ltr(g["approved_revision"]) }) : "" })}</AppText>
-        <AppText color={T.ink} style={st2.line}>{tr("w11.264", { p0: ltr(active.length), p1: students.length > active.length ? tr("w11.265", { p0: ltr(students.length - active.length) }) : "" })}</AppText>
+        <AppText color={th.s.text2} style={st2.line}>{tr("w11.258", { p0: ltr(period["entry_start"]), p1: ltr(period["entry_end"]), p2: ltr(plan["total"]) })}</AppText>
+        <AppText color={th.s.ink} style={st2.line}>{tr("w11.259", { p0: ltr(`${cellsTotal ? Math.round((1000 * filled) / cellsTotal) / 10 : 0}%`), p1: ltr(filled), p2: ltr(cellsTotal) })}</AppText>
+        <AppText color={th.s.ink} style={st2.line}>{tr("w11.260", { p0: fmtDateTime(g["last_saved_at"]), p1: g["last_saved_by_name"] ? ` — ${g["last_saved_by_name"]}` : "" })}</AppText>
+        <AppText color={th.s.ink} style={st2.line}>{tr("w11.261", { p0: ltr(g["revision"]), p1: g["reviewed_revision"] != null ? tr("w11.262", { p0: ltr(g["reviewed_revision"]) }) : "", p2: g["approved_revision"] != null ? tr("w11.263", { p0: ltr(g["approved_revision"]) }) : "" })}</AppText>
+        <AppText color={th.s.ink} style={st2.line}>{tr("w11.264", { p0: ltr(active.length), p1: students.length > active.length ? tr("w11.265", { p0: ltr(students.length - active.length) }) : "" })}</AppText>
       </SCard>
       {g["dept_missing"] ? <Notice tone="warning">{tr("w11.266")}</Notice> : null}
       {g["return_reason"] ? <Notice tone="error">{tr("w11.267", { p0: g["return_reason"], p1: g["reopen_until"] ? tr("w11.268", { p0: fmtDateTime(g["reopen_until"]) }) : "" })}</Notice> : null}
@@ -173,33 +179,33 @@ function Gradebook({ id, onBack }: { id: string; onBack: () => void }) {
       {!students.length ? <DataState empty emptyTitle={tr("w11.280")} /> : !shown.length ? <DataState empty emptyTitle={tr("w11.281")} /> : shown.map((s) => (
         <SCard key={s["id"]}>
           <View style={st2.head}>
-            <AppText weight="extrabold" color={T.ink} style={st2.title}>{`${s["name"]}${s["active"] ? "" : tr("w11.282")}`}</AppText>
-            <AppText weight="bold" color={T.ink} style={st2.line}>{s["total"] != null ? `${ltr(s["total"])} / ${ltr(plan["total"])}` : tr("w11.283")}</AppText>
+            <AppText weight="extrabold" color={th.s.ink} style={st2.title}>{`${s["name"]}${s["active"] ? "" : tr("w11.282")}`}</AppText>
+            <AppText weight="bold" color={th.s.ink} style={st2.line}>{s["total"] != null ? `${ltr(s["total"])} / ${ltr(plan["total"])}` : tr("w11.283")}</AppText>
           </View>
           {items.map((i) => (
             <View key={i["id"]} style={st2.item}>
-              <AppText color={T.text2} style={[st2.line, { flex: 1 }]}>{tr("w11.284", { p0: i["name"], p1: ltr(i["max_score"]), p2: ltr(i["weight"]) })}</AppText>
-              <AppText weight="bold" color={T.ink} style={st2.line}>{show(cell(s["id"], i["id"]))}</AppText>
+              <AppText color={th.s.text2} style={[st2.line, { flex: 1 }]}>{tr("w11.284", { p0: i["name"], p1: ltr(i["max_score"]), p2: ltr(i["weight"]) })}</AppText>
+              <AppText weight="bold" color={th.s.ink} style={st2.line}>{show(cell(s["id"], i["id"]))}</AppText>
             </View>
           ))}
-          {s["note"] ? <AppText color="#6B7F79" style={[st2.line, { marginTop: 4 }]}>{tr("w11.285", { p0: s["note"] })}</AppText> : null}
+          {s["note"] ? <AppText color={th.x.subtitle} style={[st2.line, { marginTop: 4 }]}>{tr("w11.285", { p0: s["note"] })}</AppText> : null}
         </SCard>
       ))}
       <SSection title={tr("w11.286")} />
       {!events.length ? <DataState empty emptyTitle={tr("w11.287")} /> : events.map((e, i) => (
         <SCard key={i}>
-          <AppText weight="bold" color={T.ink} style={st2.line}>{EVENT_LABEL[e["action"]] ?? e["action"]}</AppText>
-          <AppText color={T.text2} style={st2.line}>{`${e["by"] ?? "—"} • ${fmtDateTime(e["at"])}${e["details"]?.["revision"] != null ? tr("w11.288", { p0: ltr(e["details"]["revision"]) }) : ""}${e["details"]?.["errors"] ? tr("w11.289", { p0: ltr(e["details"]["errors"]) }) : ""}${e["details"]?.["reason"] ? ` — ${e["details"]["reason"]}` : ""}`}</AppText>
+          <AppText weight="bold" color={th.s.ink} style={st2.line}>{EVENT_LABEL[e["action"]] ?? e["action"]}</AppText>
+          <AppText color={th.s.text2} style={st2.line}>{`${e["by"] ?? "—"} • ${fmtDateTime(e["at"])}${e["details"]?.["revision"] != null ? tr("w11.288", { p0: ltr(e["details"]["revision"]) }) : ""}${e["details"]?.["errors"] ? tr("w11.289", { p0: ltr(e["details"]["errors"]) }) : ""}${e["details"]?.["reason"] ? ` — ${e["details"]["reason"]}` : ""}`}</AppText>
         </SCard>
       ))}
-      {pub.data?.length ? <AppText color="#6B7F79" style={st2.line}>{tr("w11.290", { p0: ltr(pub.data.length), p1: ltr(Math.max(0, ...pub.data.map((r) => r["version"] as number))) })}</AppText> : null}
+      {pub.data?.length ? <AppText color={th.x.subtitle} style={st2.line}>{tr("w11.290", { p0: ltr(pub.data.length), p1: ltr(Math.max(0, ...pub.data.map((r) => r["version"] as number))) })}</AppText> : null}
     </SSubPage>
   );
 }
 
-const st2 = StyleSheet.create({
+const mk_st2 = (th: Theme) => StyleSheet.create({
   head: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
   title: { fontSize: 14.5, lineHeight: 22, flex: 1 },
   line: { fontSize: 12.5, lineHeight: 19 },
-  item: { flexDirection: "row", justifyContent: "space-between", gap: 8, paddingVertical: 6, borderTopWidth: 1, borderTopColor: "#EDF3F0" },
+  item: { flexDirection: "row", justifyContent: "space-between", gap: 8, paddingVertical: 6, borderTopWidth: 1, borderTopColor: th.s.hairline },
 });

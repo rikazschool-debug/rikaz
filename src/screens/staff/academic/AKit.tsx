@@ -1,4 +1,5 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useMemo, useEffect, useRef, useState } from "react";
+import { useTheme, type Theme } from "../../../theme/ThemeProvider";
 import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { Check, ChevronDown, type LucideIcon } from "../../../lib/icons";
 import { SSearch } from "../../../components/student/SKit";
@@ -14,16 +15,17 @@ export type Opt = { value: string; label: string };
 
 /** حقل اختيار: يفتح ورقة سفلية بالخيارات (بدل select الويب). clearable يضيف «بدون» للحقول الاختيارية. */
 export function PickField({ label, value, options, onChange, placeholder, disabled, clearable, required }: { label: string; value: string; options: Opt[]; onChange: (v: string) => void; placeholder?: string; disabled?: boolean; clearable?: boolean; required?: boolean }) {
+  const th = useTheme(); const st = useMemo(() => mk_st(th), [th]); 
   const [choose, node] = useChoose();
   const cur = options.find((o) => o.value === value);
   const opts = clearable ? ["", ...options.map((o) => o.value)] : options.map((o) => o.value);
   return (
     <View style={st.field}>
-      <AppText variant="label" color={COLORS.foreground}>{label}{required ? " *" : ""}</AppText>
+      <AppText variant="label" color={th.c.foreground}>{label}{required ? " *" : ""}</AppText>
       <Pressable accessibilityRole="button" accessibilityLabel={`${label}: ${cur?.label ?? tr("w11.1")}`} accessibilityState={{ disabled: !!disabled }} disabled={disabled}
         onPress={() => choose(label, opts, onChange, (v) => (v === "" ? tr("w11.2") : options.find((o) => o.value === v)?.label ?? v), value)} style={[st.box, disabled && { opacity: 0.55 }]}>
-        <AppText weight="semibold" color={cur ? COLORS.foreground : "#8A9697"} style={st.boxText} numberOfLines={1}>{cur?.label ?? placeholder ?? tr("w11.1")}</AppText>
-        <ChevronDown size={18} color="#0F5145" />
+        <AppText weight="semibold" color={cur ? th.c.foreground : (th.isDark ? "#7C938C" : "#8A9697")} style={st.boxText} numberOfLines={1}>{cur?.label ?? placeholder ?? tr("w11.1")}</AppText>
+        <ChevronDown size={18} color={th.x.link} />
       </Pressable>
       {node}
     </View>
@@ -32,32 +34,35 @@ export function PickField({ label, value, options, onChange, placeholder, disabl
 
 /** مفتاح تفعيل/مربع اختيار بصف كامل (checkbox الويب). */
 export function ToggleRow({ label, value, onChange, disabled }: { label: string; value: boolean; onChange: (v: boolean) => void; disabled?: boolean }) {
+  const th = useTheme(); const st = useMemo(() => mk_st(th), [th]); 
   return (
     <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: value, disabled: !!disabled }} disabled={disabled} onPress={() => onChange(!value)} style={[st.toggle, disabled && { opacity: 0.55 }]}>
-      <AppText weight="semibold" color="#0F2A25" style={{ flex: 1, fontSize: 13.5, lineHeight: 21 }}>{label}</AppText>
-      <View style={[st.check, value && st.checkOn]}>{value ? <Check size={16} color="#FFFFFF" /> : null}</View>
+      <AppText weight="semibold" color={th.x.title} style={{ flex: 1, fontSize: 13.5, lineHeight: 21 }}>{label}</AppText>
+      <View style={[st.check, value && st.checkOn]}>{value ? <Check size={16} color={th.x.fillText} /> : null}</View>
     </Pressable>
   );
 }
 
 /** شريحة قابلة للتحديد (أقسام/معلمون/شعب). */
 export function SelectChip({ label, on, onPress, disabled }: { label: string; on: boolean; onPress: () => void; disabled?: boolean }) {
+  const th = useTheme(); const st = useMemo(() => mk_st(th), [th]); 
   return (
     <Pressable accessibilityRole="button" accessibilityState={{ selected: on, disabled: !!disabled }} disabled={disabled} onPress={onPress} style={[st.chip, on && st.chipOn, disabled && { opacity: 0.5 }]}>
-      <AppText weight={on ? "bold" : "medium"} color={on ? "#FFFFFF" : "#0F2A25"} style={{ fontSize: 12.5, lineHeight: 19 }}>{label}</AppText>
+      <AppText weight={on ? "bold" : "medium"} color={on ? th.x.fillText : th.x.title} style={{ fontSize: 12.5, lineHeight: 19 }}>{label}</AppText>
     </Pressable>
   );
 }
 
 /** ورقة سفلية للنماذج. */
 export function FormSheet({ visible, title, onClose, children }: { visible: boolean; title: string; onClose: () => void; children: React.ReactNode }) {
+  const th = useTheme(); const st = useMemo(() => mk_st(th), [th]); 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1 }}>
         <Pressable style={st.backdrop} onPress={onClose} accessibilityLabel={tr("w11.3")}>
           <Pressable style={st.sheet} onPress={() => undefined}>
             <View style={st.grab} />
-            <AppText weight="extrabold" color={T.ink} style={{ fontSize: 16, lineHeight: 24 }}>{title}</AppText>
+            <AppText weight="extrabold" color={th.s.ink} style={{ fontSize: 16, lineHeight: 24 }}>{title}</AppText>
             <ScrollView keyboardShouldPersistTaps="handled" style={{ flexGrow: 0 }} contentContainerStyle={{ gap: 12, paddingBottom: 6 }}>{children}</ScrollView>
           </Pressable>
         </Pressable>
@@ -122,6 +127,7 @@ export type CrudProps = {
 
 /** قسم قائمة + بحث + إضافة/تعديل/حذف بورقة سفلية، بتقسيم الصلاحيات كما في CrudTable (canWrite/canCreate/canDelete). */
 export function CrudSection(p: CrudProps) {
+  const th = useTheme(); const st = useMemo(() => mk_st(th), [th]); 
   const [search, setSearch] = useState("");
   const [dq, setDq] = useState("");
   useEffect(() => { const t = setTimeout(() => setDq(search), 300); return () => clearTimeout(t); }, [search]);
@@ -160,10 +166,10 @@ export function CrudSection(p: CrudProps) {
   return (
     <View style={{ gap: 10 }}>
       <View style={st.titleRow}>
-        <AppText weight="extrabold" color={T.ink} style={{ fontSize: 15.5, lineHeight: 24, flex: 1 }}>{p.title}</AppText>
+        <AppText weight="extrabold" color={th.s.ink} style={{ fontSize: 15.5, lineHeight: 24, flex: 1 }}>{p.title}</AppText>
         {p.canCreate ? <StaffBtn title={tr("w11.10")} onPress={() => openForm("new")} /> : null}
       </View>
-      {p.hint ? <AppText color="#6B7F79" style={{ fontSize: 12, lineHeight: 18 }}>{p.hint}</AppText> : null}
+      {p.hint ? <AppText color={th.x.subtitle} style={{ fontSize: 12, lineHeight: 18 }}>{p.hint}</AppText> : null}
       {!p.canEdit && !p.canCreate ? <Notice tone="info">{tr("w11.11")}</Notice> : null}
       {p.header}
       {p.searchPlaceholder ? <SSearch value={search} onChange={setSearch} placeholder={p.searchPlaceholder} label={p.searchPlaceholder} /> : null}
@@ -197,17 +203,17 @@ export function CrudSection(p: CrudProps) {
   );
 }
 
-const st = StyleSheet.create({
+const mk_st = (th: Theme) => StyleSheet.create({
   field: { gap: 6 },
-  box: { flexDirection: "row", alignItems: "center", gap: 8, minHeight: 44, borderRadius: 14, borderWidth: 1, borderColor: COLORS.border, backgroundColor: COLORS.inputBg, paddingHorizontal: 12 },
-  boxText: { flex: 1, textAlign: "right", fontSize: 14 },
-  toggle: { flexDirection: "row", alignItems: "center", gap: 10, minHeight: 48, borderRadius: 14, backgroundColor: "#F3F9F6", paddingHorizontal: 14 },
-  check: { width: 24, height: 24, borderRadius: 8, borderWidth: 1.5, borderColor: "#B8CFC7", alignItems: "center", justifyContent: "center", backgroundColor: "#FFFFFF" },
-  checkOn: { backgroundColor: "#0F5145", borderColor: "#0F5145" },
-  chip: { minHeight: 36, paddingHorizontal: 12, borderRadius: 18, borderWidth: 1, borderColor: "#D6E3DD", backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center" },
-  chipOn: { backgroundColor: "#0F5145", borderColor: "#0F5145" },
+  box: { flexDirection: "row", alignItems: "center", gap: 8, minHeight: 44, borderRadius: 14, borderWidth: 1, borderColor: th.c.border, backgroundColor: th.c.inputBg, paddingHorizontal: 12 },
+  boxText: { flex: 1, fontSize: 14 },
+  toggle: { flexDirection: "row", alignItems: "center", gap: 10, minHeight: 48, borderRadius: 14, backgroundColor: th.s.well, paddingHorizontal: 14 },
+  check: { width: 24, height: 24, borderRadius: 8, borderWidth: 1.5, borderColor: th.s.border, alignItems: "center", justifyContent: "center", backgroundColor: th.s.surface },
+  checkOn: { backgroundColor: th.c.primary, borderColor: th.c.primary },
+  chip: { minHeight: 36, paddingHorizontal: 12, borderRadius: 18, borderWidth: 1, borderColor: th.s.border, backgroundColor: th.s.surface, alignItems: "center", justifyContent: "center" },
+  chipOn: { backgroundColor: th.c.primary, borderColor: th.c.primary },
   backdrop: { flex: 1, backgroundColor: "rgba(15,42,37,0.45)", justifyContent: "flex-end" },
-  sheet: { backgroundColor: "#FFFFFF", borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingHorizontal: 18, paddingTop: 10, paddingBottom: 22, gap: 12, maxHeight: "92%", direction: "rtl" },
-  grab: { alignSelf: "center", width: 44, height: 5, borderRadius: 3, backgroundColor: "#D6E3DD" },
+  sheet: { backgroundColor: th.s.surface, borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingHorizontal: 18, paddingTop: 10, paddingBottom: 22, gap: 12, maxHeight: "92%" },
+  grab: { alignSelf: "center", width: 44, height: 5, borderRadius: 3, backgroundColor: th.s.border },
   titleRow: { flexDirection: "row", alignItems: "center", gap: 10 },
 });

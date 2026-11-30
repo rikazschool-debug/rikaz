@@ -6,6 +6,7 @@
  *   تعديل/حذف المقرر: course_setup.edit. إضافة مقرر: course_setup.create. تكليف: course_assignments.assign. اعتماد/رفض: approve. إنهاء: cancel.
  *   رئيس القسم يرى تكليفات مقررات قسمه فقط (كما في الويب).
  */
+import { useTheme, type Theme } from "../../../theme/ThemeProvider";
 import React, { useMemo, useState } from "react";
 import { BookOpen, UserCheck } from "../../../lib/icons";
 import { SSection, SSubPage } from "../../../components/student/SKit";
@@ -29,6 +30,7 @@ const STATUS_TONE: Record<string, StaffTone> = { pending: "amber", approved: "mi
 const courseName = (r: Row) => `${r["subjects"]?.name ?? ""} — ${r["sections"]?.grades?.name ?? ""} / ${r["sections"]?.name ?? ""}`;
 
 export const StaffCourses: React.FC<{ onBack: () => void }> = ({ onBack }) => {
+  const th = useTheme(); 
   const { active, perms } = useAuth();
   const school = active?.schoolId ?? "";
   const cap = useMemo(() => courseCaps(perms), [perms]);
@@ -68,7 +70,7 @@ export const StaffCourses: React.FC<{ onBack: () => void }> = ({ onBack }) => {
       {cap.assignmentsView ? (
         <>
           <SSection title={tr("w11.164")} end={cap.assign ? <StaffBtn title={tr("w11.65")} variant="secondary" onPress={() => setMulti("assign")} /> : undefined} />
-          {isDept ? <AppText color="#6B7F79" style={{ fontSize: 12, lineHeight: 18 }}>{tr("w11.165")}</AppText> : null}
+          {isDept ? <AppText color={th.x.subtitle} style={{ fontSize: 12, lineHeight: 18 }}>{tr("w11.165")}</AppText> : null}
           <StaffList loading={assignments.loading} error={assignments.error} rows={visible} emptyTitle={tr("w11.166")} onRetry={assignments.reload} render={(a) => (
             <StaffRow key={a["id"]} icon={UserCheck} tone={STATUS_TONE[a["status"]] ?? "muted"} title={String(teacherName(a))} chips={[{ label: STATUS_LABEL[a["status"]] ?? a["status"], tone: STATUS_TONE[a["status"]] }]}
               lines={[courseName(a["courses"] ?? {}), tr("w11.167", { p0: ltr(a["start_date"]), p1: a["end_date"] ? tr("w11.168", { p0: ltr(a["end_date"]) }) : "" })]}>

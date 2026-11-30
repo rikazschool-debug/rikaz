@@ -5,6 +5,7 @@
  *   الوكيل: الشعب فقط؛ المدير: الأجزاء المركزية عرضا؛ التعديل المركزي للمالك فقط كما في الويب (فيكون عرضا في التطبيق).
  * خارج النطاق (للمالك فقط في الويب): القوائم الموحدة للمجموعة، تخصيص المحددات للفرع، الرسوم الدراسية، إدخال السنوات.
  */
+import { useTheme, type Theme } from "../../../theme/ThemeProvider";
 import React, { useMemo, useState } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { BookOpen, CalendarDays, GraduationCap, Layers, LayoutGrid, UserCog } from "../../../lib/icons";
@@ -53,20 +54,21 @@ export const StaffAcademic: React.FC<{ onBack: () => void }> = ({ onBack }) => {
 
 /* ---------------- السنوات والفصول (للمجموعة، عرض فقط لغير المالك) ---------------- */
 function YearsTab({ org }: { org: string | null }) {
+  const th = useTheme(); const st = useMemo(() => mk_st(th), [th]); 
   const q = useLoad(() => (org ? fetchOrgYears(org) : Promise.resolve([])), [org]);
   return (
     <View style={{ gap: 10 }}>
       <SSection title={tr("w11.98")} icon={CalendarDays} />
-      <AppText color="#6B7F79" style={{ fontSize: 12, lineHeight: 18 }}>{tr("w11.99")}</AppText>
+      <AppText color={th.x.subtitle} style={{ fontSize: 12, lineHeight: 18 }}>{tr("w11.99")}</AppText>
       <StaffList loading={q.loading} error={q.error} rows={q.data} emptyTitle={tr("w11.100")} onRetry={q.reload} render={(y) => (
         <SCard key={y.name}>
           <View style={st.rowHead}>
-            <AppText weight="extrabold" color={T.ink} style={st.title}>{y.name}</AppText>
+            <AppText weight="extrabold" color={th.s.ink} style={st.title}>{y.name}</AppText>
             {y.is_current ? <SBadge label={tr("w11.101")} tone="mint" /> : null}
           </View>
-          <AppText color={T.text2} style={st.line}>{`${ltr(y.start_date)} ← ${ltr(y.end_date)}`}</AppText>
+          <AppText color={th.s.text2} style={st.line}>{`${ltr(y.start_date)} ← ${ltr(y.end_date)}`}</AppText>
           <View style={st.wrap}>
-            {y.terms?.length ? y.terms.map((t) => <SBadge key={t.name} label={`${t.name}${t.start_date ? ` (${ltr(t.start_date)} ← ${ltr(t.end_date ?? "")})` : ""}`} tone="muted" />) : <AppText color="#6B7F79" style={st.line}>{tr("w11.102")}</AppText>}
+            {y.terms?.length ? y.terms.map((t) => <SBadge key={t.name} label={`${t.name}${t.start_date ? ` (${ltr(t.start_date)} ← ${ltr(t.end_date ?? "")})` : ""}`} tone="muted" />) : <AppText color={th.x.subtitle} style={st.line}>{tr("w11.102")}</AppText>}
           </View>
         </SCard>
       )} />
@@ -154,11 +156,12 @@ function SubjectsTab({ school, caps }: { school: string; caps: ReturnType<typeof
 
 /* ---------------- نطاق الوكلاء والمشرفين ---------------- */
 function ScopesTab({ school, canWrite }: { school: string; canWrite: boolean }) {
+  const th = useTheme(); 
   const q = useLoad(() => fetchScopes(school), [school]);
   return (
     <View style={{ gap: 10 }}>
       <SSection title={tr("w11.93")} icon={UserCog} />
-      <AppText color="#6B7F79" style={{ fontSize: 12, lineHeight: 18 }}>{tr("w11.136")}</AppText>
+      <AppText color={th.x.subtitle} style={{ fontSize: 12, lineHeight: 18 }}>{tr("w11.136")}</AppText>
       {!canWrite ? <Notice tone="info">{tr("w11.11")}</Notice> : null}
       {q.loading && !q.data ? <DataState loading /> : q.error || !q.data ? <DataState error onRetry={q.reload} /> : !q.data.people.length
         ? <DataState empty emptyTitle={tr("w11.137")} emptyHint={tr("w11.138")} />
@@ -168,6 +171,7 @@ function ScopesTab({ school, canWrite }: { school: string; canWrite: boolean }) 
 }
 
 function ScopeCard({ school, p, depts, teachers, canWrite, onSaved }: { school: string; p: ScopePerson; depts: Row[]; teachers: Row[]; canWrite: boolean; onSaved: () => void }) {
+  const th = useTheme(); const st = useMemo(() => mk_st(th), [th]); 
   const vice = p.kind === "vice";
   const [d, setD] = useState<string[]>(p.departments ?? []);
   const [t, setT] = useState<string[]>(p.teachers ?? []);
@@ -182,18 +186,18 @@ function ScopeCard({ school, p, depts, teachers, canWrite, onSaved }: { school: 
   return (
     <SCard>
       <View style={st.rowHead}>
-        <AppText weight="extrabold" color={T.ink} style={st.title}>{p.full_name}</AppText>
+        <AppText weight="extrabold" color={th.s.ink} style={st.title}>{p.full_name}</AppText>
         <SBadge label={vice ? tr("w11.139") : tr("w11.140")} tone="muted" />
       </View>
-      <AppText color={T.text2} style={st.line}>{total ? tr("w11.141", { total }) : tr("w11.142")}</AppText>
+      <AppText color={th.s.text2} style={st.line}>{total ? tr("w11.141", { total }) : tr("w11.142")}</AppText>
       {vice ? (
         <View style={{ gap: 6, marginTop: 8 }}>
-          <AppText weight="bold" color={T.ink} style={st.line}>{tr("w11.143")}</AppText>
-          {!depts.length ? <AppText color="#6B7F79" style={st.line}>{tr("w11.144")}</AppText> : <View style={st.wrap}>{depts.map((x) => <SelectChip key={x["id"]} label={x["name"]} on={d.includes(x["id"])} disabled={!canWrite} onPress={() => toggle(d, setD, x["id"])} />)}</View>}
+          <AppText weight="bold" color={th.s.ink} style={st.line}>{tr("w11.143")}</AppText>
+          {!depts.length ? <AppText color={th.x.subtitle} style={st.line}>{tr("w11.144")}</AppText> : <View style={st.wrap}>{depts.map((x) => <SelectChip key={x["id"]} label={x["name"]} on={d.includes(x["id"])} disabled={!canWrite} onPress={() => toggle(d, setD, x["id"])} />)}</View>}
         </View>
       ) : null}
       <View style={{ gap: 6, marginTop: 8 }}>
-        <AppText weight="bold" color={T.ink} style={st.line}>{vice ? tr("w11.145") : tr("w11.146")}</AppText>
+        <AppText weight="bold" color={th.s.ink} style={st.line}>{vice ? tr("w11.145") : tr("w11.146")}</AppText>
         <TextField label={tr("w11.147")} value={filter} onChangeText={setFilter} placeholder={tr("w11.148")} />
         <ScrollView style={{ maxHeight: 220 }} nestedScrollEnabled>
           <View style={st.wrap}>
@@ -210,7 +214,7 @@ function ScopeCard({ school, p, depts, teachers, canWrite, onSaved }: { school: 
   );
 }
 
-const st = StyleSheet.create({
+const mk_st = (th: Theme) => StyleSheet.create({
   rowHead: { flexDirection: "row", alignItems: "center", gap: 8, justifyContent: "space-between" },
   title: { fontSize: 14.5, lineHeight: 22, flex: 1 },
   line: { fontSize: 12.5, lineHeight: 19 },

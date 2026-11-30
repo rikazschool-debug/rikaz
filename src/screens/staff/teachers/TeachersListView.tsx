@@ -1,6 +1,7 @@
 /** المعلمون (للأدوار بلا دليل الموارد البشرية، مثل رئيس القسم والمشرف): سجلات teachers مع الحالة وحساب الدخول وهوية الدخول.
  *  مصدر الويب: src/routes/_authenticated/app/teachers.tsx (Teachers + NidForm) + components/crud-page.tsx (CrudTable) + account-button.tsx.
  *  مفاتيح الصلاحية: people_staff.edit (أو مالك) ← تعديل/حذف/دعوة؛ people_identity.view ← أعمدة الهوية؛ people_identity.edit ← تعديل الهوية. بلا إضافة (canCreate=false كما في الويب). */
+import { useTheme, type Theme } from "../../../theme/ThemeProvider";
 import React, { useMemo, useState } from "react";
 import { View } from "react-native";
 import { SSearch, SSection } from "../../../components/student/SKit";
@@ -22,6 +23,7 @@ const STATUS = lz([{ value: "active", label: "§w11.1210" }, { value: "inactive"
 const autoDn = (n: unknown) => { const w = String(n ?? "").trim().split(/\s+/).filter(Boolean); return w.length > 1 ? `${w[0]} ${w[w.length - 1]}` : (w[0] ?? ""); };
 
 export const TeachersListView: React.FC<{ school: string; role: Role; canWrite: boolean; idView: boolean; idEdit: boolean }> = ({ school, role, canWrite, idView, idEdit }) => {
+  const th = useTheme(); 
   const list = useLoad(() => fetchTeachers(school), [school]);
   const extra = useLoad(() => fetchStaffExtra(school), [school]);
   const ids = useLoad(() => (idView ? fetchIdStatus(school) : Promise.resolve(new Map<string, IdState>())), [school, idView]);
@@ -56,9 +58,9 @@ export const TeachersListView: React.FC<{ school: string; role: Role; canWrite: 
   return (
     <>
       {node}
-      <AppText color="#6B7F79" style={{ fontSize: 12.5, lineHeight: 19 }}>{tr("w11.1211")}</AppText>
+      <AppText color={th.x.subtitle} style={{ fontSize: 12.5, lineHeight: 19 }}>{tr("w11.1211")}</AppText>
       {!canWrite && !idEdit ? <Notice>{tr("w11.1212")}</Notice> : null}
-      <SSection title={tr("w11.1213")} end={<AppText color="#6B7F79" style={{ fontSize: 12.5 }}>{list.data?.length ?? "…"}</AppText>} />
+      <SSection title={tr("w11.1213")} end={<AppText color={th.x.subtitle} style={{ fontSize: 12.5 }}>{list.data?.length ?? "…"}</AppText>} />
       <SSearch value={s} onChange={(v) => { setS(v); setShown(PAGE); }} placeholder={tr("w11.1214")} label={tr("w11.1215")} />
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
         <FilterButton label={tr("w11.42")} options={[{ value: NONE, label: tr("w11.1216") }, ...exVals("stages")]} value={f["x_stage"] ?? []} onChange={setFilter("x_stage")} />
@@ -68,7 +70,7 @@ export const TeachersListView: React.FC<{ school: string; role: Role; canWrite: 
         <FilterButton label={tr("w11.223")} options={STATUS} value={f["status"] ?? []} onChange={setFilter("status")} />
         {active ? <StaffBtn title={tr("w11.1222")} variant="ghost" onPress={() => { setF({}); setS(""); setShown(PAGE); }} /> : null}
       </View>
-      <AppText color="#6B7F79" style={{ fontSize: 12.5 }}>{tr("w11.1223", { length: rows.length })}</AppText>
+      <AppText color={th.x.subtitle} style={{ fontSize: 12.5 }}>{tr("w11.1223", { length: rows.length })}</AppText>
       <StaffList loading={list.loading} error={list.error} rows={rows.slice(0, shown)} emptyTitle={active ? tr("w11.1190") : tr("w11.106")} onRetry={reload} render={(r) => {
         const e = ex(r), x = st(r), idv = hrId(r) ?? x?.national_id;
         const dn = r.display_name || r.full_name;
@@ -133,6 +135,7 @@ const EditSheet: React.FC<{ row: TeacherRow | null; depts: { value: string; labe
 
 /** NidForm: رقم الهوية أو الإقامة (10 خانات)، واعتماد هوية ملف الموارد البشرية إن اختلفت. */
 const NidSheet: React.FC<{ row: TeacherRow | null; state: IdState | undefined; busy: boolean; onClose: () => void; onSave: (v: string) => Promise<boolean> }> = ({ row, state, busy, onClose, onSave }) => {
+  const th = useTheme(); 
   const [v, setV] = useState("");
   React.useEffect(() => { if (row) setV(state?.national_id ?? ""); }, [row?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
@@ -140,10 +143,10 @@ const NidSheet: React.FC<{ row: TeacherRow | null; state: IdState | undefined; b
       <TextField label={tr("w11.1244")} value={v} onChangeText={setV} ltr keyboardType="number-pad" maxLength={10} />
       {state?.hr_national_id && state.hr_national_id !== state.national_id ? (
         <Notice>{tr("w11.1245")} {ltr(state.hr_national_id)}
-          {"  "}<AppText weight="bold" color="#0F5145" onPress={() => { if (!busy) void onSave(state.hr_national_id!); }}>{tr("w11.1246")}</AppText></Notice>
+          {"  "}<AppText weight="bold" color={th.x.link} onPress={() => { if (!busy) void onSave(state.hr_national_id!); }}>{tr("w11.1246")}</AppText></Notice>
       ) : null}
       {state?.state === "conflict" ? <Notice tone="error">{state.problem}</Notice> : null}
-      <AppText color="#6B7F79" style={{ fontSize: 12, lineHeight: 18 }}>{tr("w11.1247")}</AppText>
+      <AppText color={th.x.subtitle} style={{ fontSize: 12, lineHeight: 18 }}>{tr("w11.1247")}</AppText>
       <StaffActions><StaffBtn title={busy ? tr("w11.16") : tr("w11.17")} disabled={busy} onPress={() => void onSave(v)} /><StaffBtn title={tr("w11.18")} variant="secondary" disabled={busy} onPress={onClose} /></StaffActions>
     </FormSheet>
   );

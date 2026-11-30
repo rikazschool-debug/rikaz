@@ -3,7 +3,8 @@
 import * as DocumentPicker from "expo-document-picker";
 import * as FileSystem from "expo-file-system";
 import { strFromU8, unzipSync } from "fflate";
-import { t as tr } from "../../../i18n";
+import { translate as tr } from "../../../i18n/core";
+import "../../../i18n/dict";
 
 export type PickedSheet = { name: string; rows: string[][] };
 const MAX = 5 * 1024 * 1024;

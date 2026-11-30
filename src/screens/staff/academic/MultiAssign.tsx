@@ -3,6 +3,7 @@
  * mode «course»: المعلم اختياري. mode «assign»: المعلم إلزامي، ومع صلاحية الاعتماد يُعتمد التكليف مباشرة (decide_assignment).
  * مفاتيح: course_setup.create (إنشاء المقرر)، course_assignments.assign، course_assignments.approve.
  */
+import { useTheme, type Theme } from "../../../theme/ThemeProvider";
 import React, { useMemo, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { AppText, Notice, TextField } from "../../../components/ui";
@@ -16,6 +17,7 @@ import { formatAcademicYear } from "./academicData";
 import { t as tr } from "../../../i18n";
 
 export const MultiAssign: React.FC<{ visible: boolean; onClose: () => void; school: string; mode: "course" | "assign"; canCreateCourses: boolean; canApprove: boolean; canAssign: boolean; onDone: () => void }> = ({ visible, onClose, school, mode, canCreateCourses, canApprove, canAssign, onDone }) => {
+  const th = useTheme(); const st = useMemo(() => mk_st(th), [th]); 
   const isCourse = mode === "course";
   const data = useLoad(() => (visible ? fetchMultiAssign(school, canAssign) : Promise.resolve(null)), [school, visible, canAssign]);
   const [teacher, setTeacher] = useState(""), [subject, setSubject] = useState(""), [year, setYear] = useState("");
@@ -74,8 +76,8 @@ export const MultiAssign: React.FC<{ visible: boolean; onClose: () => void; scho
   const label = !teacher ? tr("w11.61", { p0: picked.size || "" }) : canApprove && approveNow ? tr("w11.62", { p0: picked.size || "" }) : tr("w11.63", { p0: picked.size || "" });
   return (
     <FormSheet visible={visible} title={isCourse ? tr("w11.64") : tr("w11.65")} onClose={() => !busy && onClose()}>
-      <AppText color="#6B7F79" style={{ fontSize: 12, lineHeight: 18 }}>{isCourse ? tr("w11.66") : tr("w11.67")}</AppText>
-      {data.loading && !d ? <AppText color="#6B7F79">{tr("w11.68")}</AppText> : data.error ? <Notice tone="error">{tr("w11.69")}</Notice> : null}
+      <AppText color={th.x.subtitle} style={{ fontSize: 12, lineHeight: 18 }}>{isCourse ? tr("w11.66") : tr("w11.67")}</AppText>
+      {data.loading && !d ? <AppText color={th.x.subtitle}>{tr("w11.68")}</AppText> : data.error ? <Notice tone="error">{tr("w11.69")}</Notice> : null}
       <PickField label={isCourse ? tr("w11.70") : tr("w11.71")} required={!isCourse} clearable={isCourse} disabled={!canAssign} value={teacher} placeholder={isCourse ? tr("w11.72") : tr("w11.73")}
         options={(d?.teachers ?? []).map((t) => ({ value: String(t["id"]), label: String(t["full_name"]) }))} onChange={(v) => { setTeacher(v); setPicked(new Set()); }} />
       <PickField label={tr("w11.74")} required value={subject} placeholder={tr("w11.75")} options={(d?.subjects ?? []).map((t) => ({ value: String(t["id"]), label: String(t["name"]) }))} onChange={(v) => { setSubject(v); setPicked(new Set()); }} />
@@ -88,10 +90,10 @@ export const MultiAssign: React.FC<{ visible: boolean; onClose: () => void; scho
           {canApprove ? <ToggleRow label={tr("w11.82")} value={approveNow} onChange={setApproveNow} /> : null}
         </>
       ) : null}
-      <View style={st.secHead}><AppText weight="bold" color="#0F2A25" style={{ fontSize: 13.5 }}>{tr("w11.83")}</AppText><AppText color="#6B7F79" style={{ fontSize: 12 }}>{tr("w11.84")} {picked.size}</AppText></View>
-      {!subject ? <AppText color="#6B7F79" style={{ fontSize: 12.5 }}>{tr("w11.85")}</AppText> : !groups.length ? <AppText color="#6B7F79" style={{ fontSize: 12.5 }}>{tr("w11.86")}</AppText> : groups.map((g) => (
+      <View style={st.secHead}><AppText weight="bold" color={th.x.title} style={{ fontSize: 13.5 }}>{tr("w11.83")}</AppText><AppText color={th.x.subtitle} style={{ fontSize: 12 }}>{tr("w11.84")} {picked.size}</AppText></View>
+      {!subject ? <AppText color={th.x.subtitle} style={{ fontSize: 12.5 }}>{tr("w11.85")}</AppText> : !groups.length ? <AppText color={th.x.subtitle} style={{ fontSize: 12.5 }}>{tr("w11.86")}</AppText> : groups.map((g) => (
         <View key={g.label} style={st.group}>
-          <AppText weight="bold" color="#0F2A25" style={{ fontSize: 13 }}>{g.label}</AppText>
+          <AppText weight="bold" color={th.x.title} style={{ fontSize: 13 }}>{g.label}</AppText>
           <View style={st.wrap}>
             {g.items.map((s) => {
               const exists = !!courseOf(s["id"]);
@@ -111,8 +113,8 @@ export const MultiAssign: React.FC<{ visible: boolean; onClose: () => void; scho
   );
 };
 
-const st = StyleSheet.create({
+const mk_st = (th: Theme) => StyleSheet.create({
   secHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  group: { borderRadius: 14, borderWidth: 1, borderColor: "#E3EEE9", padding: 10, gap: 8 },
+  group: { borderRadius: 14, borderWidth: 1, borderColor: th.s.hairline, padding: 10, gap: 8 },
   wrap: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
 });

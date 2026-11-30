@@ -3,6 +3,7 @@
  * قراءة فقط: جدول grade_results (superseded_at is null) بحسب RLS للمدرسة. لا مفاتيح صلاحية إضافية: القسم يظهر لمن تمنحه قائمة الدور (المدير).
  * لا تُعرض تقديرات نجاح أو رسوب أو ترتيب بين الطلاب.
  */
+import { useTheme, type Theme } from "../../../theme/ThemeProvider";
 import React, { useEffect, useMemo, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { Award } from "../../../lib/icons";
@@ -22,6 +23,7 @@ export const ENTRY_STATUS: Record<string, string> = lz({ missing: "§w11.291", s
 const val = (i: Row) => (i["status"] === "score" ? `${ltr(i["score"])} / ${ltr(i["max"])}` : ENTRY_STATUS[i["status"]] ?? "—");
 
 export const StaffResults: React.FC<{ onBack: () => void }> = ({ onBack }) => {
+  const th = useTheme(); const st = useMemo(() => mk_st(th), [th]); 
   const { active } = useAuth();
   const school = active?.schoolId ?? "";
   const q = useLoad(() => fetchResults(school), [school]);
@@ -41,7 +43,7 @@ export const StaffResults: React.FC<{ onBack: () => void }> = ({ onBack }) => {
   const shown = people.filter(([, p]) => !search.trim() || p.name.includes(search.trim()));
   return (
     <SSubPage title={tr("w11.295")} subtitle={tr("w11.296")} onBack={onBack} refreshing={q.loading} onRefresh={q.reload}>
-      <AppText color="#6B7F79" style={{ fontSize: 12, lineHeight: 18 }}>{tr("w11.297")}</AppText>
+      <AppText color={th.x.subtitle} style={{ fontSize: 12, lineHeight: 18 }}>{tr("w11.297")}</AppText>
       {q.loading && !q.data ? <DataState loading /> : q.error ? <DataState error onRetry={q.reload} /> : !people.length ? <DataState empty emptyTitle={tr("w11.298")} /> : !kid ? (
         <View style={{ gap: 10 }}>
           <SSearch value={search} onChange={setSearch} placeholder={tr("w11.274")} label={tr("w11.275")} />
@@ -56,26 +58,26 @@ export const StaffResults: React.FC<{ onBack: () => void }> = ({ onBack }) => {
           {!rows.length ? <DataState empty emptyTitle={tr("w11.302", { name })} emptyHint={tr("w11.303")} /> : (
             <>
               <SSection title={name} />
-              {rows[0]!["section_name"] ? <AppText color={T.text2} style={st.line}>{rows[0]!["section_name"]}</AppText> : null}
+              {rows[0]!["section_name"] ? <AppText color={th.s.text2} style={st.line}>{rows[0]!["section_name"]}</AppText> : null}
               {rows.map((r) => (
                 <SCard key={r["id"]}>
                   <View style={st.head}>
                     <View style={{ flex: 1 }}>
-                      <AppText weight="extrabold" color={T.ink} style={st.title}>{r["subject_name"]}</AppText>
-                      <AppText color={T.text2} style={st.line}>{tr("w11.304", { p0: r["period_name"], p1: fmtDate(r["published_at"]), p2: r["version"] > 1 ? tr("w11.305", { p0: ltr(r["version"]) }) : "" })}</AppText>
+                      <AppText weight="extrabold" color={th.s.ink} style={st.title}>{r["subject_name"]}</AppText>
+                      <AppText color={th.s.text2} style={st.line}>{tr("w11.304", { p0: r["period_name"], p1: fmtDate(r["published_at"]), p2: r["version"] > 1 ? tr("w11.305", { p0: ltr(r["version"]) }) : "" })}</AppText>
                     </View>
-                    {r["total"] != null ? <AppText weight="extrabold" color={T.ink} style={{ fontSize: 17 }}>{`${ltr(r["total"])} / ${ltr(r["max_total"])}`}</AppText> : <SBadge label={tr("w11.283")} tone="muted" />}
+                    {r["total"] != null ? <AppText weight="extrabold" color={th.s.ink} style={{ fontSize: 17 }}>{`${ltr(r["total"])} / ${ltr(r["max_total"])}`}</AppText> : <SBadge label={tr("w11.283")} tone="muted" />}
                   </View>
                   <View style={{ marginTop: 8 }}>
                     {(r["items"] as Row[]).map((i, n) => (
                       <View key={n} style={st.item}>
-                        <AppText color={T.ink} style={st.line}>{i["name"]}</AppText>
-                        <AppText weight="bold" color={T.ink} style={st.line}>{val(i)}</AppText>
+                        <AppText color={th.s.ink} style={st.line}>{i["name"]}</AppText>
+                        <AppText weight="bold" color={th.s.ink} style={st.line}>{val(i)}</AppText>
                       </View>
                     ))}
                   </View>
-                  {r["note"] ? <View style={st.note}><AppText color={T.ink} style={st.line}>{tr("w11.306", { p0: r["note"] })}</AppText></View> : null}
-                  {r["change_note"] ? <AppText color="#6B7F79" style={[st.line, { marginTop: 4 }]}>{r["change_note"]}</AppText> : null}
+                  {r["note"] ? <View style={st.note}><AppText color={th.s.ink} style={st.line}>{tr("w11.306", { p0: r["note"] })}</AppText></View> : null}
+                  {r["change_note"] ? <AppText color={th.x.subtitle} style={[st.line, { marginTop: 4 }]}>{r["change_note"]}</AppText> : null}
                 </SCard>
               ))}
             </>
@@ -86,11 +88,11 @@ export const StaffResults: React.FC<{ onBack: () => void }> = ({ onBack }) => {
   );
 };
 
-const st = StyleSheet.create({
+const mk_st = (th: Theme) => StyleSheet.create({
   bar: { flexDirection: "row" },
   head: { flexDirection: "row", alignItems: "flex-start", gap: 10 },
   title: { fontSize: 14.5, lineHeight: 22 },
   line: { fontSize: 12.5, lineHeight: 19 },
-  item: { flexDirection: "row", justifyContent: "space-between", gap: 8, paddingVertical: 6, borderTopWidth: 1, borderTopColor: "#EDF3F0" },
-  note: { marginTop: 8, borderRadius: 12, backgroundColor: "#F3F9F6", padding: 10 },
+  item: { flexDirection: "row", justifyContent: "space-between", gap: 8, paddingVertical: 6, borderTopWidth: 1, borderTopColor: th.s.hairline },
+  note: { marginTop: 8, borderRadius: 12, backgroundColor: th.s.well, padding: 10 },
 });
