@@ -9,9 +9,11 @@ import { openLink } from "./careKit";
 import { NOTE_STATUS } from "./model/gifted";
 import { t as tt } from "../../../i18n";
 
+import { useTheme, type Theme } from "../../../theme/ThemeProvider";
+import { dk } from "../../../theme/dk";
 /** «مشاركات الأسرة والطلبة» (منسق رعاية الموهوبين): gt_family_inbox ثم gt_family_review؛ القبول لا يُنشئ إنجازًا. */
 /** «مشاركات الأسرة والطلبة» (منسق رعاية الموهوبين): gt_family_inbox ثم gt_family_review؛ القبول لا يُنشئ إنجازًا. */
-export const GiftedFamilyInbox: React.FC<{ school: string }> = ({ school }) => {
+export const GiftedFamilyInbox: React.FC<{ school: string }> = ({ school }) => { const th = useTheme(); 
   const q = useLoad(() => gtFamilyInbox(school), [school]);
   const ask = useStaffAsk(); const { busy, run, node } = useRunner();
   const decide = async (n: GtFamilyNote, d: "accepted" | "rejected") => {
@@ -23,7 +25,7 @@ export const GiftedFamilyInbox: React.FC<{ school: string }> = ({ school }) => {
     <>
       {ask.node}{node}
       <SSection title={tt("giftIn.6")} />
-      <AppText color="#6B7F79" style={{ fontSize: 12, lineHeight: 19 }}>{tt("giftIn.7")}</AppText>
+      <AppText color={dk(th, "#6B7F79", "fg")} style={{ fontSize: 12, lineHeight: 19 }}>{tt("giftIn.7")}</AppText>
       <StaffList loading={q.loading} error={q.error} rows={q.data ?? []} emptyTitle={tt("giftIn.8")} onRetry={q.reload} render={(n: GtFamilyNote) => (
         <StaffRow key={n.id} icon={Inbox} tone={n.status === "pending" ? "amber" : n.status === "accepted" ? "mint" : "muted"}
           title={`${n.student} · ${n.by_role === "student" ? tt("giftIn.9") : tt("giftIn.10")} · ${n.kind === "evidence" ? tt("giftIn.11") : tt("giftIn.12")}`}

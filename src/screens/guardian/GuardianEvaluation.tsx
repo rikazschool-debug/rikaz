@@ -11,7 +11,7 @@ import { COLORS, SPACING } from "../../theme/tokens";
 
 /** تقييم ولي الأمر لمعلمي ابنه الحاليين (ev_g_*) — نفس نموذج المنصة وخصوصيتها. */
 /** تقييم ولي الأمر لمعلمي ابنه الحاليين (ev_g_*) — نفس نموذج المنصة وخصوصيتها. */
-export const GuardianEvaluation: React.FC<{ onBack: () => void }> = ({ onBack }) => {
+export const GuardianEvaluation: React.FC<{ onBack: () => void }> = ({ onBack }) => { const th = useTheme(); const COLORS = th.c; 
   const kids = useLoad(fetchEvalChildren, []);
   const [kid, setKid] = useState("");
   useEffect(() => { if (!kid && kids.data?.length) setKid(kids.data[0]!.id); }, [kids.data, kid]);
@@ -103,31 +103,33 @@ import { G } from "../../theme/guardian";
 import { useStudentQuery } from "../student/useStudentData";
 import { t as tt } from "../../i18n";
 
+import { useTheme, type Theme } from "../../theme/ThemeProvider";
+import { dk } from "../../theme/dk";
 type ResultRow = { id: string; student_id: string; subject_name: string; period_name: string | null; section_name: string | null; total: number; max_total: number; published_at: string | null };
 type GradedRow = ResultRow & { total: number; max_total: number };
 
-const SUBJ_STYLE: [RegExp, unknown, string][] = [
-  [/رياضيات|حساب|جبر|هندسة/, Calculator, "#2D5BD7"],
-  [/عربية|لغتي|قراءة|نحو/, BookOpen, "#1B7A5E"],
-  [/علوم|فيزياء|كيمياء|أحياء/, FlaskConical, "#1B9E8F"],
-  [/إنجليزية|انجليزية|English/i, Globe, "#7C5CD6"],
-  [/إسلامية|قرآن|حديث|فقه|توحيد/, StarIcon, "#C2610C"],
-  [/اجتماعية|اجتماعيات|تاريخ|جغرافيا/, MapPin, "#C93B33"],
-];
-export const subjectStyle = (name: string, i: number): [unknown, string] => {
-  const hit = SUBJ_STYLE.find(([re]) => re.test(name));
+const mk_SUBJ_STYLE = (th: Theme): [RegExp, unknown, string][] => { return [
+  [/رياضيات|حساب|جبر|هندسة/, Calculator, dk(th, "#2D5BD7", "fg")],
+  [/عربية|لغتي|قراءة|نحو/, BookOpen, dk(th, "#1B7A5E", "fg")],
+  [/علوم|فيزياء|كيمياء|أحياء/, FlaskConical, dk(th, "#1B9E8F", "fg")],
+  [/إنجليزية|انجليزية|English/i, Globe, dk(th, "#7C5CD6", "fg")],
+  [/إسلامية|قرآن|حديث|فقه|توحيد/, StarIcon, dk(th, "#C2610C", "fg")],
+  [/اجتماعية|اجتماعيات|تاريخ|جغرافيا/, MapPin, dk(th, "#C93B33", "fg")],
+]; };
+export const subjectStyle = (name: string, i: number, th: Theme): [unknown, string] => {
+  const hit = mk_SUBJ_STYLE(th).find(([re]) => re.test(name));
   if (hit) return [hit[1], hit[2]];
-  const palette = ["#2D5BD7", "#1B7A5E", "#1B9E8F", "#7C5CD6", "#C2610C", "#C93B33"];
+  const palette = ["#2D5BD7", "#1B7A5E", "#1B9E8F", "#7C5CD6", "#C2610C", "#C93B33"].map((c) => dk(th, c, "fg"));
   return [BookOpen, palette[i % palette.length]!];
 };
 const rating = (avg: number) => (avg >= 90 ? tt("gEval.19") : avg >= 80 ? tt("gEval.20") : avg >= 70 ? tt("gEval.21") : avg >= 60 ? tt("gEval.22") : tt("gEval.23"));
 
-const Ring: React.FC<{ pct: number }> = ({ pct }) => {
+const Ring: React.FC<{ pct: number }> = ({ pct }) => { const th = useTheme(); const G = th.s; 
   const size = 116; const r = 46; const c = 2 * Math.PI * r;
   return (
     <View style={{ width: size, height: size, alignItems: "center", justifyContent: "center" }}>
       <Svg width={size} height={size}>
-        <Circle cx={size / 2} cy={size / 2} r={r} stroke="#CFE8DD" strokeWidth={13} fill="none" />
+        <Circle cx={size / 2} cy={size / 2} r={r} stroke={dk(th, "#CFE8DD", "line")} strokeWidth={13} fill="none" />
         <Circle cx={size / 2} cy={size / 2} r={r} stroke={G.primary} strokeWidth={13} fill="none" strokeDasharray={`${(c * Math.min(100, Math.max(0, pct))) / 100} ${c}`} strokeLinecap="round" rotation={-90} origin={`${size / 2}, ${size / 2}`} />
       </Svg>
       <View style={{ position: "absolute", alignItems: "center" }}>
@@ -153,7 +155,7 @@ export const GuardianGrades: React.FC<{
   heroNote?: string;
   previewEvals?: PreviewEval[];
   previewRows?: ResultRow[];
-}> = ({ onBack, childName, kids, kid, onKid, rank, trend, heroNote, previewEvals, previewRows }) => {
+}> = ({ onBack, childName, kids, kid, onKid, rank, trend, heroNote, previewEvals, previewRows }) => { const th = useTheme(); const G = th.s; 
   const { active } = useAuth();
   const q = useStudentQuery((ctx, id) => fetchResults(active?.schoolId ?? "", id), []);
   const rows = ((previewRows ?? q.data ?? []) as ResultRow[]).filter((r): r is GradedRow => (r.max_total ?? 0) > 0 && r.total != null);
@@ -164,9 +166,9 @@ export const GuardianGrades: React.FC<{
       <SSubBar card title={tt("gEval.26")} subtitle={[childName, period].filter(Boolean).join(" · ")} onBack={onBack} />
       {kids && kids.length > 1 && kid != null && onKid ? <GKidChips label={tt("gEval.13")} value={kid} onChange={onKid} items={kids.map((k) => ({ key: k.student_id, label: k.student ?? "" }))} /> : null}
       <DataState loading={q.loading && !previewRows} error={q.error} missing={q.missing} empty={!rows.length} emptyTitle={tt("gEval.27")} onRetry={q.reload}>
-        <View style={{ backgroundColor: "#EAF6F1", borderWidth: 1, borderColor: "#D6ECE3", borderRadius: 28, paddingHorizontal: 20, paddingVertical: 24, overflow: "hidden", gap: 6 }}>
-          <View pointerEvents="none" style={{ position: "absolute", top: -60, start: -50, width: 170, height: 170, borderRadius: 85, backgroundColor: "#DDF0E8", opacity: 0.7 }} />
-          <View pointerEvents="none" style={{ position: "absolute", bottom: -70, end: 40, width: 150, height: 150, borderRadius: 75, backgroundColor: "#DDF0E8", opacity: 0.5 }} />
+        <View style={{ backgroundColor: dk(th, "#EAF6F1", "bg"), borderWidth: 1, borderColor: dk(th, "#D6ECE3", "line"), borderRadius: 28, paddingHorizontal: 20, paddingVertical: 24, overflow: "hidden", gap: 6 }}>
+          <View pointerEvents="none" style={{ position: "absolute", top: -60, start: -50, width: 170, height: 170, borderRadius: 85, backgroundColor: dk(th, "#DDF0E8", "bg"), opacity: 0.7 }} />
+          <View pointerEvents="none" style={{ position: "absolute", bottom: -70, end: 40, width: 150, height: 150, borderRadius: 75, backgroundColor: dk(th, "#DDF0E8", "bg"), opacity: 0.5 }} />
           <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
             <Ring pct={avg} />
             <View style={{ flex: 1, gap: 8 }}>
@@ -182,7 +184,7 @@ export const GuardianGrades: React.FC<{
         <View style={{ marginTop: 10 }}><SSection title={tt("gEval.30")} /></View>
         <SCard style={{ borderRadius: 28, padding: 0, overflow: "hidden" }}>
           {rows.map((r, i) => {
-            const [Icon, color] = subjectStyle(r.subject_name, i) as [React.ComponentType<{ size?: number; color?: string }>, string];
+            const [Icon, color] = subjectStyle(r.subject_name, i, th) as [React.ComponentType<{ size?: number; color?: string }>, string];
             const pct = Math.min(100, (100 * r.total) / r.max_total);
             return (
               <View key={r.id} style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 12, borderTopWidth: i ? 1 : 0, borderTopColor: G.border }}>
@@ -190,7 +192,7 @@ export const GuardianGrades: React.FC<{
                 <View style={{ flex: 1, gap: 5 }}>
                   <AppText weight="extrabold" color={G.ink} style={{ fontSize: 16, lineHeight: 24 }}>{r.subject_name}</AppText>
                   {r.section_name ? <AppText variant="caption" color={G.text2}>{r.section_name}</AppText> : null}
-                  <View style={{ height: 6, borderRadius: 3, backgroundColor: "#E2EEE9", overflow: "hidden" }}>
+                  <View style={{ height: 6, borderRadius: 3, backgroundColor: dk(th, "#E2EEE9", "bg"), overflow: "hidden" }}>
                     <View style={{ height: 6, borderRadius: 3, backgroundColor: color, width: `${pct}%` }} />
                   </View>
                 </View>

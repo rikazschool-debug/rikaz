@@ -33,13 +33,15 @@ import { PersonPick, PickField, Sheet, Toggle } from "../events/shared";
 import { T } from "../../../theme/teacher";
 import { t as tt } from "../../../i18n";
 
+import { useTheme, type Theme } from "../../../theme/ThemeProvider";
+import { dk } from "../../../theme/dk";
 const POLL = 15_000;
 const when = (d: string, t: string) => `${dayName(d)} ${num(d)} — ${num(t)}`;
 const statusChip = (s: string) => { const [label, tone] = GV_STATUS[s] ?? [s, "muted" as const]; return { label, tone }; };
 
 function usePoll(reload: () => void) { useEffect(() => { const t = setInterval(reload, POLL); return () => clearInterval(t); }, [reload]); }
 
-export const StaffFamilyVisits: React.FC<{ onBack: () => void }> = ({ onBack }) => {
+export const StaffFamilyVisits: React.FC<{ onBack: () => void }> = ({ onBack }) => { const th = useTheme(); const T = th.s; 
   const { active } = useAuth();
   const school = active?.schoolId ?? null;
   const caps = useLoad(() => gvCaps(school), [school]);
@@ -80,7 +82,7 @@ export const StaffFamilyVisits: React.FC<{ onBack: () => void }> = ({ onBack }) 
   );
 };
 
-export const VisitCard: React.FC<{ r: GvVisit; open: (id: string) => void; side: "guardian" | "school" | null }> = ({ r, open, side }) => {
+export const VisitCard: React.FC<{ r: GvVisit; open: (id: string) => void; side: "guardian" | "school" | null }> = ({ r, open, side }) => { const th = useTheme(); const T = th.s; const s = React.useMemo(() => mk_s(th), [th]); 
   const aw = awaitingText(r, side);
   return (
     <SCard onPress={() => open(r.id)} label={r.student}>
@@ -93,7 +95,7 @@ export const VisitCard: React.FC<{ r: GvVisit; open: (id: string) => void; side:
   );
 };
 
-export const ListTab: React.FC<{ view: "mine" | "school"; school: string | null; open: (id: string) => void; guardian: boolean }> = ({ view, school, open, guardian }) => {
+export const ListTab: React.FC<{ view: "mine" | "school"; school: string | null; open: (id: string) => void; guardian: boolean }> = ({ view, school, open, guardian }) => { const th = useTheme(); const T = th.s; const s = React.useMemo(() => mk_s(th), [th]); 
   const [q, setQ] = useState(""); const [dq, setDq] = useState(""); const [status, setStatus] = useState("");
   useEffect(() => { const t = setTimeout(() => setDq(q.trim()), 250); return () => clearTimeout(t); }, [q]);
   const list = useLoad(async () => { await gvExpireDue(view === "mine" ? null : school); return gvList(school, view, dq || null, status || null, null, null); }, [view, school, dq, status]);
@@ -114,7 +116,7 @@ export const ListTab: React.FC<{ view: "mine" | "school"; school: string | null;
 };
 
 type CalRow = GvVisit & { day: string; at: string; role: string };
-export const CalendarTab: React.FC<{ open: (id: string) => void }> = ({ open }) => {
+export const CalendarTab: React.FC<{ open: (id: string) => void }> = ({ open }) => { const th = useTheme(); const T = th.s; const s = React.useMemo(() => mk_s(th), [th]); 
   const today = riyadhToday();
   const [anchor, setAnchor] = useState(weekStartOf(today));
   const to = addDays(anchor, 27);
@@ -152,7 +154,7 @@ export const CalendarTab: React.FC<{ open: (id: string) => void }> = ({ open }) 
   );
 };
 
-export const ReceptionTab: React.FC<{ school: string; open: (id: string) => void }> = ({ school, open }) => {
+export const ReceptionTab: React.FC<{ school: string; open: (id: string) => void }> = ({ school, open }) => { const th = useTheme(); const T = th.s; const s = React.useMemo(() => mk_s(th), [th]); 
   const [q, setQ] = useState(""); const [dq, setDq] = useState("");
   useEffect(() => { const t = setTimeout(() => setDq(q.trim()), 250); return () => clearTimeout(t); }, [q]);
   const list = useLoad(() => gvList(school, "reception", dq || null, null, null, null), [school, dq]);
@@ -188,7 +190,7 @@ export const ReceptionTab: React.FC<{ school: string; open: (id: string) => void
 
 /** خانات الموعد: تاريخ بالتقويم + أوقات حرة من الخادم (إعدادات المدرسة والإغلاق والخانات المحجوزة مطبقة فيه). */
 /** خانات الموعد: تاريخ بالتقويم + أوقات حرة من الخادم (إعدادات المدرسة والإغلاق والخانات المحجوزة مطبقة فيه). */
-const SlotPicker: React.FC<{ school: string; exclude?: string; days?: number; value: { d: string; t: string } | null; onChange: (v: { d: string; t: string } | null) => void }> = ({ school, exclude, days = 20, value, onChange }) => {
+const SlotPicker: React.FC<{ school: string; exclude?: string; days?: number; value: { d: string; t: string } | null; onChange: (v: { d: string; t: string } | null) => void }> = ({ school, exclude, days = 20, value, onChange }) => { const th = useTheme(); const T = th.s; const s = React.useMemo(() => mk_s(th), [th]); 
   const from = riyadhToday();
   const to = addDays(from, days);
   const q = useLoad(() => gvSlots(school, from, to, exclude ?? null), [school, exclude]);
@@ -210,7 +212,7 @@ const SlotPicker: React.FC<{ school: string; exclude?: string; days?: number; va
             const on = value?.d === day && value.t === r.at;
             return (
               <Pressable key={r.at} accessibilityRole="button" accessibilityState={{ selected: on, disabled: !r.free }} disabled={!r.free} onPress={() => onChange({ d: day, t: r.at })} style={[s.slot, on && s.slotOn, !r.free && { opacity: 0.35 }]}>
-                <AppText weight="bold" color={on ? "#FFFFFF" : T.ink} style={{ fontSize: 13 }}>{num(r.at)}</AppText>
+                <AppText weight="bold" color={on ? dk(th, "#FFFFFF", "fg") : T.ink} style={{ fontSize: 13 }}>{num(r.at)}</AppText>
               </Pressable>
             );
           })}
@@ -220,9 +222,9 @@ const SlotPicker: React.FC<{ school: string; exclude?: string; days?: number; va
   );
 };
 
-const Field2: React.FC<{ k: string; v?: string | null; show?: boolean }> = ({ k, v, show = true }) => (show ? <View><AppText color={T.text2} style={{ fontSize: 11.5, lineHeight: 17 }}>{k}</AppText><AppText color={T.ink} style={s.cap}>{v || "—"}</AppText></View> : null);
+const Field2: React.FC<{ k: string; v?: string | null; show?: boolean }> = ({ k, v, show = true }) => { const th = useTheme(); const T = th.s; const s = React.useMemo(() => mk_s(th), [th]); return (show ? <View><AppText color={T.text2} style={{ fontSize: 11.5, lineHeight: 17 }}>{k}</AppText><AppText color={T.ink} style={s.cap}>{v || "—"}</AppText></View> : null); };
 
-export const Detail: React.FC<{ id: string; onClose: () => void; onChanged: () => void }> = ({ id, onClose, onChanged }) => {
+export const Detail: React.FC<{ id: string; onClose: () => void; onChanged: () => void }> = ({ id, onClose, onChanged }) => { const th = useTheme(); const T = th.s; const s = React.useMemo(() => mk_s(th), [th]); 
   const q = useLoad(() => gvGet(id), [id]);
   usePoll(q.reload);
   const [mode, setMode] = useState<"" | "propose" | "confirm" | "host">("");
@@ -307,7 +309,7 @@ export const Detail: React.FC<{ id: string; onClose: () => void; onChanged: () =
   );
 };
 
-export const CallForm: React.FC<{ school: string; onClose: () => void; onDone: (id: string) => void }> = ({ school, onClose, onDone }) => {
+export const CallForm: React.FC<{ school: string; onClose: () => void; onDone: (id: string) => void }> = ({ school, onClose, onDone }) => { const th = useTheme(); const T = th.s; const s = React.useMemo(() => mk_s(th), [th]); 
   const [q, setQ] = useState(""); const [dq, setDq] = useState("");
   useEffect(() => { const t = setTimeout(() => setDq(q.trim()), 250); return () => clearTimeout(t); }, [q]);
   const [student, setStudent] = useState<{ id: string; name: string } | null>(null);
@@ -351,7 +353,7 @@ export const CallForm: React.FC<{ school: string; onClose: () => void; onDone: (
   );
 };
 
-export const RequestForm: React.FC<{ onClose: () => void; onDone: (id: string) => void }> = ({ onClose, onDone }) => {
+export const RequestForm: React.FC<{ onClose: () => void; onDone: (id: string) => void }> = ({ onClose, onDone }) => { const th = useTheme(); const T = th.s; const s = React.useMemo(() => mk_s(th), [th]); 
   const kids = useLoad(() => gvMyChildren(), []);
   const [kid, setKid] = useState(""); const [cat, setCat] = useState("academic"); const [details, setDetails] = useState("");
   const [slot, setSlot] = useState<{ d: string; t: string } | null>(null);
@@ -382,7 +384,7 @@ export const RequestForm: React.FC<{ onClose: () => void; onDone: (id: string) =
   );
 };
 
-export const SettingsTab: React.FC<{ school: string }> = ({ school }) => {
+export const SettingsTab: React.FC<{ school: string }> = ({ school }) => { const th = useTheme(); const T = th.s; const s = React.useMemo(() => mk_s(th), [th]); 
   const q = useLoad(() => gvSettingsGet(school), [school]);
   const [f, setF] = useState<GvSettings | null>(null);
   useEffect(() => { if (q.data) setF(q.data); }, [q.data]);
@@ -424,12 +426,12 @@ export const SettingsTab: React.FC<{ school: string }> = ({ school }) => {
   );
 };
 
-const s = StyleSheet.create({
+const mk_s = (th: Theme) => { const T = th.s;  return StyleSheet.create({
   t: { fontSize: 14.5, lineHeight: 22 },
   cap: { fontSize: 12.5, lineHeight: 19 },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 6, alignItems: "center" },
-  item: { borderWidth: 1, borderColor: "#E3EEE9", borderRadius: 14, padding: 10, marginTop: 8, gap: 2 },
-  slot: { minWidth: 64, minHeight: 40, borderRadius: 12, borderWidth: 1, borderColor: "#D6E3DD", alignItems: "center", justifyContent: "center", paddingHorizontal: 10 },
-  slotOn: { backgroundColor: "#0F5145", borderColor: "#0F5145" },
-  log: { backgroundColor: "#F4F9F7", borderRadius: 12, padding: 8 },
-});
+  item: { borderWidth: 1, borderColor: dk(th, "#E3EEE9", "line"), borderRadius: 14, padding: 10, marginTop: 8, gap: 2 },
+  slot: { minWidth: 64, minHeight: 40, borderRadius: 12, borderWidth: 1, borderColor: dk(th, "#D6E3DD", "line"), alignItems: "center", justifyContent: "center", paddingHorizontal: 10 },
+  slotOn: { backgroundColor: dk(th, "#0F5145", "bg"), borderColor: dk(th, "#0F5145", "line") },
+  log: { backgroundColor: dk(th, "#F4F9F7", "bg"), borderRadius: 12, padding: 8 },
+}); };

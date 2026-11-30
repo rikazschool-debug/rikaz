@@ -17,10 +17,12 @@ import { subjectStyle } from "./GuardianEvaluation";
 import { SSection } from "../../components/student/SKit";
 import { MONTHS, DAY_NAMES } from "../../lib/studentData";
 import type { FamilyChild } from "../../api/student";
-import { BookOpen, CalendarDays, ChevronLeft, ChevronRight, ClipboardCheck } from "../../lib/icons";
+import { BookOpen, CalendarDays, ClipboardCheck } from "../../lib/icons";
 import { t as tt } from "../../i18n";
 import { lazy } from "../../i18n/wp7.lazy";
 
+import { useTheme, type Theme } from "../../theme/ThemeProvider";
+import { ChevronNext, useDirIcons } from "../../i18n/rtl";
 const hwDate = (iso: string | null) => {
   if (!iso) return "";
   const d = new Date(iso); const now = new Date();
@@ -36,7 +38,7 @@ const G_SUB: Record<string, string> = lazy(() => ({ none: tt("gHw.3"), draft: tt
 
 /** الواجبات والاختبارات كما في مذكرة الواجبات بالمنصة. */
 /** الواجبات والاختبارات كما في مذكرة الواجبات بالمنصة. */
-export const GuardianHomework: React.FC<{ onBack: () => void; childName?: string; kids?: FamilyChild[]; kid?: string; onKid?: (id: string) => void; onMessageTeacher?: () => void }> = ({ onBack, childName, kids, kid, onKid, onMessageTeacher }) => {
+export const GuardianHomework: React.FC<{ onBack: () => void; childName?: string; kids?: FamilyChild[]; kid?: string; onKid?: (id: string) => void; onMessageTeacher?: () => void }> = ({ onBack, childName, kids, kid, onKid, onMessageTeacher }) => { const th = useTheme(); const { ChevronBack } = useDirIcons(); const S = th.s; const styles = React.useMemo(() => mk_styles(th), [th]); 
   const [kind, setKind] = useState<"homework" | "test">("homework");
   const [group, setGroup] = useState<HwGroup>("all");
   const [open, setOpen] = useState<string | null>(null);
@@ -46,7 +48,7 @@ export const GuardianHomework: React.FC<{ onBack: () => void; childName?: string
   if (open) return <HomeworkDetail id={open} role="guardian" onBack={() => setOpen(null)} childName={childName ? childName.split("·")[0]!.trim().split(" ")[0] : undefined} onMessageTeacher={onMessageTeacher} />;
   return (
     <SScreen topInset>
-      <SHeader card eyebrow={childName ?? tt("gHw.8")} title={tt("gHw.9")} action={<SCircleButton icon={ChevronRight} label={tt("gHw.10")} onPress={onBack}/>}/>
+      <SHeader card eyebrow={childName ?? tt("gHw.8")} title={tt("gHw.9")} action={<SCircleButton icon={ChevronBack} label={tt("gHw.10")} onPress={onBack}/>}/>
       {kids && kids.length > 1 && kid != null && onKid ? <GKidChips label={tt("gHw.11")} value={kid} onChange={onKid} items={kids.map((k) => ({ key: k.student_id, label: k.student ?? "" }))} /> : null}
       <ReportBar course={null} kinds={["family"]} note={tt("gHw.12")} />
       <SPillTabs label={tt("gHw.13")} value={kind} onChange={setKind} items={[{key:"homework",label:tt("gHw.9")},{key:"test",label:tt("gHw.14")}]}/>
@@ -59,12 +61,12 @@ export const GuardianHomework: React.FC<{ onBack: () => void; childName?: string
               <Pressable key={r.id} accessibilityRole="button" accessibilityLabel={r.title} onPress={() => setOpen(r.id)} style={({ pressed }) => pressed && { opacity: 0.85 }}>
               <SCard style={styles.card}>
                 <View style={styles.head}>
-                  {(() => { const [Ic, col] = subjectStyle(r.subject ?? "", 0) as [React.ComponentType<{ size?: number; color?: string }>, string]; return <View style={{ width: 56, height: 56, borderRadius: 16, backgroundColor: `${col}1A`, alignItems: "center", justifyContent: "center" }}><Ic size={26} color={col} /></View>; })()}
+                  {(() => { const [Ic, col] = subjectStyle(r.subject ?? "", 0, th) as [React.ComponentType<{ size?: number; color?: string }>, string]; return <View style={{ width: 56, height: 56, borderRadius: 16, backgroundColor: `${col}1A`, alignItems: "center", justifyContent: "center" }}><Ic size={26} color={col} /></View>; })()}
                   <View style={styles.flex}>
                     <AppText weight="extrabold" color={S.ink} style={{ fontSize: 16, lineHeight: 24 }} numberOfLines={2}>{r.title}</AppText>
                     <AppText variant="caption" color={S.text2}>{r.subject}</AppText>
                   </View>
-                  <ChevronLeft size={18} color={S.text2} />
+                  <ChevronNext size={18} color={S.text2} />
                 </View>
                 <View style={{ height: 1, backgroundColor: S.border }} />
                 <View style={styles.foot}>
@@ -86,7 +88,7 @@ export const GuardianHomework: React.FC<{ onBack: () => void; childName?: string
   );
 };
 
-const styles = StyleSheet.create({
+const mk_styles = (th: Theme) => { const S = th.s;  return StyleSheet.create({
   flex: { flex: 1 },
   chips: { gap: SPACING.sm, paddingVertical: 2 },
   chip: { borderWidth: 1, borderColor: S.border, backgroundColor: S.surface, borderRadius: 999, paddingHorizontal: SPACING.md, paddingVertical: 6, overflow: "hidden" },
@@ -95,4 +97,4 @@ const styles = StyleSheet.create({
   card: { paddingVertical: SPACING.md, gap: 10, borderRadius: 28 },
   foot: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   head: { flexDirection: "row", alignItems: "center", gap: SPACING.sm },
-});
+}); };

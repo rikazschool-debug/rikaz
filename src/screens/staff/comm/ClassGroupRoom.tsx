@@ -31,6 +31,7 @@ import { T } from "../../../theme/teacher";
 import { t as tt } from "../../../i18n";
 import { lazy } from "../../../i18n/wp7.lazy";
 
+import { useTheme, type Theme } from "../../../theme/ThemeProvider";
 const POST_LABEL: Record<string, string> = lazy(() => ({ all: tt("cgRoom.1"), moderators: tt("cgRoom.2"), staff_guardians: tt("cgRoom.3") }));
 const REASON: Record<string, string> = lazy(() => ({ principal: tt("cgRoom.4"), teacher: tt("cgRoom.5"), student: tt("cgRoom.6"), guardian: tt("cgRoom.7"), manual: tt("cgRoom.8") }));
 
@@ -93,7 +94,7 @@ export const ClassGroupRoom: React.FC<{ conv: string; title?: string; school: st
   );
 };
 
-const ClassSettings: React.FC<{ conv: Row; onClose: () => void; onDone: () => void }> = ({ conv, onClose, onDone }) => {
+const ClassSettings: React.FC<{ conv: Row; onClose: () => void; onDone: () => void }> = ({ conv, onClose, onDone }) => { const th = useTheme(); const T = th.s; 
   const [cur, setCur] = useState<Row>(conv);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ tone: "success" | "error"; t: string } | null>(null);
@@ -119,7 +120,7 @@ const ClassSettings: React.FC<{ conv: Row; onClose: () => void; onDone: () => vo
   );
 };
 
-const Members: React.FC<{ conv: string; onBack: () => void; onChanged: () => void; preview?: { members?: Row[]; candidates?: Row[]; view?: string } }> = ({ conv, onBack, onChanged, preview }) => {
+const Members: React.FC<{ conv: string; onBack: () => void; onChanged: () => void; preview?: { members?: Row[]; candidates?: Row[]; view?: string } }> = ({ conv, onBack, onChanged, preview }) => { const th = useTheme(); const T = th.s; 
   const ask = useStaffAsk();
   const [q, setQ] = useState("");
   const [adding, setAdding] = useState(preview?.view === "adding");
@@ -194,7 +195,7 @@ const Members: React.FC<{ conv: string; onBack: () => void; onChanged: () => voi
   );
 };
 
-const Roster: React.FC<{ course: string; onBack: () => void; preview?: { roster?: Row[] } }> = ({ course, onBack, preview }) => {
+const Roster: React.FC<{ course: string; onBack: () => void; preview?: { roster?: Row[] } }> = ({ course, onBack, preview }) => { const th = useTheme(); const T = th.s; 
   const [q, setQ] = useState("");
   const r = useLoad(() => (preview?.roster ? Promise.resolve(preview.roster) : course ? courseRoster(course) : Promise.resolve([] as Row[])), [course]);
   const list = useMemo(() => (r.data ?? []).filter((s) => !q.trim() || String(s["full_name"]).includes(q.trim())), [r.data, q]);

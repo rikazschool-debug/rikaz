@@ -28,6 +28,8 @@ import { Block, DeptPicker, Hint, MultiPick, type DeptRow, SafeText, ToggleRow, 
 import { t as tt } from "../../../i18n";
 import { lazy } from "../../../i18n/wp7.lazy";
 
+import { useTheme, type Theme } from "../../../theme/ThemeProvider";
+import { dk } from "../../../theme/dk";
 const CATS: [string, string][] = lazy(() => ([["guardian", tt("hub.1")], ["student", tt("hub.2")], ["teacher", tt("hub.3")], ["staff", tt("hub.4")], ["maint_school", tt("hub.5")], ["maint_bus", tt("hub.6")]]));
 const LOG: Record<string, string> = lazy(() => ({ draft: tt("hub.7"), edit: tt("hub.8"), send: tt("hub.9"), copy: tt("hub.10"), discard: tt("hub.11") }));
 
@@ -111,7 +113,7 @@ export const StaffHub: React.FC<{ onBack: () => void }> = ({ onBack }) => {
   );
 };
 
-export const Composer: React.FC<{ org: string; k: BcScope; id: string | null; onBack: () => void; onClose: (id?: string) => void; init?: { title: string; body: string; t: BcTarget } }> = ({ org, k, id, onBack, onClose, init }) => {
+export const Composer: React.FC<{ org: string; k: BcScope; id: string | null; onBack: () => void; onClose: (id?: string) => void; init?: { title: string; body: string; t: BcTarget } }> = ({ org, k, id, onBack, onClose, init }) => { const th = useTheme(); 
   const existing = useLoad(() => (id ? bcGet(id) : Promise.resolve(null)), [id]);
   const [form, setForm] = useState<{ title: string; body: string; t: BcTarget; rev: number | null; id: string | null } | null>(id ? null : { title: init?.title ?? "", body: init?.body ?? "", t: init?.t ?? { schools: [], categories: [], departments: [], mode: "all", users: [] }, rev: null, id: null });
   useEffect(() => { const e = existing.data; if (id && e && !form) setForm({ title: e.title, body: e.body, t: { ...e.target, departments: e.target.departments ?? [], users: e.target.users ?? [] }, rev: e.rev, id }); }, [existing.data]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -186,7 +188,7 @@ export const Composer: React.FC<{ org: string; k: BcScope; id: string | null; on
           <Hint>{tt("hub.72", { v0: Object.entries(pv.by_category).map(([s, c]) => `${s} ${ltr(c)}`).join(" • ") || "—" })}</Hint>
           {pv.dropped.length > 0 ? <Hint>{tt("hub.73", { v0: pv.dropped.map((d) => d.name).join(tt("hub.44")) })}</Hint> : null}
           {pv.people ? pv.people.map((p) => <Hint key={p.user_id}>{`${p.name} — ${p.category_label ?? ""} • ${p.school ?? ""}`}</Hint>) : null}
-          {pv.count === 0 ? <AppText color="#B3261E" style={{ fontSize: 13 }}>{tt("hub.74")}</AppText> : null}
+          {pv.count === 0 ? <AppText color={dk(th, "#B3261E", "fg")} style={{ fontSize: 13 }}>{tt("hub.74")}</AppText> : null}
         </Block>
       ) : null}
     </SSubPage>

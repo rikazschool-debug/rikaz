@@ -34,6 +34,8 @@ import { Block, CheckChips, DeptPicker, type DeptRow, Hint, MultiPick, SafeText,
 import { t as tt } from "../../../i18n";
 import { lazy } from "../../../i18n/wp7.lazy";
 
+import { useTheme, type Theme } from "../../../theme/ThemeProvider";
+import { dk } from "../../../theme/dk";
 const STATUS: Record<string, string> = lazy(() => ({ draft: tt("circ.1"), published: tt("circ.2"), archived: tt("circ.3") }));
 const STATUS_TONE: Record<string, StaffTone> = { draft: "amber", published: "mint", archived: "muted" };
 const SCOPE: Record<string, string> = lazy(() => ({ school: tt("circ.4"), branches: tt("circ.5"), org: tt("circ.6") }));
@@ -106,7 +108,7 @@ export const StaffCirculars: React.FC<{ onBack: () => void }> = ({ onBack }) => 
 };
 
 /* ---------------------------------------------------------------- عرض تعميم */
-const CircularView: React.FC<{ c: Row; me: string | null | undefined; schoolManager: boolean; onBack: () => void; onChanged: () => void; onEdit: () => void }> = ({ c, me, schoolManager, onBack, onChanged, onEdit }) => {
+const CircularView: React.FC<{ c: Row; me: string | null | undefined; schoolManager: boolean; onBack: () => void; onChanged: () => void; onEdit: () => void }> = ({ c, me, schoolManager, onBack, onChanged, onEdit }) => { const th = useTheme(); const T = th.s; 
   const id = c["id"] as string;
   const perm = useLoad(() => canManageCircular(id), [id]);
   const manager = !!perm.data;
@@ -142,7 +144,7 @@ const CircularView: React.FC<{ c: Row; me: string | null | undefined; schoolMana
         </View>
       </SCard>
       {mine?.["ack_required_version"] && c["status"] === "published" ? (acked ? (
-        <SCard><View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}><CheckCircle2 size={18} color="#0F5145" /><AppText weight="bold" color="#0F5145" style={{ fontSize: 13.5 }}>{tt("circ.51", { v0: ltr(acked["version"]) })}</AppText></View></SCard>
+        <SCard><View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}><CheckCircle2 size={18} color={dk(th, "#0F5145", "fg")} /><AppText weight="bold" color={dk(th, "#0F5145", "fg")} style={{ fontSize: 13.5 }}>{tt("circ.51", { v0: ltr(acked["version"]) })}</AppText></View></SCard>
       ) : (
         <SCard>
           <View style={{ gap: 10 }}>
@@ -195,7 +197,7 @@ const CircularView: React.FC<{ c: Row; me: string | null | undefined; schoolMana
   );
 };
 
-const Versions: React.FC<{ id: string }> = ({ id }) => {
+const Versions: React.FC<{ id: string }> = ({ id }) => { const th = useTheme(); const T = th.s; 
   const q = useLoad(() => circularVersions(id), [id]);
   const [open, setOpen] = useState(false);
   if (!q.data || q.data.length < 2) return null;
@@ -213,7 +215,7 @@ const Versions: React.FC<{ id: string }> = ({ id }) => {
   );
 };
 
-const Stats: React.FC<{ id: string; title: string }> = ({ id, title }) => {
+const Stats: React.FC<{ id: string; title: string }> = ({ id, title }) => { const th = useTheme(); const T = th.s; 
   const q = useLoad(() => circularStats(id), [id]);
   const [f, setF] = useState({ branch: "", role: "", version: "" });
   const [gone, setGone] = useState(false);
@@ -258,7 +260,7 @@ const Stats: React.FC<{ id: string; title: string }> = ({ id, title }) => {
   );
 };
 
-const PreviewList: React.FC<{ rows: Row[]; categories?: string[] }> = ({ rows, categories = [] }) => {
+const PreviewList: React.FC<{ rows: Row[]; categories?: string[] }> = ({ rows, categories = [] }) => { const th = useTheme(); const T = th.s; 
   const inc = rows.filter((r) => r["included"]);
   const exc = rows.filter((r) => !r["included"]);
   const counts = new Map<string, number>();
@@ -268,13 +270,13 @@ const PreviewList: React.FC<{ rows: Row[]; categories?: string[] }> = ({ rows, c
   return (
     <View style={{ gap: 8 }}>
       {categories.length > 1 ? (
-        <View style={{ borderWidth: 1, borderColor: "#E9C98A", backgroundColor: "#FFF6E3", borderRadius: 12, padding: 10 }}>
-          <AppText color="#9A5B0A" style={{ fontSize: 12, lineHeight: 18 }}>{tt("circ.110", { v0: categories.join(tt("circ.15")) })}</AppText>
+        <View style={{ borderWidth: 1, borderColor: dk(th, "#E9C98A", "line"), backgroundColor: dk(th, "#FFF6E3", "bg"), borderRadius: 12, padding: 10 }}>
+          <AppText color={dk(th, "#9A5B0A", "fg")} style={{ fontSize: 12, lineHeight: 18 }}>{tt("circ.110", { v0: categories.join(tt("circ.15")) })}</AppText>
         </View>
       ) : null}
       <AppText weight="bold" color={T.ink} style={{ fontSize: 13.5 }}>{tt("circ.111", { v0: ltr(inc.length), v1: byBranch.length > 1 ? ` — ${byBranch.map(([n, c]) => `${n}: ${ltr(c)}`).join(tt("circ.15"))}` : "" })}</AppText>
       {inc.length > 0 ? (
-        <View style={{ borderWidth: 1, borderColor: "#DCE8E3", borderRadius: 12, maxHeight: 260, overflow: "hidden" }}>
+        <View style={{ borderWidth: 1, borderColor: dk(th, "#DCE8E3", "line"), borderRadius: 12, maxHeight: 260, overflow: "hidden" }}>
           <ScrollView nestedScrollEnabled style={{ padding: 10 }} contentContainerStyle={{ gap: 6, paddingBottom: 18 }}>
             {inc.map((r) => <Hint key={r["user_id"]}>{`${r["full_name"]} — ${r["school_name"]} — ${rolesText(r)}${r["reason"] ? ` (${r["reason"]})` : ""}`}</Hint>)}
           </ScrollView>
@@ -291,7 +293,7 @@ const PreviewList: React.FC<{ rows: Row[]; categories?: string[] }> = ({ rows, c
 };
 
 /* ---------------------------------------------------------------- محرر المسودة */
-const CircularEditor: React.FC<{ initial: Row; onBack: () => void; onDone: () => void }> = ({ initial, onBack, onDone }) => {
+const CircularEditor: React.FC<{ initial: Row; onBack: () => void; onDone: () => void }> = ({ initial, onBack, onDone }) => { const th = useTheme(); const T = th.s; 
   const { active } = useAuth();
   const ctxSchool = active?.schoolId ?? "";
   const isOwner = active?.role === "org_owner";

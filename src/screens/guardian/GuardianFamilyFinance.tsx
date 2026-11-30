@@ -19,6 +19,7 @@ import { ReceiptLines } from "../staff/finance/StudentFinanceViews";
 import { Callout, Facts } from "../staff/finance/ui";
 import { t as tt } from "../../i18n";
 
+import { useTheme, type Theme } from "../../theme/ThemeProvider";
 type Bal = { gross: number; discount: number; net: number; recorded: number; remaining: number; credit: number };
 type Obl = { id: string; kind: string; term: number; status: string; balance: Bal };
 type Prev = { carry_id: string; year: string; school: string; days_late: number | null; obligation: Obl };
@@ -41,7 +42,7 @@ const live = (f: Fin) => f.obligations.filter((o) => o.status !== "void");
 
 /** «الحسابات المالية» + «سندات القبض» لولي الأمر: قراءة فقط من sf_family وsf_student_receipts (الخادم يتحقق من الربط). */
 /** «الحسابات المالية» + «سندات القبض» لولي الأمر: قراءة فقط من sf_family وsf_student_receipts (الخادم يتحقق من الربط). */
-export const GuardianFamilyFinance: React.FC<{ studentId?: string; onBack: () => void }> = ({ studentId, onBack }) => {
+export const GuardianFamilyFinance: React.FC<{ studentId?: string; onBack: () => void }> = ({ studentId, onBack }) => { const th = useTheme(); const G = th.s; const st = React.useMemo(() => mk_st(th), [th]); 
   const [year, setYear] = useState<string | null>(null);
   const q = useLoad(() => sfFamily(year), [year]);
   const [open, setOpen] = useState<string | null>(studentId ?? null);
@@ -94,7 +95,7 @@ export const GuardianFamilyFinance: React.FC<{ studentId?: string; onBack: () =>
   );
 };
 
-const ChildTable: React.FC<{ f: Fin; onStatement: () => void }> = ({ f, onStatement }) => {
+const ChildTable: React.FC<{ f: Fin; onStatement: () => void }> = ({ f, onStatement }) => { const th = useTheme(); const G = th.s; 
   const os = live(f);
   const cell = (k: string, t: number) => os.find((o) => o.kind === k && o.term === t);
   const tr = f.transport.find((x) => x["active"] !== false);
@@ -126,7 +127,7 @@ const ChildTable: React.FC<{ f: Fin; onStatement: () => void }> = ({ f, onStatem
   );
 };
 
-export const FamilyReceipts: React.FC<{ kids: Fin[]; startOpen?: boolean }> = ({ kids, startOpen }) => {
+export const FamilyReceipts: React.FC<{ kids: Fin[]; startOpen?: boolean }> = ({ kids, startOpen }) => { const th = useTheme(); const G = th.s; 
   const ids = kids.map((k) => String(k.student["id"]));
   const q = useLoad(async () => (await Promise.all(ids.map((id) => sfStudentReceipts(id)))).flat(), [ids.join(",")]);
   const [kid, setKid] = useState(""); const [stt, setStt] = useState(""); const [viewSel, setViewSel] = useState<Row | null>(null);
@@ -154,7 +155,7 @@ export const FamilyReceipts: React.FC<{ kids: Fin[]; startOpen?: boolean }> = ({
   );
 };
 
-export const StatementPane: React.FC<{ fins: Fin[]; onBack: () => void }> = ({ fins, onBack }) => {
+export const StatementPane: React.FC<{ fins: Fin[]; onBack: () => void }> = ({ fins, onBack }) => { const th = useTheme(); const G = th.s; const st = React.useMemo(() => mk_st(th), [th]); 
   const [term, setTerm] = useState("0"); const [kind, setKind] = useState(""); const [from, setFrom] = useState(""); const [to, setTo] = useState("");
   const s = statementLines(fins as unknown as Record<string, unknown>[], { ...(Number(term) ? { term: Number(term) } : {}), ...(kind ? { kind } : {}), ...(from ? { from } : {}), ...(to ? { to } : {}) });
   const debit = s.lines.reduce((a, l) => a + l.debit, 0), credit = s.lines.reduce((a, l) => a + l.credit, 0);
@@ -196,4 +197,4 @@ export const StatementPane: React.FC<{ fins: Fin[]; onBack: () => void }> = ({ f
   );
 };
 
-const st = StyleSheet.create({ screen: { flex: 1, backgroundColor: G.canvas }, content: { paddingHorizontal: 16, paddingTop: 4, paddingBottom: 24, gap: 12 } });
+const mk_st = (th: Theme) => { const G = th.s;  return StyleSheet.create({ screen: { flex: 1, backgroundColor: G.canvas }, content: { paddingHorizontal: 16, paddingTop: 4, paddingBottom: 24, gap: 12 } }); };

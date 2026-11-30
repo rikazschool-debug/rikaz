@@ -9,9 +9,10 @@ import { useLoad } from "../../hooks/useLoad";
 import { eduFamilyGuidance, eduFamilyGuidanceRead } from "../../api/staff-finance";
 import { t as tt } from "../../i18n";
 
+import { useTheme, type Theme } from "../../theme/ThemeProvider";
 /** رسائل المتابعة لولي الأمر: الملخصات التي اختار المرشد مشاركتها فقط (edu_family_guidance)؛ لا الحالة ولا الملاحظات ولا الملفات. */
 /** رسائل المتابعة لولي الأمر: الملخصات التي اختار المرشد مشاركتها فقط (edu_family_guidance)؛ لا الحالة ولا الملاحظات ولا الملفات. */
-export const GuardianGuidance: React.FC<{ studentId: string; name: string; onBack: () => void; kids?: { id: string; name: string }[]; onSwitch?: (id: string) => void }> = ({ studentId, name, onBack, kids, onSwitch }) => {
+export const GuardianGuidance: React.FC<{ studentId: string; name: string; onBack: () => void; kids?: { id: string; name: string }[]; onSwitch?: (id: string) => void }> = ({ studentId, name, onBack, kids, onSwitch }) => { const th = useTheme(); const G = th.s; const st = React.useMemo(() => mk_st(th), [th]); 
   const q = useLoad(() => eduFamilyGuidance(studentId), [studentId]);
   const { busy, run, node } = useRunner();
   const items = q.data ?? [];
@@ -34,4 +35,4 @@ export const GuardianGuidance: React.FC<{ studentId: string; name: string; onBac
   );
 };
 
-const st = StyleSheet.create({ screen: { flex: 1, backgroundColor: G.canvas }, content: { paddingHorizontal: 16, paddingTop: 4, paddingBottom: 24, gap: 12 } });
+const mk_st = (th: Theme) => { const G = th.s;  return StyleSheet.create({ screen: { flex: 1, backgroundColor: G.canvas }, content: { paddingHorizontal: 16, paddingTop: 4, paddingBottom: 24, gap: 12 } }); };

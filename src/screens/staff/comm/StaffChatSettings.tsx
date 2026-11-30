@@ -26,6 +26,8 @@ import { Block, CheckChips, Hint, ToggleRow, ViewOnly, dt, ltr, numField, useRun
 import { t as tt } from "../../../i18n";
 import { lazy } from "../../../i18n/wp7.lazy";
 
+import { useTheme, type Theme } from "../../../theme/ThemeProvider";
+import { dk } from "../../../theme/dk";
 const ROLE_KEYS = ["principal", "vice_principal", "dept_head", "supervisor", "student_affairs", "teacher", "counselor", "nurse", "security", "guardian", "student"];
 const STAFF_ROLES = ["org_owner", "principal", "vice_principal", "dept_head", "supervisor", "student_affairs", "teacher", "counselor", "nurse", "security"];
 const DAYS = lazy(() => ([tt("chatSet.1"), tt("chatSet.2"), tt("chatSet.3"), tt("chatSet.4"), tt("chatSet.5"), tt("chatSet.6"), tt("chatSet.7")]));
@@ -77,7 +79,7 @@ const Media: React.FC<{ org: string; d: CsAdmin; onSaved: () => void }> = ({ org
   );
 };
 
-const Replies: React.FC<{ org: string; d: CsAdmin; onSaved: () => void }> = ({ org, d, onSaved }) => {
+const Replies: React.FC<{ org: string; d: CsAdmin; onSaved: () => void }> = ({ org, d, onSaved }) => { const th = useTheme(); 
   const [x, setX] = useState<Partial<CsReply> | null>(null);
   const { busy, run, node } = useRun();
   const save = (r: Partial<CsReply>, ok = tt("chatSet.30")) => run(() => csReplySave(org, r), ok, () => { setX(null); onSaved(); });
@@ -99,9 +101,9 @@ const Replies: React.FC<{ org: string; d: CsAdmin; onSaved: () => void }> = ({ o
         </View>
       ) : null}
       {d.replies.map((r) => (
-        <View key={r.id} style={{ gap: 4, paddingTop: 6, borderTopWidth: 1, borderTopColor: "#EEF3F1" }}>
+        <View key={r.id} style={{ gap: 4, paddingTop: 6, borderTopWidth: 1, borderTopColor: dk(th, "#EEF3F1", "line") }}>
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, alignItems: "center" }}>
-            <AppText weight="bold" style={{ fontSize: 14 }}>{r.title}</AppText><AppText color="#6B7F79" style={{ fontSize: 12 }}>{`/${r.shortcut}`}</AppText>
+            <AppText weight="bold" style={{ fontSize: 14 }}>{r.title}</AppText><AppText color={dk(th, "#6B7F79", "fg")} style={{ fontSize: 12 }}>{`/${r.shortcut}`}</AppText>
             {!r.active ? <SBadge label={tt("chatSet.42")} tone="muted" /> : null}
           </View>
           <Hint>{r.roles.map(roleLabel).join(tt("chatSet.43"))}</Hint>
@@ -114,7 +116,7 @@ const Replies: React.FC<{ org: string; d: CsAdmin; onSaved: () => void }> = ({ o
   );
 };
 
-const Rules: React.FC<{ org: string; d: CsAdmin; onSaved: () => void }> = ({ org, d, onSaved }) => {
+const Rules: React.FC<{ org: string; d: CsAdmin; onSaved: () => void }> = ({ org, d, onSaved }) => { const th = useTheme(); 
   const blank: Partial<CsRule> = { kind: "welcome", school_ids: [], recipient_roles: [], priority: 100, cooldown_hours: 12, hours: { days: [0, 1, 2, 3, 4], start: "07:00", end: "14:00" }, sender_label: tt("chatSet.48"), active: false };
   const [x, setX] = useState<Partial<CsRule> | null>(null);
   const [pv, setPv] = useState({ school: d.schools[0]?.id ?? "", role: "principal", first: true, date: "", time: "" });
@@ -150,7 +152,7 @@ const Rules: React.FC<{ org: string; d: CsAdmin; onSaved: () => void }> = ({ org
         </View>
       ) : null}
       {d.rules.map((r) => (
-        <View key={r.id} style={{ gap: 4, paddingTop: 6, borderTopWidth: 1, borderTopColor: "#EEF3F1" }}>
+        <View key={r.id} style={{ gap: 4, paddingTop: 6, borderTopWidth: 1, borderTopColor: dk(th, "#EEF3F1", "line") }}>
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, alignItems: "center" }}>
             <AppText weight="bold" style={{ fontSize: 14 }}>{r.name}</AppText>
             <SBadge label={r.active ? tt("chatSet.67") : tt("chatSet.68")} tone={r.active ? "mint" : "muted"} />

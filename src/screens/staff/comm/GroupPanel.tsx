@@ -29,6 +29,7 @@ import { PeoplePick } from "./PeoplePick";
 import { t as tt } from "../../../i18n";
 import { lazy } from "../../../i18n/wp7.lazy";
 
+import { useTheme, type Theme } from "../../../theme/ThemeProvider";
 const ACTION: Record<string, string> = lazy(() => ({
   group_create: tt("gPanel.1"), member_add: tt("gPanel.2"), member_remove: tt("gPanel.3"), member_leave: tt("gPanel.4"), role_change: tt("gPanel.5"),
   owner_transfer: tt("gPanel.6"), group_archive: tt("gPanel.7"), group_reopen: tt("gPanel.8"), settings_update: tt("gPanel.9"), derived_add: tt("gPanel.10"),
@@ -37,7 +38,7 @@ const ACTION: Record<string, string> = lazy(() => ({
 const POST = lazy(() => ([{ value: "all", label: tt("gPanel.13") }, { value: "moderators", label: tt("gPanel.14") }]));
 const HIST = lazy(() => ([{ value: "from_join", label: tt("gPanel.15") }, { value: "full", label: tt("gPanel.16") }]));
 
-export const GroupPanel: React.FC<{ convId: string; myRole: string | null; onChanged: () => void }> = ({ convId, myRole, onChanged }) => {
+export const GroupPanel: React.FC<{ convId: string; myRole: string | null; onChanged: () => void }> = ({ convId, myRole, onChanged }) => { const th = useTheme(); const T = th.s; 
   const { active } = useAuth();
   const cap = useStaffCan();
   const ask = useStaffAsk();

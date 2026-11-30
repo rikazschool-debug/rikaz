@@ -11,13 +11,16 @@ import { fetchOverview, type FamilyChild } from "../../api/student";
 import { useAuth } from "../../hooks/useAuth";
 import { errorText, useLoad } from "../../hooks/useLoad";
 import { daysAgo, riyadhToday, schoolDate, schoolTime } from "../../lib/studentData";
-import { CalendarCheck, CalendarDays, Check, ChevronRight, Clock, CreditCard, DoorOpen, Download, FileText, Info, Megaphone, Plus, School, Send, Users, Wallet } from "../../lib/icons";
+import { CalendarCheck, CalendarDays, Check, Clock, CreditCard, DoorOpen, Download, FileText, Info, Megaphone, Plus, School, Send, Users, Wallet } from "../../lib/icons";
 import { SBadge, SChips, SSection, SWell } from "../../components/student/SKit";
-import { G, GAvatar, GCta, GHeader, GKids, GPill, GSection, GTONE, GWell, type GTone } from "../../components/guardian/GSub";
+import { G as G0, GAvatar, GCta, GHeader, GKids, GPill, GSection, GTONE, GWell, type GTone } from "../../components/guardian/GSub";
 import { COLORS, SPACING } from "../../theme/tokens";
 import { t as tt } from "../../i18n";
 import { lazy } from "../../i18n/wp7.lazy";
 
+import { useTheme, type Theme } from "../../theme/ThemeProvider";
+import { dk } from "../../theme/dk";
+import { ChevronPrev } from "../../i18n/rtl";
 const dmFmt = (() => { try { return new Intl.DateTimeFormat("ar-SA-u-ca-gregory-nu-latn", { timeZone: "Asia/Riyadh", day: "numeric", month: "long" }); } catch { return null; } })();
 const wdFmt = (() => { try { return new Intl.DateTimeFormat("ar-SA-u-ca-gregory-nu-latn", { timeZone: "Asia/Riyadh", weekday: "long", day: "numeric", month: "long" }); } catch { return null; } })();
 const dayMonth = (v: string) => { const d = new Date(v); return dmFmt && !Number.isNaN(d.getTime()) ? dmFmt.format(d) : schoolDate(v); };
@@ -33,7 +36,7 @@ const wdDay = (v: string) => { const d = new Date(v.length === 10 ? `${v}T12:00:
 
 /* ---------- التعاميم ---------- */
 const isUnreadCirc = (c: Circular, me: string | null) => !!c.circular_recipients?.find((x) => x.user_id === me && !x.opened_at);
-export const Circulars: React.FC<{ onOpen?: (c: Circular, me: string | null) => void }> = ({ onOpen }) => {
+export const Circulars: React.FC<{ onOpen?: (c: Circular, me: string | null) => void }> = ({ onOpen }) => { const th = useTheme(); const COLORS = th.c; const styles = React.useMemo(() => mk_styles(th), [th]); 
   const { active } = useAuth();
   const q = useLoad(() => fetchCirculars(active?.schoolId ?? ""), [active?.schoolId]);
   const [open, setOpen] = useState<string | null>(null);
@@ -72,7 +75,7 @@ export const Circulars: React.FC<{ onOpen?: (c: Circular, me: string | null) => 
                   <AppText weight="extrabold" style={{ fontSize: 16, lineHeight: 24 }}>{c.title}</AppText>
                   <AppText color={COLORS.mutedForeground} style={{ fontSize: 12, lineHeight: 18 }}>{tt("gExtras.16", { v0: dayMonth(c.published_at ?? c.created_at) })}</AppText>
                 </View>
-                {unread ? <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: "#1FA67A" }} /> : null}
+                {unread ? <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: dk(th, "#1FA67A", "bg") }} /> : null}
               </View>
               <AppText color={COLORS.mutedForeground} numberOfLines={open === c.id ? undefined : 2} style={{ fontSize: 13.5, lineHeight: 22 }}>{c.body ?? ""}</AppText>
               {need ? <View style={{ flexDirection: "row", justifyContent: "flex-end" }}><SBadge label={tt("gExtras.17")} tone="danger" icon={Info} /></View> : null}
@@ -87,7 +90,7 @@ export const Circulars: React.FC<{ onOpen?: (c: Circular, me: string | null) => 
 };
 
 /* تفاصيل التعميم كصفحة مستقلة (موك أب 57b). المرفقات ورقم التعميم لا يوجد لهما حقل بيانات بعد. */
-export const CircularDetail: React.FC<{ c: Circular; me: string | null; onBack?: () => void; onAcked?: () => void }> = ({ c, me, onBack, onAcked }) => {
+export const CircularDetail: React.FC<{ c: Circular; me: string | null; onBack?: () => void; onAcked?: () => void }> = ({ c, me, onBack, onAcked }) => { const th = useTheme(); const COLORS = th.c; const styles = React.useMemo(() => mk_styles(th), [th]); 
   const [err, setErr] = useState<string | null>(null);
   const [acked, setAcked] = useState(false);
   const need = !acked && needsAck(c, me);
@@ -100,7 +103,7 @@ export const CircularDetail: React.FC<{ c: Circular; me: string | null; onBack?:
     <View style={{ gap: SPACING.md }}>
       {onBack ? (
         <View style={styles.row}>
-          <Pressable accessibilityRole="button" accessibilityLabel={tt("gExtras.19")} onPress={onBack} hitSlop={8}><ChevronRight size={24} color="#0F2A25" /></Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel={tt("gExtras.19")} onPress={onBack} hitSlop={8}><ChevronPrev size={24} color={dk(th, "#0F2A25", "fg")} /></Pressable>
           <View style={styles.flex}>
             <AppText weight="extrabold" style={{ fontSize: 17, lineHeight: 24 }}>{c.title}</AppText>
             <AppText color={COLORS.mutedForeground} style={{ fontSize: 12, lineHeight: 18 }}>{dayMonth(c.published_at ?? c.created_at)}</AppText>
@@ -151,7 +154,7 @@ const reqSent = (r: FamilyRequest) => (riyadhDay(r.created_at) === riyadhToday()
 
 export type FamPreview = { rows?: FamilyRequest[]; form?: boolean; kind?: string; body?: string };
 
-export const FamilyRequests: React.FC<{ kids: FamilyChild[]; onBack: () => void; preview?: FamPreview }> = ({ kids, onBack, preview }) => {
+export const FamilyRequests: React.FC<{ kids: FamilyChild[]; onBack: () => void; preview?: FamPreview }> = ({ kids, onBack, preview }) => { const th = useTheme(); const G = { primary: th.isDark ? th.x.link : G0.primary, canvas: th.isDark ? th.s.canvas : G0.canvas, ink: th.isDark ? th.s.ink : G0.ink, muted: th.isDark ? th.s.text2 : G0.muted, faint: th.isDark ? th.s.muted : G0.faint, hairline: th.isDark ? th.s.hairline : G0.hairline, mintWell: th.isDark ? th.s.mint : G0.mintWell, bar: th.isDark ? "#2FBF8F" : G0.bar }; const COLORS = th.c; const styles = React.useMemo(() => mk_styles(th), [th]); 
   const { active } = useAuth();
   const q = useLoad(() => fetchFamilyRequests(active?.orgId ?? ""), [active?.orgId]);
   const [form, setForm] = useState(!!preview?.form);
@@ -191,7 +194,7 @@ export const FamilyRequests: React.FC<{ kids: FamilyChild[]; onBack: () => void;
             </View>
             <AppText weight="bold" color={G.ink} style={styles.label}>{tt("gExtras.37")}</AppText>
             <TextField label="" value={body} onChangeText={setBody} multiline maxLength={4000}
-              colors={{ inputBackground: "#FFFFFF", border: "#E7F0EB", foreground: G.ink, mutedForeground: G.faint }}
+              colors={{ inputBackground: dk(th, "#FFFFFF", "bg"), border: dk(th, "#E7F0EB", "line"), foreground: G.ink, mutedForeground: G.faint }}
               inputStyle={{ borderRadius: 20, minHeight: 120, textAlignVertical: "top", paddingTop: 16, fontSize: 14, lineHeight: 24 }} />
           </>
         ) : (
@@ -203,7 +206,7 @@ export const FamilyRequests: React.FC<{ kids: FamilyChild[]; onBack: () => void;
                   <AppText color={G.muted} style={{ fontSize: 12, lineHeight: 18 }}>{tt("gExtras.38")}</AppText>
                 </View>
                 <Pressable accessibilityRole="button" accessibilityLabel={tt("gExtras.31")} disabled={!kids.length} onPress={() => setForm(true)} style={styles.plus}>
-                  <Plus size={28} color="#FFFFFF" />
+                  <Plus size={28} color={dk(th, "#FFFFFF", "fg")} />
                 </Pressable>
               </View>
               <View style={styles.tiles}>
@@ -216,7 +219,7 @@ export const FamilyRequests: React.FC<{ kids: FamilyChild[]; onBack: () => void;
               </View>
             </View>
             <View style={styles.stats}>
-              {([["review", tt("gExtras.39"), "#C2610C"], ["accepted", tt("gExtras.40"), "#0F5145"], ["rejected", tt("gExtras.41"), "#C93B33"]] as const).map(([st, label, color]) => (
+              {([["review", tt("gExtras.39"), dk(th, "#C2610C", "fg")], ["accepted", tt("gExtras.40"), dk(th, "#0F5145", "fg")], ["rejected", tt("gExtras.41"), dk(th, "#C93B33", "fg")]] as const).map(([st, label, color]) => (
                 <View key={st} style={styles.stat}>
                   <AppText weight="extrabold" color={color} style={{ fontSize: 24, lineHeight: 32 }}>{String(counts[st])}</AppText>
                   <AppText weight="semibold" color={G.muted} style={{ fontSize: 12, lineHeight: 18 }}>{label}</AppText>
@@ -265,7 +268,7 @@ const visitBadge = (v: Visit): { label: string; tone: GTone } =>
       ? { label: VISIT_STATUS[v.status] ?? v.status, tone: GTONE.danger }
       : { label: VISIT_STATUS[v.status] ?? v.status, tone: GTONE.amber };
 
-export const Visits: React.FC<{ kids: FamilyChild[]; onBack: () => void; preview?: VisitPreview }> = ({ kids, onBack, preview }) => {
+export const Visits: React.FC<{ kids: FamilyChild[]; onBack: () => void; preview?: VisitPreview }> = ({ kids, onBack, preview }) => { const th = useTheme(); const G = { primary: th.isDark ? th.x.link : G0.primary, canvas: th.isDark ? th.s.canvas : G0.canvas, ink: th.isDark ? th.s.ink : G0.ink, muted: th.isDark ? th.s.text2 : G0.muted, faint: th.isDark ? th.s.muted : G0.faint, hairline: th.isDark ? th.s.hairline : G0.hairline, mintWell: th.isDark ? th.s.mint : G0.mintWell, bar: th.isDark ? "#2FBF8F" : G0.bar }; const styles = React.useMemo(() => mk_styles(th), [th]); 
   const { active } = useAuth();
   const q = useLoad(() => fetchVisits(active?.schoolId ?? ""), [active?.schoolId]);
   const [msg, setMsg] = useState<{ tone: "error" | "success"; text: string } | null>(null);
@@ -324,7 +327,7 @@ export const Visits: React.FC<{ kids: FamilyChild[]; onBack: () => void; preview
   );
 };
 
-const VisitForm: React.FC<{ kids: FamilyChild[]; preview?: VisitPreview; onDone: () => void }> = ({ kids, preview, onDone }) => {
+const VisitForm: React.FC<{ kids: FamilyChild[]; preview?: VisitPreview; onDone: () => void }> = ({ kids, preview, onDone }) => { const th = useTheme(); const G = { primary: th.isDark ? th.x.link : G0.primary, canvas: th.isDark ? th.s.canvas : G0.canvas, ink: th.isDark ? th.s.ink : G0.ink, muted: th.isDark ? th.s.text2 : G0.muted, faint: th.isDark ? th.s.muted : G0.faint, hairline: th.isDark ? th.s.hairline : G0.hairline, mintWell: th.isDark ? th.s.mint : G0.mintWell, bar: th.isDark ? "#2FBF8F" : G0.bar }; const styles = React.useMemo(() => mk_styles(th), [th]); 
   const [kid] = useState(kids[0]?.student_id ?? "");
   const school = kids.find((k) => k.student_id === kid)?.school_id ?? "";
   const slots = useLoad(() => (school ? fetchSlots(school, riyadhToday(), daysAgo(-42)) : Promise.resolve([])), [school]);
@@ -369,8 +372,8 @@ const VisitForm: React.FC<{ kids: FamilyChild[]; preview?: VisitPreview; onDone:
             return (
               <Pressable key={d} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => { setDay(d); setTime(""); }}
                 style={[styles.dayBox, on && styles.dayOn]}>
-                <AppText color={on ? "#FFFFFF" : G.muted} style={{ fontSize: 12, lineHeight: 18 }}>{wk(d)}</AppText>
-                <AppText weight="extrabold" color={on ? "#FFFFFF" : G.ink} style={{ fontSize: 20, lineHeight: 28 }}>{Number(d.slice(8))}</AppText>
+                <AppText color={on ? dk(th, "#FFFFFF", "fg") : G.muted} style={{ fontSize: 12, lineHeight: 18 }}>{wk(d)}</AppText>
+                <AppText weight="extrabold" color={on ? dk(th, "#FFFFFF", "fg") : G.ink} style={{ fontSize: 20, lineHeight: 28 }}>{Number(d.slice(8))}</AppText>
               </Pressable>
             );
           })}
@@ -384,7 +387,7 @@ const VisitForm: React.FC<{ kids: FamilyChild[]; preview?: VisitPreview; onDone:
                 return (
                   <Pressable key={x.at} disabled={!x.free} accessibilityRole="button" accessibilityState={{ selected: on, disabled: !x.free }}
                     onPress={() => setTime(x.at)} style={[styles.slot, on && styles.dayOn, !x.free && styles.slotOff]}>
-                    <AppText weight="extrabold" color={on ? "#FFFFFF" : "#0F2A25"} style={[{ fontSize: 14 }, !x.free && { textDecorationLine: "line-through", color: "#9AAAA5" }]}>{mer(String(x.at))}</AppText>
+                    <AppText weight="extrabold" color={on ? dk(th, "#FFFFFF", "fg") : dk(th, "#0F2A25", "fg")} style={[{ fontSize: 14 }, !x.free && { textDecorationLine: "line-through", color: dk(th, "#9AAAA5", "fg") }]}>{mer(String(x.at))}</AppText>
                   </Pressable>
                 );
               })}
@@ -394,7 +397,7 @@ const VisitForm: React.FC<{ kids: FamilyChild[]; preview?: VisitPreview; onDone:
       </DataState>
       <AppText weight="bold" color={G.ink} style={styles.label}>{tt("gExtras.60")}</AppText>
       <TextField label="" value={details} onChangeText={setDetails}
-        colors={{ inputBackground: "#FFFFFF", border: "#E7F0EB", foreground: G.ink, mutedForeground: G.faint }}
+        colors={{ inputBackground: dk(th, "#FFFFFF", "bg"), border: dk(th, "#E7F0EB", "line"), foreground: G.ink, mutedForeground: G.faint }}
         inputStyle={{ borderRadius: 18, fontSize: 14 }} />
       {err ? <Notice tone="error">{err}</Notice> : null}
       <View style={{ height: 8 }} />
@@ -414,7 +417,7 @@ const acadYear = () => {
 };
 const money = (n: number) => Number(n ?? 0).toLocaleString("en-US");
 
-export const ChildFinance: React.FC<{ studentId: string; name: string; onBack: () => void; kids?: { id: string; name: string }[]; onSwitch?: (id: string) => void }> = ({ studentId, name, onBack, kids, onSwitch }) => {
+export const ChildFinance: React.FC<{ studentId: string; name: string; onBack: () => void; kids?: { id: string; name: string }[]; onSwitch?: (id: string) => void }> = ({ studentId, name, onBack, kids, onSwitch }) => { const th = useTheme(); const G = { primary: th.isDark ? th.x.link : G0.primary, canvas: th.isDark ? th.s.canvas : G0.canvas, ink: th.isDark ? th.s.ink : G0.ink, muted: th.isDark ? th.s.text2 : G0.muted, faint: th.isDark ? th.s.muted : G0.faint, hairline: th.isDark ? th.s.hairline : G0.hairline, mintWell: th.isDark ? th.s.mint : G0.mintWell, bar: th.isDark ? "#2FBF8F" : G0.bar }; const COLORS = th.c; const styles = React.useMemo(() => mk_styles(th), [th]); 
   const q = useLoad(() => fetchOverview(studentId), [studentId]);
   const f = q.data?.finance;
   const paid = (f?.payments ?? []).reduce((a, p) => a + Number(p.amount || 0), 0);
@@ -513,7 +516,7 @@ export const ChildFinance: React.FC<{ studentId: string; name: string; onBack: (
   );
 };
 
-const styles = StyleSheet.create({
+const mk_styles = (th: Theme) => { const G = { primary: th.isDark ? th.x.link : G0.primary, canvas: th.isDark ? th.s.canvas : G0.canvas, ink: th.isDark ? th.s.ink : G0.ink, muted: th.isDark ? th.s.text2 : G0.muted, faint: th.isDark ? th.s.muted : G0.faint, hairline: th.isDark ? th.s.hairline : G0.hairline, mintWell: th.isDark ? th.s.mint : G0.mintWell, bar: th.isDark ? "#2FBF8F" : G0.bar }; const COLORS = th.c; return StyleSheet.create({
   screen: { flex: 1, backgroundColor: G.canvas },
   content: { paddingHorizontal: 16, paddingTop: 4, paddingBottom: 24, gap: 16 },
   label: { fontSize: 13, lineHeight: 19, marginBottom: -6 },
@@ -522,42 +525,42 @@ const styles = StyleSheet.create({
   list: { gap: SPACING.md },
   card: { paddingVertical: SPACING.md, gap: SPACING.xs },
   note: { backgroundColor: COLORS.muted, borderRadius: 10, padding: SPACING.sm, marginTop: 4 },
-  group: { backgroundColor: "#FFFFFF", borderRadius: 24, overflow: "hidden" },
+  group: { backgroundColor: dk(th, "#FFFFFF", "bg"), borderRadius: 24, overflow: "hidden" },
   reqRow: { flexDirection: "row", alignItems: "center", gap: 12, padding: 14 },
   sep: { borderTopWidth: 1, borderTopColor: G.hairline },
-  hero: { backgroundColor: "#EDF6F1", borderRadius: 24, padding: 16, gap: 14, borderWidth: 1, borderColor: "#DEEDE5" },
+  hero: { backgroundColor: dk(th, "#EDF6F1", "bg"), borderRadius: 24, padding: 16, gap: 14, borderWidth: 1, borderColor: dk(th, "#DEEDE5", "line") },
   heroRow: { flexDirection: "row", alignItems: "center", gap: 12 },
-  plus: { width: 58, height: 58, borderRadius: 20, backgroundColor: G.primary, alignItems: "center", justifyContent: "center", shadowColor: "#0F5145", shadowOpacity: 0.25, shadowRadius: 10, shadowOffset: { width: 0, height: 5 }, elevation: 3 },
+  plus: { width: 58, height: 58, borderRadius: 20, backgroundColor: G.primary, alignItems: "center", justifyContent: "center", shadowColor: dk(th, "#0F5145", "fg"), shadowOpacity: 0.25, shadowRadius: 10, shadowOffset: { width: 0, height: 5 }, elevation: 3 },
   tiles: { flexDirection: "row", gap: 10 },
-  tile: { flex: 1, backgroundColor: "#FFFFFF", borderRadius: 18, paddingVertical: 14, paddingHorizontal: 4, alignItems: "center", gap: 8, minHeight: 108, justifyContent: "center" },
+  tile: { flex: 1, backgroundColor: dk(th, "#FFFFFF", "bg"), borderRadius: 18, paddingVertical: 14, paddingHorizontal: 4, alignItems: "center", gap: 8, minHeight: 108, justifyContent: "center" },
   stats: { flexDirection: "row", gap: 10 },
-  stat: { flex: 1, alignItems: "center", backgroundColor: "#FFFFFF", borderRadius: 20, paddingVertical: 14, gap: 2 },
+  stat: { flex: 1, alignItems: "center", backgroundColor: dk(th, "#FFFFFF", "bg"), borderRadius: 20, paddingVertical: 14, gap: 2 },
   kinds: { flexDirection: "row", gap: 10 },
-  kindChip: { flexDirection: "row", alignItems: "center", gap: 6, minHeight: 50, borderRadius: 25, borderWidth: 1.5, borderColor: "transparent", backgroundColor: "#FFFFFF", paddingHorizontal: 18, shadowColor: "#0F5145", shadowOpacity: 0.06, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 1 },
+  kindChip: { flexDirection: "row", alignItems: "center", gap: 6, minHeight: 50, borderRadius: 25, borderWidth: 1.5, borderColor: "transparent", backgroundColor: dk(th, "#FFFFFF", "bg"), paddingHorizontal: 18, shadowColor: dk(th, "#0F5145", "fg"), shadowOpacity: 0.06, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 1 },
   kindChipOn: { borderColor: G.primary },
-  chip: { minHeight: 40, borderRadius: 20, paddingHorizontal: 16, alignItems: "center", justifyContent: "center", backgroundColor: "#FFFFFF" },
-  chipOn: { backgroundColor: "#E6F4EE", borderWidth: 1.5, borderColor: G.primary },
+  chip: { minHeight: 40, borderRadius: 20, paddingHorizontal: 16, alignItems: "center", justifyContent: "center", backgroundColor: dk(th, "#FFFFFF", "bg") },
+  chipOn: { backgroundColor: dk(th, "#E6F4EE", "bg"), borderWidth: 1.5, borderColor: G.primary },
   badgeRow: { flexDirection: "row", alignItems: "center", gap: 5, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5 },
-  visitCard: { backgroundColor: "#FFFFFF", borderRadius: 24, padding: 16, gap: 14 },
+  visitCard: { backgroundColor: dk(th, "#FFFFFF", "bg"), borderRadius: 24, padding: 16, gap: 14 },
   chipsRow: { flexDirection: "row", gap: 10 },
-  infoChip: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, minHeight: 52, borderRadius: 16, backgroundColor: "#F4F9F6" },
+  infoChip: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, minHeight: 52, borderRadius: 16, backgroundColor: dk(th, "#F4F9F6", "bg") },
   teachers: { flexDirection: "row", gap: 8 },
-  teacherCard: { flex: 1, backgroundColor: "#FFFFFF", borderRadius: 20, borderWidth: 1.5, borderColor: "transparent", paddingVertical: 14, paddingHorizontal: 2, alignItems: "center", gap: 6 },
+  teacherCard: { flex: 1, backgroundColor: dk(th, "#FFFFFF", "bg"), borderRadius: 20, borderWidth: 1.5, borderColor: "transparent", paddingVertical: 14, paddingHorizontal: 2, alignItems: "center", gap: 6 },
   teacherOn: { borderColor: G.primary },
   days: { flexDirection: "row", gap: 8 },
-  dayBox: { flex: 1, minHeight: 72, borderRadius: 18, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center", gap: 2 },
+  dayBox: { flex: 1, minHeight: 72, borderRadius: 18, backgroundColor: dk(th, "#FFFFFF", "bg"), alignItems: "center", justifyContent: "center", gap: 2 },
   dayOn: { backgroundColor: G.primary },
   slotsWrap: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
-  slot: { width: "30%", flexGrow: 1, minHeight: 54, borderRadius: 16, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center" },
-  slotOff: { backgroundColor: "#EDF2F0" },
-  finHero: { backgroundColor: "#EDF6F1", borderRadius: 24, padding: 18, gap: 8, borderWidth: 1, borderColor: "#DEEDE5" },
-  track: { height: 8, borderRadius: 4, backgroundColor: "#E3EEE9", overflow: "hidden", marginVertical: 6 },
+  slot: { width: "30%", flexGrow: 1, minHeight: 54, borderRadius: 16, backgroundColor: dk(th, "#FFFFFF", "bg"), alignItems: "center", justifyContent: "center" },
+  slotOff: { backgroundColor: dk(th, "#EDF2F0", "bg") },
+  finHero: { backgroundColor: dk(th, "#EDF6F1", "bg"), borderRadius: 24, padding: 18, gap: 8, borderWidth: 1, borderColor: dk(th, "#DEEDE5", "line") },
+  track: { height: 8, borderRadius: 4, backgroundColor: dk(th, "#E3EEE9", "bg"), overflow: "hidden", marginVertical: 6 },
   fill: { height: 8, borderRadius: 4, backgroundColor: G.primary },
-});
+}); };
 
 /** رعاية الموهبة للابن/الابنة: ملف الأسرة (gt_family) مع الموافقات والملاحظات. الخادم يتحقق من الربط. */
 /** رعاية الموهبة للابن/الابنة: ملف الأسرة (gt_family) مع الموافقات والملاحظات. الخادم يتحقق من الربط. */
-export const ChildGifted: React.FC<{ studentId: string; name: string; onBack: () => void; kids?: { id: string; name: string }[]; onSwitch?: (id: string) => void }> = ({ studentId, name, onBack, kids, onSwitch }) => (
+export const ChildGifted: React.FC<{ studentId: string; name: string; onBack: () => void; kids?: { id: string; name: string }[]; onSwitch?: (id: string) => void }> = ({ studentId, name, onBack, kids, onSwitch }) => { const th = useTheme(); const styles = React.useMemo(() => mk_styles(th), [th]); return (
   <View style={styles.screen}>
     <GHeader title={tt("gExtras.80")} subtitle={name.split(/\s+/)[0]} onBack={onBack} />
     <ScrollView contentContainerStyle={styles.content}>
@@ -565,4 +568,4 @@ export const ChildGifted: React.FC<{ studentId: string; name: string; onBack: ()
       <FamilyGifted key={studentId} studentId={studentId} />
     </ScrollView>
   </View>
-);
+); };

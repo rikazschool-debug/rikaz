@@ -30,11 +30,13 @@ import { AlertTriangle, CalendarDays, CheckCircle2, ClipboardList, Flag } from "
 import { filterLabels, type EduStats } from "./model/edu";
 import { t as tt } from "../../../i18n";
 
+import { useTheme, type Theme } from "../../../theme/ThemeProvider";
+import { dk } from "../../../theme/dk";
 type List = { rows: EduRecord[]; total: number; can_create: boolean; can_export: boolean };
 const KIND = "talent" as const;
 const TONE: Record<string, StaffTone> = { open: "blue", following: "mint", completed: "muted", closed: "muted" };
 
-export const LegacyTalent: React.FC<{ school: string; startOpen?: boolean }> = ({ school, startOpen }) => {
+export const LegacyTalent: React.FC<{ school: string; startOpen?: boolean }> = ({ school, startOpen }) => { const th = useTheme(); 
   const [open, setOpen] = useState(!!startOpen);
   const [f, setF] = useState<EduFilter>(EMPTY_FILTER);
   const [page, setPage] = useState(0);
@@ -95,7 +97,7 @@ export const LegacyTalent: React.FC<{ school: string; startOpen?: boolean }> = (
           {total > 25 ? (
             <StaffActions>
               <Button title={tt("legacy.35")} variant="secondary" disabled={!page} onPress={() => setPage(page - 1)} />
-              <AppText color="#0F5145" weight="bold" style={{ fontSize: 13 }}>{ltr(`${page + 1} / ${Math.ceil(total / 25)}`)}</AppText>
+              <AppText color={dk(th, "#0F5145", "fg")} weight="bold" style={{ fontSize: 13 }}>{ltr(`${page + 1} / ${Math.ceil(total / 25)}`)}</AppText>
               <Button title={tt("legacy.36")} variant="secondary" disabled={(page + 1) * 25 >= total} onPress={() => setPage(page + 1)} />
             </StaffActions>
           ) : null}
@@ -109,7 +111,7 @@ export const LegacyTalent: React.FC<{ school: string; startOpen?: boolean }> = (
   );
 };
 
-export const RecordDetail: React.FC<{ id: string; onBack: () => void; onChanged: () => void; onEdit?: (r: EduRecord) => void }> = ({ id, onBack, onChanged, onEdit }) => {
+export const RecordDetail: React.FC<{ id: string; onBack: () => void; onChanged: () => void; onEdit?: (r: EduRecord) => void }> = ({ id, onBack, onChanged, onEdit }) => { const th = useTheme(); 
   const d = useLoad(() => rpc<EduRecord>("edu_detail", { _id: id }), [id]);
   const { busy, run, node } = useRunner();
   const [note, setNote] = useState("");
@@ -125,7 +127,7 @@ export const RecordDetail: React.FC<{ id: string; onBack: () => void; onChanged:
   return (
     <View style={{ gap: 10 }}>
       <Button title={tt("legacy.43")} variant="ghost" onPress={onBack} />
-      <AppText weight="extrabold" color="#0F2A25" style={{ fontSize: 16, lineHeight: 24 }}>{r.title}</AppText>
+      <AppText weight="extrabold" color={dk(th, "#0F2A25", "fg")} style={{ fontSize: 16, lineHeight: 24 }}>{r.title}</AppText>
       <Note>{`${EDU_LABELS[r.kind]} · ${r.person}`}</Note>
       {r.can_edit && r.status !== "closed" && onEdit ? <StaffActions><Button title={r.status === "draft" ? tt("legacy.44") : tt("legacy.45")} variant="secondary" onPress={() => onEdit(r)} /></StaffActions> : null}
       {!r.can_edit ? <Note>{tt("legacy.46")}</Note> : null}
@@ -135,14 +137,14 @@ export const RecordDetail: React.FC<{ id: string; onBack: () => void; onChanged:
       {r.goals.length ? (
         <FormBox title={text.goals}>
           <Note>{tt("legacy.48", { v0: ltr(`${p.done} / ${p.total}`) })}</Note>
-          <View style={{ height: 8, borderRadius: 4, backgroundColor: "#E3EEE9" }}><View style={{ height: 8, borderRadius: 4, backgroundColor: "#0F5145", width: `${p.total ? (p.done / p.total) * 100 : 0}%` }} /></View>
+          <View style={{ height: 8, borderRadius: 4, backgroundColor: dk(th, "#E3EEE9", "bg") }}><View style={{ height: 8, borderRadius: 4, backgroundColor: dk(th, "#0F5145", "bg"), width: `${p.total ? (p.done / p.total) * 100 : 0}%` }} /></View>
           {r.goals.map((g, i) => {
             const on = goalDone(fu, i);
             return (
               <Pressable key={i} accessibilityRole="checkbox" accessibilityLabel={tt("legacy.49", { v0: i + 1 })} accessibilityState={{ checked: on, disabled: !r.can_edit || busy }} disabled={!r.can_edit || busy} onPress={() => void follow(i, !on)}
                 style={{ flexDirection: "row", alignItems: "flex-start", gap: 12, minHeight: 48, paddingVertical: 6 }}>
-                <View style={{ width: 24, height: 24, borderRadius: 6, borderWidth: 2, borderColor: on ? "#0F5145" : "#9DB8AF", backgroundColor: on ? "#0F5145" : "#FFFFFF", alignItems: "center", justifyContent: "center", marginTop: 2, opacity: !r.can_edit ? 0.5 : 1 }}>
-                  {on ? <AppText color="#FFFFFF" weight="bold" style={{ fontSize: 14, lineHeight: 18 }}>✓</AppText> : null}
+                <View style={{ width: 24, height: 24, borderRadius: 6, borderWidth: 2, borderColor: on ? dk(th, "#0F5145", "line") : dk(th, "#9DB8AF", "line"), backgroundColor: on ? dk(th, "#0F5145", "bg") : dk(th, "#FFFFFF", "bg"), alignItems: "center", justifyContent: "center", marginTop: 2, opacity: !r.can_edit ? 0.5 : 1 }}>
+                  {on ? <AppText color={dk(th, "#FFFFFF", "fg")} weight="bold" style={{ fontSize: 14, lineHeight: 18 }}>✓</AppText> : null}
                 </View>
                 <AppText style={{ flex: 1, fontSize: 14, lineHeight: 22 }}>{`${i + 1}. ${g}`}</AppText>
               </Pressable>
@@ -152,7 +154,7 @@ export const RecordDetail: React.FC<{ id: string; onBack: () => void; onChanged:
       ) : null}
       <FormBox title={tt("legacy.50")}>
         {!fu.length ? <Note>{tt("legacy.51")}</Note> : fu.map((x) => (
-          <View key={x.id} style={{ gap: 2, borderStartWidth: 2, borderStartColor: "#D6E3DD", paddingStart: 10 }}>
+          <View key={x.id} style={{ gap: 2, borderStartWidth: 2, borderStartColor: dk(th, "#D6E3DD", "line"), paddingStart: 10 }}>
             <AppText style={{ fontSize: 14, lineHeight: 22 }}>{x.note}</AppText>
             <Sub>{`${x.actor_name} · ${fmtDateTime(x.created_at)}`}</Sub>
           </View>
@@ -169,7 +171,7 @@ export const RecordDetail: React.FC<{ id: string; onBack: () => void; onChanged:
   );
 };
 
-const Bars: React.FC<{ title: string; data: Record<string, number>; labels: Record<string, string>; active: string; onPick: (k: string) => void }> = ({ title, data, labels, active, onPick }) => {
+const Bars: React.FC<{ title: string; data: Record<string, number>; labels: Record<string, string>; active: string; onPick: (k: string) => void }> = ({ title, data, labels, active, onPick }) => { const th = useTheme(); 
   const entries = Object.entries(labels).map(([k, l]) => [k, l, data[k] ?? 0] as const).filter(([, , n]) => n > 0);
   const max = Math.max(1, ...entries.map(([, , n]) => n));
   return (
@@ -177,7 +179,7 @@ const Bars: React.FC<{ title: string; data: Record<string, number>; labels: Reco
       {!entries.length ? <Note>{tt("legacy.54")}</Note> : entries.map(([k, l, n]) => (
         <Pressable key={k} accessibilityRole="button" accessibilityLabel={`${l}: ${n}`} accessibilityState={{ selected: active === k }} onPress={() => onPick(active === k ? "" : k)} style={{ gap: 4, minHeight: 44, justifyContent: "center" }}>
           <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
-            <AppText weight={active === k ? "bold" : "regular"} color={active === k ? "#0F5145" : "#0F2A25"} style={{ fontSize: 13 }}>{l}</AppText>
+            <AppText weight={active === k ? "bold" : "regular"} color={active === k ? dk(th, "#0F5145", "fg") : dk(th, "#0F2A25", "fg")} style={{ fontSize: 13 }}>{l}</AppText>
             <AppText style={{ fontSize: 13 }}>{ltr(n)}</AppText>
           </View>
           <Bar ratio={n / max} label={l} />
@@ -189,7 +191,7 @@ const Bars: React.FC<{ title: string; data: Record<string, number>; labels: Reco
 
 /** EduDashboard بالويب (kind=talent): البطاقات، التصنيف، المجال، الحالة، آخر 6 أشهر، أكثر الطلاب سجلات. */
 /** EduDashboard بالويب (kind=talent): البطاقات، التصنيف، المجال، الحالة، آخر 6 أشهر، أكثر الطلاب سجلات. */
-const Dashboard: React.FC<{ s: EduStats; f: EduFilter; pick: (k: "category" | "status" | "area", v: string) => void }> = ({ s, f, pick }) => {
+const Dashboard: React.FC<{ s: EduStats; f: EduFilter; pick: (k: "category" | "status" | "area", v: string) => void }> = ({ s, f, pick }) => { const th = useTheme(); 
   const pct = s.goals_total ? Math.round((s.goals_done / s.goals_total) * 100) : 0;
   const maxMonth = Math.max(1, ...s.by_month.map((m) => m.n));
   return (
@@ -210,8 +212,8 @@ const Dashboard: React.FC<{ s: EduStats; f: EduFilter; pick: (k: "category" | "s
           {s.by_month.map((m) => (
             <View key={m.month} style={{ flex: 1, alignItems: "center", gap: 2, justifyContent: "flex-end" }}>
               <AppText style={{ fontSize: 10 }}>{m.n ? ltr(m.n) : ""}</AppText>
-              <View style={{ width: "100%", height: (m.n / maxMonth) * 80 + 2, borderTopLeftRadius: 4, borderTopRightRadius: 4, backgroundColor: "#0F5145" }} />
-              <AppText color="#6B7F79" style={{ fontSize: 10 }}>{ltr(m.month.slice(5))}</AppText>
+              <View style={{ width: "100%", height: (m.n / maxMonth) * 80 + 2, borderTopLeftRadius: 4, borderTopRightRadius: 4, backgroundColor: dk(th, "#0F5145", "bg") }} />
+              <AppText color={dk(th, "#6B7F79", "fg")} style={{ fontSize: 10 }}>{ltr(m.month.slice(5))}</AppText>
             </View>
           ))}
         </View>

@@ -19,6 +19,9 @@ import { ROLE_AR, peoplePick, peoplePickByIds, peoplePickFacets, type Person, ty
 import { Sheet } from "./common";
 import { t as tt } from "../../../i18n";
 
+import { useTheme, type Theme } from "../../../theme/ThemeProvider";
+import { dk } from "../../../theme/dk";
+import { useStartAlign } from "../../../i18n/rtl";
 const rolesLabel = (rs: string[]) => rs.map((r) => ROLE_AR[r] ?? r).join(tt("ppick.1"));
 
 export const usePeopleNames = (scope: PickScope, ids: string[]) => {
@@ -34,7 +37,7 @@ export const usePeopleNames = (scope: PickScope, ids: string[]) => {
   return { map, remember: (ps: Person[]) => setMap((m) => ({ ...m, ...Object.fromEntries(ps.map((p) => [p.user_id, p])) })) };
 };
 
-export const PeoplePick: React.FC<{ label: string; scope: PickScope; value: string[]; onChange: (v: string[]) => void; single?: boolean; exclude?: string[]; names?: ReturnType<typeof usePeopleNames> }> = ({ label, scope, value, onChange, single, exclude = [], names }) => {
+export const PeoplePick: React.FC<{ label: string; scope: PickScope; value: string[]; onChange: (v: string[]) => void; single?: boolean; exclude?: string[]; names?: ReturnType<typeof usePeopleNames> }> = ({ label, scope, value, onChange, single, exclude = [], names }) => { const th = useTheme(); const sa = useStartAlign(); const T = th.s; 
   const own = usePeopleNames(scope, value);
   const nm = names ?? own;
   const [open, setOpen] = useState(false);
@@ -66,16 +69,16 @@ export const PeoplePick: React.FC<{ label: string; scope: PickScope; value: stri
   return (
     <View style={{ gap: 6 }}>
       <AppText variant="label">{label}</AppText>
-      <Pressable accessibilityRole="button" accessibilityLabel={`${label}: ${value.length ? tt("ppick.2", { length: value.length }) : tt("ppick.3")}`} onPress={() => setOpen(true)} style={{ flexDirection: "row", alignItems: "center", gap: 8, minHeight: 44, borderRadius: 14, borderWidth: 1, borderColor: "#E2E8F0", backgroundColor: "#FFFFFF", paddingHorizontal: 12 }}>
-        <AppText weight="semibold" color={value.length ? T.ink : "#8A9697"} style={{ flex: 1, fontSize: 14, textAlign: "right" }}>{value.length ? tt("ppick.2", { length: value.length }) : tt("ppick.4")}</AppText>
-        <ChevronDown size={18} color="#0F5145" />
+      <Pressable accessibilityRole="button" accessibilityLabel={`${label}: ${value.length ? tt("ppick.2", { length: value.length }) : tt("ppick.3")}`} onPress={() => setOpen(true)} style={{ flexDirection: "row", alignItems: "center", gap: 8, minHeight: 44, borderRadius: 14, borderWidth: 1, borderColor: dk(th, "#E2E8F0", "line"), backgroundColor: dk(th, "#FFFFFF", "bg"), paddingHorizontal: 12 }}>
+        <AppText weight="semibold" color={value.length ? T.ink : dk(th, "#8A9697", "fg")} style={{ flex: 1, fontSize: 14, textAlign: sa }}>{value.length ? tt("ppick.2", { length: value.length }) : tt("ppick.4")}</AppText>
+        <ChevronDown size={18} color={dk(th, "#0F5145", "fg")} />
       </Pressable>
       {selected.length ? (
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
           {selected.map(({ id, p }) => (
-            <Pressable key={id} accessibilityRole="button" accessibilityLabel={tt("ppick.5", { v0: p?.full_name ?? "" })} onPress={() => onChange(value.filter((x) => x !== id))} style={{ flexDirection: "row", alignItems: "center", gap: 4, backgroundColor: "#E6F3EE", borderRadius: 999, paddingHorizontal: 10, minHeight: 30 }}>
-              <AppText color="#0F5145" style={{ fontSize: 12, lineHeight: 18 }}>{p ? `${p.full_name}${p.school_name ? ` · ${p.school_name}` : ""}` : "…"}</AppText>
-              <X size={12} color="#0F5145" />
+            <Pressable key={id} accessibilityRole="button" accessibilityLabel={tt("ppick.5", { v0: p?.full_name ?? "" })} onPress={() => onChange(value.filter((x) => x !== id))} style={{ flexDirection: "row", alignItems: "center", gap: 4, backgroundColor: dk(th, "#E6F3EE", "bg"), borderRadius: 999, paddingHorizontal: 10, minHeight: 30 }}>
+              <AppText color={dk(th, "#0F5145", "fg")} style={{ fontSize: 12, lineHeight: 18 }}>{p ? `${p.full_name}${p.school_name ? ` · ${p.school_name}` : ""}` : "…"}</AppText>
+              <X size={12} color={dk(th, "#0F5145", "fg")} />
             </Pressable>
           ))}
         </View>
@@ -86,14 +89,14 @@ export const PeoplePick: React.FC<{ label: string; scope: PickScope; value: stri
           {roles.length ? <SelectField label={tt("ppick.10")} value={role} onChange={setRole} options={[{ value: "", label: tt("ppick.11") }, ...roles.map((r) => ({ value: r.id, label: ROLE_AR[r.id] ?? r.label }))]} /> : null}
           {depts.length ? <SelectField label={tt("ppick.12")} value={dept} onChange={setDept} options={[{ value: "", label: tt("ppick.13") }, ...depts.map((r) => ({ value: r.id, label: r.label }))]} /> : null}
           {branches.length > 1 ? <SelectField label={tt("ppick.14")} value={branch} onChange={setBranch} options={[{ value: "", label: tt("ppick.15") }, ...branches.map((r) => ({ value: r.id, label: r.label }))]} /> : null}
-          {err ? <AppText color="#B3261E" style={{ fontSize: 13, textAlign: "center" }}>{tt("ppick.16")}</AppText> : rows === null ? <AppText color={T.text2} style={{ fontSize: 13, textAlign: "center", padding: 10 }}>{tt("ppick.17")}</AppText> : !shown.length ? <AppText color={T.text2} style={{ fontSize: 13, textAlign: "center", padding: 10 }}>{tt("ppick.18")}</AppText> : shown.map((p) => {
+          {err ? <AppText color={dk(th, "#B3261E", "fg")} style={{ fontSize: 13, textAlign: "center" }}>{tt("ppick.16")}</AppText> : rows === null ? <AppText color={T.text2} style={{ fontSize: 13, textAlign: "center", padding: 10 }}>{tt("ppick.17")}</AppText> : !shown.length ? <AppText color={T.text2} style={{ fontSize: 13, textAlign: "center", padding: 10 }}>{tt("ppick.18")}</AppText> : shown.map((p) => {
             const on = value.includes(p.user_id);
             return (
-              <Pressable key={p.user_id} accessibilityRole={single ? "radio" : "checkbox"} accessibilityState={{ checked: on }} accessibilityLabel={p.full_name} onPress={() => toggle(p.user_id)} style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 46, paddingHorizontal: 8, paddingVertical: 6, borderRadius: 12, backgroundColor: on ? "#EAF6F1" : undefined }}>
-                <View style={{ width: 22, height: 22, borderRadius: single ? 11 : 7, borderWidth: 1.5, borderColor: on ? "#0F5145" : "#B7C9C2", backgroundColor: on ? "#0F5145" : "#FFFFFF", alignItems: "center", justifyContent: "center" }}>{on ? <Check size={14} color="#FFFFFF" /> : null}</View>
+              <Pressable key={p.user_id} accessibilityRole={single ? "radio" : "checkbox"} accessibilityState={{ checked: on }} accessibilityLabel={p.full_name} onPress={() => toggle(p.user_id)} style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 46, paddingHorizontal: 8, paddingVertical: 6, borderRadius: 12, backgroundColor: on ? dk(th, "#EAF6F1", "bg") : undefined }}>
+                <View style={{ width: 22, height: 22, borderRadius: single ? 11 : 7, borderWidth: 1.5, borderColor: on ? dk(th, "#0F5145", "line") : dk(th, "#B7C9C2", "line"), backgroundColor: on ? dk(th, "#0F5145", "bg") : dk(th, "#FFFFFF", "bg"), alignItems: "center", justifyContent: "center" }}>{on ? <Check size={14} color={dk(th, "#FFFFFF", "fg")} /> : null}</View>
                 <View style={{ flex: 1 }}>
-                  <AppText weight={on ? "bold" : "medium"} color={T.ink} style={{ fontSize: 13.5, lineHeight: 21, textAlign: "right" }}>{p.full_name}</AppText>
-                  <AppText color={T.text2} style={{ fontSize: 11.5, lineHeight: 17, textAlign: "right" }}>{`${rolesLabel(p.roles ?? [])}${p.dept_name ? ` • ${p.dept_name}` : ""}${p.job_title ? ` • ${p.job_title}` : ""}${branches.length > 1 ? ` • ${p.school_name}` : ""}`}</AppText>
+                  <AppText weight={on ? "bold" : "medium"} color={T.ink} style={{ fontSize: 13.5, lineHeight: 21, textAlign: sa }}>{p.full_name}</AppText>
+                  <AppText color={T.text2} style={{ fontSize: 11.5, lineHeight: 17, textAlign: sa }}>{`${rolesLabel(p.roles ?? [])}${p.dept_name ? ` • ${p.dept_name}` : ""}${p.job_title ? ` • ${p.job_title}` : ""}${branches.length > 1 ? ` • ${p.school_name}` : ""}`}</AppText>
                 </View>
               </Pressable>
             );

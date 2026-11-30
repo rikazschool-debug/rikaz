@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { Alert, BackHandler, Pressable, Platform, RefreshControl, StyleSheet, View } from "react-native";
 import {
   Award, Bell, HeartHandshake, BookOpen, CalendarCheck, CalendarDays, ClipboardList, DoorOpen, IdCard, LayoutGrid, LifeBuoy, LogOut, MessageCircle, MessagesSquare,
-  Car, Megaphone, PartyPopper, GraduationCap, Mail, Phone, Repeat, School, ShieldCheck, Users, Wallet, ChevronLeft, Clock3, UserRound, type LucideIcon,
+  Car, Megaphone, PartyPopper, GraduationCap, Mail, Phone, Repeat, School, ShieldCheck, Users, Wallet, Clock3, UserRound, type LucideIcon,
 } from "../../lib/icons";
 import { BottomBar, type BottomItem } from "../../components/BottomBar";
 import { AppText, Button, Notice } from "../../components/ui";
@@ -44,6 +44,9 @@ import { t } from "../../i18n";
 import { t as tt } from "../../i18n";
 import { lazy } from "../../i18n/wp7.lazy";
 
+import { useTheme, type Theme } from "../../theme/ThemeProvider";
+import { dk } from "../../theme/dk";
+import { ChevronNext } from "../../i18n/rtl";
 export type GuardianTab = "account" | "comm" | "home" | "kids" | "more";
 const TABS: BottomItem<GuardianTab>[] = lazy(() => ([
   {key:"home",label: tt("gScr.1"), labelKey: "tabs.home",icon:Users},
@@ -84,7 +87,7 @@ const MORE: { title: string; keys: (keyof typeof SUB)[] }[] = lazy(() => ([
 
 /** ولي الأمر: أبناؤه الموثّقون في المدرسة النشطة كما تعيدهم المنصة؛ لا أسماء أو أرقام مصطنعة. */
 /** ولي الأمر: أبناؤه الموثّقون في المدرسة النشطة كما تعيدهم المنصة؛ لا أسماء أو أرقام مصطنعة. */
-export function GuardianShell({ onSwitch, initialTab, previewName, previewSchool }: { onSwitch: () => void; initialTab?: GuardianTab; previewName?: string; previewSchool?: string }) {
+export function GuardianShell({ onSwitch, initialTab, previewName, previewSchool }: { onSwitch: () => void; initialTab?: GuardianTab; previewName?: string; previewSchool?: string }) { const th = useTheme(); const G = th.s; const styles = React.useMemo(() => mk_styles(th), [th]); 
   const { active, fullName, contexts, signOut } = useAuth();
   const [tab, setTabRaw] = useState<GuardianTab>(initialTab ?? "home");
   const [sub, setSub] = useState<Sub | null>(null);
@@ -171,7 +174,7 @@ export function GuardianShell({ onSwitch, initialTab, previewName, previewSchool
   const tile = (k: keyof typeof SUB, badge?: number, hint?: string) => {
     const item=SUB[k]; const off=!!item.child&&!child;
     const tone=k==="homework"?"amber":k==="pickup"?"danger":k==="requests"||k==="evaluation"?"violet":k==="finance"?"blue":k==="events"||k==="circulars"?"amber":"mint";
-    return <View key={k} style={styles.tileWrap}><SCard onPress={off?undefined:()=>go(k)} label={item.label} style={[styles.tile,{borderRadius:28,gap:6},off&&styles.disabled]}><SWell icon={item.icon} tone={tone} size={56}/><AppText weight="extrabold" color={G.ink} style={{fontSize:17,lineHeight:24}}>{item.label}</AppText><AppText variant="caption" color={G.text2}>{hint ?? item.hint}</AppText></SCard>{badge?<View style={styles.tileBadge}><AppText weight="extrabold" color="#FFFFFF" style={{fontSize:13,lineHeight:18}}>{badge}</AppText></View>:null}</View>;
+    return <View key={k} style={styles.tileWrap}><SCard onPress={off?undefined:()=>go(k)} label={item.label} style={[styles.tile,{borderRadius:28,gap:6},off&&styles.disabled]}><SWell icon={item.icon} tone={tone} size={56}/><AppText weight="extrabold" color={G.ink} style={{fontSize:17,lineHeight:24}}>{item.label}</AppText><AppText variant="caption" color={G.text2}>{hint ?? item.hint}</AppText></SCard>{badge?<View style={styles.tileBadge}><AppText weight="extrabold" color={dk(th, "#FFFFFF", "fg")} style={{fontSize:13,lineHeight:18}}>{badge}</AppText></View>:null}</View>;
   };
   const titles={home:t("tabs.children"),kids:t("tabs.timetable"),comm:t("tabs.comm"),more:t("tabs.services"),account:t("tabs.account")};
   const showComm=(value:GuardianCommTab)=>{setCommTab(value);setTab("comm");};
@@ -185,7 +188,7 @@ export function GuardianShell({ onSwitch, initialTab, previewName, previewSchool
         <View style={[styles.hero,styles.heroLight,{padding:16,gap:10}]}><View pointerEvents="none" style={styles.circA}/><View pointerEvents="none" style={styles.circB}/>
           <View style={{flexDirection:"row",justifyContent:"flex-start"}}><SBadge label={`${wkday} ${schoolDate(riyadhToday())}`} icon={CalendarDays} tone="primary"/></View>
           <View style={styles.row}><View style={styles.flex}><AppText weight="extrabold" color={G.ink} style={{ fontSize: 28, lineHeight: 36 }}>{tt("gScr.53", { v0: name.split(/\s+/)[0] })}</AppText><AppText variant="caption" color={G.text2}>{tt("gScr.54")}</AppText></View><View style={{width:64,height:64,borderRadius:24,backgroundColor:G.primary,alignItems:"center",justifyContent:"center"}}><GraduationCap size={30} color={G.onPrimary}/></View></View>
-          <View style={{height:1,backgroundColor:"#CFE6DC"}}/>
+          <View style={{height:1,backgroundColor:dk(th, "#CFE6DC", "bg")}}/>
           <View style={[styles.row,{justifyContent:"space-between"}]}><View style={styles.row}><Users size={18} color={G.primary}/><AppText variant="label" weight="bold" color={G.primary}>{tt("gScr.55")}</AppText></View><AppText variant="caption" weight="bold" color={G.primary}>{tt("gScr.56", { presentToday, length: kids.length })}</AppText></View>
           <View style={styles.progressTrack}><View style={[styles.progressFill,{width:`${kids.length?Math.round(100*presentToday/kids.length):0}%`}]}/></View>
         </View>
@@ -195,7 +198,7 @@ export function GuardianShell({ onSwitch, initialTab, previewName, previewSchool
           <KidCard key={k.student_id} kid={k} tint={i%2===1} schoolId={schoolId} onOpen={()=>{setSelected(k.student_id);setTab("kids");}}/>))}</>:null}
         {notifs.data?.length?<><SSection title={tt("gScr.60")} end={<Pressable onPress={()=>showComm("feed")} hitSlop={8}><AppText variant="caption" weight="semibold" color={G.primary}>{tt("gScr.61")}</AppText></Pressable>}/>
         <SCard style={{gap:0,borderRadius:28,paddingVertical:4}}>{notifs.data.slice(0,2).map((n,i,arr)=>(
-          <View key={n.id} style={[styles.row,{paddingVertical:10,gap:12},i<arr.length-1&&{borderBottomWidth:1,borderBottomColor:"#EEF4F1"}]}>
+          <View key={n.id} style={[styles.row,{paddingVertical:10,gap:12},i<arr.length-1&&{borderBottomWidth:1,borderBottomColor:dk(th, "#EEF4F1", "line")}]}>
             <SWell icon={/حضور|غياب/.test(n.title)?CalendarCheck:Bell} tone={/حضور|غياب/.test(n.title)?"mint":"amber"} size={40}/>
             <View style={styles.flex}><AppText weight="extrabold" color={G.ink} style={{fontSize:14,lineHeight:20}}>{n.title}</AppText>{n.body?<AppText variant="caption" color={G.text2} numberOfLines={1}>{n.body}</AppText>:null}</View>
             <AppText variant="caption" color={G.text2}>{notifDay(n.created_at)}</AppText>
@@ -216,7 +219,7 @@ const notifDay = (v: string) => { const d = new Date(v).toLocaleDateString("en-C
 
 /** بطاقة ابن في الرئيسية: شارة حضور اليوم، واجبات معلقة، المعدل ونسبة الحضور، والحصة الحالية. */
 /** بطاقة ابن في الرئيسية: شارة حضور اليوم، واجبات معلقة، المعدل ونسبة الحضور، والحصة الحالية. */
-const KidCard: React.FC<{ kid: FamilyChild; tint?: boolean; schoolId: string | null | undefined; onOpen: () => void }> = ({ kid, tint, schoolId, onOpen }) => {
+const KidCard: React.FC<{ kid: FamilyChild; tint?: boolean; schoolId: string | null | undefined; onOpen: () => void }> = ({ kid, tint, schoolId, onOpen }) => { const th = useTheme(); const G = th.s; const styles = React.useMemo(() => mk_styles(th), [th]); 
   const monthStart = `${riyadhToday().slice(0, 8)}01`;
   const att = useLoad(() => fetchAttendance(kid.student_id, monthStart, riyadhToday()).catch(() => null), [kid.student_id]);
   const hw = useLoad(() => fetchHomework(kid.student_id).catch(() => []), [kid.student_id]);
@@ -234,35 +237,35 @@ const KidCard: React.FC<{ kid: FamilyChild; tint?: boolean; schoolId: string | n
   return (
     <SCard onPress={onOpen} label={kid.student ?? ""} style={{gap:12,borderRadius:28}}>
       <View style={styles.row}>
-        <View style={{width:56,height:56,borderRadius:28,backgroundColor:tint?"#FDEBD3":"#E0F1EB",alignItems:"center",justifyContent:"center"}}><AppText weight="extrabold" color={tint?"#C46A0A":G.primary} style={{fontSize:22,lineHeight:30}}>{(kid.student??tt("gScr.69")).trim().charAt(0)}</AppText></View>
+        <View style={{width:56,height:56,borderRadius:28,backgroundColor:tint?dk(th, "#FDEBD3", "bg"):dk(th, "#E0F1EB", "bg"),alignItems:"center",justifyContent:"center"}}><AppText weight="extrabold" color={tint?dk(th, "#C46A0A", "fg"):G.primary} style={{fontSize:22,lineHeight:30}}>{(kid.student??tt("gScr.69")).trim().charAt(0)}</AppText></View>
         <View style={styles.flex}><AppText weight="extrabold" color={G.ink} style={{fontSize:17,lineHeight:24}}>{kid.student}</AppText><AppText variant="caption" color={G.text2}>{[kid.grade,kid.section].filter(Boolean).join(" · ")}</AppText></View>
-        {present?<View style={styles.presentBadge}><AppText weight="bold" color="#17855E" style={{fontSize:11,lineHeight:16}}>{tt("gScr.70")}</AppText></View>:null}
+        {present?<View style={styles.presentBadge}><AppText weight="bold" color={dk(th, "#17855E", "fg")} style={{fontSize:11,lineHeight:16}}>{tt("gScr.70")}</AppText></View>:null}
       </View>
       <View style={styles.row}>
-        <View style={styles.stat}><AppText weight="extrabold" color="#C46A0A" style={{fontSize:18,lineHeight:26}}>{pending}</AppText><AppText variant="caption" color={G.text2}>{tt("gScr.71")}</AppText></View>
-        <View style={styles.stat}><AppText weight="extrabold" color="#2F5BD3" style={{fontSize:18,lineHeight:26}}>{gpa!==null?`${gpa}%`:"—"}</AppText><AppText variant="caption" color={G.text2}>{tt("gScr.72")}</AppText></View>
-        <View style={styles.stat}><AppText weight="extrabold" color="#17855E" style={{fontSize:18,lineHeight:26}}>{pct!==null?`${pct}%`:"—"}</AppText><AppText variant="caption" color={G.text2}>{tt("gScr.73")}</AppText></View>
+        <View style={styles.stat}><AppText weight="extrabold" color={dk(th, "#C46A0A", "fg")} style={{fontSize:18,lineHeight:26}}>{pending}</AppText><AppText variant="caption" color={G.text2}>{tt("gScr.71")}</AppText></View>
+        <View style={styles.stat}><AppText weight="extrabold" color={dk(th, "#2F5BD3", "fg")} style={{fontSize:18,lineHeight:26}}>{gpa!==null?`${gpa}%`:"—"}</AppText><AppText variant="caption" color={G.text2}>{tt("gScr.72")}</AppText></View>
+        <View style={styles.stat}><AppText weight="extrabold" color={dk(th, "#17855E", "fg")} style={{fontSize:18,lineHeight:26}}>{pct!==null?`${pct}%`:"—"}</AppText><AppText variant="caption" color={G.text2}>{tt("gScr.73")}</AppText></View>
       </View>
       <View style={[styles.row,{justifyContent:"space-between"}]}>
-        <Pressable onPress={onOpen} hitSlop={8} style={[styles.row,{gap:4}]}><AppText variant="label" weight="bold" color={G.primary}>{tt("gScr.74")}</AppText><ChevronLeft size={18} color={G.primary}/></Pressable>
+        <Pressable onPress={onOpen} hitSlop={8} style={[styles.row,{gap:4}]}><AppText variant="label" weight="bold" color={G.primary}>{tt("gScr.74")}</AppText><ChevronNext size={18} color={G.primary}/></Pressable>
         {lesson?<View style={[styles.row,{gap:6}]}><Clock3 size={15} color={G.text2}/><AppText variant="caption" color={G.text2}>{tt("gScr.77", { v0: lesson.live?tt("gScr.75"):tt("gScr.76"), subject: lesson.slot.subject })}</AppText></View>:null}
       </View>
     </SCard>
   );
 };
 
-const styles=StyleSheet.create({
+const mk_styles = (th: Theme) => { const G = th.s;  return StyleSheet.create({
  flex:{flex:1,},row:{flexDirection:"row",alignItems:"center",gap:SPACING.md},
  hero:{backgroundColor:G.primary,borderRadius:GR.card,padding:SPACING.xl,gap:SPACING.lg,...GSHADOW.l2},
  avatar:{width:68,height:68,borderRadius:34,backgroundColor:G.mintStrong,alignItems:"center",justifyContent:"center"},initial:{fontSize:30,lineHeight:44},
- grid:{flexDirection:"row",flexWrap:"wrap",gap:SPACING.md},tileWrap:{flexBasis:"46%",flexGrow:1},tileBadge:{position:"absolute",top:12,end:12,minWidth:26,height:26,borderRadius:13,backgroundColor:G.primary,alignItems:"center",justifyContent:"center",paddingHorizontal:6},tile:{minHeight:156,gap:SPACING.sm},disabled:{opacity:0.5},progressTrack:{height:8,borderRadius:4,backgroundColor:"#D8EAE2",overflow:"hidden"},progressFill:{height:8,borderRadius:4,backgroundColor:G.primary},presentBadge:{backgroundColor:"#DDF3E8",borderRadius:999,paddingHorizontal:10,paddingVertical:4},stat:{flex:1,alignItems:"center",gap:2,backgroundColor:"#F6FAF8",borderRadius:16,paddingVertical:8},
+ grid:{flexDirection:"row",flexWrap:"wrap",gap:SPACING.md},tileWrap:{flexBasis:"46%",flexGrow:1},tileBadge:{position:"absolute",top:12,end:12,minWidth:26,height:26,borderRadius:13,backgroundColor:G.primary,alignItems:"center",justifyContent:"center",paddingHorizontal:6},tile:{minHeight:156,gap:SPACING.sm},disabled:{opacity:0.5},progressTrack:{height:8,borderRadius:4,backgroundColor:dk(th, "#D8EAE2", "bg"),overflow:"hidden"},progressFill:{height:8,borderRadius:4,backgroundColor:G.primary},presentBadge:{backgroundColor:dk(th, "#DDF3E8", "bg"),borderRadius:999,paddingHorizontal:10,paddingVertical:4},stat:{flex:1,alignItems:"center",gap:2,backgroundColor:dk(th, "#F6FAF8", "bg"),borderRadius:16,paddingVertical:8},
  listGroup:{backgroundColor:G.surface,paddingHorizontal:SPACING.lg,borderRadius:GR.tile},group:{gap:SPACING.md},
- profileHero:{alignItems:"center"},circA:{position:"absolute",top:-50,start:-40,width:150,height:150,borderRadius:75,backgroundColor:"#DDF0E8",opacity:0.8},circB:{position:"absolute",bottom:-60,end:60,width:130,height:130,borderRadius:65,backgroundColor:"#DDF0E8",opacity:0.6},heroLight:{backgroundColor:"#EAF6F1",borderWidth:1,borderColor:"#D6ECE3",borderRadius:28,overflow:"hidden",...GSHADOW.l1},ltr:{writingDirection:"ltr",textAlign:"right",flexShrink:1},empty:{paddingVertical:SPACING.lg},academicHeader:{padding:SPACING.lg,gap:SPACING.md,backgroundColor:G.canvas}
-});
+ profileHero:{alignItems:"center"},circA:{position:"absolute",top:-50,start:-40,width:150,height:150,borderRadius:75,backgroundColor:dk(th, "#DDF0E8", "bg"),opacity:0.8},circB:{position:"absolute",bottom:-60,end:60,width:130,height:130,borderRadius:65,backgroundColor:dk(th, "#DDF0E8", "bg"),opacity:0.6},heroLight:{backgroundColor:dk(th, "#EAF6F1", "bg"),borderWidth:1,borderColor:dk(th, "#D6ECE3", "line"),borderRadius:28,overflow:"hidden",...GSHADOW.l1},ltr:{writingDirection:"ltr",textAlign:"right",flexShrink:1},empty:{paddingVertical:SPACING.lg},academicHeader:{padding:SPACING.lg,gap:SPACING.md,backgroundColor:G.canvas}
+}); };
 
 /** «حسابي» لولي الأمر كما في الموك أب 58: بطاقة الملف، البيانات الشخصية، الخصوصية والحساب، تسجيل الخروج. */
 /** «حسابي» لولي الأمر كما في الموك أب 58: بطاقة الملف، البيانات الشخصية، الخصوصية والحساب، تسجيل الخروج. */
-export const GuardianAccount: React.FC<{ name: string; schoolName: string; schoolId?: string | null; kids: FamilyChild[]; profile: MyProfile | null; kidsLoading?: boolean }> = ({ name, schoolName, schoolId, kids, profile, kidsLoading }) => {
+export const GuardianAccount: React.FC<{ name: string; schoolName: string; schoolId?: string | null; kids: FamilyChild[]; profile: MyProfile | null; kidsLoading?: boolean }> = ({ name, schoolName, schoolId, kids, profile, kidsLoading }) => { const th = useTheme(); const styles = React.useMemo(() => mk_styles(th), [th]); 
   const { signOut } = useAuth();
   const [confirm, setConfirm] = useState(false);
   const [busy, setBusy] = useState(false);

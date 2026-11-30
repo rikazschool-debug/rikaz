@@ -29,6 +29,8 @@ import { GroupPanel } from "./GroupPanel";
 import { t as tt } from "../../../i18n";
 import { lazy } from "../../../i18n/wp7.lazy";
 
+import { useTheme, type Theme } from "../../../theme/ThemeProvider";
+import { dk } from "../../../theme/dk";
 type View_ = "groups" | "new" | "reports" | "settings";
 
 export const StaffGroupsManage: React.FC<{ onBack: () => void }> = ({ onBack }) => {
@@ -68,7 +70,7 @@ const GroupsList: React.FC<{ canNew: boolean }> = ({ canNew }) => {
 
 const STEPS = lazy(() => ([tt("grpMng.17"), tt("grpMng.18"), tt("grpMng.19"), tt("grpMng.20"), tt("grpMng.21")]));
 
-export const GroupWizard: React.FC<{ onDone: () => void; init?: { step?: number; title?: string; members?: string[]; mode?: string } }> = ({ onDone, init }) => {
+export const GroupWizard: React.FC<{ onDone: () => void; init?: { step?: number; title?: string; members?: string[]; mode?: string } }> = ({ onDone, init }) => { const th = useTheme(); 
   const { active } = useAuth();
   const cap = useStaffCan();
   const school = active?.schoolId ?? "";
@@ -97,7 +99,7 @@ export const GroupWizard: React.FC<{ onDone: () => void; init?: { step?: number;
     <View style={{ gap: 12 }}>
       {node}
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-        {STEPS.map((s, i) => <View key={s} style={{ borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4, backgroundColor: step === i + 1 ? "#0F5145" : "#EEF3F1" }}><AppText color={step === i + 1 ? "#FFFFFF" : "#51635E"} style={{ fontSize: 12, lineHeight: 18 }}>{`${ltr(i + 1)}. ${s}`}</AppText></View>)}
+        {STEPS.map((s, i) => <View key={s} style={{ borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4, backgroundColor: step === i + 1 ? dk(th, "#0F5145", "bg") : dk(th, "#EEF3F1", "bg") }}><AppText color={step === i + 1 ? dk(th, "#FFFFFF", "fg") : dk(th, "#51635E", "fg")} style={{ fontSize: 12, lineHeight: 18 }}>{`${ltr(i + 1)}. ${s}`}</AppText></View>)}
       </View>
       {step === 1 ? (
         <Block>
