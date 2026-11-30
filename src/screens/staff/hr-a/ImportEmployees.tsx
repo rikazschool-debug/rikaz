@@ -3,6 +3,8 @@
  * ملف xlsx/csv ← ورقة وصف العناوين ← ربط الأعمدة ← معاينة لكل صف ← حفظ صفًا صفًا عبر hr_employee_save + hr_employee_profile_save.
  * مع «إنشاء حسابات الدخول» يُنشأ الحساب (دالة الحافة) أو يُربط بحساب موجود بعد التأكيد؛ الخطة لكل صف من hr_login_plan.
  */
+import { useTheme } from "../../../theme/ThemeProvider";
+import { dk } from "../../../theme/dk";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import * as DocumentPicker from "expo-document-picker";
 import { Upload } from "../../../lib/icons";
@@ -45,6 +47,7 @@ async function call<T>(fn: string, args: Record<string, unknown>): Promise<T> {
 }
 
 export function ImportEmployees({ org, m, onClose, onDone, initial }: { org: string; m: HrMe; onClose: () => void; onDone: () => void; /** harness فقط: ملف محمّل مسبقًا */ initial?: { name: string; sheets: Sheet[] } }) {
+  const th = useTheme();
   const existingQ = useLoad(() => hrEmployees(org, null, null, null), [org]);
   const existing: HrEmp[] = existingQ.data ?? [];
   const { node: runNode, msg: runMsg, setMsg } = useRunner();
@@ -329,7 +332,7 @@ export function ImportEmployees({ org, m, onClose, onDone, initial }: { org: str
         <Button title={tr("wp9.151")} onPress={load} />
         <Button title={tr("wp9.33")} variant="ghost" onPress={onClose} />
       </StaffActions>
-      {wb ? <Hint>{wb.name} — {data.length} {tr("wp9.1097")}</Hint> : <Hint><Upload size={14} color="#6B7F79" /> {tr("wp9.1098")}</Hint>}
+      {wb ? <Hint>{wb.name} — {data.length} {tr("wp9.1097")}</Hint> : <Hint><Upload size={14} color={dk(th, "#6B7F79", "fg")} /> {tr("wp9.1098")}</Hint>}
       {wb && !res ? (
         <>
           <PickField label={tr("wp9.152")} value={sheet} onChange={(v) => pickSheet(wb.sheets, v)} options={wb.sheets.map((s) => ({ value: s.name, label: s.name }))} />

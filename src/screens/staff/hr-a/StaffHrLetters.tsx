@@ -3,6 +3,8 @@
  * مصدر الويب: smart-school-management → routes/_authenticated/app/hr_.letters.tsx + components/hr/letters.tsx
  * مفاتيح الصلاحية: hr_letters.view | create | review | issue | comp | templates | export (caps من hr_letter_caps؛ الخادم هو الحكم).
  */
+import { useTheme } from "../../../theme/ThemeProvider";
+import { dk } from "../../../theme/dk";
 import React, { useEffect, useState } from "react";
 import { Share, View } from "react-native";
 import { FileText, Plus } from "../../../lib/icons";
@@ -113,6 +115,7 @@ function CreateForm({ org, onDone, onClose }: { org: string; onDone: (id: string
 }
 
 function Detail({ id }: { id: string }) {
+  const th = useTheme();
   const q = useLoad(() => letterGet(id), [id]);
   const ask = useStaffAsk();
   const { busy, run, node } = useRunner();
@@ -139,7 +142,7 @@ function Detail({ id }: { id: string }) {
       </FormCard>
       {l.body ? (
         <FormCard title={tr("wp9.627")} actions={l.ref_no ? <Button title={tr("wp9.628")} variant="secondary" onPress={() => void Share.share({ message: `${l.template}\n${l.ref_no}\n\n${l.body}` })} /> : undefined}>
-          <AppText color="#0F2A25" style={{ fontSize: 14, lineHeight: 26 }}>{l.body}</AppText>
+          <AppText color={dk(th, "#0F2A25", "fg")} style={{ fontSize: 14, lineHeight: 26 }}>{l.body}</AppText>
         </FormCard>
       ) : null}
       {l.body_hidden ? <Hint>{tr("wp9.1170")}</Hint> : null}
@@ -168,6 +171,7 @@ function Detail({ id }: { id: string }) {
 
 type TplEdit = Partial<LetterTpl> & { body: string; name: string };
 function Templates({ org, k, canComp }: { org: string; k: LetterCaps; canComp: boolean }) {
+  const th = useTheme();
   const list = useLoad(() => letterTemplates(org), [org]);
   const [ed, setEd] = useState<TplEdit | null>(null);
   const [pvEmp, setPvEmp] = useState("");
@@ -210,7 +214,7 @@ function Templates({ org, k, canComp }: { org: string; k: LetterCaps; canComp: b
         <PickField label={tr("wp9.252")} value={pvEmp} onChange={setPvEmp} options={[{ value: "", label: tr("wp9.655") }, ...(emps.data ?? []).map((x) => ({ value: x.id, label: x.full_name }))]} />
         {pv.data?.unknown?.length ? <Hint tone="danger">{tr("wp9.1173", { p0: pv.data.unknown.join(tr("wp9.144")) })}</Hint> : null}
         {pv.data?.missing?.length ? <Hint tone="warn">{tr("wp9.1174", { p0: pv.data.missing.map(label).join(tr("wp9.144")) })}</Hint> : null}
-        <View style={{ borderRadius: 14, backgroundColor: "#F3F9F6", padding: 12, minHeight: 80 }}>
+        <View style={{ borderRadius: 14, backgroundColor: dk(th, "#F3F9F6", "bg"), padding: 12, minHeight: 80 }}>
           <AppText color="#0F2A25" style={{ fontSize: 13.5, lineHeight: 25 }}>{pv.data?.text ?? (pvEmp ? "" : tr("wp9.656"))}</AppText>
         </View>
       </FormCard>

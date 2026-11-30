@@ -15,7 +15,7 @@ import { useLoad } from "../../../hooks/useLoad";
 import { hrCan } from "../../../lib/staffCaps.hr-a";
 import { contractApprover, contractCaps, contractEnd, contractGet, contractIssue, contractList, contractPaperAck, contractSave, contractTemplateSave, contractTemplates, contractWithdraw, hrEmployees, hrSettings, hrSettingsAlerts, hrSettingsSave, type CCaps, type CDetail, type CompLine, type CRow, type CVersion } from "../../../api/staff-hr-a";
 import { EventLog, FormCard, HrGate, Hint, Line, PickField, SaveCancel, Tiles, Toggle, ViewOnly, ltr, ridayh, stamp, ShareText } from "./kit";
-import { t as tr } from "../../../i18n";
+import { t as tr, fmtNumber } from "../../../i18n";
 
 export const C_STATUS: Record<string, string> = { get draft() { return tr("wp9.186"); }, get pending() { return tr("wp9.187"); }, get active() { return tr("wp9.188"); }, get terminated() { return tr("wp9.189"); }, get cancelled() { return tr("wp9.190"); } };
 const V_STATUS: Record<string, string> = { get draft() { return tr("wp9.186"); }, get issued() { return tr("wp9.191"); }, get accepted() { return tr("wp9.192"); }, get superseded() { return tr("wp9.193"); }, get rejected() { return tr("wp9.194"); }, get withdrawn() { return tr("wp9.195"); } };
@@ -23,7 +23,7 @@ const KIND: Record<string, string> = { get fixed() { return tr("wp9.196"); }, ge
 const COMP_KIND: Record<string, string> = { get basic() { return tr("wp9.200"); }, get allowance() { return tr("wp9.201"); }, get benefit() { return tr("wp9.202"); } };
 const PERIOD: Record<string, string> = { get monthly() { return tr("wp9.203"); }, get annual() { return tr("wp9.204"); }, get one_time() { return tr("wp9.205"); } };
 const EVENT: Record<string, string> = { get create() { return tr("wp9.206"); }, get renewal() { return tr("wp9.207"); }, get edit_draft() { return tr("wp9.208"); }, get redraft() { return tr("wp9.209"); }, get amend_draft() { return tr("wp9.210"); }, get issue() { return tr("wp9.211"); }, get withdraw() { return tr("wp9.212"); }, get "ack:accept"() { return tr("wp9.213"); }, get "ack:reject"() { return tr("wp9.214"); }, get "ack:accept:paper"() { return tr("wp9.215"); }, get "ack:reject:paper"() { return tr("wp9.216"); }, get cancel() { return tr("wp9.217"); }, get terminate() { return tr("wp9.218"); } };
-const money = (l: { amount: string | number; currency: string }) => `${Number(l.amount).toLocaleString("ar-SA-u-nu-latn", { maximumFractionDigits: 2 })} ${l.currency}`;
+const money = (l: { amount: string | number; currency: string }) => `${fmtNumber(Number(l.amount), { maximumFractionDigits: 2 })} ${l.currency}`;
 const opts = (m: Record<string, string>, all?: string) => [...(all ? [{ value: "", label: all }] : []), ...Object.entries(m).map(([value, label]) => ({ value, label }))];
 
 type Mode = { t: "list" } | { t: "tpl" } | { t: "new" } | { t: "renew"; id: string } | { t: "edit"; id: string } | { t: "one"; id: string };

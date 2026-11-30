@@ -4,10 +4,10 @@ import { StaffActions } from "../../../components/staff/StaffKit";
 import { Users as Settings } from "../../../lib/icons";
 import { extSet, type Ext } from "../../../api/staff-hr-a";
 import { Hint } from "./kit";
-import { t as tr } from "../../../i18n";
+import { t as tr, fmtNumber } from "../../../i18n";
 
 export const EXT_L: Record<string, string> = { get recruit() { return tr("wp9.761"); }, get performance() { return tr("wp9.678"); }, get insurance() { return tr("wp9.867"); }, get housing() { return tr("wp9.868"); } };
-export const sar = (n: number | string | null | undefined) => tr("wp9.869", { p0: Number(n ?? 0).toLocaleString("ar-SA-u-nu-latn", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) });
+export const sar = (n: number | string | null | undefined) => tr("wp9.869", { p0: fmtNumber(Number(n ?? 0), { minimumFractionDigits: 2, maximumFractionDigits: 2 }) });
 
 /** علم تفعيل لكل امتداد بقرار المالك (hr_ext_set). */
 export function Extensions({ org, d, only, onDone }: { org: string; d: Ext; only?: string; onDone: () => void }) {

@@ -1,4 +1,6 @@
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
+import { useTheme, type Theme } from "../../theme/ThemeProvider";
+import { dk } from "../../theme/dk";
 import { StyleSheet, View } from "react-native";
 import { Award, CalendarCheck, ClipboardCheck, ClipboardList, DoorOpen, Building2, PartyPopper, SlidersHorizontal, Trophy, type LucideIcon } from "../../lib/icons";
 import { AppText } from "../../components/ui";
@@ -39,35 +41,37 @@ export const StudentMore: React.FC<{ onOpen: (s: StudentSub) => void; onTab: (t:
 
 /** عرض المزيد (بلا بيانات)؛ يُستعمل أيضًا للمعاينة. */
 export const MoreView: React.FC<{ q: string; onQ: (v: string) => void; onGo: (g: Item["go"]) => void }> = ({ q, onQ, onGo }) => {
+  const th = useTheme(); const st = use_st(th);
   const groups = GROUPS.map((g) => ({ ...g, items: filterItems(g.items, q) })).filter((g) => g.items.length);
   return (
     <View style={st.wrap}>
       <SSearch value={q} onChange={onQ} placeholder={tr("wp9.1069")} label={tr("wp9.1070")} />
       {groups.length ? groups.map((g) => (
         <View key={g.id} style={st.group}>
-          <View style={st.secRow}><View style={st.secBar} /><AppText weight="extrabold" color="#0F2A25" style={st.secTitle}>{g.title}</AppText></View>
+          <View style={st.secRow}><View style={st.secBar} /><AppText weight="extrabold" color={dk(th, "#0F2A25", "fg")} style={st.secTitle}>{g.title}</AppText></View>
           {rowsOf(g.items).map((r, i) => (
             <View key={i} style={st.row}>
-              {r.map((it) => <ServiceTile compact key={it.id} icon={it.icon} label={it.label} hint={it.hint} bg={it.bg} fg={it.fg} onPress={() => onGo(it.go)} />)}
+              {r.map((it) => <ServiceTile compact key={it.id} icon={it.icon} label={it.label} hint={it.hint} bg={dk(th, it.bg, "bg")} fg={dk(th, it.fg, "fg")} onPress={() => onGo(it.go)} />)}
               {Array.from({ length: 3 - r.length }, (_, k) => <View key={`s${k}`} style={st.spacer} />)}
             </View>
           ))}
         </View>
       )) : (
-        <View style={st.empty}><AppText weight="bold" color="#0F2A25" align="center">{tr("wp9.1193")}</AppText><AppText color="#6B7F79" align="center" style={st.hint}>{tr("wp9.1194")}</AppText></View>
+        <View style={st.empty}><AppText weight="bold" color={dk(th, "#0F2A25", "fg")} align="center">{tr("wp9.1193")}</AppText><AppText color={dk(th, "#6B7F79", "fg")} align="center" style={st.hint}>{tr("wp9.1194")}</AppText></View>
       )}
     </View>
   );
 };
 
-const st = StyleSheet.create({
+const mk_st = (th: Theme) => StyleSheet.create({
   wrap: { gap: 20, marginHorizontal: 4, paddingTop: 6 },
   group: { gap: 14 },
   row: { flexDirection: "row", gap: 14 },
   spacer: { flex: 1, minWidth: 0 },
   secRow: { flexDirection: "row", alignItems: "center", gap: 10, marginTop: 6 },
-  secBar: { width: 5, height: 22, borderRadius: 3, backgroundColor: "#176B5D" },
+  secBar: { width: 5, height: 22, borderRadius: 3, backgroundColor: dk(th, "#176B5D", "bg") },
   secTitle: { fontSize: 19.5, lineHeight: 26 },
   empty: { paddingVertical: 24, gap: 4 },
   hint: { fontSize: 12, lineHeight: 18 },
 });
+const use_st = (th: Theme) => useMemo(() => mk_st(th), [th]);

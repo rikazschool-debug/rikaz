@@ -1,8 +1,10 @@
 import React, { useMemo, useState } from "react";
+import { ChevronNext, ChevronPrev, useDirIcons } from "../../../i18n/rtl";
+import { useTheme, type Theme } from "../../../theme/ThemeProvider";
+import { dk } from "../../../theme/dk";
 import { Modal, Pressable, StyleSheet, View } from "react-native";
-import { CalendarDays, ChevronLeft, ChevronRight } from "../../../lib/icons";
+import { CalendarDays } from "../../../lib/icons";
 import { AppText } from "../../../components/ui";
-import { COLORS } from "../../../theme/tokens";
 import { t as tr } from "../../../i18n";
 
 /** منتقي تاريخ المستندات (هوية/جواز/رخصة): ميلادي أو هجري (أم القرى عبر Intl). القيمة تُكتب YYYY-MM-DD بالتقويم المختار كما في الويب (doc-date-picker.tsx). */
@@ -40,6 +42,7 @@ const parse = (v: string) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v); re
 
 /** زر تقويم بجانب حقل النص؛ onPick(v, cal) يعيد التاريخ بالتقويم المختار. */
 export const DocDateButton: React.FC<{ label: string; value: string; cal: string; disabled?: boolean; onPick: (v: string, cal: Cal) => void }> = ({ label, value, cal, disabled, onPick }) => {
+  const th = useTheme(); const st = use_st(th); const { ChevronForward: CF, ChevronBack: CB } = useDirIcons();
   const [open, setOpen] = useState(false);
   const cur = parse(value);
   const curCal: Cal | null = cur ? ((cal as Cal) || (cur.y >= 1300 && cur.y <= 1600 ? "hijri" : "gregorian")) : null;
@@ -65,8 +68,8 @@ export const DocDateButton: React.FC<{ label: string; value: string; cal: string
   return (
     <>
       <Pressable disabled={disabled} accessibilityRole="button" accessibilityLabel={tr("wp9.32", { p0: label })} onPress={openIt} style={[st.btn, disabled && { opacity: 0.5 }]}>
-        <CalendarDays size={18} color="#0F5145" />
-        <AppText weight="semibold" color="#0F5145" style={st.btnText}>{tr("wp9.1093")}</AppText>
+        <CalendarDays size={18} color={dk(th, "#0F5145", "fg")} />
+        <AppText weight="semibold" color={dk(th, "#0F5145", "fg")} style={st.btnText}>{tr("wp9.1093")}</AppText>
       </Pressable>
       <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
         <Pressable style={st.backdrop} onPress={() => setOpen(false)} accessibilityLabel={tr("wp9.33")}>
@@ -74,18 +77,18 @@ export const DocDateButton: React.FC<{ label: string; value: string; cal: string
             <View style={st.seg}>
               {(["gregorian", "hijri"] as const).map((c) => (
                 <Pressable key={c} accessibilityRole="radio" accessibilityState={{ selected: mode === c }} onPress={() => switchMode(c)} style={[st.segBtn, mode === c && st.segOn]}>
-                  <AppText weight={mode === c ? "bold" : "medium"} color={mode === c ? "#0F5145" : "#6B7F79"} style={st.small}>{c === "hijri" ? tr("wp9.34") : tr("wp9.35")}</AppText>
+                  <AppText weight={mode === c ? "bold" : "medium"} color={mode === c ? dk(th, "#0F5145", "fg") : dk(th, "#6B7F79", "fg")} style={st.small}>{c === "hijri" ? tr("wp9.34") : tr("wp9.35")}</AppText>
                 </Pressable>
               ))}
             </View>
             <View style={st.head}>
-              <Pressable accessibilityRole="button" accessibilityLabel={tr("wp9.36")} onPress={() => step(-12)} style={st.nav}><ChevronRight size={20} color="#0F5145" /><ChevronRight size={20} color="#0F5145" style={{ marginStart: -12 }} /></Pressable>
-              <Pressable accessibilityRole="button" accessibilityLabel={tr("wp9.37")} onPress={() => step(-1)} style={st.nav}><ChevronRight size={20} color="#0F5145" /></Pressable>
-              <AppText weight="extrabold" color="#0F2A25" style={st.title}>{months[view.m - 1]} {view.y}</AppText>
-              <Pressable accessibilityRole="button" accessibilityLabel={tr("wp9.38")} onPress={() => step(1)} style={st.nav}><ChevronLeft size={20} color="#0F5145" /></Pressable>
-              <Pressable accessibilityRole="button" accessibilityLabel={tr("wp9.39")} onPress={() => step(12)} style={st.nav}><ChevronLeft size={20} color="#0F5145" /><ChevronLeft size={20} color="#0F5145" style={{ marginStart: -12 }} /></Pressable>
+              <Pressable accessibilityRole="button" accessibilityLabel={tr("wp9.36")} onPress={() => step(-12)} style={st.nav}><ChevronPrev size={20} color={dk(th, "#0F5145", "fg")} /><CB size={20} color={dk(th, "#0F5145", "fg")} style={{ marginStart: -12 }} /></Pressable>
+              <Pressable accessibilityRole="button" accessibilityLabel={tr("wp9.37")} onPress={() => step(-1)} style={st.nav}><ChevronPrev size={20} color={dk(th, "#0F5145", "fg")} /></Pressable>
+              <AppText weight="extrabold" color={dk(th, "#0F2A25", "fg")} style={st.title}>{months[view.m - 1]} {view.y}</AppText>
+              <Pressable accessibilityRole="button" accessibilityLabel={tr("wp9.38")} onPress={() => step(1)} style={st.nav}><ChevronNext size={20} color={dk(th, "#0F5145", "fg")} /></Pressable>
+              <Pressable accessibilityRole="button" accessibilityLabel={tr("wp9.39")} onPress={() => step(12)} style={st.nav}><ChevronNext size={20} color={dk(th, "#0F5145", "fg")} /><CF size={20} color={dk(th, "#0F5145", "fg")} style={{ marginStart: -12 }} /></Pressable>
             </View>
-            <View style={st.week}>{WD().map((w) => <AppText key={w} color="#6B7F79" style={st.dow}>{w}</AppText>)}</View>
+            <View style={st.week}>{WD().map((w) => <AppText key={w} color={dk(th, "#6B7F79", "fg")} style={st.dow}>{w}</AppText>)}</View>
             <View style={st.grid}>
               {Array.from({ length: cells.lead }, (_, i) => <View key={`e${i}`} style={st.cell} />)}
               {Array.from({ length: cells.len }, (_, i) => {
@@ -93,16 +96,16 @@ export const DocDateButton: React.FC<{ label: string; value: string; cal: string
                 const on = sel === v; const isToday = td.y === view.y && td.m === view.m && td.d === d;
                 const g = mode === "hijri" ? new Date(cells.start + i * DAY) : null;
                 return (
-                  <Pressable key={d} accessibilityRole="button" accessibilityLabel={g ? tr("wp9.40", { p0: d, p1: HM()[view.m - 1], p2: view.y, p3: g.getUTCDate(), p4: GM[g.getUTCMonth()], p5: g.getUTCFullYear() }) : `${d} ${GM[view.m - 1]} ${view.y}`} accessibilityState={{ selected: on }} onPress={() => { onPick(v, mode); setOpen(false); }} style={st.cell}>
+                  <Pressable key={d} accessibilityRole="button" accessibilityLabel={g ? tr("wp9.40", { p0: d, p1: HM()[view.m - 1], p2: view.y, p3: g.getUTCDate(), p4: GM()[g.getUTCMonth()], p5: g.getUTCFullYear() }) : `${d} ${GM()[view.m - 1]} ${view.y}`} accessibilityState={{ selected: on }} onPress={() => { onPick(v, mode); setOpen(false); }} style={st.cell}>
                     <View style={[st.day, on && st.dayOn, !on && isToday && st.dayToday]}>
-                      <AppText weight={on ? "bold" : "medium"} color={on ? "#FFFFFF" : "#0F2A25"} style={st.small}>{String(d)}</AppText>
+                      <AppText weight={on ? "bold" : "medium"} color={on ? dk(th, "#FFFFFF", "fg") : dk(th, "#0F2A25", "fg")} style={st.small}>{String(d)}</AppText>
                     </View>
                   </Pressable>
                 );
               })}
             </View>
-            <AppText color="#6B7F79" style={st.note}>{mode === "hijri" ? tr("wp9.41") : tr("wp9.42")}</AppText>
-            <Pressable accessibilityRole="button" onPress={() => setOpen(false)} style={st.close}><AppText weight="bold" color="#6B7F79" style={st.small}>{tr("wp9.33")}</AppText></Pressable>
+            <AppText color={dk(th, "#6B7F79", "fg")} style={st.note}>{mode === "hijri" ? tr("wp9.41") : tr("wp9.42")}</AppText>
+            <Pressable accessibilityRole="button" onPress={() => setOpen(false)} style={st.close}><AppText weight="bold" color={dk(th, "#6B7F79", "fg")} style={st.small}>{tr("wp9.33")}</AppText></Pressable>
           </Pressable>
         </Pressable>
       </Modal>
@@ -110,25 +113,26 @@ export const DocDateButton: React.FC<{ label: string; value: string; cal: string
   );
 };
 
-const st = StyleSheet.create({
-  btn: { flexDirection: "row", alignItems: "center", gap: 8, minHeight: 44, borderRadius: 14, borderWidth: 1, borderColor: COLORS.border, backgroundColor: "#EAF6F1", paddingHorizontal: 12 },
-  btnText: { flex: 1, textAlign: "right", fontSize: 13 },
+const mk_st = (th: Theme) => StyleSheet.create({
+  btn: { flexDirection: "row", alignItems: "center", gap: 8, minHeight: 44, borderRadius: 14, borderWidth: 1, borderColor: th.c.border, backgroundColor: dk(th, "#EAF6F1", "bg"), paddingHorizontal: 12 },
+  btnText: { flex: 1, fontSize: 13 },
   backdrop: { flex: 1, backgroundColor: "rgba(15,42,37,0.4)", justifyContent: "center", paddingHorizontal: 16 },
-  sheet: { backgroundColor: "#FFFFFF", borderRadius: 22, padding: 12, gap: 8 },
-  seg: { flexDirection: "row", backgroundColor: "#EAF6F1", borderRadius: 12, padding: 3 },
+  sheet: { backgroundColor: dk(th, "#FFFFFF", "bg"), borderRadius: 22, padding: 12, gap: 8 },
+  seg: { flexDirection: "row", backgroundColor: dk(th, "#EAF6F1", "bg"), borderRadius: 12, padding: 3 },
   segBtn: { flex: 1, minHeight: 40, borderRadius: 10, alignItems: "center", justifyContent: "center" },
-  segOn: { backgroundColor: "#FFFFFF" },
+  segOn: { backgroundColor: dk(th, "#FFFFFF", "bg") },
   head: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  nav: { minWidth: 40, height: 40, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: "#EAF6F1", flexDirection: "row" },
+  nav: { minWidth: 40, height: 40, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: dk(th, "#EAF6F1", "bg"), flexDirection: "row" },
   title: { fontSize: 14, flex: 1, textAlign: "center" },
   week: { flexDirection: "row" },
   dow: { flex: 1, textAlign: "center", fontSize: 10 },
   grid: { flexDirection: "row", flexWrap: "wrap" },
   cell: { width: `${100 / 7}%`, height: 40, alignItems: "center", justifyContent: "center" },
   day: { width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center" },
-  dayOn: { backgroundColor: "#0F5145" },
-  dayToday: { borderWidth: 1.5, borderColor: "#0F5145" },
+  dayOn: { backgroundColor: dk(th, "#0F5145", "bg") },
+  dayToday: { borderWidth: 1.5, borderColor: dk(th, "#0F5145", "line") },
   small: { fontSize: 13 },
-  note: { fontSize: 11, textAlign: "right" },
+  note: { fontSize: 11 },
   close: { minHeight: 44, justifyContent: "center", alignItems: "center" },
 });
+const use_st = (th: Theme) => useMemo(() => mk_st(th), [th]);

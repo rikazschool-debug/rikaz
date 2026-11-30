@@ -14,11 +14,11 @@ import { useAuth } from "../../../hooks/useAuth";
 import { useLoad } from "../../../hooks/useLoad";
 import { hrMe, pdHours, type PdHourRow } from "../../../api/staff-hr-a";
 import { HrGate, Hint, PickField, ShareText, Tiles, ltr } from "./kit";
-import { t as tr } from "../../../i18n";
+import { t as tr, localeOf } from "../../../i18n";
 
 const MODE: Record<string, string> = { get in_person() { return tr("wp9.832"); }, get virtual() { return tr("wp9.833"); }, get hybrid() { return tr("wp9.834"); } };
 const dayR = (s: string) => new Date(s).toLocaleDateString("en-CA", { timeZone: "Asia/Riyadh" });
-const tm = (s: string) => new Date(s).toLocaleTimeString("ar-SA-u-nu-latn", { timeZone: "Asia/Riyadh", hour: "2-digit", minute: "2-digit" });
+const tm = (s: string) => new Intl.DateTimeFormat(localeOf(), { timeZone: "Asia/Riyadh", hour: "2-digit", minute: "2-digit" }).format(new Date(s));
 
 export function pdTotals(rows: PdHourRow[]) {
   const seen = new Set<string>(); const m = new Map<string, { user_id: string; name: string; school: string; sessions: number; programs: Set<string>; hours: number }>();
