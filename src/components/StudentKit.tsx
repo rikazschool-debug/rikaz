@@ -11,6 +11,8 @@ import { CONFIG } from "../config";
 import { SECTIONS, type SectionKey } from "../lib/sections";
 import { COLORS, RADIUS, SHADOWS, SPACING, TOUCH } from "../theme/tokens";
 import { t, useT } from "../i18n";
+import { useTheme } from "../theme/ThemeProvider";
+import { ChevronPrev } from "../i18n/rtl";
 
 /** يفتح قسم الطالب في منصة ركاز حتى تُبنى صفحته داخل التطبيق. */
 export function openSection(key: SectionKey) {
@@ -60,11 +62,14 @@ export function SegmentTabs<T extends string>({ items, value, onChange, label }:
   );
 }
 
-export const IconTileBox: React.FC<{ icon: LucideIcon; size?: number; tone?: "primary" | "accent" }> = ({ icon: Icon, size = 44, tone = "primary" }) => (
-  <View style={[styles.tile, { width: size, height: size, borderRadius: size * 0.3 }, tone === "accent" && { backgroundColor: COLORS.warningTint }]}>
-    <Icon size={size * 0.5} color={tone === "accent" ? "#B45309" : COLORS.primary} />
-  </View>
-);
+export const IconTileBox: React.FC<{ icon: LucideIcon; size?: number; tone?: "primary" | "accent" }> = ({ icon: Icon, size = 44, tone = "primary" }) => {
+  const th = useTheme();
+  return (
+    <View style={[styles.tile, { backgroundColor: th.c.primaryTint, width: size, height: size, borderRadius: size * 0.3 }, tone === "accent" && { backgroundColor: th.c.warningTint }]}>
+      <Icon size={size * 0.5} color={tone === "accent" ? (th.isDark ? th.c.warning : "#B45309") : th.isDark ? th.x.link : th.c.primary} />
+    </View>
+  );
+};
 
 /** بطاقة مهمة سريعة (ثلاث في الصف). */
 export const QuickTile: React.FC<{ icon: LucideIcon; label: string; hint?: string; onPress: () => void; web?: boolean }> = ({ icon, label, hint, onPress, web }) => {
@@ -97,7 +102,7 @@ export const ListRow: React.FC<{ icon: LucideIcon; title: string; subtitle?: str
   </Pressable>
 );
 
-export const Panel: React.FC<{ children: React.ReactNode; style?: StyleProp<ViewStyle> }> = ({ children, style }) => <View style={[styles.panel, style]}>{children}</View>;
+export const Panel: React.FC<{ children: React.ReactNode; style?: StyleProp<ViewStyle> }> = ({ children, style }) => { const th = useTheme(); return <View style={[styles.panel, { backgroundColor: th.c.card, borderColor: th.c.border }, style]}>{children}</View>; };
 
 export const SectionTitle: React.FC<{ title: string; caption?: string }> = ({ title, caption }) => (
   <View style={styles.sectionTitle}>
@@ -153,11 +158,12 @@ const styles = StyleSheet.create({
 /** حالات التحميل/الخطأ/الفراغ الموحدة لشاشات بيانات الطالب. */
 export const DataState: React.FC<{ loading?: boolean; error?: boolean; missing?: boolean; empty?: boolean; emptyTitle?: string; emptyHint?: string; onRetry?: () => void; children?: React.ReactNode }> = ({ loading, error, missing, empty, emptyTitle, emptyHint, onRetry, children }) => {
   const t = useT();
+  const th = useTheme();
   if (loading) {
     return (
       <Panel style={stateStyles.box}>
-        <ActivityIndicator color={COLORS.primary} accessibilityLabel={t("common.loading")} />
-        <AppText variant="caption" color={COLORS.mutedForeground} align="center">{t("data.loadingText")}</AppText>
+        <ActivityIndicator color={th.isDark ? th.x.link : th.c.primary} accessibilityLabel={t("common.loading")} />
+        <AppText variant="caption" color={th.c.mutedForeground} align="center">{t("data.loadingText")}</AppText>
       </Panel>
     );
   }
@@ -168,10 +174,10 @@ export const DataState: React.FC<{ loading?: boolean; error?: boolean; missing?:
       <Panel style={stateStyles.box}>
         <IconTileBox icon={error ? WifiOff : Inbox} size={56} tone={error ? "accent" : "primary"} />
         <AppText variant="bodyStrong" align="center" accessibilityRole={error ? "alert" : undefined}>{title}</AppText>
-        {hint ? <AppText variant="caption" color={COLORS.mutedForeground} align="center">{hint}</AppText> : null}
+        {hint ? <AppText variant="caption" color={th.c.mutedForeground} align="center">{hint}</AppText> : null}
         {error && onRetry ? (
-          <Pressable onPress={onRetry} accessibilityRole="button" style={({ pressed }) => [stateStyles.retry, pressed && { opacity: 0.85 }]}>
-            <AppText variant="label" weight="bold" color={COLORS.primaryForeground}>{t("data.retry")}</AppText>
+          <Pressable onPress={onRetry} accessibilityRole="button" style={({ pressed }) => [stateStyles.retry, { backgroundColor: th.c.primary }, pressed && { opacity: 0.85 }]}>
+            <AppText variant="label" weight="bold" color={th.c.primaryForeground}>{t("data.retry")}</AppText>
           </Pressable>
         ) : null}
       </Panel>
@@ -182,7 +188,7 @@ export const DataState: React.FC<{ loading?: boolean; error?: boolean; missing?:
 
 /** رأس شاشة فرعية مع زر رجوع. */
 export const BackHeader: React.FC<{ title: string; eyebrow?: string; onBack: () => void }> = ({ title, eyebrow, onBack }) => (
-  <ScreenTitle eyebrow={eyebrow} title={title} action={<IconButton icon={ChevronRight} label={t("common.back")} onPress={onBack} />} />
+  <ScreenTitle eyebrow={eyebrow} title={title} action={<IconButton icon={ChevronPrev as unknown as LucideIcon} label={t("common.back")} onPress={onBack} />} />
 );
 
 /** شارة حالة صغيرة. */

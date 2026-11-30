@@ -1,30 +1,37 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useMemo } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ArrowLeftRight, Check, ChevronLeft, GraduationCap, School, ShieldCheck, Users, type LucideIcon } from "../lib/icons";
 import { Pressable } from "react-native";
 import { AppText } from "../components/ui";
-import { E, EntryScreen, GradButton, GradTile, HeroCard } from "../components/entry/EntryKit";
+import { useTheme } from "../theme/ThemeProvider";
+import { tintPair } from "../theme/palettes";
+import { E as _E, mkE, useE, EntryScreen, GradButton, GradTile, HeroCard } from "../components/entry/EntryKit";
 import { fetchFamilyChildren, type FamilyChild } from "../api/student";
 import { useAuth } from "../hooks/useAuth";
 import { ACCOUNT_KIND_LABEL, accountKind, contextLabel } from "../lib/contexts";
 
-const Row: React.FC<{ icon: LucideIcon; bg: string; fg: string; label: string; value: string; pill?: { text: string; bg: string; fg: string; icon?: LucideIcon }; last?: boolean }> = ({ icon: Icon, bg, fg, label, value, pill, last }) => (
+const Row: React.FC<{ icon: LucideIcon; bg: string; fg: string; label: string; value: string; pill?: { text: string; bg: string; fg: string; icon?: LucideIcon }; last?: boolean }> = ({ icon: Icon, bg, fg, label, value, pill, last }) => {
+  const th = useTheme(); const E = useE(); const st = useMemo(() => mk_st(mkE(th)), [th]);
+  const ct = tintPair(th.isDark, bg, fg); const pt = pill ? tintPair(th.isDark, pill.bg, pill.fg) : null;
+  return (
   <View style={[st.row, !last && st.rowLine]}>
-    <View style={[st.chip, { backgroundColor: bg }]}><Icon size={24} color={fg} strokeWidth={2} /></View>
+    <View style={[st.chip, { backgroundColor: ct.bg }]}><Icon size={24} color={ct.fg} strokeWidth={2} /></View>
     <View style={st.rowBody}>
       <AppText color={E.text2} style={[st.rowLabel, st.rowText]}>{label}</AppText>
       <AppText weight="extrabold" color={E.ink} numberOfLines={2} style={[st.rowValue, st.rowText]}>{value}</AppText>
     </View>
     {pill ? (
-      <View style={[st.pill, { backgroundColor: pill.bg }]}>
-        {pill.icon ? <pill.icon size={16} color={pill.fg} /> : null}
-        <AppText weight="bold" color={pill.fg} style={st.pillText}>{pill.text}</AppText>
+      <View style={[st.pill, { backgroundColor: pt!.bg }]}>
+        {pill.icon ? <pill.icon size={16} color={pt!.fg} /> : null}
+        <AppText weight="bold" color={pt!.fg} style={st.pillText}>{pill.text}</AppText>
       </View>
     ) : null}
   </View>
-);
+
+  );
+};
 
 /** شاشة الترحيب بعد تسجيل الدخول: ملخص الحساب النشط، ثم البدء أو تبديل الحساب. */
 export const PostLoginWelcome: React.FC<{ onStart: () => void; onSwitch: () => void }> = ({ onStart, onSwitch }) => {
@@ -43,6 +50,7 @@ export const PostLoginWelcome: React.FC<{ onStart: () => void; onSwitch: () => v
 };
 
 export const WelcomeView: React.FC<{ first: string; school: string; roleName: string; guardian: boolean; kidNames: string[]; canSwitch?: boolean; onStart: () => void; onSwitch: () => void }> = ({ first, school, roleName, guardian, kidNames, canSwitch = true, onStart, onSwitch }) => {
+  const th = useTheme(); const E = useE(); const st = useMemo(() => mk_st(mkE(th)), [th]);
   const insets = useSafeAreaInsets();
   const showKids = guardian && kidNames.length > 0;
   return (
@@ -74,15 +82,15 @@ export const WelcomeView: React.FC<{ first: string; school: string; roleName: st
   );
 };
 
-const st = StyleSheet.create({
+const mk_st = (E: ReturnType<typeof mkE>) => StyleSheet.create({
   content: { paddingHorizontal: 20, gap: 18 },
   heroIn: { alignItems: "center", gap: 6, paddingVertical: 20, paddingHorizontal: 16 },
   kicker: { fontSize: 15, lineHeight: 24, marginTop: 10 },
   hello: { fontSize: 32, lineHeight: 44 },
   wish: { fontSize: 15, lineHeight: 24 },
-  panel: { backgroundColor: "#FFFFFF", borderRadius: 28, borderWidth: 1, borderColor: "#E6EFEA", overflow: "hidden", paddingHorizontal: 16 },
+  panel: { backgroundColor: E.card, borderRadius: 28, borderWidth: 1, borderColor: E.border, overflow: "hidden", paddingHorizontal: 16 },
   row: { flexDirection: "row", alignItems: "center", gap: 14, paddingVertical: 16 },
-  rowLine: { borderBottomWidth: 1, borderBottomColor: "#E3EDE8" },
+  rowLine: { borderBottomWidth: 1, borderBottomColor: E.border },
   chip: { width: 56, height: 56, borderRadius: 20, alignItems: "center", justifyContent: "center" },
   rowBody: { flex: 1, minWidth: 0, gap: 2 },
   rowText: { alignSelf: "stretch" },
@@ -91,6 +99,6 @@ const st = StyleSheet.create({
   pill: { flexDirection: "row", alignItems: "center", gap: 6, height: 34, paddingHorizontal: 14, borderRadius: 17 },
   pillText: { fontSize: 14, lineHeight: 20 },
   actions: { gap: 12, marginTop: 4 },
-  switchBtn: { height: 62, borderRadius: 31, backgroundColor: "#FFFFFF", borderWidth: 2, borderColor: "#CFE3DB", flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10 },
+  switchBtn: { height: 62, borderRadius: 31, backgroundColor: E.card, borderWidth: 2, borderColor: E.border, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10 },
   switchText: { fontSize: 17, lineHeight: 24 },
 });

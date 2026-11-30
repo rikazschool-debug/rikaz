@@ -17,6 +17,7 @@ import { TextField } from "../components/ui";
 import { OpPanel, FactGrid, OpCheck, OpEmpty, OpMore } from "../screens/staff/ops/shared";
 import { EntryScreen, HeroCard, GradTile, GradButton, RoleTabs, EntryField } from "../components/entry/EntryKit";
 import { AppText } from "../components/ui";
+import { WelcomeView } from "../screens/PostLoginWelcome";
 
 const raw = typeof window !== "undefined" ? window.location.hash.replace("#", "") : "kit-ar-light";
 const [name = "kit", lang = "ar", mode = "light"] = raw.split("-");
@@ -60,7 +61,7 @@ export default function Harness() {
   return (
     <ThemeProvider initialMode={mode as ThemeMode}>
       <SafeAreaProvider><View style={{ flex: 1 }} {...({ dir: en ? "ltr" : "rtl" } as object)}>{ok || err ? (
-        <FontSetContext.Provider value={READEX}>{name === "entry" ? <Entry /> : <Kit />}</FontSetContext.Provider>
+        <FontSetContext.Provider value={READEX}>{name === "welcome" ? <WelcomeView first={en ? "Sara" : "سارة"} school={en ? "Test School" : "مدرسة الاختبار"} roleName={en ? "Guardian" : "ولي أمر"} guardian kidNames={en ? ["Noura", "Omar"] : ["نورة", "عمر"]} onStart={noop} onSwitch={noop} /> : name === "entry" ? <Entry /> : <Kit />}</FontSetContext.Provider>
       ) : null}</View></SafeAreaProvider>
     </ThemeProvider>
   );
