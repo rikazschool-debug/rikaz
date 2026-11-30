@@ -4,26 +4,29 @@ import { Check, Clock } from "../../lib/icons";
 import { AppText } from "../ui";
 import { subjectStyle } from "../../lib/subjectStyle";
 import type { LessonState } from "../../lib/studentDay";
+import { teacherLabel, useLang, useT } from "../../i18n";
 
 /** بطاقة حصة كما في التصاميم: أيقونة المادة يمينًا، الاسم والمعلم، والوقت وحالة الحصة يسارًا. */
 export const LessonCard: React.FC<{ subject: string; teacher?: string | null; time: string; state: LessonState }> = ({ subject, teacher, time, state }) => {
+  const t = useT();
+  const lang = useLang();
   const sty = subjectStyle(subject);
   const Icon = sty.icon;
   const done = state === "done";
   const now = state === "now";
   return (
-    <View style={[st.card, now && st.cardNow, done && st.cardDone]} accessibilityLabel={`${subject}${teacher ? `، ${teacher}` : ""}، ${time}${done ? "، انتهت" : now ? "، الآن" : ""}`}>
+    <View style={[st.card, now && st.cardNow, done && st.cardDone]} accessibilityLabel={`${subject}${teacher ? `, ${teacher}` : ""}, ${time}${done ? `, ${t("lesson.done")}` : now ? `, ${t("lesson.now")}` : ""}`}>
       <View style={[st.chip, { backgroundColor: now ? "#E0F1EB" : sty.bg }]}><Icon size={22} color={now ? "#0F5145" : sty.fg} strokeWidth={2} /></View>
       <View style={st.body}>
         <AppText weight="extrabold" color={done ? "#4F6B63" : "#0F2A25"} numberOfLines={1} style={st.name}>{subject}</AppText>
-        {teacher ? <AppText color="#6B7F79" numberOfLines={1} style={st.teacher}>{teacher.startsWith("أ.") ? teacher : `أ. ${teacher}`}</AppText> : null}
+        {teacher ? <AppText color="#6B7F79" numberOfLines={1} style={st.teacher}>{teacherLabel(teacher, lang)}</AppText> : null}
       </View>
       <View style={st.side}>
         <AppText weight="bold" color={done ? "#6B7F79" : "#0F2A25"} style={st.time}>{time}</AppText>
         {done ? (
-          <View style={[st.pill, { backgroundColor: "#EEF1F0" }]}><AppText weight="bold" color="#6B7F79" style={st.pillText}>انتهت</AppText><Check size={14} color="#6B7F79" /></View>
+          <View style={[st.pill, { backgroundColor: "#EEF1F0" }]}><AppText weight="bold" color="#6B7F79" style={st.pillText}>{t("lesson.done")}</AppText><Check size={14} color="#6B7F79" /></View>
         ) : now ? (
-          <View style={[st.pill, { backgroundColor: "#DFF0EA" }]}><AppText weight="bold" color="#0F5145" style={st.pillText}>الآن</AppText><Clock size={14} color="#0F5145" /></View>
+          <View style={[st.pill, { backgroundColor: "#DFF0EA" }]}><AppText weight="bold" color="#0F5145" style={st.pillText}>{t("lesson.now")}</AppText><Clock size={14} color="#0F5145" /></View>
         ) : null}
       </View>
     </View>

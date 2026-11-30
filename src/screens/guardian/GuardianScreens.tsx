@@ -40,15 +40,16 @@ import { useLoad } from "../../hooks/useLoad";
 import { currentOrNext, riyadhMinutes } from "../../lib/studentDay";
 import { lessonsOn, riyadhWeekday, hm, riyadhToday, schoolDate } from "../../lib/studentData";
 import { TTile } from "../../components/teacher/TKit";
+import { t } from "../../i18n";
 
 
 export type GuardianTab = "account" | "comm" | "home" | "kids" | "more";
 const TABS: BottomItem<GuardianTab>[] = [
-  {key:"home",label:"الرئيسية",icon:Users},
-  {key:"kids",label:"الجدول",icon:CalendarCheck},
-  {key:"comm",label:"التواصل",icon:MessageCircle},
-  {key:"more",label:"الخدمات",icon:LayoutGrid},
-  {key:"account",label:"حسابي",icon:UserRound},
+  {key:"home",label: "الرئيسية", labelKey: "tabs.home",icon:Users},
+  {key:"kids",label:"الجدول",labelKey:"tabs.timetable",icon:CalendarCheck},
+  {key:"comm",label: "التواصل", labelKey: "tabs.comm",icon:MessageCircle},
+  {key:"more",label: "الخدمات", labelKey: "tabs.services",icon:LayoutGrid},
+  {key:"account",label: "حسابي", labelKey: "tabs.account",icon:UserRound},
 ];
 const BAR={active:G.primary,inactive:"#7C908A",surface:"#FFFFFF",gradient:["#176B5D","#0F5145"] as [string,string]};
 export const GUARDIAN_TABS = TABS;
@@ -169,7 +170,7 @@ export function GuardianShell({ onSwitch, initialTab, previewName, previewSchool
     const tone=k==="homework"?"amber":k==="pickup"?"danger":k==="requests"||k==="evaluation"?"violet":k==="finance"?"blue":k==="events"||k==="circulars"?"amber":"mint";
     return <View key={k} style={styles.tileWrap}><SCard onPress={off?undefined:()=>go(k)} label={item.label} style={[styles.tile,{borderRadius:28,gap:6},off&&styles.disabled]}><SWell icon={item.icon} tone={tone} size={56}/><AppText weight="extrabold" color={G.ink} style={{fontSize:17,lineHeight:24}}>{item.label}</AppText><AppText variant="caption" color={G.text2}>{hint ?? item.hint}</AppText></SCard>{badge?<View style={styles.tileBadge}><AppText weight="extrabold" color="#FFFFFF" style={{fontSize:13,lineHeight:18}}>{badge}</AppText></View>:null}</View>;
   };
-  const titles={home:"أبنائي",kids:"الجدول",comm:"التواصل",more:"الخدمات",account:"حسابي"};
+  const titles={home:t("tabs.children"),kids:t("tabs.timetable"),comm:t("tabs.comm"),more:t("tabs.services"),account:t("tabs.account")};
   const showComm=(value:GuardianCommTab)=>{setCommTab(value);setTab("comm");};
 
   return <FontSetContext.Provider value={READEX}><View style={styles.flex}>

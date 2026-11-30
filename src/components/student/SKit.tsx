@@ -12,6 +12,8 @@ import { pressScale } from "../../lib/motion";
 import { useFontSet } from "../../theme/fontSet";
 import { R, S, SHADOW } from "../../theme/student";
 import { FONT_SCALE, SPACING, TOUCH } from "../../theme/tokens";
+import { t } from "../../i18n";
+import { useIsRTL } from "../../i18n/rtl";
 
 /** حاوية تمرير صفحات الطالب الرئيسية (الشريط العلوي يعالج المنطقة الآمنة). */
 export const SScreen: React.FC<{ children: React.ReactNode; topInset?: boolean; refresh?: React.ReactElement }> = ({ children, topInset, refresh }) => {
@@ -30,7 +32,7 @@ export const STopBar: React.FC<{ title: string; subtitle?: string; unread?: bool
   const insets = useSafeAreaInsets();
   return (
     <View style={[s.topbar, { paddingTop: insets.top + 14 }]}>
-      {hideAvatar ? null : <Pressable onPress={onAccount} accessibilityRole="button" accessibilityLabel="حسابي" hitSlop={TOUCH.hitSlop} style={({ pressed }) => [pressed && { opacity: 0.85 }]}>
+      {hideAvatar ? null : <Pressable onPress={onAccount} accessibilityRole="button" accessibilityLabel={t("tabs.account")} hitSlop={TOUCH.hitSlop} style={({ pressed }) => [pressed && { opacity: 0.85 }]}>
         <LinearGradient colors={["#176B5D", "#0F5145"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[s.me, accountActive && s.meOn]}>
           <AvatarIcon size={44} icon={UserRound} iconSize={22} color={S.onPrimary} />
         </LinearGradient>
@@ -40,7 +42,7 @@ export const STopBar: React.FC<{ title: string; subtitle?: string; unread?: bool
         {subtitle ? <AppText color="#6B7F79" numberOfLines={1} style={s.topSub}>{subtitle}</AppText> : null}
       </View>
       {action ?? (
-      <Pressable onPress={onBell} accessibilityRole="button" accessibilityLabel={unread ? "الإشعارات، يوجد غير مقروء" : "الإشعارات"} hitSlop={TOUCH.hitSlop} style={({ pressed }) => [s.bell, pressed && s.pressed]}>
+      <Pressable onPress={onBell} accessibilityRole="button" accessibilityLabel={unread ? t("common.notificationsUnread") : t("common.notifications")} hitSlop={TOUCH.hitSlop} style={({ pressed }) => [s.bell, pressed && s.pressed]}>
         <Bell size={22} color="#0F5145" />
         {unread ? <View style={s.bellDot} /> : null}
       </Pressable>
@@ -60,7 +62,7 @@ export const SHeader: React.FC<{ eyebrow?: string; title?: string; action?: Reac
         {eyebrow ? <AppText variant="caption" color={S.text2}>{eyebrow}</AppText> : null}
       </View>
       {onBell ? (
-        <Pressable onPress={onBell} accessibilityRole="button" accessibilityLabel={unread ? "الإشعارات، يوجد غير مقروء" : "الإشعارات"} hitSlop={TOUCH.hitSlop} style={({ pressed }) => [s.bell, s.bellFlat, pressed && s.pressed]}>
+        <Pressable onPress={onBell} accessibilityRole="button" accessibilityLabel={unread ? t("common.notificationsUnread") : t("common.notifications")} hitSlop={TOUCH.hitSlop} style={({ pressed }) => [s.bell, s.bellFlat, pressed && s.pressed]}>
           <Bell size={22} color="#0F5145" />
           {unread ? <View style={s.bellDot} /> : null}
         </Pressable>
@@ -182,13 +184,14 @@ export function SChips<T extends string>({ items, value, onChange, label, lg }: 
 /** شريط بحث دائري؛ الأيقونة يمينًا وزر المسح يسارًا. */
 export const SSearch: React.FC<{ value: string; onChange: (v: string) => void; placeholder: string; label: string }> = ({ value, onChange, placeholder, label }) => {
   const F = useFontSet();
+  const rtl = useIsRTL();
   return (
     <View style={s.search}>
       <Search size={20} color={S.text2} />
       <ScaledTextInput value={value} onChangeText={onChange} placeholder={placeholder} placeholderTextColor={S.muted} accessibilityLabel={label}
-        maxFontSizeMultiplier={FONT_SCALE.control} returnKeyType="search" style={[s.searchInput, { fontFamily: F.regular }]} />
+        maxFontSizeMultiplier={FONT_SCALE.control} returnKeyType="search" style={[s.searchInput, { fontFamily: F.regular, textAlign: rtl ? "right" : "left", writingDirection: rtl ? "rtl" : "ltr" }]} />
       {value ? (
-        <Pressable onPress={() => onChange("")} accessibilityRole="button" accessibilityLabel="مسح البحث" hitSlop={TOUCH.hitSlop}>
+        <Pressable onPress={() => onChange("")} accessibilityRole="button" accessibilityLabel={t("common.clearSearch")} hitSlop={TOUCH.hitSlop}>
           <X size={18} color={S.muted} />
         </Pressable>
       ) : null}
@@ -205,7 +208,7 @@ export const SSubBar: React.FC<{ title: string; subtitle?: string; onBack: () =>
   const { unread, onBell } = React.useContext(SubChromeContext);
   return (
     <View style={[s.topbar, card && s.topbarCard, { paddingTop: insets.top + SPACING.sm + extraTop, paddingHorizontal: 16 + extraX }]}>
-      <Pressable onPress={onBack} accessibilityRole="button" accessibilityLabel="رجوع" hitSlop={TOUCH.hitSlop} style={({ pressed }) => [s.bell, pressed && s.pressed]}>
+      <Pressable onPress={onBack} accessibilityRole="button" accessibilityLabel={t("common.back")} hitSlop={TOUCH.hitSlop} style={({ pressed }) => [s.bell, pressed && s.pressed]}>
         <ChevronRight size={24} color="#0F2A25" />
       </Pressable>
       <View style={s.topTitles}>
@@ -213,7 +216,7 @@ export const SSubBar: React.FC<{ title: string; subtitle?: string; onBack: () =>
         {subtitle ? <AppText color="#6B7F79" numberOfLines={1} style={s.topSub}>{subtitle}</AppText> : null}
       </View>
       {end ? end : onBell ? (
-        <Pressable onPress={onBell} accessibilityRole="button" accessibilityLabel={unread ? "الإشعارات، يوجد غير مقروء" : "الإشعارات"} hitSlop={TOUCH.hitSlop} style={({ pressed }) => [s.bell, pressed && s.pressed]}>
+        <Pressable onPress={onBell} accessibilityRole="button" accessibilityLabel={unread ? t("common.notificationsUnread") : t("common.notifications")} hitSlop={TOUCH.hitSlop} style={({ pressed }) => [s.bell, pressed && s.pressed]}>
           <Bell size={22} color="#0F5145" />
           {unread ? <View style={s.bellDot} /> : null}
         </Pressable>

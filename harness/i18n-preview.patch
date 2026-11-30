@@ -1,0 +1,68 @@
+diff --git a/src/harness/Preview.tsx b/src/harness/Preview.tsx
+index f23c39e..f2bb694 100644
+--- a/src/harness/Preview.tsx
++++ b/src/harness/Preview.tsx
+@@ -78,6 +78,8 @@ import { SScreen } from "../components/student/SKit";
+ import { StudentHomeView } from "../screens/student/StudentHome";
+ import { STopBar } from "../components/student/SKit";
+ import { BottomBar } from "../components/BottomBar";
++import { setLangMemory, t as tr } from "../i18n";
++import "../i18n/dict";
+ import { GraduationCap, MessageCircle, Home, CalendarCheck, CalendarDays, MessagesSquare, LayoutGrid, UserRound, Users } from "lucide-react-native";
+ 
+ 
+@@ -394,8 +396,8 @@ const mevents = [
+   { id: "m4", kind: "exhibition", title: "معرض العلوم والابتكار", status: "published", location: "قاعة المعارض", student: null, sessions: [{ starts_at: "2026-12-14T07:00:00Z", ends_at: null, title: null }], consent: null },
+ ] as never;
+ const bar = [
+-  { key: "home", label: "الرئيسية", icon: GraduationCap }, { key: "schedule", label: "جدولي", icon: CalendarDays }, { key: "comm", label: "التواصل", icon: MessageCircle },
+-  { key: "more", label: "الخدمات", icon: LayoutGrid }, { key: "account", label: "حسابي", icon: UserRound },
++  { key: "home", label: "الرئيسية", labelKey: "tabs.home", icon: GraduationCap }, { key: "schedule", label: "جدولي", labelKey: "tabs.schedule", icon: CalendarDays }, { key: "comm", label: "التواصل", labelKey: "tabs.comm", icon: MessageCircle },
++  { key: "more", label: "الخدمات", labelKey: "tabs.services", icon: LayoutGrid }, { key: "account", label: "حسابي", labelKey: "tabs.account", icon: UserRound },
+ ];
+ const BAR = { active: "#0F5145", inactive: "#7C908A", surface: "#FFFFFF" };
+ const TCTX = { key: "t1", role: "teacher", orgId: null, orgName: "", schoolId: "s", schoolName: "مدرسة الاختبار", departmentId: null } as never;
+@@ -530,7 +532,7 @@ const sctx = { key: "s", role: "principal", personName: "عبدالله الرا
+   }
+   if (name === "t-account") return <FontSetContext.Provider value={READEX}><AuthPreviewContext.Provider value={TA_AUTH}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><STopBar title="حسابي" subtitle="معلم اختبار تجريبي" unread onBell={noop} onAccount={noop} accountActive /><View style={{ flex: 1 }}><TeacherAccount onSwitch={noop} onNotifications={noop} /></View><BottomBar items={bar as never} value="account" onChange={noop} palette={BAR} /></View></AuthPreviewContext.Provider></FontSetContext.Provider>;
+   if (name === "t-home") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><STopBar title="معلم اختبار تجريبي" subtitle="مدرسة الاختبار" unread onBell={noop} onAccount={noop} /><View style={{ flex: 1 }}><TeacherHome name="معلم" revision={0} onLesson={noop} onSec={noop} onAll={noop} onSchedule={noop} /></View><BottomBar items={bar as never} value="home" onChange={noop} palette={BAR} /></View></FontSetContext.Provider>;
+-  if (name === "account") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><STopBar title="حسابي" subtitle="سارة أحمد السيد" unread onBell={noop} onAccount={noop} accountActive /><View style={{ flex: 1 }}><StudentAccount onSwitch={noop} preview={{ profile: { full_name: "سارة أحمد السيد", national_id: null, section: "الصف 3/أ" }, attendancePct: 95, gpa: 92.4, school: "مدرسة الاختبار", subjects: 6 }} /></View><BottomBar items={bar as never} value="account" onChange={noop} palette={BAR} /></View></FontSetContext.Provider>;
++  if (name === "account") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><STopBar title={tr("title.account")} subtitle="سارة أحمد السيد" unread onBell={noop} onAccount={noop} accountActive /><View style={{ flex: 1 }}><StudentAccount onSwitch={noop} preview={{ profile: { full_name: "سارة أحمد السيد", national_id: null, section: "الصف 3/أ" }, attendancePct: 95, gpa: 92.4, school: "مدرسة الاختبار", subjects: 6 }} /></View><BottomBar items={bar as never} value="account" onChange={noop} palette={BAR} /></View></FontSetContext.Provider>;
+   if (name === "notifs") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><SSubPage title="الإشعارات" subtitle="2 غير مقروءة" onBack={noop}><NotificationsList cards previewRows={nrows} /></SSubPage></View></FontSetContext.Provider>;
+   if (name === "notifs2") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><NotificationsPage onBack={noop} previewRows={nrows} /></View></FontSetContext.Provider>;
+   if (name === "notifs-empty") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><NotificationsPage onBack={noop} previewRows={[]} /></View></FontSetContext.Provider>;
+@@ -549,9 +551,9 @@ const sctx = { key: "s", role: "principal", personName: "عبدالله الرا
+     return (
+       <FontSetContext.Provider value={READEX}>
+         <View style={{ flex: 1, backgroundColor: "#F3F9F6" }}>
+-          <STopBar title="أهلاً، سارة" subtitle="الصف 3/أ · مدرسة الاختبار" unread onBell={noop} onAccount={noop} />
++          <STopBar title={tr("home.hello", { name: tr("home.defaultName") === "Rikaz student" ? "Sara" : "سارة" })} subtitle="الصف 3/أ · مدرسة الاختبار" unread onBell={noop} onAccount={noop} />
+           <View style={{ flex: 1 }}>
+-            <StudentHomeView today={slots} nowMin={9 * 60 + 41} homeworkCount={3} schoolName="مدرسة الاختبار" dateLabel="الأحد 29 نوفمبر" onTab={noop} onOpen={noop} />
++            <StudentHomeView today={slots} nowMin={9 * 60 + 41} homeworkCount={3} schoolName="مدرسة الاختبار" dateLabel={tr("tabs.home") === "Home" ? "Sunday 29 November" : "الأحد 29 نوفمبر"} onTab={noop} onOpen={noop} />
+           </View>
+           <BottomBar items={bar as never} value="home" onChange={noop} palette={BAR} />
+         </View>
+@@ -561,7 +563,7 @@ const sctx = { key: "s", role: "principal", personName: "عبدالله الرا
+     return (
+       <FontSetContext.Provider value={READEX}>
+         <View style={{ flex: 1, backgroundColor: "#F3F9F6" }}>
+-          <STopBar title="الجدول" subtitle="الأسبوع الدراسي · 29 نوفمبر - 3 ديسمبر" unread onBell={noop} onAccount={noop} />
++          <STopBar title={tr("title.schedule")} subtitle={tr("home.weekPrefix") + " · 29 - 3"} unread onBell={noop} onAccount={noop} />
+           <View style={{ flex: 1 }}>
+             <SScreen>
+               <ScheduleView week={[{ label: "الأحد", day: 29 }, { label: "الإثنين", day: 30 }, { label: "الثلاثاء", day: 1 }, { label: "الأربعاء", day: 2 }, { label: "الخميس", day: 3 }]} day={0} today={0} onDay={noop} rows={slots} now={9 * 60 + 41} />
+@@ -650,7 +652,11 @@ const sctx = { key: "s", role: "principal", personName: "عبدالله الرا
+ 
+ export default function Preview() {
+   const [ok, err] = useFonts({ Tajawal_400Regular, Tajawal_500Medium, Tajawal_700Bold, Tajawal_800ExtraBold });
+-  const name = typeof window !== "undefined" ? window.location.hash.replace("#", "").split(":")[0] : "";
++  const rawName = typeof window !== "undefined" ? window.location.hash.replace("#", "").split(":")[0] : "";
++  const en = rawName.endsWith("-en");
++  const name = en ? rawName.slice(0, -3) : rawName;
++  setLangMemory(en ? "en" : "ar");
++  if (typeof document !== "undefined") { document.documentElement.dir = en ? "ltr" : "rtl"; document.documentElement.lang = en ? "en" : "ar"; }
+   const inset = typeof window !== "undefined" && window.location.hash.split(":")[1] === "i";
+-  return <SafeAreaProvider><View style={{ flex: 1, paddingTop: inset ? 38 : 0 }} {...({ dir: "rtl" } as object)}>{ok || err ? <AuthProvider><Screen name={name} /></AuthProvider> : <View />}</View></SafeAreaProvider>;
++  return <SafeAreaProvider><View style={{ flex: 1, paddingTop: inset ? 38 : 0 }} {...({ dir: en ? "ltr" : "rtl" } as object)}>{ok || err ? <AuthProvider><Screen name={name} /></AuthProvider> : <View />}</View></SafeAreaProvider>;
+ }

@@ -30,6 +30,7 @@ import { TeacherComm, type TeacherCommTab } from "../teacher/TeacherComm";
 import { NATIVE_SCREENS } from "./registry";
 import { TeacherHr } from "../teacher/hr/TeacherHr";
 import { TeacherNewChat, Thread } from "../shared/Conversations";
+import { t } from "../../i18n";
 
 const ICON: Record<StaffKey, LucideIcon> = {
   procurement: Briefcase, finance: Briefcase, operations: Briefcase, maintenance: Briefcase, bus_maintenance: Car, transport: Car, hr: IdCard, support: MessageCircle, calls: MessageCircle, automation: Sparkles,
@@ -46,10 +47,10 @@ const openWeb = (path: string) => void Linking.openURL(`${CONFIG.platformUrl}${p
 
 type Tab = "home" | "more" | "comm" | "account";
 const TABS: BottomItem<Tab>[] = [
-  { key: "home", label: "الرئيسية", icon: LayoutGrid },
-  { key: "more", label: "الخدمات", icon: Briefcase },
-  { key: "comm", label: "التواصل", icon: MessagesSquare },
-  { key: "account", label: "حسابي", icon: UserRound },
+  { key: "home", label: "الرئيسية", labelKey: "tabs.home", icon: LayoutGrid },
+  { key: "more", label: "الخدمات", labelKey: "tabs.services", icon: Briefcase },
+  { key: "comm", label: "التواصل", labelKey: "tabs.comm", icon: MessagesSquare },
+  { key: "account", label: "حسابي", labelKey: "tabs.account", icon: UserRound },
 ];
 const BAR = { active: "#0F5145", inactive: "#7C908A", surface: "#FFFFFF" };
 
@@ -221,7 +222,7 @@ export function StaffShell({ onSwitch, ops, initialTab, initialSec }: { onSwitch
   return (
     <FontSetContext.Provider value={READEX}>
       <View style={st.flex}>
-        {!screen ? <TTopBar name={name} school={active?.schoolName} title={tab === "account" ? "حسابي" : tab === "more" ? "الخدمات" : tab === "comm" ? "التواصل" : undefined} onBell={() => showComm("notifications")} onAccount={() => setTab("account")} /> : null}
+        {!screen ? <TTopBar name={name} school={active?.schoolName} title={tab === "account" ? t("tabs.account") : tab === "more" ? t("tabs.services") : tab === "comm" ? t("tabs.comm") : undefined} onBell={() => showComm("notifications")} onAccount={() => setTab("account")} /> : null}
         <View style={st.flex}>{screen ?? body}</View>
         <BottomBar items={TABS} value={tab} onChange={setTab} palette={BAR} />
       </View>

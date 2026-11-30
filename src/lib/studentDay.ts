@@ -1,5 +1,7 @@
 /** حسابات يوم الطالب (بلا React): حالة كل حصة، الاستراحات، والحصة الحالية أو القادمة بتوقيت الرياض. */
 import type { HomeworkRow, Slot } from "./studentData";
+import { localeOf, translate } from "../i18n/core";
+import "../i18n/dict";
 
 /** "07:15:00" → 435 دقيقة؛ القيمة الفارغة أو غير الصالحة → null */
 export function toMinutes(t: string | null | undefined): number | null {
@@ -98,10 +100,10 @@ export function upcomingWork(rows: HomeworkRow[], now: number, withinDays?: numb
 export function shortWhen(at: string, now: number = Date.now()): string {
   const t = new Date(at).getTime();
   const d = -dueInDays(at, now);
-  const opt = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("ar-SA-u-ca-gregory-nu-latn", { timeZone: "Asia/Riyadh", ...o }).format(new Date(t));
+  const opt = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(localeOf(undefined, true), { timeZone: "Asia/Riyadh", ...o }).format(new Date(t));
   try {
     if (d <= 0) return opt({ hour: "numeric", minute: "2-digit" });
-    if (d === 1) return "أمس";
+    if (d === 1) return translate("time.yesterday");
     if (d < 7) return opt({ weekday: "long" });
     return opt({ day: "numeric", month: "numeric" });
   } catch {

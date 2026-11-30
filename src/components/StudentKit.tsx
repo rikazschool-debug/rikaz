@@ -10,6 +10,7 @@ import { pressScale } from "../lib/motion";
 import { CONFIG } from "../config";
 import { SECTIONS, type SectionKey } from "../lib/sections";
 import { COLORS, RADIUS, SHADOWS, SPACING, TOUCH } from "../theme/tokens";
+import { t, useT } from "../i18n";
 
 /** يفتح قسم الطالب في منصة ركاز حتى تُبنى صفحته داخل التطبيق. */
 export function openSection(key: SectionKey) {
@@ -151,17 +152,18 @@ const styles = StyleSheet.create({
 
 /** حالات التحميل/الخطأ/الفراغ الموحدة لشاشات بيانات الطالب. */
 export const DataState: React.FC<{ loading?: boolean; error?: boolean; missing?: boolean; empty?: boolean; emptyTitle?: string; emptyHint?: string; onRetry?: () => void; children?: React.ReactNode }> = ({ loading, error, missing, empty, emptyTitle, emptyHint, onRetry, children }) => {
+  const t = useT();
   if (loading) {
     return (
       <Panel style={stateStyles.box}>
-        <ActivityIndicator color={COLORS.primary} accessibilityLabel="جارٍ التحميل" />
-        <AppText variant="caption" color={COLORS.mutedForeground} align="center">جارٍ تحميل بياناتك…</AppText>
+        <ActivityIndicator color={COLORS.primary} accessibilityLabel={t("common.loading")} />
+        <AppText variant="caption" color={COLORS.mutedForeground} align="center">{t("data.loadingText")}</AppText>
       </Panel>
     );
   }
   if (error || missing || empty) {
-    const title = error ? "تعذّر تحميل البيانات" : missing ? "لا يوجد ملف طالب مرتبط بحسابك في هذه المدرسة" : emptyTitle ?? "لا توجد بيانات بعد";
-    const hint = error ? "تحقق من اتصالك بالإنترنت ثم أعد المحاولة." : missing ? "تواصل مع إدارة المدرسة لربط حسابك بملفك." : emptyHint;
+    const title = error ? t("data.error") : missing ? t("data.missing") : emptyTitle ?? t("data.empty");
+    const hint = error ? t("data.errorHint") : missing ? t("data.missingHint") : emptyHint;
     return (
       <Panel style={stateStyles.box}>
         <IconTileBox icon={error ? WifiOff : Inbox} size={56} tone={error ? "accent" : "primary"} />
@@ -169,7 +171,7 @@ export const DataState: React.FC<{ loading?: boolean; error?: boolean; missing?:
         {hint ? <AppText variant="caption" color={COLORS.mutedForeground} align="center">{hint}</AppText> : null}
         {error && onRetry ? (
           <Pressable onPress={onRetry} accessibilityRole="button" style={({ pressed }) => [stateStyles.retry, pressed && { opacity: 0.85 }]}>
-            <AppText variant="label" weight="bold" color={COLORS.primaryForeground}>إعادة المحاولة</AppText>
+            <AppText variant="label" weight="bold" color={COLORS.primaryForeground}>{t("data.retry")}</AppText>
           </Pressable>
         ) : null}
       </Panel>
@@ -180,7 +182,7 @@ export const DataState: React.FC<{ loading?: boolean; error?: boolean; missing?:
 
 /** رأس شاشة فرعية مع زر رجوع. */
 export const BackHeader: React.FC<{ title: string; eyebrow?: string; onBack: () => void }> = ({ title, eyebrow, onBack }) => (
-  <ScreenTitle eyebrow={eyebrow} title={title} action={<IconButton icon={ChevronRight} label="رجوع" onPress={onBack} />} />
+  <ScreenTitle eyebrow={eyebrow} title={title} action={<IconButton icon={ChevronRight} label={t("common.back")} onPress={onBack} />} />
 );
 
 /** شارة حالة صغيرة. */
