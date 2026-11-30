@@ -20,7 +20,6 @@ import {
   type DutyPost, type DutyRow,
 } from "../../../api/staff-admin";
 import { AdmTabs, Pager, PeoplePick, Timeline } from "./kit";
-import { T } from "../../../theme/teacher";
 
 import { t as tr } from "../../../i18n";
 import { tp } from "../../../i18n/plural";

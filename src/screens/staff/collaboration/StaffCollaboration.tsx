@@ -22,7 +22,6 @@ import { CO_ROLE, RES_KIND, canDeleteMaterial, fmtD, standardGrades } from "../.
 import { internalNote } from "../eval/sv/resmodel";
 import { PickField, Sheet } from "../events/shared";
 import { useChoose } from "../../../components/ChoiceSheet";
-import { T } from "../../../theme/teacher";
 
 import { t as tr } from "../../../i18n";
 import { usePal, type Pal } from "../../../theme/wp12Pal";
