@@ -9,13 +9,18 @@ import { useLoad } from "../../../hooks/useLoad";
 import { newKey } from "../../../api/family";
 import { canManageTask } from "../../../lib/staffCaps.admin";
 import {
-  PRIORITY, TASK_STATUS, fetchTask, fmtTs, isLead, taskAck, taskBlocked, taskComment, taskComplete, taskProgress, taskReview,
+  PRIORITY, TASK_STATUS, fetchTask, isLead, taskAck, taskBlocked, taskComment, taskComplete, taskProgress, taskReview,
 } from "../../../api/staff-admin";
 import { AdminFilesPanel, Timeline } from "./kit";
 import { T } from "../../../theme/teacher";
 
+import { t as tr } from "../../../i18n";
+import { fmtTs } from "./kit";
+import { usePal, type Pal } from "../../../theme/wp12Pal";
 /** تفاصيل التكليف (مطابق admin.tasks.$id): الاطلاع والتقدم والإنجاز والعائق للمسؤول، والمراجعة للمكلِّف، والتعليق والمرفقات والسجل. */
 export const StaffTaskDetail: React.FC<{ id: string; onBack: () => void }> = ({ id, onBack }) => {
+  const { T } = usePal(); const st = use_st();
+
   const { session } = useAuth();
   const cap = useStaffCan();
   const me = session?.user?.id ?? "";
@@ -27,7 +32,7 @@ export const StaffTaskDetail: React.FC<{ id: string; onBack: () => void }> = ({ 
   const [body, setBody] = useState("");
   const t = q.data;
   const refresh = () => { q.reload(); setNote(""); };
-  const nm = (u: string) => t?.names[u] ?? "مستخدم غير متاح";
+  const nm = (u: string) => t?.names[u] ?? tr("wp12.adm.10");
   const assignee = !!t && t.assignee === me;
   const reviewer = !!t && canManageTask(cap.role, cap.perms) && (t.assigner === me || isLead(cap.role));
   const open = !!t && ["new", "in_progress", "returned"].includes(t.status);
@@ -37,61 +42,61 @@ export const StaffTaskDetail: React.FC<{ id: string; onBack: () => void }> = ({ 
   };
   const sendComment = async (clarify: boolean) => {
     if (!body.trim()) return;
-    const okSend = await run(() => taskComment(id, body.trim(), clarify, newKey()), clarify ? "أُرسل طلب التوضيح" : "أُرسل التعليق", refresh);
+    const okSend = await run(() => taskComment(id, body.trim(), clarify, newKey()), clarify ? tr("wp12.adm.412") : tr("wp12.adm.413"), refresh);
     if (okSend) setBody("");
   };
   return (
-    <SSubPage title={t?.title ?? "التكليف"} subtitle={t ? `تاريخ بداية التكليف ${t.start_date ?? "—"} · أولوية ${PRIORITY[t.priority] ?? t.priority}` : undefined} onBack={onBack} refreshing={q.loading} onRefresh={q.reload}>
+    <SSubPage title={t?.title ?? tr("wp12.adm.414")} subtitle={t ? tr("wp12.adm.415", { p0: t.start_date ?? "—", p1: PRIORITY[t.priority] ?? t.priority }) : undefined} onBack={onBack} refreshing={q.loading} onRefresh={q.reload}>
       {node}
-      {q.error ? <Notice tone="error">تعذّر تحميل التكليف</Notice> : null}
-      {!q.loading && !t && !q.error ? <Notice tone="info">التكليف غير موجود أو لا تملك صلاحية رؤيته</Notice> : null}
+      {q.error ? <Notice tone="error">{tr("wp12.adm.416")}</Notice> : null}
+      {!q.loading && !t && !q.error ? <Notice tone="info">{tr("wp12.adm.417")}</Notice> : null}
       {t ? (
         <>
           <View style={st.panel}>
             {t.description ? <AppText color={T.ink} style={{ fontSize: 13.5, lineHeight: 21 }}>{t.description}</AppText> : null}
-            <Row k="المسؤول عن التنفيذ" v={nm(t.assignee)} />
-            <Row k="أصدر التكليف" v={nm(t.assigner)} />
-            <Row k="المشاركون" v={(t.participants ?? []).length ? (t.participants ?? []).map(nm).join("، ") : "لا يوجد مشاركون"} />
-            <Row k="التقدم" v={`${t.progress}%`} />
-            <Row k="الاطلاع" v={t.acknowledged_at ? fmtTs(t.acknowledged_at) : "لم يطّلع بعد"} />
-            {t.proof_required ? <Row k="الإثبات المطلوب" v={t.proof_required} /> : null}
-            <Row k="تأكيد الإنجاز" v={t.needs_confirmation ? "مطلوب من المكلِّف" : "غير مطلوب"} />
-            {t.blocked_reason ? <Notice tone="error">{`عائق: ${t.blocked_reason}`}</Notice> : null}
+            <Row k={tr("wp12.adm.418")} v={nm(t.assignee)} />
+            <Row k={tr("wp12.adm.419")} v={nm(t.assigner)} />
+            <Row k={tr("wp12.adm.420")} v={(t.participants ?? []).length ? (t.participants ?? []).map(nm).join(tr("wp12.adm.94")) : tr("wp12.adm.421")} />
+            <Row k={tr("wp12.adm.422")} v={`${t.progress}%`} />
+            <Row k={tr("wp12.adm.423")} v={t.acknowledged_at ? fmtTs(t.acknowledged_at) : tr("wp12.adm.424")} />
+            {t.proof_required ? <Row k={tr("wp12.adm.425")} v={t.proof_required} /> : null}
+            <Row k={tr("wp12.adm.426")} v={t.needs_confirmation ? tr("wp12.adm.427") : tr("wp12.adm.428")} />
+            {t.blocked_reason ? <Notice tone="error">{tr("wp12.adm.429", { p0: t.blocked_reason })}</Notice> : null}
           </View>
           <View style={st.panel}>
-            <AppText weight="extrabold" color={T.ink} style={{ fontSize: 14 }}>الإجراءات</AppText>
+            <AppText weight="extrabold" color={T.ink} style={{ fontSize: 14 }}>{tr("wp12.adm.20")}</AppText>
             {assignee && !t.acknowledged_at && open ? (
-              <Button title="اطلعت على التكليف" disabled={busy} onPress={() => void run(() => taskAck(id), "سُجّل اطلاعك", refresh)} />
+              <Button title={tr("wp12.adm.430")} disabled={busy} onPress={() => void run(() => taskAck(id), tr("wp12.adm.153"), refresh)} />
             ) : null}
             {assignee && open ? (
               <>
-                <TextField label="نسبة التقدم" value={progress} onChangeText={setProgress} keyboardType="number-pad" ltr maxLength={2} placeholder={String(t.progress)} />
-                <TextField label="ملاحظة" value={note} onChangeText={setNote} multiline />
-                <Button title="حفظ التقدم" variant="secondary" disabled={busy}
-                  onPress={() => void run(() => taskProgress(id, progress === "" ? t.progress : Math.min(99, Math.max(0, Number(progress) || 0)), note, t.rev), "حُدّث التقدم", refresh)} />
-                <Button title="تم الإنجاز" disabled={busy} onPress={() => void run(() => taskComplete(id, note, t.rev), t.needs_confirmation ? "أُرسل للتأكيد" : "سُجّل الإنجاز", refresh)} />
-                <Button title="الإبلاغ عن عائق" variant="secondary" disabled={busy} onPress={() => void withReason("ما العائق؟", (r) => taskBlocked(id, r), "أُبلغ المكلِّف بالعائق")} />
+                <TextField label={tr("wp12.adm.431")} value={progress} onChangeText={setProgress} keyboardType="number-pad" ltr maxLength={2} placeholder={String(t.progress)} />
+                <TextField label={tr("wp12.adm.432")} value={note} onChangeText={setNote} multiline />
+                <Button title={tr("wp12.adm.433")} variant="secondary" disabled={busy}
+                  onPress={() => void run(() => taskProgress(id, progress === "" ? t.progress : Math.min(99, Math.max(0, Number(progress) || 0)), note, t.rev), tr("wp12.adm.434"), refresh)} />
+                <Button title={tr("wp12.adm.435")} disabled={busy} onPress={() => void run(() => taskComplete(id, note, t.rev), t.needs_confirmation ? tr("wp12.adm.436") : tr("wp12.adm.437"), refresh)} />
+                <Button title={tr("wp12.adm.438")} variant="secondary" disabled={busy} onPress={() => void withReason(tr("wp12.adm.439"), (r) => taskBlocked(id, r), tr("wp12.adm.440"))} />
               </>
             ) : null}
             {reviewer && t.status === "awaiting_confirmation" ? (
-              <Button title="تأكيد الإنجاز" disabled={busy} onPress={() => void run(() => taskReview(id, "confirm", null, t.rev), "أُكّد الإنجاز", refresh)} />
+              <Button title={tr("wp12.adm.426")} disabled={busy} onPress={() => void run(() => taskReview(id, "confirm", null, t.rev), tr("wp12.adm.441"), refresh)} />
             ) : null}
             {reviewer && ["awaiting_confirmation", "done"].includes(t.status) ? (
-              <Button title="إعادة للاستكمال" variant="secondary" disabled={busy} onPress={() => void withReason("سبب الإعادة للاستكمال", (r) => taskReview(id, "return", r, t.rev), "أُعيد التكليف")} />
+              <Button title={tr("wp12.adm.23")} variant="secondary" disabled={busy} onPress={() => void withReason(tr("wp12.adm.442"), (r) => taskReview(id, "return", r, t.rev), tr("wp12.adm.443"))} />
             ) : null}
             {reviewer && !["done", "cancelled"].includes(t.status) ? (
-              <Button title="إلغاء التكليف" variant="secondary" disabled={busy} onPress={() => void withReason("سبب الإلغاء", (r) => taskReview(id, "cancel", r, t.rev), "أُلغي التكليف")} />
+              <Button title={tr("wp12.adm.444")} variant="secondary" disabled={busy} onPress={() => void withReason(tr("wp12.adm.445"), (r) => taskReview(id, "cancel", r, t.rev), tr("wp12.adm.446"))} />
             ) : null}
             <View style={st.comment}>
-              <TextField label="تعليق" value={body} onChangeText={setBody} multiline />
+              <TextField label={tr("wp12.adm.447")} value={body} onChangeText={setBody} multiline />
               <StaffActions>
-                <Button title="إرسال" disabled={busy || !body.trim()} onPress={() => void sendComment(false)} />
-                <Button title="طلب توضيح" variant="secondary" disabled={busy || !body.trim()} onPress={() => void sendComment(true)} />
+                <Button title={tr("wp12.adm.372")} disabled={busy || !body.trim()} onPress={() => void sendComment(false)} />
+                <Button title={tr("wp12.adm.448")} variant="secondary" disabled={busy || !body.trim()} onPress={() => void sendComment(true)} />
               </StaffActions>
             </View>
           </View>
           <AdminFilesPanel entity="task" id={id} userId={me} doneAt={["done", "awaiting_confirmation"].includes(t.status) ? t.done_at : null} canAdd={t.status !== "cancelled" && (assignee || reviewer)} />
-          <SSection title="سجل التكليف" />
+          <SSection title={tr("wp12.adm.449")} />
           <Timeline entity="task" id={id} reloadKey={t.rev} />
         </>
       ) : null}
@@ -100,18 +105,19 @@ export const StaffTaskDetail: React.FC<{ id: string; onBack: () => void }> = ({ 
   );
 };
 
-const Row: React.FC<{ k: string; v: string }> = ({ k, v }) => (
+const Row: React.FC<{ k: string; v: string }> = ({ k, v }) => { const { T } = usePal(); const st = use_st(); return (
   <View style={st.row}>
     <AppText color={T.text2} style={st.k}>{k}</AppText>
     <AppText color={T.ink} style={st.v}>{v}</AppText>
   </View>
-);
+); };
 export { Row as InfoRow };
 
-const st = StyleSheet.create({
-  panel: { backgroundColor: "#FFFFFF", borderRadius: 16, padding: 12, gap: 8, borderWidth: 1, borderColor: "#E3EFE9" },
+const mk_st = ({ T, P }: Pal) => StyleSheet.create({
+  panel: { backgroundColor: P.surface, borderRadius: 16, padding: 12, gap: 8, borderWidth: 1, borderColor: P.border },
   row: { flexDirection: "row", gap: 8 },
   k: { width: 120, fontSize: 12.5, lineHeight: 19 },
   v: { flex: 1, fontSize: 12.5, lineHeight: 19 },
-  comment: { borderTopWidth: 1, borderTopColor: "#E3EFE9", paddingTop: 8, gap: 8 },
+  comment: { borderTopWidth: 1, borderTopColor: P.border, paddingTop: 8, gap: 8 },
 });
+const use_st = () => { const pal = usePal(); return React.useMemo(() => mk_st(pal), [pal]); };
