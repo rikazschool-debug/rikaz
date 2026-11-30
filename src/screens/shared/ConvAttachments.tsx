@@ -6,18 +6,22 @@ import { SegmentTabs, SubScreen } from "../../components/teacher/TInner";
 import { fetchConvFiles, signedFileUrl, type ConvFile } from "../../api/family";
 import { VoicePlayer } from "./ChatMedia";
 import { schoolDay } from "../../lib/chatDay";
-import { COLORS } from "../../theme/tokens";
+import { t, useT } from "../../i18n";
+import { useTheme, type Theme } from "../../theme/ThemeProvider";
 import { ChatImage, ImageViewer } from "../../components/ChatImage";
 
 type Tab = "images" | "voice" | "files";
-const kb = (n?: number | null) => (n ? `${Math.max(1, Math.ceil(n / 1024))} ك.ب` : "");
+const kb = (n?: number | null) => (n ? t("wpx3.media.kb", { n: Math.max(1, Math.ceil(n / 1024)) }) : "");
+const useStyles = () => { const th = useTheme(); return React.useMemo(() => mk_st(th), [th]); };
 
-const Thumb: React.FC<{ f: ConvFile; onOpen: (path: string) => void }> = ({ f, onOpen }) => (
-  <View style={st.cell}><ChatImage path={f.storage_path} style={st.img} label="عرض الصورة" onOpen={onOpen} /></View>
-);
+const Thumb: React.FC<{ f: ConvFile; onOpen: (path: string) => void }> = ({ f, onOpen }) => {
+  const tr = useT(); const st = useStyles();
+  return <View style={st.cell}><ChatImage path={f.storage_path} style={st.img} label={tr("wpx3.att.viewImage")} onOpen={onOpen} /></View>;
+};
 
 /** كل مرفقات المحادثة (صور، رسائل صوتية، ملفات) من الأحدث، بنفس دالة المنصة. */
 export const ConvAttachments: React.FC<{ convId: string; title: string; onBack: () => void }> = ({ convId, title, onBack }) => {
+  const tr = useT(); const th = useTheme(); const st = useStyles();
   const [tab, setTab] = useState<Tab>("images");
   const [rows, setRows] = useState<ConvFile[] | null>(null);
   const [more, setMore] = useState(false);
@@ -40,43 +44,43 @@ export const ConvAttachments: React.FC<{ convId: string; title: string; onBack: 
   };
 
   return (
-    <SubScreen title="المرفقات" eyebrow={title} onBack={onBack}>
-      <SegmentTabs label="نوع المرفق" value={tab} onChange={setTab} items={[{ key: "images", label: "الصور" }, { key: "voice", label: "الصوتيات" }, { key: "files", label: "الملفات" }]} />
-      {error ? <Notice tone="error">تعذّر تحميل المرفقات.</Notice> : null}
-      {!rows && !error ? <ActivityIndicator color={COLORS.primary} /> : null}
-      {rows && !rows.length ? <AppText color={COLORS.mutedForeground} style={st.empty}>لا توجد مرفقات في هذا القسم.</AppText> : null}
+    <SubScreen title={tr("wpx3.att.title")} eyebrow={title} onBack={onBack}>
+      <SegmentTabs label={tr("wpx3.att.typeLabel")} value={tab} onChange={setTab} items={[{ key: "images", label: tr("wpx3.att.images") }, { key: "voice", label: tr("wpx3.att.voice") }, { key: "files", label: tr("wpx3.att.files") }]} />
+      {error ? <Notice tone="error">{tr("wpx3.att.error")}</Notice> : null}
+      {!rows && !error ? <ActivityIndicator color={th.x.link} /> : null}
+      {rows && !rows.length ? <AppText color={th.c.mutedForeground} style={st.empty}>{tr("wpx3.att.empty")}</AppText> : null}
       {rows?.length && tab === "images" ? <View style={st.grid}>{rows.map((f) => <Thumb key={f.id} f={f} onOpen={setView} />)}</View> : null}
       {rows?.length && tab === "voice" ? rows.map((f) => (
         <View key={f.id} style={st.row}>
-          <View style={st.flex}><VoicePlayer path={f.storage_path} seconds={f.duration} tint={COLORS.primary} /></View>
-          <View><AppText weight="bold" color="#0F2A25" style={st.small}>{f.sender_name ?? ""}</AppText><AppText color="#6B7F79" style={st.small}>{schoolDay(f.created_at)}</AppText></View>
+          <View style={st.flex}><VoicePlayer path={f.storage_path} seconds={f.duration} tint={th.x.link} /></View>
+          <View><AppText weight="bold" color={th.x.title} style={st.small}>{f.sender_name ?? ""}</AppText><AppText color={th.x.subtitle} style={st.small}>{schoolDay(f.created_at)}</AppText></View>
         </View>
       )) : null}
       {rows?.length && tab === "files" ? rows.map((f) => (
-        <Pressable key={f.id} accessibilityRole="button" accessibilityLabel={`فتح الملف ${f.name}`} style={st.row}
+        <Pressable key={f.id} accessibilityRole="button" accessibilityLabel={tr("wpx3.att.openFile", { name: f.name })} style={st.row}
           onPress={async () => { const u = f.storage_path ? await signedFileUrl(f.storage_path, f.name) : null; if (u) void Linking.openURL(u); }}>
-          <View style={st.fileIcon}><FileText size={20} color="#D6453D" /></View>
+          <View style={st.fileIcon}><FileText size={20} color={th.s.danger} /></View>
           <View style={st.flex}>
-            <AppText weight="extrabold" color="#0F2A25" numberOfLines={1} style={{ fontSize: 14 }}>{f.name}</AppText>
-            <AppText color="#6B7F79" style={st.small}>{`${f.sender_name ?? ""} · ${schoolDay(f.created_at)}${f.size_bytes ? ` · ${kb(f.size_bytes)}` : ""}`}</AppText>
+            <AppText weight="extrabold" color={th.x.title} numberOfLines={1} style={{ fontSize: 14 }}>{f.name}</AppText>
+            <AppText color={th.x.subtitle} style={st.small}>{`${f.sender_name ?? ""} · ${schoolDay(f.created_at)}${f.size_bytes ? ` · ${kb(f.size_bytes)}` : ""}`}</AppText>
           </View>
         </Pressable>
       )) : null}
-      {more && rows?.length ? <Button title="عرض الأقدم" variant="ghost" loading={busy} onPress={() => void older()} /> : null}
+      {more && rows?.length ? <Button title={tr("wpx3.att.older")} variant="ghost" loading={busy} onPress={() => void older()} /> : null}
       <ImageViewer path={view} onClose={() => setView(null)} />
     </SubScreen>
   );
 };
 
-const st = StyleSheet.create({
+const mk_st = (th: Theme) => StyleSheet.create({
   flex: { flex: 1 },
   empty: { textAlign: "center", paddingVertical: 24 },
   grid: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
   cell: { width: "32%", aspectRatio: 1 },
   img: { width: "100%", height: "100%", borderRadius: 12 },
-  ph: { backgroundColor: COLORS.muted, alignItems: "center", justifyContent: "center" },
-  row: { flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: "#FFFFFF", borderRadius: 18, padding: 10, minHeight: 56 },
-  fileIcon: { width: 40, height: 40, borderRadius: 13, backgroundColor: "#FCE4E6", alignItems: "center", justifyContent: "center" },
+  ph: { backgroundColor: th.c.muted, alignItems: "center", justifyContent: "center" },
+  row: { flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: th.s.surface, borderRadius: 18, padding: 10, minHeight: 56 },
+  fileIcon: { width: 40, height: 40, borderRadius: 13, backgroundColor: th.s.dangerWash, alignItems: "center", justifyContent: "center" },
   small: { fontSize: 12, lineHeight: 18 },
   viewer: { flex: 1, backgroundColor: "rgba(0,0,0,0.94)" },
   viewerIn: { flexGrow: 1, alignItems: "center", justifyContent: "center" },
