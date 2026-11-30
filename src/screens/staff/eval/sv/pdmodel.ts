@@ -1,25 +1,27 @@
+import { t as tg } from "../../../../i18n";
+import { lkMap, lkList } from "../lazyT";
 // نموذج المعلمين والتطوير المهني. مصدر الويب: src/components/supervision/pd-model.ts (+ IMPACT من work-model.ts). نسخ حرفي للأنواع والقواعد.
-export const NOT_MEASURED = "لم يُقس الأثر بعد";
-export const IMPACT: Record<string, string> = { not_measured: NOT_MEASURED, not_met: "لم يتحقق الأثر", partial: "تحقق جزئيًا بدليل", met: "تحقق بدليل" };
-export function impactLine(impact: string, evidence: string | null | undefined): string { return impact === "not_measured" ? NOT_MEASURED : `${IMPACT[impact] ?? impact} — الدليل: ${evidence?.trim() || "—"}`; }
+export const NOT_MEASURED = "wp4.wk.28";
+export const IMPACT: Record<string, string> = lkMap({ not_measured: NOT_MEASURED, not_met: "wp4.wk.29", partial: "wp4.wk.30", met: "wp4.wk.31" });
+export function impactLine(impact: string, evidence: string | null | undefined): string { return impact === "not_measured" ? tg(NOT_MEASURED) : tg("wp4.wk.32", { n1: IMPACT[impact] ?? impact, n2: evidence?.trim() || "—" }); }
 export function impactNeedsEvidence(impact: string, evidence: string): boolean { return impact !== "not_measured" && evidence.trim().length < 3; }
 
 export type PdView = "teachers" | "devplans" | "programs";
-export const PD_VIEWS: Record<PdView, string> = { teachers: "المعلمون", devplans: "خطط التطوير", programs: "البرامج والاجتماعات" };
-export const NEED_SOURCE: Record<string, string> = { teacher_request: "طلب المعلم", visit: "زيارة صفية", recommendation: "توصية", evidence: "دليل/شاهد", results: "تحليل نتائج", specialty: "احتياج تخصصي" };
-export const NEED_STATUS: Record<string, string> = { proposed: "مقترح — بانتظار المراجعة", accepted: "معتمد", linked: "مرتبط بخطة أو برنامج", declined: "غير معتمد", closed: "مغلق" };
-export const PRIORITY: Record<string, string> = { high: "عالية", medium: "متوسطة", low: "منخفضة" };
-export const PLAN_STATUS: Record<string, string> = { draft: "مسودة", submitted: "مُرسلة للمراجعة", needs_info: "مطلوب استكمالها", approved: "معتمدة", superseded: "إصدار سابق محفوظ" };
-export const ACT_TYPE: Record<string, string> = { training: "تدريب", classroom: "تطبيق صفي", reading: "قراءة موجهة", exchange: "تبادل خبرات", other: "نشاط آخر" };
-export const ACT_STATE: Record<string, string> = { ongoing: "جارٍ", submitted: "مقدَّم بشاهد للتحقق", completed: "مكتمل (متحقق منه)", blocked: "متعذر", reopened: "أعيد فتحه" };
-export const PROG_STATUS: Record<string, string> = { draft: "مسودة", open: "التسجيل مفتوح", closed: "مغلق", cancelled: "ملغى" };
-export const MODE: Record<string, string> = { in_person: "حضوري", virtual: "عن بُعد", hybrid: "مدمج" };
-export const ENROLL: Record<string, string> = { nominated: "مرشح", registered: "مسجل", excused: "معتذر", cancelled: "أُلغي تسجيله" };
-export const ATTEND: Record<string, string> = { present: "حاضر", absent: "غائب", excused: "معتذر" };
-export const OUTCOME_KIND: Record<string, string> = { learning: "تحقق التعلم", application: "التطبيق في العمل", impact: "متابعة الأثر" };
-export const OUTCOME_STATE: Record<string, string> = { pending: "لم يُقدَّم", submitted: "مقدَّم", verified: "متحقق منه" };
-export const ANON_NOTE = "قبل الإرسال: «مسماة» تُظهر اسمك لإدارة البرنامج ضمن قائمة من قيّموا فقط، ولا تُعرض إجابة أي شخص منفردة لأحد. «غير مسماة» تُخفي اسمك من الملخصات، لكن النظام يحفظ هويتك لمنع التكرار، فهي ليست مجهولة تمامًا. تُعرض أعداد الإجابات فقط بعد إغلاق البرنامج ومع 3 استجابات فأكثر، ولا تُعرض الإجابات النصية. مع ذلك قد يُستنتج اختيارك إذا اتفق الجميع على الخيار نفسه أو قلّ عدد المجيبين. يُقبل التقييم والبرنامج مفتوح فقط.";
-export const INTERNAL_CERT = "إفادة داخلية — ليست شهادة معتمدة رسميًا";
+export const PD_VIEWS: Record<PdView, string> = lkMap({ teachers: "wp4.evl.32", devplans: "wp4.pd.27", programs: "wp4.pdm.1" });
+export const NEED_SOURCE: Record<string, string> = lkMap({ teacher_request: "wp4.pdm.2", visit: "wp4.wk.113", recommendation: "wp4.pdm.3", evidence: "wp4.pdm.4", results: "wp4.pdm.5", specialty: "wp4.pdm.6" });
+export const NEED_STATUS: Record<string, string> = lkMap({ proposed: "wp4.pdm.7", accepted: "wp4.evl.71", linked: "wp4.pdm.8", declined: "wp4.pdm.9", closed: "wp4.rpt.3" });
+export const PRIORITY: Record<string, string> = lkMap({ high: "wp4.rpt.42", medium: "wp4.pdm.10", low: "wp4.rpt.40" });
+export const PLAN_STATUS: Record<string, string> = lkMap({ draft: "wp4.evl.72", submitted: "wp4.pdm.11", needs_info: "wp4.pdm.12", approved: "wp4.evl.49", superseded: "wp4.pdm.13" });
+export const ACT_TYPE: Record<string, string> = lkMap({ training: "wp4.pdm.14", classroom: "wp4.pdm.15", reading: "wp4.pdm.16", exchange: "wp4.pdm.17", other: "wp4.pdm.18" });
+export const ACT_STATE: Record<string, string> = lkMap({ ongoing: "wp4.wk.9", submitted: "wp4.pdm.19", completed: "wp4.wk.11", blocked: "wp4.wk.12", reopened: "wp4.pdm.20" });
+export const PROG_STATUS: Record<string, string> = lkMap({ draft: "wp4.evl.72", open: "wp4.pdm.21", closed: "wp4.rpt.3", cancelled: "wp4.sup.196" });
+export const MODE: Record<string, string> = lkMap({ in_person: "wp4.pdm.22", virtual: "wp4.pdm.23", hybrid: "wp4.pdm.24" });
+export const ENROLL: Record<string, string> = lkMap({ nominated: "wp4.pdm.25", registered: "wp4.pdm.26", excused: "wp4.pdm.27", cancelled: "wp4.pdm.28" });
+export const ATTEND: Record<string, string> = lkMap({ present: "wp4.rpt.13", absent: "wp4.rpt.15", excused: "wp4.pdm.27" });
+export const OUTCOME_KIND: Record<string, string> = lkMap({ learning: "wp4.pdm.29", application: "wp4.pdm.30", impact: "wp4.pdm.31" });
+export const OUTCOME_STATE: Record<string, string> = lkMap({ pending: "wp4.pdm.32", submitted: "wp4.pdm.33", verified: "wp4.res.94" });
+export const ANON_NOTE = "wp4.pdm.34";
+export const INTERNAL_CERT = "wp4.pdm.35";
 
 export type Goal = { goal: string; indicator: string; baseline?: string; target: string; due: string; owner: string };
 export type Activity = { type: string; title: string; due: string; owner: string; note?: string };
@@ -39,9 +41,9 @@ export type PdTeacher = { id: string; user_id: string | null; name: string; scho
 /** Mirrors private._sv4_plan_missing (submission check; drafts may be incomplete). */
 export function planMissing(d: PlanData): string[] {
   const out: string[] = []; const t = (s?: string) => (s ?? "").trim();
-  if (!d.need_ids?.length) out.push("احتياج معتمد واحد على الأقل");
-  if (!d.goals?.length || d.goals.some((g) => t(g.goal).length < 3 || t(g.indicator).length < 3 || t(g.target).length < 2 || !g.due || !g.owner)) out.push("هدف كامل: الوصف والمؤشر والمستهدف والموعد والمسؤول");
-  if (!d.activities?.length || d.activities.some((a) => !a.type || t(a.title).length < 3 || !a.due || !a.owner)) out.push("نشاط كامل: النوع والعنوان والموعد والمسؤول");
+  if (!d.need_ids?.length) out.push(tg("wp4.pdm.36"));
+  if (!d.goals?.length || d.goals.some((g) => t(g.goal).length < 3 || t(g.indicator).length < 3 || t(g.target).length < 2 || !g.due || !g.owner)) out.push(tg("wp4.pdm.37"));
+  if (!d.activities?.length || d.activities.some((a) => !a.type || t(a.title).length < 3 || !a.due || !a.owner)) out.push(tg("wp4.pdm.38"));
   return out;
 }
 /** Latest state per activity index (progress arrives newest first). */
@@ -53,13 +55,13 @@ export function verifiedHours(p: Program, user: string): number {
 }
 /** Learning comparison only when both measurements exist with the same tool; never a percentage. */
 export function learningLine(o: Outcome): string {
-  if (!o.post) return "لم تُسجل نتيجة بعد";
-  return o.pre ? `قبل: ${o.pre} · بعد: ${o.post} (${o.tool ?? "—"})` : `بعد: ${o.post} — لا قياس قبلي؛ لا مقارنة`;
+  if (!o.post) return tg("wp4.pdm.39");
+  return o.pre ? tg("wp4.pdm.40", { n1: o.pre, n2: o.post, n3: o.tool ?? "—" }) : tg("wp4.pdm.41", { n1: o.post });
 }
 export function outcomeLine(o: Outcome): string {
   if (o.kind === "learning") return learningLine(o);
-  if (o.kind === "impact") return o.state === "pending" ? "لم يُقس الأثر بعد" : impactLine(o.impact ?? "not_measured", o.evidence);
-  return o.evidence ? `الشاهد: ${o.evidence}` : "لم يُقدَّم شاهد";
+  if (o.kind === "impact") return o.state === "pending" ? tg("wp4.wk.28") : impactLine(o.impact ?? "not_measured", o.evidence);
+  return o.evidence ? tg("wp4.pdm.42", { n1: o.evidence }) : tg("wp4.pdm.43");
 }
 export const validMeetingUrl = (u: string) => /^https:\/\/[A-Za-z0-9.-]+\.[A-Za-z]{2,}(:[0-9]+)?(\/[^\s<>"]*)?$/.test(u.trim()) && u.length <= 500;
 
@@ -76,12 +78,12 @@ export type PdReport = "dev" | "needs" | "programs" | "meetings";
 export function statusFor(view: PdView, list: PdView, f: PdFilter): PdFilter { return view === list ? f : { ...f, status: "" }; }
 /** Filter lines printed on a report = only the filters that actually shaped its rows. */
 export function reportFilters(kind: PdReport, view: PdView, f: PdFilter, names: { school?: string | undefined; teacher?: string | undefined }): string[] {
-  const statusList: Record<PdView, [string, Record<string, string>]> = { teachers: ["حالة الاحتياج", NEED_STATUS], devplans: ["حالة الخطة", PLAN_STATUS], programs: ["حالة البرنامج", PROG_STATUS] };
+  const statusList: Record<PdView, [string, Record<string, string>]> = { teachers: [tg("wp4.pdm.44"), NEED_STATUS], devplans: [tg("wp4.pdm.45"), PLAN_STATUS], programs: [tg("wp4.pdm.46"), PROG_STATUS] };
   const people = kind === "dev" || kind === "needs";
   const statusApplies = !!f.status && (kind === "dev" || (kind === "needs" && view === "teachers") || (kind === "programs" && view === "programs"));
   const [sl, sm] = statusList[view];
-  return [f.school && `الفرع: ${names.school ?? ""}`, people && f.specialty && `التخصص: ${f.specialty}`, people && f.teacher && `المعلم: ${names.teacher ?? ""}`,
-    statusApplies && `${sl}: ${sm[f.status!] ?? f.status}`, (f.from || f.to) && `الفترة: ${f.from || "…"} — ${f.to || "…"}`].filter(Boolean) as string[];
+  return [f.school && tg("wp4.lo.173", { n1: names.school ?? "" }), people && f.specialty && tg("wp4.pdm.47", { n1: f.specialty }), people && f.teacher && tg("wp4.pd.80", { n1: names.teacher ?? "" }),
+    statusApplies && `${sl}: ${sm[f.status!] ?? f.status}`, (f.from || f.to) && tg("wp4.pdm.48", { n1: f.from || "…", n2: f.to || "…" })].filter(Boolean) as string[];
 }
 export function filterNeeds(n: Need[], f: PdFilter, spec: Record<string, string | null>) { return n.filter((x) => (!f.school || x.school_id === f.school) && (!f.teacher || x.teacher_id === f.teacher) && (!f.status || x.status === f.status) && (!f.specialty || spec[x.teacher_id] === f.specialty) && inRange(x.created_at, f)); }
 export function filterPlans(p: DevPlan[], f: PdFilter, spec: Record<string, string | null>) { return p.filter((x) => (!f.school || x.school_id === f.school) && (!f.teacher || x.teacher_id === f.teacher) && (!f.status || x.status === f.status) && (!f.specialty || spec[x.teacher_id] === f.specialty) && inRange(x.updated_at, f)); }
@@ -94,26 +96,26 @@ export function devReport(teachers: PdTeacher[], needs: Need[], plans: DevPlan[]
     const ps = plans.filter((p) => p.teacher_id === t.id && p.status !== "superseded"); const cur = ps.find((p) => p.status === "approved") ?? ps[0];
     const acts = cur?.data.activities ?? []; const done = cur ? acts.filter((_, i) => lastState(cur.progress, i)?.state === "completed").length : 0;
     const u = t.user_id ?? users[t.id]; const hours = u ? r2(programs.reduce((n, g) => n + verifiedHours(g, u), 0)) : null;
-    return [t.name, t.school, t.specialization ?? "غير متاح", needs.filter((n) => n.teacher_id === t.id).length, cur ? `${PLAN_STATUS[cur.status]} (إصدار ${cur.version})` : "لا خطة", cur ? `${done} من ${acts.length}` : "غير متاح", hours === null ? "غير متاح" : hours];
+    return [t.name, t.school, t.specialization ?? tg("wp4.pdm.49"), needs.filter((n) => n.teacher_id === t.id).length, cur ? tg("wp4.lo.138", { n1: PLAN_STATUS[cur.status], n2: cur.version }) : tg("wp4.pdm.50"), cur ? tg("wp4.lo.214", { n1: done, n2: acts.length }) : tg("wp4.pdm.49"), hours === null ? tg("wp4.pdm.49") : hours];
   });
 }
-export const DEV_HEAD = ["المعلم", "الفرع", "التخصص", "الاحتياجات", "الخطة", "الأنشطة المتحقق منها", "الساعات الموثقة"];
-export const NEED_HEAD = ["المعلم", "الفرع", "المجال", "المصدر", "الأولوية", "الحالة", "سجّله", "التاريخ"];
+export const DEV_HEAD = lkList(["wp4.evl.20", "wp4.evl.21", "wp4.rpt.163", "wp4.pd.12", "wp4.pdm.51", "wp4.pdm.52", "wp4.pdm.53"]);
+export const NEED_HEAD = lkList(["wp4.evl.20", "wp4.evl.21", "wp4.sup.124", "wp4.pd.35", "wp4.rpt.95", "wp4.evl.88", "wp4.pdm.54", "wp4.rpt.98"]);
 export function needRows(n: Need[]): Cell[][] { return n.map((x) => [x.teacher, x.school, x.domain, NEED_SOURCE[x.source] ?? x.source, PRIORITY[x.priority] ?? x.priority, NEED_STATUS[x.status] ?? x.status, x.creator, riyadhDay(x.created_at)]); }
-export const PROG_HEAD = ["البرنامج", "الفرع", "الحالة", "الجلسات المنعقدة", "المسجلون", "الحضور (مشارك/جلسة)", "الساعات الموثقة"];
+export const PROG_HEAD = lkList(["wp4.pdm.55", "wp4.evl.21", "wp4.evl.88", "wp4.pdm.56", "wp4.pdm.57", "wp4.pdm.58", "wp4.pdm.53"]);
 export function programRows(p: Program[]): Cell[][] {
   return p.map((g) => { const live = g.sessions.filter((s) => s.status === "scheduled"); const pres = g.enrollments.reduce((n, e) => n + e.attendance.filter((a) => a.status === "present").length, 0);
     return [g.title, g.school, PROG_STATUS[g.status] ?? g.status, live.length, g.enrollments.filter((e) => e.status === "registered").length, pres, r2(g.enrollments.reduce((n, e) => n + verifiedHours(g, e.user_id), 0))]; });
 }
-export const MEET_HEAD = ["الاجتماع", "الفرع", "الموعد", "المحضر", "مرتبط بـ", "الإجراء", "المسؤول", "الموعد النهائي", "الحالة"];
-const LINK_KIND: Record<string, string> = { plan: "خطة", need: "احتياج", visit: "زيارة", program: "برنامج" };
+export const MEET_HEAD = lkList(["wp4.pd.212", "wp4.evl.21", "wp4.lo.162", "wp4.pdm.59", "wp4.pdm.60", "wp4.lo.185", "wp4.rpt.139", "wp4.pdm.61", "wp4.evl.88"]);
+const LINK_KIND: Record<string, string> = lkMap({ plan: "wp4.pd.214", need: "wp4.pd.215", visit: "wp4.pdm.62", program: "wp4.pd.216" });
 /** Counts of linked items per kind, e.g. «خطة 2، زيارة 1»; «لا روابط» when none. */
 export function linkSummary(l: { kind: string }[]): string {
   const c: Record<string, number> = {}; for (const x of l) c[x.kind] = (c[x.kind] ?? 0) + 1;
-  const out = ["plan", "need", "visit", "program"].filter((k) => c[k]).map((k) => `${LINK_KIND[k]} ${c[k]}`); return out.length ? out.join("، ") : "لا روابط";
+  const out = ["plan", "need", "visit", "program"].filter((k) => c[k]).map((k) => `${LINK_KIND[k]} ${c[k]}`); return out.length ? out.join(tg("wp4.sup.41")) : tg("wp4.pdm.63");
 }
 export function meetingRows(m: PdMeeting[]): Cell[][] {
-  return m.flatMap((x) => { const mn = x.minutes ? (x.minutes.status === "confirmed" ? `معتمد (إصدار ${x.minutes.version})` : "مسودة محضر") : "لا محضر";
+  return m.flatMap((x) => { const mn = x.minutes ? (x.minutes.status === "confirmed" ? tg("wp4.pd.207", { n1: x.minutes.version }) : tg("wp4.pdm.64")) : tg("wp4.pd.208");
     const ln = linkSummary(x.links);
-    return x.tasks.length ? x.tasks.map((t) => [x.title, x.school, riyadhDay(x.starts_at), mn, ln, t.title, t.assignee, t.due ?? "—", t.status === "done" ? "مغلق" : "مفتوح"]) : [[x.title, x.school, riyadhDay(x.starts_at), mn, ln, "لا إجراءات", "—", "—", "—"]]; });
+    return x.tasks.length ? x.tasks.map((t) => [x.title, x.school, riyadhDay(x.starts_at), mn, ln, t.title, t.assignee, t.due ?? "—", t.status === "done" ? tg("wp4.rpt.3") : tg("wp4.rpt.174")]) : [[x.title, x.school, riyadhDay(x.starts_at), mn, ln, tg("wp4.pdm.65"), "—", "—", "—"]]; });
 }
