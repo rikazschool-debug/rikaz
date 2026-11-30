@@ -8,8 +8,9 @@ import { fetchAttendance } from "../../api/student";
 import { ATT_LABEL, countBy, DAY_NAMES, isWeekend, monthGrid, monthRange, MONTHS, shiftMonth, type AttRow } from "../../lib/studentData";
 import { useStudentProfile } from "./useStudentProfile";
 import { useStudentQuery } from "./useStudentData";
+import { t as tr } from "../../i18n";
 
-const WEEK = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
+const WEEK = () => [tr("wp9.1009"), tr("wp9.1010"), tr("wp9.1011"), tr("wp9.1012"), tr("wp9.1013"), tr("wp9.1014"), tr("wp9.1015")];
 type Tone = { bg: string; fg: string; icon: LucideIcon };
 const GREEN: Tone = { bg: "#DDF3E8", fg: "#17855E", icon: Check };
 const AMBER: Tone = { bg: "#FDEBD3", fg: "#C46A0A", icon: Clock };
@@ -34,8 +35,8 @@ export const AttendanceView: React.FC<{ ym: { y: number; m: number }; rows: AttR
   const sorted = [...rows].sort((a, b) => (a.date < b.date ? 1 : -1));
   const recent = sorted.filter((r, i) => i === 0 || r.status !== "present" || r.note).slice(0, 5);
   const tiles: { n: number; label: string; tone: Tone }[] = [
-    { n: c.present ?? 0, label: "حضور", tone: GREEN }, { n: c.late ?? 0, label: "تأخر", tone: AMBER }, { n: absent, label: "غياب", tone: RED },
-    ...(c.excused ? [{ n: c.excused, label: "بعذر", tone: BLUE }] : []),
+    { n: c.present ?? 0, label: tr("wp9.1016"), tone: GREEN }, { n: c.late ?? 0, label: tr("wp9.1017"), tone: AMBER }, { n: absent, label: tr("wp9.1018"), tone: RED },
+    ...(c.excused ? [{ n: c.excused, label: tr("wp9.1019"), tone: BLUE }] : []),
   ];
   return (
     <>
@@ -45,12 +46,12 @@ export const AttendanceView: React.FC<{ ym: { y: number; m: number }; rows: AttR
           <View style={st.top}>
             <View style={st.ring}>
               <AppText weight="extrabold" color="#0F5145" style={st.ringNum}>{percent != null ? `${percent}%` : "—"}</AppText>
-              <AppText color="#4B635C" style={st.ringLbl}>الحضور</AppText>
+              <AppText color="#4B635C" style={st.ringLbl}>{tr("wp9.1059")}</AppText>
             </View>
             <View style={st.flex}>
-              <AppText color="#4B635C" style={{ fontSize: 14, lineHeight: 20 }}>نسبة الحضور هذا الشهر</AppText>
-              {percent != null ? <AppText weight="extrabold" color="#0F2A25" style={{ fontSize: 22, lineHeight: 30 }}>{percent >= 90 ? "الالتزام ممتاز" : percent >= 75 ? "الالتزام جيد جداً" : percent >= 60 ? "الالتزام جيد" : "يحتاج متابعة"}</AppText> : null}
-              <AppText color="#6B7F79" style={{ fontSize: 13, lineHeight: 20 }}>{`${counted} يوماً دراسياً حتى الآن`}</AppText>
+              <AppText color="#4B635C" style={{ fontSize: 14, lineHeight: 20 }}>{tr("wp9.1190")}</AppText>
+              {percent != null ? <AppText weight="extrabold" color="#0F2A25" style={{ fontSize: 22, lineHeight: 30 }}>{percent >= 90 ? tr("wp9.1020") : percent >= 75 ? tr("wp9.1021") : percent >= 60 ? tr("wp9.1022") : tr("wp9.1023")}</AppText> : null}
+              <AppText color="#6B7F79" style={{ fontSize: 13, lineHeight: 20 }}>{tr("wp9.1024", { p0: counted })}</AppText>
             </View>
           </View>
           <View style={st.tiles}>
@@ -64,25 +65,25 @@ export const AttendanceView: React.FC<{ ym: { y: number; m: number }; rows: AttR
           </View>
         </View>
       ) : null}
-      <SSection title="التقويم" />
+      <SSection title={tr("wp9.1025")} />
       <SCard style={st.cal}>
         <View style={st.monthRow}>
-          <Pressable onPress={() => onMove(-1)} accessibilityRole="button" accessibilityLabel="الشهر السابق" style={st.nav}><ChevronRight size={20} color="#0F2A25" /></Pressable>
+          <Pressable onPress={() => onMove(-1)} accessibilityRole="button" accessibilityLabel={tr("wp9.37")} style={st.nav}><ChevronRight size={20} color="#0F2A25" /></Pressable>
           <AppText weight="extrabold" color="#0F2A25" accessibilityRole="header" style={{ fontSize: 17, lineHeight: 24 }}>{`${MONTHS[ym.m]} ${ym.y}`}</AppText>
-          <Pressable onPress={() => onMove(1)} accessibilityRole="button" accessibilityLabel="الشهر التالي" style={st.nav}><ChevronLeft size={20} color="#0F2A25" /></Pressable>
+          <Pressable onPress={() => onMove(1)} accessibilityRole="button" accessibilityLabel={tr("wp9.38")} style={st.nav}><ChevronLeft size={20} color="#0F2A25" /></Pressable>
         </View>
         <View style={st.grid}>
-          {WEEK.map((w) => <View key={w} style={st.cell}><AppText weight="bold" color="#8A9C96" align="center" numberOfLines={1} style={{ fontSize: 10, lineHeight: 16 }}>{w}</AppText></View>)}
+          {WEEK().map((w) => <View key={w} style={st.cell}><AppText weight="bold" color="#8A9C96" align="center" numberOfLines={1} style={{ fontSize: 10, lineHeight: 16 }}>{w}</AppText></View>)}
           {monthGrid(ym.y, ym.m).map((d, i) => {
             if (!d) return <View key={`b${i}`} style={st.cell} />;
             const r = byDate.get(d);
             const t = r ? TONE[r.status] : null;
             const off = !r && isWeekend(d);
-            const label = r ? ATT_LABEL[r.status] ?? r.status : off ? "عطلة" : "لم يُرصد";
+            const label = r ? ATT_LABEL[r.status] ?? r.status : off ? tr("wp9.1026") : tr("wp9.1027");
             const isToday = d === today;
             return (
               <View key={d} style={st.cell}>
-                <Pressable onPress={() => onPick(d)} accessibilityRole="button" accessibilityLabel={`${Number(d.slice(8))}، ${label}`}
+                <Pressable onPress={() => onPick(d)} accessibilityRole="button" accessibilityLabel={tr("wp9.1008", { p0: Number(d.slice(8)), p1: label })}
                   style={[st.day, { backgroundColor: isToday ? "#0F5145" : t?.bg ?? "transparent" }, pick === d && st.picked]}>
                   <AppText weight="extrabold" color={isToday ? "#FFFFFF" : t?.fg ?? "#A9B8B3"} align="center" style={{ fontSize: 15, lineHeight: 22 }}>{String(Number(d.slice(8)))}</AppText>
                 </Pressable>
@@ -91,20 +92,20 @@ export const AttendanceView: React.FC<{ ym: { y: number; m: number }; rows: AttR
           })}
         </View>
         <View style={st.legend}>
-          {([["حاضر", GREEN.bg], ["متأخر", AMBER.bg], ["غائب", RED.bg], ["عطلة", "#E6ECEA"]] as const).map(([l, bg]) => (
+          {([[tr("wp9.1028"), GREEN.bg], [tr("wp9.1029"), AMBER.bg], [tr("wp9.1030"), RED.bg], [tr("wp9.1026"), "#E6ECEA"]] as const).map(([l, bg]) => (
             <View key={l} style={st.legItem}><View style={[st.dot, { backgroundColor: bg }]} /><AppText weight="bold" color="#4B635C" style={{ fontSize: 12.5, lineHeight: 18 }}>{l}</AppText></View>
           ))}
         </View>
         {pick ? (
           <View style={st.detail}>
             <AppText weight="bold" color="#0F2A25" style={{ fontSize: 14 }}>{dayLabel(pick)}</AppText>
-            <AppText color="#6B7F79" style={{ fontSize: 13 }}>{byDate.get(pick) ? `${ATT_LABEL[byDate.get(pick)!.status] ?? byDate.get(pick)!.status}${byDate.get(pick)!.note ? ` · ${byDate.get(pick)!.note}` : ""}` : isWeekend(pick) ? "عطلة نهاية الأسبوع" : "لم يُرصد حضور لهذا اليوم"}</AppText>
+            <AppText color="#6B7F79" style={{ fontSize: 13 }}>{byDate.get(pick) ? `${ATT_LABEL[byDate.get(pick)!.status] ?? byDate.get(pick)!.status}${byDate.get(pick)!.note ? ` · ${byDate.get(pick)!.note}` : ""}` : isWeekend(pick) ? tr("wp9.1031") : tr("wp9.1032")}</AppText>
           </View>
         ) : null}
       </SCard>
       {recent.length ? (
         <>
-          <SSection title="آخر السجلات" />
+          <SSection title={tr("wp9.1033")} />
           {recent.map((r) => {
             const t = TONE[r.status] ?? GREY; const I = t.icon;
             return (
@@ -134,7 +135,7 @@ export const StudentAttendance: React.FC<{ onBack: () => void }> = ({ onBack }) 
   const rows = q.data?.rows ?? [];
   return (
     <View style={st.flex}>
-      <SSubBar title="الحضور والغياب" subtitle={`${MONTHS[ym.m]} ${ym.y}${profile?.section ? ` · ${profile.section}` : ""}`} onBack={onBack} />
+      <SSubBar title={tr("wp9.1034")} subtitle={`${MONTHS[ym.m]} ${ym.y}${profile?.section ? ` · ${profile.section}` : ""}`} onBack={onBack} />
       <ScrollView style={st.flex} contentContainerStyle={st.content}>
         <DataState loading={q.loading} error={q.error} missing={q.missing} onRetry={q.reload}>
           <AttendanceView ym={ym} rows={rows} today={q.data?.today} pick={pick} onPick={setPick} onMove={(by) => { setPick(null); setYm(shiftMonth(ym.y, ym.m, by)); }} />

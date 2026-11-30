@@ -14,8 +14,9 @@ import { useAuth } from "../../../hooks/useAuth";
 import { useLoad } from "../../../hooks/useLoad";
 import { hrMe, pdHours, type PdHourRow } from "../../../api/staff-hr-a";
 import { HrGate, Hint, PickField, ShareText, Tiles, ltr } from "./kit";
+import { t as tr } from "../../../i18n";
 
-const MODE: Record<string, string> = { in_person: "حضوري", virtual: "عن بعد", hybrid: "مدمج" };
+const MODE: Record<string, string> = { get in_person() { return tr("wp9.832"); }, get virtual() { return tr("wp9.833"); }, get hybrid() { return tr("wp9.834"); } };
 const dayR = (s: string) => new Date(s).toLocaleDateString("en-CA", { timeZone: "Asia/Riyadh" });
 const tm = (s: string) => new Date(s).toLocaleTimeString("ar-SA-u-nu-latn", { timeZone: "Asia/Riyadh", hour: "2-digit", minute: "2-digit" });
 
@@ -34,15 +35,15 @@ export const StaffHrTraining: React.FC<{ onBack: () => void }> = ({ onBack }) =>
   const org = active?.orgId ?? "";
   const me = useLoad(() => hrMe(org), [org]);
   return (
-    <SSubPage title="التدريب والتطوير" subtitle="البرامج التدريبية وإدارة المدربين الضيوف" onBack={onBack} refreshing={me.loading} onRefresh={me.reload}>
+    <SSubPage title={tr("wp9.835")} subtitle={tr("wp9.836")} onBack={onBack} refreshing={me.loading} onRefresh={me.reload}>
       <HrGate loading={me.loading && !me.data} missing={!me.loading && !me.data} error={me.error} onRetry={me.reload} locked={!!me.data && !me.data.enabled}>
-        <SSection title="المتاح الآن" />
-        <StaffRow icon={GraduationCap} tone="blue" title="نظام التقييم الشامل" lines={["نتائج التقييم والزيارات الصفية تحدد احتياجات التطوير."]} />
-        <StaffRow icon={GraduationCap} tone="violet" title="تقييم الأداء الوظيفي" lines={["دورات تقييم الأداء ونماذجها."]} />
-        <SSection title="ساعات التطوير المهني الموثقة" />
+        <SSection title={tr("wp9.837")} />
+        <StaffRow icon={GraduationCap} tone="blue" title={tr("wp9.838")} lines={[tr("wp9.839")]} />
+        <StaffRow icon={GraduationCap} tone="violet" title={tr("wp9.840")} lines={[tr("wp9.841")]} />
+        <SSection title={tr("wp9.842")} />
         <PdHours org={org} />
-        <SSection title="المرحلة التالية" />
-        <DataState empty emptyTitle="البرامج التدريبية والمدربون الضيوف لم تُبنَ بعد" emptyHint="سيُضاف هنا: البرامج التدريبية وتسجيل الحضور، وسجل المدربين الضيوف وزياراتهم. لا توجد بيانات تدريب حاليًا." />
+        <SSection title={tr("wp9.843")} />
+        <DataState empty emptyTitle={tr("wp9.844")} emptyHint={tr("wp9.845")} />
       </HrGate>
     </SSubPage>
   );
@@ -65,28 +66,28 @@ function PdHours({ org }: { org: string }) {
   const sumH = Math.round(totals.reduce((a, b) => a + b.hours, 0) * 100) / 100;
   return (
     <>
-      <DateField label="من" value={from} onChange={setFrom} max={to} />
-      <DateField label="إلى" value={to} onChange={setTo} min={from} />
-      <PickField label="الفرع" value={school} onChange={setSchool} options={[{ value: "", label: "كل الفروع المتاحة" }, ...(r.data?.schools ?? []).map((s) => ({ value: s.id, label: s.name }))]} />
-      <PickField label="البرنامج" value={prog} onChange={setProg} options={[{ value: "", label: "كل البرامج" }, ...programs.map(([value, label]) => ({ value, label }))]} />
-      <TextField label="المعلم" value={q} onChangeText={setQ} />
-      <SChips label="العرض" value={view} onChange={setView} items={[{ key: "sum", label: "إجمالي المعلمين" }, { key: "rows", label: "الجلسات" }]} />
-      {bad ? <Hint tone="danger">تاريخ البداية يجب أن يسبق تاريخ النهاية.</Hint>
-        : r.data?.denied ? <DataState empty emptyTitle="لا تملك صلاحية عرض الساعات" emptyHint="تظهر لمن لديه صلاحية عرض الموارد البشرية في الفرع." />
+      <DateField label={tr("wp9.253")} value={from} onChange={setFrom} max={to} />
+      <DateField label={tr("wp9.254")} value={to} onChange={setTo} min={from} />
+      <PickField label={tr("wp9.80")} value={school} onChange={setSchool} options={[{ value: "", label: tr("wp9.846") }, ...(r.data?.schools ?? []).map((s) => ({ value: s.id, label: s.name }))]} />
+      <PickField label={tr("wp9.847")} value={prog} onChange={setProg} options={[{ value: "", label: tr("wp9.848") }, ...programs.map(([value, label]) => ({ value, label }))]} />
+      <TextField label={tr("wp9.849")} value={q} onChangeText={setQ} />
+      <SChips label={tr("wp9.850")} value={view} onChange={setView} items={[{ key: "sum", label: tr("wp9.851") }, { key: "rows", label: tr("wp9.852") }]} />
+      {bad ? <Hint tone="danger">{tr("wp9.1186")}</Hint>
+        : r.data?.denied ? <DataState empty emptyTitle={tr("wp9.853")} emptyHint={tr("wp9.854")} />
        
         : r.loading && !r.data ? <DataState loading />
         : r.error ? <DataState error onRetry={r.reload} />
-        : !rows.length ? <DataState empty emptyTitle="لا توجد ساعات موثقة في هذه الفترة" emptyHint="لا يعني ذلك عدم مشاركة المعلم؛ تظهر هنا الجلسات التي ثبت حضورها فقط." />
+        : !rows.length ? <DataState empty emptyTitle={tr("wp9.855")} emptyHint={tr("wp9.856")} />
         : (
           <>
-            <ShareText title={view === "sum" ? "ساعات التطوير المهني الموثقة: إجمالي المعلمين" : "ساعات التطوير المهني الموثقة: الجلسات"} header={view === "sum" ? ["المعلم", "الفرع", "البرامج", "الجلسات", "الساعات"] : ["المعلم", "الفرع", "البرنامج", "التاريخ", "الساعات"]} rows={view === "sum" ? totals.map((x) => [x.name, x.school, x.programs.size, x.sessions, x.hours]) : rows.map((x) => [x.name, x.school, x.program, dayR(x.starts_at), Number(x.hours)])} />
-            <Tiles onPick={() => undefined} items={[{ key: "t", label: "المعلمون", n: totals.length }, { key: "s", label: "جلسات محضورة", n: totals.reduce((a, b) => a + b.sessions, 0) }, { key: "h", label: "الساعات الفعلية", n: sumH }]} />
+            <ShareText title={view === "sum" ? tr("wp9.857") : tr("wp9.858")} header={view === "sum" ? [tr("wp9.849"), tr("wp9.80"), tr("wp9.859"), tr("wp9.852"), tr("wp9.860")] : [tr("wp9.849"), tr("wp9.80"), tr("wp9.847"), tr("wp9.861"), tr("wp9.860")]} rows={view === "sum" ? totals.map((x) => [x.name, x.school, x.programs.size, x.sessions, x.hours]) : rows.map((x) => [x.name, x.school, x.program, dayR(x.starts_at), Number(x.hours)])} />
+            <Tiles onPick={() => undefined} items={[{ key: "t", label: tr("wp9.664"), n: totals.length }, { key: "s", label: tr("wp9.862"), n: totals.reduce((a, b) => a + b.sessions, 0) }, { key: "h", label: tr("wp9.863"), n: sumH }]} />
             {view === "sum" ? (
-              <StaffList loading={false} error={false} onRetry={r.reload} rows={totals} emptyTitle="لا توجد بيانات" render={(x) => <StaffRow key={x.user_id} icon={GraduationCap} tone="mint" title={x.name} lines={[x.school, `${x.programs.size} برنامج · ${x.sessions} جلسة · ${ltr(x.hours)} ساعة`]} />} />
+              <StaffList loading={false} error={false} onRetry={r.reload} rows={totals} emptyTitle={tr("wp9.864")} render={(x) => <StaffRow key={x.user_id} icon={GraduationCap} tone="mint" title={x.name} lines={[x.school, tr("wp9.865", { p0: x.programs.size, p1: x.sessions, p2: ltr(x.hours) })]} />} />
             ) : (
-              <StaffList loading={false} error={false} onRetry={r.reload} rows={rows} emptyTitle="لا توجد بيانات" render={(x) => <StaffRow key={x.session_id + x.user_id} icon={GraduationCap} tone="blue" title={x.name} lines={[`${x.program} · ${MODE[x.mode] ?? x.mode}`, `${x.school} · ${ltr(dayR(x.starts_at))} ${ltr(tm(x.starts_at))} - ${ltr(tm(x.ends_at))} · ${ltr(Number(x.hours))} ساعة`]} />} />
+              <StaffList loading={false} error={false} onRetry={r.reload} rows={rows} emptyTitle={tr("wp9.864")} render={(x) => <StaffRow key={x.session_id + x.user_id} icon={GraduationCap} tone="blue" title={x.name} lines={[`${x.program} · ${MODE[x.mode] ?? x.mode}`, tr("wp9.866", { p0: x.school, p1: ltr(dayR(x.starts_at)), p2: ltr(tm(x.starts_at)), p3: ltr(tm(x.ends_at)), p4: ltr(Number(x.hours)) })]} />} />
             )}
-            <Hint>تُحسب الساعات من الجلسات التي ثبت حضورها فقط، وكل جلسة مرة واحدة. لا تتضمن ملاحظات إشرافية، ولا تحل محل سجل التدريب الإداري.</Hint>
+            <Hint>{tr("wp9.1187")}</Hint>
           </>
         )}
     </>

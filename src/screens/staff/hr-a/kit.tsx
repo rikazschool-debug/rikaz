@@ -8,6 +8,7 @@ import { AppText, Notice } from "../../../components/ui";
 import { ChevronDown } from "../../../lib/icons";
 import { T } from "../../../theme/teacher";
 import { StaffActions, StaffBtn } from "../../../components/staff/StaffKit";
+import { t as tr } from "../../../i18n";
 
 /** عزل الأرقام والجوال والهوية داخل نص عربي. */
 export const ltr = (s: string | number | null | undefined) => (s === null || s === undefined || s === "" ? "—" : `\u2066${s}\u2069`);
@@ -23,8 +24,8 @@ export function PickField({ label, value, options, onChange, placeholder }: { la
   return (
     <View style={{ gap: 6 }}>
       <AppText variant="label" color="#0F2A25">{label}</AppText>
-      <Pressable accessibilityRole="button" accessibilityLabel={`${label}: ${cur?.label ?? "اختر"}`} onPress={() => choose(label, options.map((o) => o.value), onChange, labelOf, value)} style={st.pick}>
-        <AppText weight="semibold" color={cur ? "#0F2A25" : "#8A9697"} style={{ flex: 1, fontSize: 14 }} numberOfLines={1}>{cur?.label ?? placeholder ?? "اختر"}</AppText>
+      <Pressable accessibilityRole="button" accessibilityLabel={tr("wp9.999", { p0: label, p1: cur?.label ?? tr("wp9.406") })} onPress={() => choose(label, options.map((o) => o.value), onChange, labelOf, value)} style={st.pick}>
+        <AppText weight="semibold" color={cur ? "#0F2A25" : "#8A9697"} style={{ flex: 1, fontSize: 14 }} numberOfLines={1}>{cur?.label ?? placeholder ?? tr("wp9.406")}</AppText>
         <ChevronDown size={18} color="#0F5145" />
       </Pressable>
       {node}
@@ -56,12 +57,12 @@ export const Tiles: React.FC<{ items: { key: string; label: string; n: number; w
 export function HrGate({ loading, error, onRetry, locked, forbidden, lockedHint, missing, children }: { loading: boolean; error: boolean; onRetry: () => void; missing?: boolean; locked?: boolean; forbidden?: boolean; lockedHint?: string; children: React.ReactNode }) {
   if (loading) return <DataState loading />;
   if (error || missing) return <DataState error onRetry={onRetry} />;
-  if (locked) return <DataState empty emptyTitle="هذا القسم غير مفعّل" emptyHint={lockedHint ?? "يفعّله مالك المؤسسة."} />;
-  if (forbidden) return <DataState empty emptyTitle="لا تملك صلاحية هذا القسم" emptyHint="تُمنح الصلاحية من مالك المؤسسة." />;
+  if (locked) return <DataState empty emptyTitle={tr("wp9.1000")} emptyHint={lockedHint ?? tr("wp9.682")} />;
+  if (forbidden) return <DataState empty emptyTitle={tr("wp9.683")} emptyHint={tr("wp9.684")} />;
   return <>{children}</>;
 }
 
-export const ViewOnly: React.FC = () => <Notice tone="info">عرض فقط</Notice>;
+export const ViewOnly: React.FC = () => <Notice tone="info">{tr("wp9.1189")}</Notice>;
 
 /** بطاقة نموذج: عنوان وحقول وأزرار. */
 export const FormCard: React.FC<{ title: string; hint?: string; children: React.ReactNode; actions?: React.ReactNode }> = ({ title, hint, children, actions }) => (
@@ -88,7 +89,7 @@ export const Hint: React.FC<{ children: React.ReactNode; tone?: "warn" | "danger
 );
 
 /** سجل الإجراءات: سطر لكل حدث. */
-export const EventLog: React.FC<{ title?: string; rows: { at: string; label: string; by?: string | null; reason?: string | null }[] }> = ({ title = "سجل الإجراءات", rows }) =>
+export const EventLog: React.FC<{ title?: string; rows: { at: string; label: string; by?: string | null; reason?: string | null }[] }> = ({ title = tr("wp9.1001"), rows }) =>
   rows.length ? (
     <SCard>
       <View style={{ gap: 6 }}>
@@ -102,10 +103,10 @@ export const Badge = SBadge;
 export { StaffBtn };
 
 /** زوج أزرار حفظ/إلغاء. */
-export const SaveCancel: React.FC<{ onSave: () => void; onCancel: () => void; busy?: boolean; saveLabel?: string; disabled?: boolean }> = ({ onSave, onCancel, busy, saveLabel = "حفظ", disabled }) => (
+export const SaveCancel: React.FC<{ onSave: () => void; onCancel: () => void; busy?: boolean; saveLabel?: string; disabled?: boolean }> = ({ onSave, onCancel, busy, saveLabel = tr("wp9.494"), disabled }) => (
   <>
     <StaffBtn title={saveLabel} onPress={onSave} disabled={busy || disabled} />
-    <StaffBtn title="إلغاء" variant="secondary" onPress={onCancel} disabled={busy} />
+    <StaffBtn title={tr("wp9.217")} variant="secondary" onPress={onCancel} disabled={busy} />
   </>
 );
 
@@ -120,7 +121,7 @@ const st = StyleSheet.create({
 });
 
 /** تصدير جدول (Excel / PDF / CSV) عبر ورقة اختيار الصيغة؛ نفس الأعمدة والبيانات كتصدير الويب. */
-export const ShareText: React.FC<{ title: string; header: string[]; rows: (string | number | null | undefined)[][]; label?: string }> = ({ title, header, rows, label = "تصدير القائمة" }) => {
+export const ShareText: React.FC<{ title: string; header: string[]; rows: (string | number | null | undefined)[][]; label?: string }> = ({ title, header, rows, label = tr("wp9.1002") }) => {
   const { exportTable, node } = useExport();
   if (!rows.length) return null;
   const clean = rows.map((r) => r.map((v) => (v === null || v === undefined || v === "" ? "-" : v)));

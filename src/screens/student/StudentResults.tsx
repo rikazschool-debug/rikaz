@@ -10,6 +10,7 @@ import { itemValue, schoolDate, type ResultRow } from "../../lib/studentData";
 import { subjectStyle } from "../../lib/subjectStyle";
 import { useStudentQuery } from "./useStudentData";
 import { S } from "../../theme/student";
+import { t as tr } from "../../i18n";
 
 const pct = (r: ResultRow) => (r.total != null && r.max_total ? (r.total / r.max_total) * 100 : null);
 const one = (n: number) => (Math.round(n * 10) / 10).toString();
@@ -23,18 +24,18 @@ export const ResultsView: React.FC<{ rows: ResultRow[]; periods: string[]; perio
   const needs = low != null && pct(low)! < 60;
   return (
     <>
-      {periods.length > 1 ? <SPillTabs label="الفترة" value={period} onChange={onPeriod} items={periods.map((p) => ({ key: p, label: p }))} /> : null}
+      {periods.length > 1 ? <SPillTabs label={tr("wp9.1071")} value={period} onChange={onPeriod} items={periods.map((p) => ({ key: p, label: p }))} /> : null}
       <FadeIn key={period}>
         <View style={st.gap}>
           {avg != null ? (
             <View style={st.hero}>
               <View style={st.ring}>
                 <AppText weight="extrabold" color="#0F5145" style={st.ringNum}>{`${one(avg)}%`}</AppText>
-                <AppText color="#4B635C" style={st.ringLbl}>المعدل</AppText>
+                <AppText color="#4B635C" style={st.ringLbl}>{tr("wp9.1195")}</AppText>
               </View>
               <View style={st.heroText}>
-                <AppText weight="bold" color="#4B635C" style={{ fontSize: 15, lineHeight: 22 }}>المعدل العام</AppText>
-                <View style={st.countPill}><AppText weight="bold" color="#0F2A25" style={{ fontSize: 13, lineHeight: 20 }}>{`${scored.length} مواد`}</AppText></View>
+                <AppText weight="bold" color="#4B635C" style={{ fontSize: 15, lineHeight: 22 }}>{tr("wp9.1196")}</AppText>
+                <View style={st.countPill}><AppText weight="bold" color="#0F2A25" style={{ fontSize: 13, lineHeight: 20 }}>{tr("wp9.1072", { p0: scored.length })}</AppText></View>
               </View>
             </View>
           ) : null}
@@ -42,15 +43,15 @@ export const ResultsView: React.FC<{ rows: ResultRow[]; periods: string[]; perio
             <View style={st.pair}>
               <View style={st.mini}>
                 <View style={[st.miniIcon, { backgroundColor: "#DDF1EB" }]}><BarChart3 size={22} color="#1B9E78" /></View>
-                <View style={st.flex}><AppText color="#6B7F79" style={st.miniLbl}>أعلى مادة</AppText><AppText weight="extrabold" color="#0F2A25" numberOfLines={1} style={st.miniVal}>{`${top.subject_name} ${one(pct(top)!)}`}</AppText></View>
+                <View style={st.flex}><AppText color="#6B7F79" style={st.miniLbl}>{tr("wp9.1197")}</AppText><AppText weight="extrabold" color="#0F2A25" numberOfLines={1} style={st.miniVal}>{`${top.subject_name} ${one(pct(top)!)}`}</AppText></View>
               </View>
               <View style={st.mini}>
                 <View style={[st.miniIcon, { backgroundColor: "#FDEFD9" }]}><AlertTriangle size={22} color="#D9822B" /></View>
-                <View style={st.flex}><AppText color="#6B7F79" style={st.miniLbl}>{needs ? "تحتاج متابعة" : "أقل مادة"}</AppText><AppText weight="extrabold" color="#0F2A25" numberOfLines={1} style={st.miniVal}>{`${low.subject_name} ${one(pct(low)!)}`}</AppText></View>
+                <View style={st.flex}><AppText color="#6B7F79" style={st.miniLbl}>{needs ? tr("wp9.1073") : tr("wp9.1074")}</AppText><AppText weight="extrabold" color="#0F2A25" numberOfLines={1} style={st.miniVal}>{`${low.subject_name} ${one(pct(low)!)}`}</AppText></View>
               </View>
             </View>
           ) : null}
-          <SSection title="نتائج المواد" />
+          <SSection title={tr("wp9.1075")} />
           {rows.map((r) => {
             const p = pct(r);
             const sty = subjectStyle(r.subject_name);
@@ -62,13 +63,13 @@ export const ResultsView: React.FC<{ rows: ResultRow[]; periods: string[]; perio
                   <View style={[st.chip, { backgroundColor: sty.bg }]}><Icon size={26} color={sty.fg} /></View>
                   <View style={st.flex}>
                     <AppText weight="extrabold" color="#0F2A25" numberOfLines={2} style={st.name}>{r.subject_name}</AppText>
-                    <AppText color="#6B7F79" numberOfLines={1} style={st.sub}>{`نُشرت ${schoolDate(r.published_at)}${r.version > 1 ? ` · محدّثة (${r.version})` : ""}`}</AppText>
+                    <AppText color="#6B7F79" numberOfLines={1} style={st.sub}>{tr("wp9.1076", { p0: schoolDate(r.published_at), p1: r.version > 1 ? tr("wp9.1247", { p0: r.version }) : "" })}</AppText>
                   </View>
                   {r.total != null ? (
                     <AppText weight="extrabold" color="#0F5145" style={st.score}>
                       {String(r.total)}<AppText weight="bold" color="#6B7F79" style={st.max}>{`/${r.max_total}`}</AppText>
                     </AppText>
-                  ) : <AppText color="#6B7F79" style={st.sub}>غير مكتمل</AppText>}
+                  ) : <AppText color="#6B7F79" style={st.sub}>{tr("wp9.1198")}</AppText>}
                 </View>
                 {p != null ? (
                   <View style={st.track}><View style={[st.fill, { width: `${Math.min(100, Math.max(2, p))}%`, backgroundColor: isLow ? "#E59225" : "#1BA672" }]} /></View>
@@ -79,7 +80,7 @@ export const ResultsView: React.FC<{ rows: ResultRow[]; periods: string[]; perio
                     <AppText weight="bold" color="#0F2A25" style={{ fontSize: 14 }}>{itemValue(i)}</AppText>
                   </View>
                 ))}
-                {r.note ? <AppText style={st.note} color="#0F2A25">{`ملاحظة المعلم: ${r.note}`}</AppText> : null}
+                {r.note ? <AppText style={st.note} color="#0F2A25">{tr("wp9.1077", { p0: r.note })}</AppText> : null}
                 {r.change_note ? <AppText color="#6B7F79" style={st.sub}>{r.change_note}</AppText> : null}
               </SCard>
             );
@@ -100,9 +101,9 @@ export const StudentResults: React.FC<{ onBack: () => void }> = ({ onBack }) => 
   const rows = all.filter((r) => !period || r.period_name === period);
   return (
     <View style={st.flex}>
-      <SSubBar title="الدرجات والنتائج" subtitle={period ? `${period} · المنشورة فقط` : "المنشورة فقط"} onBack={onBack} />
+      <SSubBar title={tr("wp9.1078")} subtitle={period ? tr("wp9.1079", { p0: period }) : tr("wp9.1080")} onBack={onBack} />
       <ScrollView style={st.flex} contentContainerStyle={st.content}>
-        <DataState loading={q.loading} error={q.error} missing={q.missing} empty={!rows.length} emptyTitle="لا توجد نتائج منشورة بعد" emptyHint="تظهر النتيجة بعد اعتمادها ونشرها من إدارة المدرسة." onRetry={q.reload}>
+        <DataState loading={q.loading} error={q.error} missing={q.missing} empty={!rows.length} emptyTitle={tr("wp9.1081")} emptyHint={tr("wp9.1082")} onRetry={q.reload}>
           <ResultsView rows={rows} periods={periods} period={period} onPeriod={setPicked} />
         </DataState>
       </ScrollView>

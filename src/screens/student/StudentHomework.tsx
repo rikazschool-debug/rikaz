@@ -9,8 +9,9 @@ import { byKind, groupHomework, SUB_STATUS, type HomeworkRow, type HwGroup } fro
 import { subjectStyle } from "../../lib/subjectStyle";
 import { useStudentQuery, useStudentScope } from "./useStudentData";
 import { HomeworkDetail } from "../shared/HomeworkDetail";
+import { t as tr } from "../../i18n";
 const SECTIONS: { key: HwGroup; title: string }[] = [
-  { key: "due", title: "مطلوب" }, { key: "late", title: "فات موعده" }, { key: "returned", title: "معاد للاستكمال" }, { key: "done", title: "تم تسليمها" },
+  { key: "due", get title() { return tr("wp9.368"); } }, { key: "late", get title() { return tr("wp9.1035"); } }, { key: "returned", get title() { return tr("wp9.1036"); } }, { key: "done", get title() { return tr("wp9.1037"); } },
 ];
 const PILL: Record<string, { bg: string; fg: string }> = {
   none: { bg: "#FDEBD3", fg: "#C46A0A" }, draft: { bg: "#E3ECFF", fg: "#2F5BD3" }, returned: { bg: "#FBE0E0", fg: "#D43D3D" },
@@ -31,18 +32,18 @@ export const HomeworkListView: React.FC<{ rows: HomeworkRow[]; tab: Tab; onTab: 
   const next = [...groups.due].sort((a, b) => (a.effective_due < b.effective_due ? -1 : 1))[0];
   return (
     <>
-      <SPillTabs label="النوع" value={tab} onChange={onTab} items={[{ key: "all", label: "الكل" }, { key: "homework", label: "الواجبات" }, { key: "test", label: "الاختبارات" }]} />
+      <SPillTabs label={tr("wp9.244")} value={tab} onChange={onTab} items={[{ key: "all", label: tr("wp9.1038") }, { key: "homework", label: tr("wp9.1039") }, { key: "test", label: tr("wp9.1040") }]} />
       {next ? (
         <Pressable accessibilityRole="button" accessibilityLabel={next.title} onPress={() => onOpen(next.id)} style={st.hero}>
           <View style={st.heroIcon}><ClipboardCheck size={30} color="#0F5145" /></View>
           <View style={st.flex}>
-            <AppText color="#4B635C" style={{ fontSize: 13, lineHeight: 20 }}>{next.kind === "test" ? "الاختبار القادم" : "المطلوب قريباً"}</AppText>
+            <AppText color="#4B635C" style={{ fontSize: 13, lineHeight: 20 }}>{next.kind === "test" ? tr("wp9.1041") : tr("wp9.1042")}</AppText>
             <AppText weight="extrabold" color="#0F2A25" numberOfLines={2} style={{ fontSize: 19, lineHeight: 28 }}>{next.title}</AppText>
             <AppText color="#6B7F79" style={{ fontSize: 13, lineHeight: 20 }}>{when(next.effective_due)}</AppText>
           </View>
         </Pressable>
       ) : null}
-      {!shown.length ? <View style={st.empty}><AppText weight="bold" color="#0F2A25" align="center">{tab === "test" ? "لا توجد اختبارات هنا" : tab === "homework" ? "لا توجد واجبات هنا" : "لا توجد واجبات أو اختبارات"}</AppText></View> : null}
+      {!shown.length ? <View style={st.empty}><AppText weight="bold" color="#0F2A25" align="center">{tab === "test" ? tr("wp9.1043") : tab === "homework" ? tr("wp9.1044") : tr("wp9.1045")}</AppText></View> : null}
       {SECTIONS.map((g) => groups[g.key].length ? (
         <View key={g.key} style={st.gap}>
           <SSection title={g.title} />
@@ -50,8 +51,8 @@ export const HomeworkListView: React.FC<{ rows: HomeworkRow[]; tab: Tab; onTab: 
             const sty = subjectStyle(r.subject, "homework");
             const Icon = r.kind === "test" ? PencilLine : sty.icon;
             const bg = r.kind === "test" ? "#FDEBD3" : sty.bg; const fg = r.kind === "test" ? "#C46A0A" : sty.fg;
-            const pillLabel = r.sub_status === "none" ? "جديد" : r.sub_status === "draft" ? "قيد العمل" : SUB_STATUS[r.sub_status] ?? r.sub_status;
-            const pill = r.kind === "test" && ["none", "draft"].includes(r.sub_status) ? { label: "اختبار", bg: "#EDE4FB", fg: "#7A3FD6" } : { label: pillLabel, ...(PILL[r.sub_status] ?? PILL.none!) };
+            const pillLabel = r.sub_status === "none" ? tr("wp9.1046") : r.sub_status === "draft" ? tr("wp9.1047") : SUB_STATUS[r.sub_status] ?? r.sub_status;
+            const pill = r.kind === "test" && ["none", "draft"].includes(r.sub_status) ? { label: tr("wp9.1048"), bg: "#EDE4FB", fg: "#7A3FD6" } : { label: pillLabel, ...(PILL[r.sub_status] ?? PILL.none!) };
             return (
               <SCard key={r.id} onPress={() => onOpen(r.id)} label={r.title} style={st.card}>
                 <View style={st.head}>
@@ -66,12 +67,12 @@ export const HomeworkListView: React.FC<{ rows: HomeworkRow[]; tab: Tab; onTab: 
                 <View style={st.foot}>
                   <View style={st.dateRow}>
                     <CalendarDays size={18} color="#6B7F79" />
-                    <AppText color="#6B7F79" style={{ fontSize: 13.5, lineHeight: 20 }}>{`${["done"].includes(g.key) ? "سُلّم" : "التسليم"}: ${whenDay(r.effective_due)}${r.effective_due !== r.due_at ? " (ممدد)" : ""}`}</AppText>
+                    <AppText color="#6B7F79" style={{ fontSize: 13.5, lineHeight: 20 }}>{tr("wp9.1049", { p0: ["done"].includes(g.key) ? tr("wp9.1244") : tr("wp9.1245"), p1: whenDay(r.effective_due), p2: r.effective_due !== r.due_at ? tr("wp9.1246") : "" })}</AppText>
                   </View>
-                  <View style={st.dateRow}><AppText weight="extrabold" color="#0F5145" style={{ fontSize: 14, lineHeight: 20 }}>عرض التفاصيل</AppText><ChevronLeft size={18} color="#0F5145" /></View>
+                  <View style={st.dateRow}><AppText weight="extrabold" color="#0F5145" style={{ fontSize: 14, lineHeight: 20 }}>{tr("wp9.50")}</AppText><ChevronLeft size={18} color="#0F5145" /></View>
                 </View>
-                {r.last_late ? <AppText color="#D43D3D" style={st.sub}>سُلّم متأخرًا</AppText> : null}
-                {r.removed ? <AppText color="#6B7F79" style={st.sub}>انتقلت من الشعبة؛ يبقى للاطلاع فقط</AppText> : null}
+                {r.last_late ? <AppText color="#D43D3D" style={st.sub}>{tr("wp9.1191")}</AppText> : null}
+                {r.removed ? <AppText color="#6B7F79" style={st.sub}>{tr("wp9.1192")}</AppText> : null}
               </SCard>
             );
           })}
@@ -92,7 +93,7 @@ export const StudentHomework: React.FC<{ onBack: () => void }> = ({ onBack }) =>
   const dueCount = groupHomework(q.data ?? [], now).due.length;
   return (
     <View style={st.flex}>
-      <SSubBar title="الواجبات والاختبارات" subtitle={`${dueCount} مطلوبة هذا الأسبوع`} onBack={onBack} />
+      <SSubBar title={tr("wp9.1050")} subtitle={tr("wp9.1051", { p0: dueCount })} onBack={onBack} />
       <ScrollView style={st.flex} contentContainerStyle={st.content}>
         <DataState loading={q.loading} error={q.error} missing={q.missing} onRetry={q.reload}>
           <HomeworkListView rows={q.data ?? []} tab={tab} onTab={setTab} now={now} onOpen={setOpen} />

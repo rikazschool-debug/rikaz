@@ -17,11 +17,12 @@ import { useLoad } from "../../../hooks/useLoad";
 import { hrCan } from "../../../lib/staffCaps.hr-a";
 import { docCaps, docFileUrl, docGet, docList, docReview, docTypeSave, docTypes, docUpload, hrEmployees, type DocCaps, type DocRow, type DocType, type DocVersion } from "../../../api/staff-hr-a";
 import { EventLog, FormCard, HrGate, Hint, PickField, SaveCancel, Tiles, Toggle, ViewOnly, ltr, day, ShareText } from "./kit";
+import { t as tr } from "../../../i18n";
 
-export const D_STATUS: Record<string, string> = { missing: "مطلوب — لم يُرفع", required: "مطلوب", under_review: "تحت المراجعة", accepted: "مقبول", rejected: "مرفوض — يلزم إعادة الرفع", expired: "منتهٍ" };
-const DV_STATUS: Record<string, string> = { under_review: "تحت المراجعة", accepted: "مقبولة", rejected: "مرفوضة", superseded: "سابقة (استُبدلت)" };
-const D_EVENT: Record<string, string> = { upload: "رفع نسخة", "review:accept": "قبول", "review:reject": "رفض", download: "فتح الملف" };
-const KIND: Record<string, string> = { fixed: "محدد المدة", open: "غير محدد المدة", part_time: "دوام جزئي", temporary: "مؤقت" };
+export const D_STATUS: Record<string, string> = { get missing() { return tr("wp9.367"); }, get required() { return tr("wp9.368"); }, get under_review() { return tr("wp9.369"); }, get accepted() { return tr("wp9.370"); }, get rejected() { return tr("wp9.371"); }, get expired() { return tr("wp9.372"); } };
+const DV_STATUS: Record<string, string> = { get under_review() { return tr("wp9.369"); }, get accepted() { return tr("wp9.373"); }, get rejected() { return tr("wp9.374"); }, get superseded() { return tr("wp9.375"); } };
+const D_EVENT: Record<string, string> = { get upload() { return tr("wp9.376"); }, get "review:accept"() { return tr("wp9.377"); }, get "review:reject"() { return tr("wp9.378"); }, get download() { return tr("wp9.379"); } };
+const KIND: Record<string, string> = { get fixed() { return tr("wp9.196"); }, get open() { return tr("wp9.197"); }, get part_time() { return tr("wp9.198"); }, get temporary() { return tr("wp9.199"); } };
 const TONE: Record<string, StaffTone> = { accepted: "mint", under_review: "amber", missing: "danger", rejected: "danger", expired: "danger" };
 
 type Mode = { t: "list" } | { t: "types" } | { t: "up" } | { t: "one"; id: string };
@@ -33,9 +34,9 @@ export const StaffHrDocuments: React.FC<{ onBack: () => void }> = ({ onBack }) =
   const [mode, setMode] = useState<Mode>({ t: "list" });
   const k = caps.data;
   const can = (a: keyof DocCaps["caps"]) => hrCan(k?.caps[a], perms, "hr_documents", a);
-  const title = mode.t === "types" ? "أنواع المستندات ومتطلباتها" : mode.t === "up" ? "رفع مستند لموظف" : mode.t === "one" ? "تفاصيل المستند" : "مستندات الموظفين";
+  const title = mode.t === "types" ? tr("wp9.380") : mode.t === "up" ? tr("wp9.381") : mode.t === "one" ? tr("wp9.382") : tr("wp9.383");
   return (
-    <SSubPage title={title} subtitle={mode.t === "list" ? "لا تُقبل نسخة إلا من مراجع غير رافعها وغير الموظف نفسه" : undefined} onBack={mode.t === "list" ? onBack : () => setMode({ t: "list" })} refreshing={caps.loading} onRefresh={caps.reload}>
+    <SSubPage title={title} subtitle={mode.t === "list" ? tr("wp9.384") : undefined} onBack={mode.t === "list" ? onBack : () => setMode({ t: "list" })} refreshing={caps.loading} onRefresh={caps.reload}>
       <HrGate loading={caps.loading && !k} missing={!caps.loading && !k} error={caps.error} onRetry={caps.reload} locked={!!k && !k.enabled} forbidden={!!k && k.enabled && !(can("view") || k.types_admin)}>
         {k ? (
           mode.t === "types" ? <TypesEditor org={org} /> :
@@ -62,26 +63,26 @@ function Workspace({ org, k, canView, canUpload, onOpen, onTypes, onUp }: { org:
     <>
       {!canUpload && !k.types_admin ? <ViewOnly /> : null}
       <StaffActions>
-        {k.types_admin ? <Button title="الأنواع والمتطلبات" variant="secondary" onPress={onTypes} /> : null}
-        {canUpload ? <Button title="رفع مستند" onPress={onUp} /> : null}
+        {k.types_admin ? <Button title={tr("wp9.385")} variant="secondary" onPress={onTypes} /> : null}
+        {canUpload ? <Button title={tr("wp9.386")} onPress={onUp} /> : null}
       </StaffActions>
       {canView ? (
         <>
-          <SSearch value={f.q} onChange={(v) => set("q", v)} placeholder="بحث بالاسم أو الرقم الوظيفي" label="بحث في المستندات" />
-          <PickField label="المدرسة" value={f.school} onChange={(v) => set("school", v)} options={[{ value: "", label: "كل المدارس" }, ...k.schools.map((s) => ({ value: s.id, label: s.name }))]} />
-          <PickField label="النوع" value={f.type} onChange={(v) => set("type", v)} options={[{ value: "", label: "كل الأنواع" }, ...(types.data ?? []).map((s) => ({ value: s.id, label: s.name }))]} />
-          <SChips label="الحالة" value={f.status} onChange={(v) => set("status", v)} items={[{ key: "", label: "كل الحالات" }, ...["missing", "under_review", "accepted", "rejected", "expired"].map((s) => ({ key: s, label: D_STATUS[s]! }))]} />
-          <SChips label="قرب الانتهاء" value={f.expiring} onChange={(v) => set("expiring", v)} items={[{ key: "", label: "كل التواريخ" }, { key: "30", label: "خلال 30 يومًا" }, { key: "60", label: "خلال 60 يومًا" }, { key: "90", label: "خلال 90 يومًا" }]} />
+          <SSearch value={f.q} onChange={(v) => set("q", v)} placeholder={tr("wp9.387")} label={tr("wp9.388")} />
+          <PickField label={tr("wp9.141")} value={f.school} onChange={(v) => set("school", v)} options={[{ value: "", label: tr("wp9.241") }, ...k.schools.map((s) => ({ value: s.id, label: s.name }))]} />
+          <PickField label={tr("wp9.244")} value={f.type} onChange={(v) => set("type", v)} options={[{ value: "", label: tr("wp9.245") }, ...(types.data ?? []).map((s) => ({ value: s.id, label: s.name }))]} />
+          <SChips label={tr("wp9.242")} value={f.status} onChange={(v) => set("status", v)} items={[{ key: "", label: tr("wp9.243") }, ...["missing", "under_review", "accepted", "rejected", "expired"].map((s) => ({ key: s, label: D_STATUS[s]! }))]} />
+          <SChips label={tr("wp9.246")} value={f.expiring} onChange={(v) => set("expiring", v)} items={[{ key: "", label: tr("wp9.247") }, { key: "30", label: tr("wp9.248") }, { key: "60", label: tr("wp9.249") }, { key: "90", label: tr("wp9.250") }]} />
           {rows.length ? <Tiles value={f.status} onPick={(s) => set("status", f.status === s ? "" : s)} items={(["missing", "under_review", "rejected", "expired"] as const).map((s) => ({ key: s, label: D_STATUS[s]!, n: kpi(s), warn: true }))} /> : null}
           {upRow ? (
             <UploadForm org={org} type={(types.data ?? []).find((t) => t.id === upRow.type_id)} employeeId={upRow.employee_id} onDone={() => { setUpRow(null); list.reload(); }} onCancel={() => setUpRow(null)} />
           ) : null}
-          {k.caps.export ? <ShareText title="مستندات الموظفين" header={["الموظف", "الرقم", "النوع", "الحالة"]} rows={rows.map((r) => [r.employee, r.employee_no, r.type, r.status])} /> : null}
-          <StaffList loading={list.loading} error={list.error} rows={rows} emptyTitle="لا توجد مستندات مطابقة" onRetry={list.reload} render={(r) => (
+          {k.caps.export ? <ShareText title={tr("wp9.383")} header={[tr("wp9.252"), tr("wp9.389"), tr("wp9.244"), tr("wp9.242")]} rows={rows.map((r) => [r.employee, r.employee_no, r.type, r.status])} /> : null}
+          <StaffList loading={list.loading} error={list.error} rows={rows} emptyTitle={tr("wp9.390")} onRetry={list.reload} render={(r) => (
             <StaffRow key={(r.id ?? "m") + r.employee_id + r.type_id} icon={FileText} tone={TONE[r.status] ?? "muted"} title={r.employee} onPress={r.id ? () => onOpen(r.id!) : undefined}
-              chips={[{ label: D_STATUS[r.status] ?? r.status, tone: TONE[r.status] }, ...(r.confidential ? [{ label: "سري", tone: "violet" as StaffTone }] : [])]}
-              lines={[`${ltr(r.employee_no)}${r.school ? ` · ${r.school}` : ""} · ${r.type}`, r.current?.expires_on ? `ينتهي ${ltr(r.current.expires_on)}` : null]}>
-              {!r.id && canUpload ? <StaffActions><Button title="رفع" variant="secondary" onPress={() => setUpRow(r)} /></StaffActions> : null}
+              chips={[{ label: D_STATUS[r.status] ?? r.status, tone: TONE[r.status] }, ...(r.confidential ? [{ label: tr("wp9.391"), tone: "violet" as StaffTone }] : [])]}
+              lines={[`${ltr(r.employee_no)}${r.school ? ` · ${r.school}` : ""} · ${r.type}`, r.current?.expires_on ? tr("wp9.392", { p0: ltr(r.current.expires_on) }) : null]}>
+              {!r.id && canUpload ? <StaffActions><Button title={tr("wp9.393")} variant="secondary" onPress={() => setUpRow(r)} /></StaffActions> : null}
             </StaffRow>
           )} />
         </>
@@ -104,13 +105,13 @@ function UploadForm({ org, type, employeeId, documentId, initial, onDone, onCanc
   return (
     <>
       {node}
-      <FormCard title={`رفع ${type.name}`} hint="يُحفظ الملف بشكل خاص. لا تستبدل النسخة الجديدة النسخة المقبولة إلا بعد قبولها من مراجع آخر." actions={<SaveCancel onSave={() => run(() => docUpload(org, { ...v, type_id: type.id, employee_id: employeeId, document_id: documentId ?? "" }, file!), "رُفع المستند وأُرسل للمراجعة", onDone)} onCancel={onCancel} busy={busy} saveLabel={busy ? "جارٍ الرفع…" : "رفع وإرسال للمراجعة"} disabled={!ready} />}>
-        <TextField label="العنوان (اختياري)" value={v.title} onChangeText={(x) => setV({ ...v, title: x })} />
-        <TextField label={`رقم المستند${type.needs_number ? " *" : ""}`} value={v.doc_no} onChangeText={(x) => setV({ ...v, doc_no: x })} ltr />
-        <TextField label="جهة الإصدار" value={v.issuer} onChangeText={(x) => setV({ ...v, issuer: x })} />
-        <DateField label="تاريخ الإصدار" value={v.issued_on} onChange={(x) => setV({ ...v, issued_on: x })} />
-        <DateField label={`تاريخ الانتهاء${type.needs_expiry ? " *" : ""}`} value={v.expires_on} onChange={(x) => setV({ ...v, expires_on: x })} />
-        <StaffActions><Button title={file ? `الملف: ${file.name}` : "اختيار الملف (PDF أو صورة أو Word)"} variant="secondary" onPress={pick} /></StaffActions>
+      <FormCard title={tr("wp9.394", { p0: type.name })} hint={tr("wp9.395")} actions={<SaveCancel onSave={() => run(() => docUpload(org, { ...v, type_id: type.id, employee_id: employeeId, document_id: documentId ?? "" }, file!), tr("wp9.396"), onDone)} onCancel={onCancel} busy={busy} saveLabel={busy ? tr("wp9.397") : tr("wp9.398")} disabled={!ready} />}>
+        <TextField label={tr("wp9.399")} value={v.title} onChangeText={(x) => setV({ ...v, title: x })} />
+        <TextField label={tr("wp9.400", { p0: type.needs_number ? " *" : "" })} value={v.doc_no} onChangeText={(x) => setV({ ...v, doc_no: x })} ltr />
+        <TextField label={tr("wp9.401")} value={v.issuer} onChangeText={(x) => setV({ ...v, issuer: x })} />
+        <DateField label={tr("wp9.402")} value={v.issued_on} onChange={(x) => setV({ ...v, issued_on: x })} />
+        <DateField label={tr("wp9.403", { p0: type.needs_expiry ? " *" : "" })} value={v.expires_on} onChange={(x) => setV({ ...v, expires_on: x })} />
+        <StaffActions><Button title={file ? tr("wp9.404", { p0: file.name }) : tr("wp9.405")} variant="secondary" onPress={pick} /></StaffActions>
       </FormCard>
     </>
   );
@@ -124,9 +125,9 @@ function NewUpload({ org, onClose }: { org: string; onClose: () => void }) {
   const act = (types.data ?? []).filter((t) => t.is_active);
   const t = act.find((x) => x.id === type);
   return (
-    <FormCard title="رفع مستند لموظف" actions={emp && t ? undefined : <Button title="إغلاق" variant="secondary" onPress={onClose} />}>
-      {emps.error ? <Hint>لا تملك عرض قائمة الموظفين؛ ارفع من بطاقة المستند المطلوب.</Hint> : <PickField label="الموظف" value={emp} onChange={setEmp} placeholder="اختر" options={(emps.data ?? []).map((e) => ({ value: e.id, label: `${e.full_name} — ${e.employee_no}` }))} />}
-      <PickField label="نوع المستند" value={type} onChange={setType} placeholder="اختر" options={act.map((x) => ({ value: x.id, label: x.name }))} />
+    <FormCard title={tr("wp9.381")} actions={emp && t ? undefined : <Button title={tr("wp9.33")} variant="secondary" onPress={onClose} />}>
+      {emps.error ? <Hint>{tr("wp9.1249")}</Hint> : <PickField label={tr("wp9.252")} value={emp} onChange={setEmp} placeholder={tr("wp9.406")} options={(emps.data ?? []).map((e) => ({ value: e.id, label: `${e.full_name} — ${e.employee_no}` }))} />}
+      <PickField label={tr("wp9.407")} value={type} onChange={setType} placeholder={tr("wp9.406")} options={act.map((x) => ({ value: x.id, label: x.name }))} />
       {emp && t ? <UploadForm org={org} type={t} employeeId={emp} onDone={onClose} onCancel={onClose} /> : null}
     </FormCard>
   );
@@ -144,27 +145,27 @@ function Detail({ id, org }: { id: string; org: string }) {
   const open = async (vid: string) => { try { await Linking.openURL(await docFileUrl(vid)); } catch { /* handled below */ } };
   const decide = (accept: boolean) => async () => {
     if (!pending) return;
-    const r = await ask.askText({ title: accept ? `قبول النسخة ${pending.version}؟ ملاحظة اختيارية` : "سبب الرفض (يظهر للموظف)", label: accept ? "ملاحظة" : "السبب", required: !accept, confirm: accept ? "قبول" : "رفض" });
-    if (r !== null) await run(() => docReview(pending.id, accept ? "accept" : "reject", r || null), "سُجّل القرار", q.reload);
+    const r = await ask.askText({ title: accept ? tr("wp9.408", { p0: pending.version }) : tr("wp9.409"), label: accept ? tr("wp9.410") : tr("wp9.259"), required: !accept, confirm: accept ? tr("wp9.377") : tr("wp9.378") });
+    if (r !== null) await run(() => docReview(pending.id, accept ? "accept" : "reject", r || null), tr("wp9.261"), q.reload);
   };
   return (
     <>
       {node}{ask.node}
-      <StaffRow icon={FileText} tone={TONE[x.status] ?? "muted"} title={`${x.type} — ${x.employee}`} chips={[{ label: D_STATUS[x.status] ?? x.status, tone: TONE[x.status] }, ...(x.confidential ? [{ label: "سري", tone: "violet" as StaffTone }] : [])]}
-        lines={[`${ltr(x.employee_no)}${x.school ? ` · ${x.school}` : ""}${x.contract_no ? ` · العقد ${ltr(x.contract_no)}` : ""}`]} />
+      <StaffRow icon={FileText} tone={TONE[x.status] ?? "muted"} title={`${x.type} — ${x.employee}`} chips={[{ label: D_STATUS[x.status] ?? x.status, tone: TONE[x.status] }, ...(x.confidential ? [{ label: tr("wp9.391"), tone: "violet" as StaffTone }] : [])]}
+        lines={[tr("wp9.146", { p0: ltr(x.employee_no), p1: x.school ? ` · ${x.school}` : "", p2: x.contract_no ? tr("wp9.1222", { p0: ltr(x.contract_no) }) : "" })]} />
       <StaffActions>
-        {x.can.review && pending ? <><Button title={`قبول النسخة ${pending.version}`} disabled={busy} onPress={decide(true)} /><Button title="رفض" variant="secondary" disabled={busy} onPress={decide(false)} /></> : null}
-        {x.can.upload && !pending && !up ? <Button title="رفع نسخة جديدة" variant="secondary" onPress={() => setUp(true)} /> : null}
+        {x.can.review && pending ? <><Button title={tr("wp9.411", { p0: pending.version })} disabled={busy} onPress={decide(true)} /><Button title={tr("wp9.378")} variant="secondary" disabled={busy} onPress={decide(false)} /></> : null}
+        {x.can.upload && !pending && !up ? <Button title={tr("wp9.412")} variant="secondary" onPress={() => setUp(true)} /> : null}
       </StaffActions>
-      {pending && !x.can.review ? <Hint>النسخة {pending.version} تنتظر مراجعة شخص آخر.</Hint> : null}
+      {pending && !x.can.review ? <Hint>{tr("wp9.1134", { p0: pending.version })}</Hint> : null}
       {up ? <UploadForm org={org} type={{ id: x.type_id, name: x.type, needs_number: !!x.needs_number, needs_expiry: !!x.needs_expiry }} initial={x.latest ?? null} employeeId={x.employee_id} documentId={x.id} onDone={() => { setUp(false); q.reload(); }} onCancel={() => setUp(false)} /> : null}
       {x.versions.map((v) => (
-        <StaffRow key={v.id} icon={FileText} tone="muted" title={`النسخة ${v.version}`} chips={[{ label: DV_STATUS[v.status] ?? v.status }]}
-          lines={[[v.title, v.doc_no && `رقم ${ltr(v.doc_no)}`, v.issuer, v.issued_on && `صدر ${ltr(v.issued_on)}`, v.expires_on && `ينتهي ${ltr(v.expires_on)}`].filter(Boolean).join(" · "), `رفعها ${v.uploaded_by ?? "—"} · ${ltr(day(v.uploaded_at))}${v.reviewed_by ? ` · قرار ${v.reviewed_by}` : ""}`, v.review_reason ? `${v.status === "rejected" ? "سبب الرفض: " : "ملاحظة: "}${v.review_reason}` : null]}>
-          {x.can.download && v.has_file ? <StaffActions><Button title={v.file_name ?? "فتح الملف"} variant="secondary" onPress={() => open(v.id)} /></StaffActions> : null}
+        <StaffRow key={v.id} icon={FileText} tone="muted" title={tr("wp9.413", { p0: v.version })} chips={[{ label: DV_STATUS[v.status] ?? v.status }]}
+          lines={[[v.title, v.doc_no && tr("wp9.414", { p0: ltr(v.doc_no) }), v.issuer, v.issued_on && tr("wp9.415", { p0: ltr(v.issued_on) }), v.expires_on && tr("wp9.392", { p0: ltr(v.expires_on) })].filter(Boolean).join(" · "), tr("wp9.416", { p0: v.uploaded_by ?? "—", p1: ltr(day(v.uploaded_at)), p2: v.reviewed_by ? tr("wp9.1223", { p0: v.reviewed_by }) : "" }), v.review_reason ? tr("wp9.51", { p0: v.status === "rejected" ? tr("wp9.1224") : tr("wp9.1225"), p1: v.review_reason }) : null]}>
+          {x.can.download && v.has_file ? <StaffActions><Button title={v.file_name ?? tr("wp9.379")} variant="secondary" onPress={() => open(v.id)} /></StaffActions> : null}
         </StaffRow>
       ))}
-      <EventLog title="سجل التغييرات" rows={(x.events ?? []).map((e) => ({ at: e.at, label: D_EVENT[e.action] ?? e.action, by: e.by, reason: e.reason }))} />
+      <EventLog title={tr("wp9.417")} rows={(x.events ?? []).map((e) => ({ at: e.at, label: D_EVENT[e.action] ?? e.action, by: e.by, reason: e.reason }))} />
     </>
   );
 }
@@ -179,34 +180,34 @@ function TypesEditor({ org }: { org: string }) {
     return (
       <>
         {node}
-        <Hint>المتطلبات يحددها المالك أو المفوض؛ لا توجد أنواع افتراضية. مواعيد التنبيه لكل نوع اختيارية.</Hint>
-        <StaffActions><Button title="نوع جديد" onPress={() => { setE(blank); setDays(""); }} /></StaffActions>
-        <StaffList loading={list.loading} error={list.error} rows={list.data} emptyTitle="لا توجد أنواع" onRetry={list.reload} render={(t) => (
-          <StaffRow key={t.id} icon={FileText} tone={t.is_active === false ? "muted" : "mint"} title={`${t.name}${t.is_active === false ? " (موقوف)" : ""}`}
-            lines={[[t.confidential && "سري", t.required_all ? "مطلوب من الجميع" : t.required_kinds?.length ? `مطلوب لعقود: ${t.required_kinds.map((x) => KIND[x]).join("، ")}` : "اختياري", t.needs_expiry && "له تاريخ انتهاء", t.alert_days?.length ? `تنبيه قبل ${t.alert_days.join("، ")} يومًا` : ""].filter(Boolean).join(" · ")]}>
-            <StaffActions><Button title="تعديل" variant="secondary" onPress={() => { setE(t); setDays((t.alert_days ?? []).join(", ")); }} /></StaffActions>
+        <Hint>{tr("wp9.1136")}</Hint>
+        <StaffActions><Button title={tr("wp9.418")} onPress={() => { setE(blank); setDays(""); }} /></StaffActions>
+        <StaffList loading={list.loading} error={list.error} rows={list.data} emptyTitle={tr("wp9.419")} onRetry={list.reload} render={(t) => (
+          <StaffRow key={t.id} icon={FileText} tone={t.is_active === false ? "muted" : "mint"} title={tr("wp9.51", { p0: t.name, p1: t.is_active === false ? tr("wp9.1226") : "" })}
+            lines={[[t.confidential && tr("wp9.391"), t.required_all ? tr("wp9.420") : t.required_kinds?.length ? tr("wp9.421", { p0: t.required_kinds.map((x) => KIND[x]).join(tr("wp9.144")) }) : tr("wp9.422"), t.needs_expiry && tr("wp9.423"), t.alert_days?.length ? tr("wp9.424", { p0: t.alert_days.join(tr("wp9.144")) }) : ""].filter(Boolean).join(" · ")]}>
+            <StaffActions><Button title={tr("wp9.278")} variant="secondary" onPress={() => { setE(t); setDays((t.alert_days ?? []).join(", ")); }} /></StaffActions>
           </StaffRow>
         )} />
       </>
     );
   }
-  const sv = () => run(() => docTypeSave(org, e.id || null, { ...e, alert_days: days.split(/[,،\s]+/).filter(Boolean).map(Number) }), "حُفظ النوع", () => { setE(null); list.reload(); });
+  const sv = () => run(() => docTypeSave(org, e.id || null, { ...e, alert_days: days.split(/[,،\s]+/).filter(Boolean).map(Number) }), tr("wp9.425"), () => { setE(null); list.reload(); });
   const kinds = e.required_kinds ?? [];
   return (
     <>
       {node}
-      <FormCard title={e.id ? "تعديل النوع" : "نوع جديد"} actions={<SaveCancel onSave={sv} onCancel={() => setE(null)} busy={busy} disabled={!e.name.trim()} />}>
-        <TextField label="اسم النوع" value={e.name} onChangeText={(x) => setE({ ...e, name: x })} />
-        <Toggle label="سري (يحتاج صلاحية المستندات السرية)" value={!!e.confidential} onChange={(v) => setE({ ...e, confidential: v })} />
-        <Toggle label="رقم المستند مطلوب" value={e.needs_number} onChange={(v) => setE({ ...e, needs_number: v })} />
-        <Toggle label="له تاريخ انتهاء" value={e.needs_expiry} onChange={(v) => setE({ ...e, needs_expiry: v })} />
-        <Toggle label="يرفعه الموظف من خدماته" value={!!e.employee_upload} onChange={(v) => setE({ ...e, employee_upload: v })} />
-        <Toggle label="مطلوب من كل الموظفين" value={!!e.required_all} onChange={(v) => setE({ ...e, required_all: v })} />
-        {e.id ? <Toggle label="مفعّل" value={e.is_active !== false} onChange={(v) => setE({ ...e, is_active: v })} /> : null}
+      <FormCard title={e.id ? tr("wp9.426") : tr("wp9.418")} actions={<SaveCancel onSave={sv} onCancel={() => setE(null)} busy={busy} disabled={!e.name.trim()} />}>
+        <TextField label={tr("wp9.427")} value={e.name} onChangeText={(x) => setE({ ...e, name: x })} />
+        <Toggle label={tr("wp9.428")} value={!!e.confidential} onChange={(v) => setE({ ...e, confidential: v })} />
+        <Toggle label={tr("wp9.429")} value={e.needs_number} onChange={(v) => setE({ ...e, needs_number: v })} />
+        <Toggle label={tr("wp9.423")} value={e.needs_expiry} onChange={(v) => setE({ ...e, needs_expiry: v })} />
+        <Toggle label={tr("wp9.430")} value={!!e.employee_upload} onChange={(v) => setE({ ...e, employee_upload: v })} />
+        <Toggle label={tr("wp9.431")} value={!!e.required_all} onChange={(v) => setE({ ...e, required_all: v })} />
+        {e.id ? <Toggle label={tr("wp9.432")} value={e.is_active !== false} onChange={(v) => setE({ ...e, is_active: v })} /> : null}
         {!e.required_all ? Object.entries(KIND).map(([key, label]) => (
-          <Toggle key={key} label={`مطلوب لعقود ${label}`} value={kinds.includes(key)} onChange={(v) => setE({ ...e, required_kinds: v ? [...kinds, key] : kinds.filter((z) => z !== key) })} />
+          <Toggle key={key} label={tr("wp9.433", { p0: label })} value={kinds.includes(key)} onChange={(v) => setE({ ...e, required_kinds: v ? [...kinds, key] : kinds.filter((z) => z !== key) })} />
         )) : null}
-        {e.needs_expiry ? <TextField label="أيام التنبيه قبل الانتهاء (اختياري، مفصولة بفاصلة)" value={days} onChangeText={setDays} ltr /> : null}
+        {e.needs_expiry ? <TextField label={tr("wp9.434")} value={days} onChangeText={setDays} ltr /> : null}
       </FormCard>
     </>
   );

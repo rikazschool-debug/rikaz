@@ -3,12 +3,13 @@ import { Modal, Pressable, StyleSheet, View } from "react-native";
 import { CalendarDays, ChevronLeft, ChevronRight } from "../../../lib/icons";
 import { AppText } from "../../../components/ui";
 import { COLORS } from "../../../theme/tokens";
+import { t as tr } from "../../../i18n";
 
 /** منتقي تاريخ المستندات (هوية/جواز/رخصة): ميلادي أو هجري (أم القرى عبر Intl). القيمة تُكتب YYYY-MM-DD بالتقويم المختار كما في الويب (doc-date-picker.tsx). */
 export type Cal = "gregorian" | "hijri";
-const HM = ["محرم", "صفر", "ربيع الأول", "ربيع الآخر", "جمادى الأولى", "جمادى الآخرة", "رجب", "شعبان", "رمضان", "شوال", "ذو القعدة", "ذو الحجة"];
-const GM = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];
-const WD = ["أحد", "إثنين", "ثلاثاء", "أربعاء", "خميس", "جمعة", "سبت"];
+const HM = () => [tr("wp9.1"), tr("wp9.2"), tr("wp9.3"), tr("wp9.4"), tr("wp9.5"), tr("wp9.6"), tr("wp9.7"), tr("wp9.8"), tr("wp9.9"), tr("wp9.10"), tr("wp9.11"), tr("wp9.12")];
+const GM = () => [tr("wp9.13"), tr("wp9.14"), tr("wp9.15"), tr("wp9.16"), tr("wp9.17"), tr("wp9.18"), tr("wp9.19"), tr("wp9.20"), tr("wp9.21"), tr("wp9.22"), tr("wp9.23"), tr("wp9.24")];
+const WD = () => [tr("wp9.25"), tr("wp9.26"), tr("wp9.27"), tr("wp9.28"), tr("wp9.29"), tr("wp9.30"), tr("wp9.31")];
 const DAY = 86400000;
 const pad = (n: number) => String(n).padStart(2, "0");
 const iso = (y: number, m: number, d: number) => `${y}-${pad(m)}-${pad(d)}`;
@@ -58,33 +59,33 @@ export const DocDateButton: React.FC<{ label: string; value: string; cal: string
     return { lead: new Date(start).getUTCDay(), len, start };
   }, [mode, view]);
   const step = (n: number) => setView((v) => { const k = v.y * 12 + (v.m - 1) + n; return { y: Math.floor(k / 12), m: (k % 12) + 1 }; });
-  const months = mode === "hijri" ? HM : GM;
+  const months = mode === "hijri" ? HM() : GM();
   const td = today(mode);
   const sel = cur && curCal === mode ? value : "";
   return (
     <>
-      <Pressable disabled={disabled} accessibilityRole="button" accessibilityLabel={`اختيار ${label} من التقويم`} onPress={openIt} style={[st.btn, disabled && { opacity: 0.5 }]}>
+      <Pressable disabled={disabled} accessibilityRole="button" accessibilityLabel={tr("wp9.32", { p0: label })} onPress={openIt} style={[st.btn, disabled && { opacity: 0.5 }]}>
         <CalendarDays size={18} color="#0F5145" />
-        <AppText weight="semibold" color="#0F5145" style={st.btnText}>اختيار من التقويم (هجري / ميلادي)</AppText>
+        <AppText weight="semibold" color="#0F5145" style={st.btnText}>{tr("wp9.1093")}</AppText>
       </Pressable>
       <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
-        <Pressable style={st.backdrop} onPress={() => setOpen(false)} accessibilityLabel="إغلاق">
+        <Pressable style={st.backdrop} onPress={() => setOpen(false)} accessibilityLabel={tr("wp9.33")}>
           <Pressable style={st.sheet} onPress={() => undefined}>
             <View style={st.seg}>
               {(["gregorian", "hijri"] as const).map((c) => (
                 <Pressable key={c} accessibilityRole="radio" accessibilityState={{ selected: mode === c }} onPress={() => switchMode(c)} style={[st.segBtn, mode === c && st.segOn]}>
-                  <AppText weight={mode === c ? "bold" : "medium"} color={mode === c ? "#0F5145" : "#6B7F79"} style={st.small}>{c === "hijri" ? "هجري (أم القرى)" : "ميلادي"}</AppText>
+                  <AppText weight={mode === c ? "bold" : "medium"} color={mode === c ? "#0F5145" : "#6B7F79"} style={st.small}>{c === "hijri" ? tr("wp9.34") : tr("wp9.35")}</AppText>
                 </Pressable>
               ))}
             </View>
             <View style={st.head}>
-              <Pressable accessibilityRole="button" accessibilityLabel="السنة السابقة" onPress={() => step(-12)} style={st.nav}><ChevronRight size={20} color="#0F5145" /><ChevronRight size={20} color="#0F5145" style={{ marginStart: -12 }} /></Pressable>
-              <Pressable accessibilityRole="button" accessibilityLabel="الشهر السابق" onPress={() => step(-1)} style={st.nav}><ChevronRight size={20} color="#0F5145" /></Pressable>
+              <Pressable accessibilityRole="button" accessibilityLabel={tr("wp9.36")} onPress={() => step(-12)} style={st.nav}><ChevronRight size={20} color="#0F5145" /><ChevronRight size={20} color="#0F5145" style={{ marginStart: -12 }} /></Pressable>
+              <Pressable accessibilityRole="button" accessibilityLabel={tr("wp9.37")} onPress={() => step(-1)} style={st.nav}><ChevronRight size={20} color="#0F5145" /></Pressable>
               <AppText weight="extrabold" color="#0F2A25" style={st.title}>{months[view.m - 1]} {view.y}</AppText>
-              <Pressable accessibilityRole="button" accessibilityLabel="الشهر التالي" onPress={() => step(1)} style={st.nav}><ChevronLeft size={20} color="#0F5145" /></Pressable>
-              <Pressable accessibilityRole="button" accessibilityLabel="السنة التالية" onPress={() => step(12)} style={st.nav}><ChevronLeft size={20} color="#0F5145" /><ChevronLeft size={20} color="#0F5145" style={{ marginStart: -12 }} /></Pressable>
+              <Pressable accessibilityRole="button" accessibilityLabel={tr("wp9.38")} onPress={() => step(1)} style={st.nav}><ChevronLeft size={20} color="#0F5145" /></Pressable>
+              <Pressable accessibilityRole="button" accessibilityLabel={tr("wp9.39")} onPress={() => step(12)} style={st.nav}><ChevronLeft size={20} color="#0F5145" /><ChevronLeft size={20} color="#0F5145" style={{ marginStart: -12 }} /></Pressable>
             </View>
-            <View style={st.week}>{WD.map((w) => <AppText key={w} color="#6B7F79" style={st.dow}>{w}</AppText>)}</View>
+            <View style={st.week}>{WD().map((w) => <AppText key={w} color="#6B7F79" style={st.dow}>{w}</AppText>)}</View>
             <View style={st.grid}>
               {Array.from({ length: cells.lead }, (_, i) => <View key={`e${i}`} style={st.cell} />)}
               {Array.from({ length: cells.len }, (_, i) => {
@@ -92,7 +93,7 @@ export const DocDateButton: React.FC<{ label: string; value: string; cal: string
                 const on = sel === v; const isToday = td.y === view.y && td.m === view.m && td.d === d;
                 const g = mode === "hijri" ? new Date(cells.start + i * DAY) : null;
                 return (
-                  <Pressable key={d} accessibilityRole="button" accessibilityLabel={g ? `${d} ${HM[view.m - 1]} ${view.y}هـ، ${g.getUTCDate()} ${GM[g.getUTCMonth()]} ${g.getUTCFullYear()}م` : `${d} ${GM[view.m - 1]} ${view.y}`} accessibilityState={{ selected: on }} onPress={() => { onPick(v, mode); setOpen(false); }} style={st.cell}>
+                  <Pressable key={d} accessibilityRole="button" accessibilityLabel={g ? tr("wp9.40", { p0: d, p1: HM()[view.m - 1], p2: view.y, p3: g.getUTCDate(), p4: GM[g.getUTCMonth()], p5: g.getUTCFullYear() }) : `${d} ${GM[view.m - 1]} ${view.y}`} accessibilityState={{ selected: on }} onPress={() => { onPick(v, mode); setOpen(false); }} style={st.cell}>
                     <View style={[st.day, on && st.dayOn, !on && isToday && st.dayToday]}>
                       <AppText weight={on ? "bold" : "medium"} color={on ? "#FFFFFF" : "#0F2A25"} style={st.small}>{String(d)}</AppText>
                     </View>
@@ -100,8 +101,8 @@ export const DocDateButton: React.FC<{ label: string; value: string; cal: string
                 );
               })}
             </View>
-            <AppText color="#6B7F79" style={st.note}>{mode === "hijri" ? "الضغط المطوّل على اليوم يعرض ما يقابله بالميلادي لقارئ الشاشة؛ يمكنك أيضًا كتابة التاريخ في الخانة." : "يمكنك أيضًا كتابة التاريخ في الخانة مباشرة."}</AppText>
-            <Pressable accessibilityRole="button" onPress={() => setOpen(false)} style={st.close}><AppText weight="bold" color="#6B7F79" style={st.small}>إغلاق</AppText></Pressable>
+            <AppText color="#6B7F79" style={st.note}>{mode === "hijri" ? tr("wp9.41") : tr("wp9.42")}</AppText>
+            <Pressable accessibilityRole="button" onPress={() => setOpen(false)} style={st.close}><AppText weight="bold" color="#6B7F79" style={st.small}>{tr("wp9.33")}</AppText></Pressable>
           </Pressable>
         </Pressable>
       </Modal>

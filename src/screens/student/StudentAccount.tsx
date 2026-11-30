@@ -20,6 +20,7 @@ import { R, S, SHADOW } from "../../theme/student";
 import { SPACING } from "../../theme/tokens";
 import { useT } from "../../i18n";
 import { ChevronNext } from "../../i18n/rtl";
+import { t as tr } from "../../i18n";
 
 const CHIPS = [{ bg: "#DDF1EB", fg: "#0F5145" }, { bg: "#E6EEFF", fg: "#2F5BD3" }, { bg: "#EDE4FB", fg: "#7A3FD6" }, { bg: "#DDF3E8", fg: "#17855E" }];
 const InfoRow: React.FC<{ icon: LucideIcon; label: string; value: string | null | undefined; ltr?: boolean; end?: React.ReactNode; i?: number; pending?: boolean }> = ({ icon: Icon, label, value, ltr, end, i = 0, pending }) => {
@@ -43,7 +44,7 @@ const InfoRow: React.FC<{ icon: LucideIcon; label: string; value: string | null 
 const ActionRow: React.FC<{ icon: LucideIcon; title: string; subtitle?: string; onPress: () => void; web?: boolean; tone?: "mint" | "blue" }> = ({ icon: Icon, title, subtitle, onPress, web, tone = "mint" }) =>{
   const t = useTheme(); const styles = use_styles(t);
   return (
-  <Pressable onPress={onPress} accessibilityRole={web ? "link" : "button"} accessibilityLabel={subtitle ? `${title}، ${subtitle}` : title} accessibilityHint={web ? WEB_HINT : undefined}
+  <Pressable onPress={onPress} accessibilityRole={web ? "link" : "button"} accessibilityLabel={subtitle ? tr("wp9.1008", { p0: title, p1: subtitle }) : title} accessibilityHint={web ? WEB_HINT : undefined}
     style={({ pressed }) => [styles.action, pressed && { backgroundColor: t.s.mint }]}>
     <View style={[styles.actionWell, tone === "blue" && { backgroundColor: t.s.blueWash }]}><Icon size={22} color={tone === "blue" ? "#1E3A8A" : t.s.primary} /></View>
     <View style={styles.flex}>

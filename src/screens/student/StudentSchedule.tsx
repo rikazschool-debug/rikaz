@@ -11,6 +11,7 @@ import { schoolWeek } from "../../lib/mask";
 import { DAY_NAMES, hm, lessonsOn, riyadhWeekday, type Slot } from "../../lib/studentData";
 import { planDay, riyadhMinutes } from "../../lib/studentDay";
 import { useStudentQuery } from "./useStudentData";
+import { t as tr } from "../../i18n";
 
 const clock = (t: string | null | undefined) => (t ? hm(t).replace(/^0/, "") : "");
 
@@ -24,7 +25,7 @@ export const StudentSchedule: React.FC<{ onBack?: () => void }> = ({ onBack }) =
   const dayRows = lessonsOn(rows, day);
   return (
     <SScreen topInset={!!onBack}>
-      {onBack ? <BackHeader eyebrow={ov.data?.student.name ?? "الجدول"} title="الجدول الدراسي" onBack={onBack} /> : null}
+      {onBack ? <BackHeader eyebrow={ov.data?.student.name ?? tr("wp9.1083")} title={tr("wp9.1084")} onBack={onBack} /> : null}
       <ScheduleView week={week} day={day} today={today} onDay={setDay} rows={dayRows} now={now} loading={ov.loading} error={ov.error} empty={!rows.length} onRetry={ov.reload} />
     </SScreen>
   );
@@ -33,11 +34,11 @@ export const StudentSchedule: React.FC<{ onBack?: () => void }> = ({ onBack }) =
 /** عرض الجدول (بيانات جاهزة)؛ يُستعمل أيضًا للمعاينة. */
 export const ScheduleView: React.FC<{ week: { label: string; day: number }[]; day: number; today: number; onDay: (i: number) => void; rows: Slot[]; now: number | null; loading?: boolean; error?: boolean; empty?: boolean; onRetry?: () => void }> = ({ week, day, today, onDay, rows, now, loading, error, empty, onRetry }) => (
   <>
-    <View style={st.days} accessibilityRole="tablist" accessibilityLabel="أيام الأسبوع">
+    <View style={st.days} accessibilityRole="tablist" accessibilityLabel={tr("wp9.1085")}>
       {week.map((d, i) => {
         const on = i === day;
         return (
-          <Pressable key={d.label} onPress={() => onDay(i)} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={`${DAY_NAMES[i]}${i === today ? "، اليوم" : ""}`} style={[st.day, on && st.dayOn]}>
+          <Pressable key={d.label} onPress={() => onDay(i)} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={tr("wp9.51", { p0: DAY_NAMES[i], p1: i === today ? tr("wp9.1248") : "" })} style={[st.day, on && st.dayOn]}>
             <AppText color={on ? "#FFFFFF" : "#6B7F79"} align="center" style={st.dayLabel}>{DAY_NAMES[i]}</AppText>
             <AppText weight="extrabold" color={on ? "#FFFFFF" : "#0F2A25"} align="center" style={st.dayNum}>{String(d.day)}</AppText>
           </Pressable>
@@ -45,10 +46,10 @@ export const ScheduleView: React.FC<{ week: { label: string; day: number }[]; da
       })}
     </View>
     <FadeIn key={day}>
-      <DataState loading={loading} error={error} empty={!!empty} emptyTitle="لا يوجد جدول منشور لشعبتك بعد" emptyHint="يظهر الجدول بعد اعتماده ونشره من إدارة المدرسة." onRetry={onRetry}>
+      <DataState loading={loading} error={error} empty={!!empty} emptyTitle={tr("wp9.1086")} emptyHint={tr("wp9.1087")} onRetry={onRetry}>
         <View style={st.head}>
-          <View style={st.secRow}><View style={st.secBar} /><AppText weight="extrabold" color="#0F2A25" style={st.secTitle}>{`جدول يوم ${DAY_NAMES[day]}`}</AppText></View>
-          <AppText color="#6B7F79" style={st.count}>{`${rows.length} حصص`}</AppText>
+          <View style={st.secRow}><View style={st.secBar} /><AppText weight="extrabold" color="#0F2A25" style={st.secTitle}>{tr("wp9.1088", { p0: DAY_NAMES[day] })}</AppText></View>
+          <AppText color="#6B7F79" style={st.count}>{tr("wp9.1089", { p0: rows.length })}</AppText>
         </View>
         {rows.length ? (
           <View style={st.list}>
@@ -56,10 +57,10 @@ export const ScheduleView: React.FC<{ week: { label: string; day: number }[]; da
               it.kind === "lesson" ? (
                 <LessonCard key={`l-${it.slot.sort}-${it.slot.subject}`} subject={it.slot.subject} teacher={it.slot.teacher} time={`${clock(it.slot.start)} - ${clock(it.slot.end)}`} state={it.state} />
               ) : (
-                <View key={`b-${it.start}`} style={st.breakRow} accessible accessibilityLabel={`فسحة ${it.minutes} دقيقة`}>
+                <View key={`b-${it.start}`} style={st.breakRow} accessible accessibilityLabel={tr("wp9.1090", { p0: it.minutes })}>
                   <View style={st.line} />
                   <View style={st.breakPill}>
-                    <AppText weight="bold" color="#8A5A00" style={st.breakText}>{`فسحة · ${clock(it.start)} - ${clock(it.end)}`}</AppText>
+                    <AppText weight="bold" color="#8A5A00" style={st.breakText}>{tr("wp9.1091", { p0: clock(it.start), p1: clock(it.end) })}</AppText>
                     <Clock size={16} color="#8A5A00" />
                   </View>
                   <View style={st.line} />
@@ -68,7 +69,7 @@ export const ScheduleView: React.FC<{ week: { label: string; day: number }[]; da
             )}
           </View>
         ) : (
-          <DataState empty emptyTitle="لا توجد حصص في هذا اليوم" />
+          <DataState empty emptyTitle={tr("wp9.1092")} />
         )}
       </DataState>
     </FadeIn>
