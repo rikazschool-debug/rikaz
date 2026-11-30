@@ -13,12 +13,14 @@ import { T } from "../../../theme/teacher";
 import { Sheet } from "../students/kit";
 import { DataState } from "../../../components/StudentKit";
 import { Hint, hm, ltr, ymd } from "./common";
-import { dateTimeAr } from "../students/format";
 
+import { t as tr, fmtDate } from "../../../i18n";
+import { lazy } from "../../../i18n/wp12lazy";
+import { usePal, type Pal } from "../../../theme/wp12Pal";
 type St = "present" | "absent" | "late" | "excused";
-const ST: Record<St, string> = { present: "حاضر", absent: "غائب", late: "متأخر", excused: "بعذر" };
-const ACT: Record<string, string> = { open: "فتح المسودة", approve: "اعتماد", correct: "تعديل بعد الاعتماد", exception: "رصد استثنائي من الإدارة", late_arrival: "وصول متأخر", left_early: "خروج أثناء اليوم", report: "بلاغ من معلم حصة لاحقة" };
-const stLabel = (s: SchoolLesson["status"]) => (s === "approved" ? "معتمد" : s === "draft" ? "مسودة" : "لم يُرصد");
+const ST: Record<St, string> = lazy(() => ({ present: tr("wp12.adm.381"), absent: tr("wp12.adm.382"), late: tr("wp12.adm.65"), excused: tr("wp12.att.36") }));
+const ACT: Record<string, string> = lazy(() => ({ open: tr("wp12.att.50"), approve: tr("wp12.att.51"), correct: tr("wp12.att.52"), exception: tr("wp12.att.53"), late_arrival: tr("wp12.att.54"), left_early: tr("wp12.att.55"), report: tr("wp12.att.56") }));
+const stLabel = (s: SchoolLesson["status"]) => (s === "approved" ? tr("wp12.att.57") : s === "draft" ? tr("wp12.adm.225") : tr("wp12.att.58"));
 const stTone = (s: SchoolLesson["status"]) => (s === "approved" ? "mint" : s === "draft" ? "amber" : "muted") as "mint" | "amber" | "muted";
 
 export const LessonsTab: React.FC<{ school: string }> = ({ school }) => {
@@ -32,39 +34,43 @@ export const LessonsTab: React.FC<{ school: string }> = ({ school }) => {
   return (
     <View style={{ gap: 12 }}>
       {node}
-      <DateField label="التاريخ" value={date} onChange={(v) => v && setDate(v)} />
-      {rows.length ? <Hint>{`الحصص ${rows.length} · معتمدة ${a} · مسودات ${dr} · لم تُرصد ${rows.length - a - dr} · غياب ${absent}`}</Hint> : null}
-      <StaffList loading={q.loading} error={q.error} rows={rows} emptyTitle="لا حصص في الجدول المنشور لهذا اليوم" onRetry={q.reload} render={(r) => (
+      <DateField label={tr("wp12.adm.315")} value={date} onChange={(v) => v && setDate(v)} />
+      {rows.length ? <Hint>{tr("wp12.att.59", { p0: rows.length, a, dr, p3: rows.length - a - dr, absent })}</Hint> : null}
+      <StaffList loading={q.loading} error={q.error} rows={rows} emptyTitle={tr("wp12.att.60")} onRetry={q.reload} render={(r) => (
         <StaffRow key={r.slot_id} icon={BookOpen} tone={r.no_taker ? "danger" : "mint"} title={`${r.subject} — ${r.section}`}
-          lines={[`${r.period} · ${ltr(String(r.start).slice(0, 5))}`, r.no_taker ? "لا يوجد مكلف — يحتاج معالجة الوكيل" : `${r.teacher ?? "—"}${r.kind === "lesson" ? " (حضور حصة سابق)" : ""}`, r.session_id ? `غائب ${r.absent} / متأخر ${r.late}` : null, r.in_school_absent ? `دخل المدرسة ولم يحضر الفصل: ${r.in_school_absent}` : null]}
+          lines={[`${r.period} · ${ltr(String(r.start).slice(0, 5))}`, r.no_taker ? tr("wp12.att.61") : `${r.teacher ?? "—"}${r.kind === "lesson" ? tr("wp12.att.62") : ""}`, r.session_id ? tr("wp12.att.63", { p0: r.absent, p1: r.late }) : null, r.in_school_absent ? tr("wp12.att.64", { p0: r.in_school_absent }) : null]}
           chips={[{ label: stLabel(r.status), tone: stTone(r.status) }]}>
           <StaffActions>
-            {r.session_id ? <StaffBtn title="التفاصيل" variant="secondary" onPress={() => setOpen(r.session_id)} />
-              : r.kind === "daily" && date === riyadhToday() ? <StaffBtn title="رصد استثنائي" variant={r.no_taker ? "primary" : "ghost"} disabled={busy} onPress={async () => { const t = await ask.askText({ title: "سبب الرصد الاستثنائي (يُسجَّل)", label: "السبب", required: true, confirm: "فتح الكشف" }); if (!t) return; let id: string | null = null; if (await run(async () => { id = await openException(r.slot_id, date, t); }, "فُتح كشف الرصد الاستثنائي", q.reload) && id) setOpen(id); }} /> : null}
+            {r.session_id ? <StaffBtn title={tr("wp12.att.65")} variant="secondary" onPress={() => setOpen(r.session_id)} />
+              : r.kind === "daily" && date === riyadhToday() ? <StaffBtn title={tr("wp12.att.66")} variant={r.no_taker ? "primary" : "ghost"} disabled={busy} onPress={async () => { const t = await ask.askText({ title: tr("wp12.att.67"), label: tr("wp12.adm.262"), required: true, confirm: tr("wp12.att.68") }); if (!t) return; let id: string | null = null; if (await run(async () => { id = await openException(r.slot_id, date, t); }, tr("wp12.att.69"), q.reload) && id) setOpen(id); }} /> : null}
           </StaffActions>
         </StaffRow>
       )} />
       <EditWindow school={school} />
-      <Sheet visible={!!open} title="رصد حضور اليوم" onClose={() => setOpen(null)} tall>{open ? <Session id={open} onChange={q.reload} /> : null}</Sheet>
+      <Sheet visible={!!open} title={tr("wp12.att.70")} onClose={() => setOpen(null)} tall>{open ? <Session id={open} onChange={q.reload} /> : null}</Sheet>
       {ask.node}
     </View>
   );
 };
 
 const EditWindow: React.FC<{ school: string }> = ({ school }) => {
+  const { P } = usePal();
+
   const q = useLoad(() => fetchEditDays(school), [school]);
   const { busy, run, node } = useRunner();
   const v = q.data?.teacher_edit_days ?? 0;
   return (
-    <View style={{ gap: 8, borderWidth: 1, borderColor: "#D6ECE3", borderRadius: 16, padding: 12, backgroundColor: "#fff" }}>
+    <View style={{ gap: 8, borderWidth: 1, borderColor: P.borderTile, borderRadius: 16, padding: 12, backgroundColor: P.surface }}>
       {node}
-      <SelectField label="مدة تعديل المعلم بعد الاعتماد" value={String(v)} options={[0, 1, 2, 3, 7].map((n) => ({ value: String(n), label: n === 0 ? "يوم الرصد فقط" : `${n} أيام` }))} onChange={(x) => void run(() => saveEditDays(school, Number(x)), "حُفظت مدة التعديل", q.reload)} />
-      <Hint>يغيّرها المدير فقط، وكل تغيير يُسجَّل. بعد المدة يصحّح الوكيل أو المدير بسبب.</Hint>
+      <SelectField label={tr("wp12.att.71")} value={String(v)} options={[0, 1, 2, 3, 7].map((n) => ({ value: String(n), label: n === 0 ? tr("wp12.att.72") : tr("wp12.att.73", { n }) }))} onChange={(x) => void run(() => saveEditDays(school, Number(x)), tr("wp12.att.74"), q.reload)} />
+      <Hint>{tr("wp12.att.75")}</Hint>
     </View>
   );
 };
 
 const Session: React.FC<{ id: string; onChange: () => void }> = ({ id, onChange }) => {
+  const { T, P } = usePal(); const s = use_s();
+
   const q = useLoad(() => fetchLaDetail(id), [id]);
   const [marks, setMarks] = useState<Record<string, St>>({});
   const ask = useStaffAsk(); const { busy, run, node } = useRunner();
@@ -78,8 +84,8 @@ const Session: React.FC<{ id: string; onChange: () => void }> = ({ id, onChange 
   if (q.error || !d) return <DataState error onRetry={q.reload} />;
   const save = async (approve: boolean) => {
     if (d.status === "approved") {
-      const reason = await ask.askText({ title: "سبب تعديل الحضور بعد الاعتماد", label: "السبب", required: true, confirm: "حفظ التعديل" });
-      if (reason) await run(() => saveLa(id, d.rev, payload(), reason), "حُفظ التعديل وسُجّل", refresh);
+      const reason = await ask.askText({ title: tr("wp12.att.76"), label: tr("wp12.adm.262"), required: true, confirm: tr("wp12.att.77") });
+      if (reason) await run(() => saveLa(id, d.rev, payload(), reason), tr("wp12.att.78"), refresh);
       return;
     }
     let ok = true;
@@ -87,15 +93,15 @@ const Session: React.FC<{ id: string; onChange: () => void }> = ({ id, onChange 
       let rev = d.rev;
       if (changed.length) rev = await saveLa(id, rev, payload(), null);
       if (approve) {
-        ok = await ask.confirm(`اعتماد حضور اليوم: حاضر ${counts.present} · غائب ${counts.absent} · متأخر ${counts.late} · بعذر ${counts.excused}`, undefined, "اعتماد");
+        ok = await ask.confirm(tr("wp12.att.79", { p0: counts.present, p1: counts.absent, p2: counts.late, p3: counts.excused }), undefined, tr("wp12.att.51"));
         if (!ok) return;
         await approveLa(id, rev);
       }
-    }, approve ? "اعتُمد حضور اليوم" : "حُفظت المسودة", refresh);
+    }, approve ? tr("wp12.att.80") : tr("wp12.adm.1"), refresh);
   };
   const ev = async (st: string, kind: "late_arrival" | "left_early") => {
-    const reason = await ask.askText({ title: kind === "late_arrival" ? "سبب الوصول المتأخر" : "سبب الخروج أثناء اليوم", label: "السبب", required: true, confirm: "تسجيل" });
-    if (reason) await run(() => dayEvent(st, kind, reason), "سُجّل الحدث مع الإبقاء على الاعتماد الأصلي", refresh);
+    const reason = await ask.askText({ title: kind === "late_arrival" ? tr("wp12.att.81") : tr("wp12.att.82"), label: tr("wp12.adm.262"), required: true, confirm: tr("wp12.att.83") });
+    if (reason) await run(() => dayEvent(st, kind, reason), tr("wp12.att.84"), refresh);
   };
   return (
     <>
@@ -103,44 +109,44 @@ const Session: React.FC<{ id: string; onChange: () => void }> = ({ id, onChange 
       <View style={{ gap: 2 }}>
         <AppText weight="extrabold" color={T.ink} style={{ fontSize: 15 }}>{`${d.subject} — ${d.section}`}</AppText>
         <AppText color={T.text2} style={{ fontSize: 12.5 }}>{`${d.period} · ${ymd(d.date)} · ${d.teacher}`}</AppText>
-        {d.exception_reason ? <AppText color="#B3261E" style={{ fontSize: 12 }}>{`رصد استثنائي: ${d.exception_reason}`}</AppText> : null}
-        <AppText color={T.text2} style={{ fontSize: 12.5 }}>{`${d.status === "approved" ? "معتمد" : "مسودة"}${d.approved_at ? ` · اعتمدها ${d.approved_by ?? "المعلم"} ${hm(d.approved_at)}` : ""}`}</AppText>
+        {d.exception_reason ? <AppText color={P.danger} style={{ fontSize: 12 }}>{tr("wp12.att.85", { p0: d.exception_reason })}</AppText> : null}
+        <AppText color={T.text2} style={{ fontSize: 12.5 }}>{`${d.status === "approved" ? tr("wp12.att.57") : tr("wp12.adm.225")}${d.approved_at ? tr("wp12.att.86", { p0: d.approved_by ?? tr("wp12.att.87"), p1: hm(d.approved_at) }) : ""}`}</AppText>
       </View>
-      <Hint>{`حاضر ${counts.present} · غائب ${counts.absent} · متأخر ${counts.late} · بعذر ${counts.excused}`}</Hint>
-      {!d.marks.length ? <Hint>لا طلاب مسجلون في هذه الشعبة</Hint> : d.marks.map((m) => (
+      <Hint>{tr("wp12.att.88", { p0: counts.present, p1: counts.absent, p2: counts.late, p3: counts.excused })}</Hint>
+      {!d.marks.length ? <Hint>{tr("wp12.att.89")}</Hint> : d.marks.map((m) => (
         <View key={m.student_id} style={s.mark}>
           <AppText weight="bold" color={T.ink} style={{ fontSize: 13.5 }}>{m.name}</AppText>
-          {m.gate_in ? <AppText color={m.gate_after ? "#B3261E" : T.text2} style={{ fontSize: 11.5, lineHeight: 17 }}>{`دخل من البوابة الساعة ${hm(m.gate_in)}${m.gate_by ? ` · سجّله ${m.gate_by}` : " · آليًا"}${m.gate_after ? " · وصلت بعد الاعتماد (تعارض للمراجعة)" : ""}`}</AppText> : null}
-          {m.gate_in && marks[m.student_id] === "absent" ? <AppText weight="bold" color="#B3261E" style={{ fontSize: 11.5 }}>دخل المدرسة ولم يحضر الفصل</AppText> : null}
+          {m.gate_in ? <AppText color={m.gate_after ? P.danger : T.text2} style={{ fontSize: 11.5, lineHeight: 17 }}>{tr("wp12.att.90", { p0: hm(m.gate_in), p1: m.gate_by ? tr("wp12.att.91", { p0: m.gate_by }) : tr("wp12.att.92"), p2: m.gate_after ? tr("wp12.att.93") : "" })}</AppText> : null}
+          {m.gate_in && marks[m.student_id] === "absent" ? <AppText weight="bold" color={P.danger} style={{ fontSize: 11.5 }}>{tr("wp12.att.94")}</AppText> : null}
           {m.day_note ? <AppText color={T.text2} style={{ fontSize: 11.5 }}>{m.day_note}</AppText> : null}
           <View style={s.row}>
             {(Object.keys(ST) as St[]).map((k) => (
               <Pressable key={k} accessibilityRole="radio" accessibilityState={{ checked: marks[m.student_id] === k, disabled: !d.can_edit }} disabled={!d.can_edit} onPress={() => setMarks((x) => ({ ...x, [m.student_id]: k }))} style={[s.opt, marks[m.student_id] === k && s.optOn]}>
-                <AppText weight={marks[m.student_id] === k ? "bold" : "medium"} color={marks[m.student_id] === k ? "#0F5145" : T.text2} style={{ fontSize: 12 }}>{ST[k]}</AppText>
+                <AppText weight={marks[m.student_id] === k ? "bold" : "medium"} color={marks[m.student_id] === k ? P.green : T.text2} style={{ fontSize: 12 }}>{ST[k]}</AppText>
               </Pressable>
             ))}
           </View>
           {d.status === "approved" && d.date === riyadhToday() ? (
             <View style={s.row}>
-              <StaffBtn title="وصل متأخرًا" variant="ghost" disabled={busy} onPress={() => ev(m.student_id, "late_arrival")} />
-              <StaffBtn title="خرج" variant="ghost" disabled={busy} onPress={() => ev(m.student_id, "left_early")} />
+              <StaffBtn title={tr("wp12.att.95")} variant="ghost" disabled={busy} onPress={() => ev(m.student_id, "late_arrival")} />
+              <StaffBtn title={tr("wp12.att.96")} variant="ghost" disabled={busy} onPress={() => ev(m.student_id, "left_early")} />
             </View>
           ) : null}
         </View>
       ))}
       {d.can_edit ? (
         <StaffActions>
-          {d.status === "draft" ? (<><StaffBtn title="اعتماد حضور اليوم" disabled={busy} onPress={() => save(true)} /><StaffBtn title="حفظ المسودة" variant="secondary" disabled={busy || !changed.length} onPress={() => save(false)} /></>)
-            : <StaffBtn title="حفظ التعديل (بسبب)" disabled={busy || !changed.length} onPress={() => save(false)} />}
+          {d.status === "draft" ? (<><StaffBtn title={tr("wp12.att.97")} disabled={busy} onPress={() => save(true)} /><StaffBtn title={tr("wp12.adm.402")} variant="secondary" disabled={busy || !changed.length} onPress={() => save(false)} /></>)
+            : <StaffBtn title={tr("wp12.att.98")} disabled={busy || !changed.length} onPress={() => save(false)} />}
         </StaffActions>
       ) : null}
       {d.events.length ? (
         <View style={{ gap: 6 }}>
-          <AppText weight="bold" color={T.ink}>{`سجل الحصة (${d.events.length})`}</AppText>
+          <AppText weight="bold" color={T.ink}>{tr("wp12.att.99", { p0: d.events.length })}</AppText>
           {d.events.map((e, i) => (
             <View key={i} style={s.ev}>
-              <AppText color={T.ink} style={{ fontSize: 12.5, lineHeight: 19 }}>{`${ACT[e.action] ?? e.action} — ${e.by ?? "—"} · ${dateTimeAr(e.at)}`}</AppText>
-              {e.reason ? <AppText color={T.text2} style={{ fontSize: 12 }}>{`السبب: ${e.reason}`}</AppText> : null}
+              <AppText color={T.ink} style={{ fontSize: 12.5, lineHeight: 19 }}>{`${ACT[e.action] ?? e.action} — ${e.by ?? "—"} · ${fmtDate(e.at, { dateStyle: "medium", timeStyle: "short" })}`}</AppText>
+              {e.reason ? <AppText color={T.text2} style={{ fontSize: 12 }}>{tr("wp12.adm.145", { p0: e.reason })}</AppText> : null}
               {e.action === "correct" ? e.changes.map((c, j) => <AppText key={j} color={T.text2} style={{ fontSize: 11.5 }}>{`${d.marks.find((m) => m.student_id === c.student_id)?.name}: ${ST[c.from as St] ?? ""} ← ${ST[c.to as St] ?? ""}`}</AppText>) : null}
             </View>
           ))}
@@ -150,10 +156,11 @@ const Session: React.FC<{ id: string; onChange: () => void }> = ({ id, onChange 
     </>
   );
 };
-const s = StyleSheet.create({
-  mark: { borderWidth: 1, borderColor: "#E1EEE8", borderRadius: 14, padding: 10, gap: 6, backgroundColor: "#fff" },
+const mk_s = ({ T, P }: Pal) => StyleSheet.create({
+  mark: { borderWidth: 1, borderColor: P.border, borderRadius: 14, padding: 10, gap: 6, backgroundColor: P.surface },
   row: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
-  opt: { paddingHorizontal: 12, minHeight: 36, borderRadius: 12, borderWidth: 1, borderColor: "#E1EEE8", alignItems: "center", justifyContent: "center" },
-  optOn: { backgroundColor: "#E6F3EE", borderColor: "#0F5145" },
-  ev: { backgroundColor: "#F3F8F6", borderRadius: 10, padding: 8, gap: 2 },
+  opt: { paddingHorizontal: 12, minHeight: 36, borderRadius: 12, borderWidth: 1, borderColor: P.border, alignItems: "center", justifyContent: "center" },
+  optOn: { backgroundColor: P.chipOn, borderColor: P.greenFill },
+  ev: { backgroundColor: P.softBg, borderRadius: 10, padding: 8, gap: 2 },
 });
+const use_s = () => { const pal = usePal(); return React.useMemo(() => mk_s(pal), [pal]); };

@@ -23,6 +23,8 @@ import { PickField, Sheet } from "../events/shared";
 import { useChoose } from "../../../components/ChoiceSheet";
 import { T } from "../../../theme/teacher";
 
+import { t as tr } from "../../../i18n";
+import { usePal, type Pal } from "../../../theme/wp12Pal";
 const SUP = "supervision";
 
 export const StaffCollaboration: React.FC<{ onBack: () => void; initialTab?: "community" | "library"; initialCat?: string }> = ({ onBack, initialTab, initialCat }) => {
@@ -31,12 +33,12 @@ export const StaffCollaboration: React.FC<{ onBack: () => void; initialTab?: "co
   const ok = useLoad(() => (org ? canCollaborate(org) : Promise.resolve(false)), [org]);
   const [tab, setTab] = useState<"community" | "library">(initialTab ?? "community");
   const [conv, setConv] = useState<Conversation | null>(null);
-  if (conv) return <Thread conv={conv} onBack={() => setConv(null)} eyebrow="المجتمع المهني" />;
+  if (conv) return <Thread conv={conv} onBack={() => setConv(null)} eyebrow={tr("wp12.col.1")} />;
   return (
-    <SSubPage title={tab === "library" ? "المكتبة الرقمية" : "المجتمع المهني"} subtitle="بين فروع المجموعة" onBack={onBack}>
-      {ok.loading && !ok.data ? <DataState loading /> : ok.error ? <DataState error onRetry={ok.reload} /> : !ok.data || !org ? <DataState empty emptyTitle="التعاون غير متاح لحسابك" /> : (
+    <SSubPage title={tab === "library" ? tr("wp12.col.2") : tr("wp12.col.1")} subtitle={tr("wp12.col.3")} onBack={onBack}>
+      {ok.loading && !ok.data ? <DataState loading /> : ok.error ? <DataState error onRetry={ok.reload} /> : !ok.data || !org ? <DataState empty emptyTitle={tr("wp12.col.4")} /> : (
         <>
-          <SPillTabs label="التعاون" value={tab} onChange={setTab} items={[{ key: "community", label: "المجتمع المهني" }, { key: "library", label: "المكتبة الرقمية" }]} />
+          <SPillTabs label={tr("wp12.col.5")} value={tab} onChange={setTab} items={[{ key: "community", label: tr("wp12.col.1") }, { key: "library", label: tr("wp12.col.2") }]} />
           {tab === "community" ? <Community org={org} open={setConv} /> : <Library org={org} school={active?.schoolId ?? null} role={active?.role ?? ""} {...(initialCat ? { initialCat } : {})} />}
         </>
       )}
@@ -45,18 +47,22 @@ export const StaffCollaboration: React.FC<{ onBack: () => void; initialTab?: "co
 };
 
 export const Community: React.FC<{ org: string; open: (c: Conversation) => void }> = ({ org, open }) => {
+  const { T } = usePal(); const s = use_s();
+
   const { busy, run, node } = useRunner();
   return (
     <SCard>
-      <View style={s.head}><MessagesSquare size={20} color={T.primary} /><AppText weight="extrabold" color={T.ink} style={s.t}>المجتمع المهني</AppText></View>
-      <AppText color={T.text2} style={s.cap}>محادثة مهنية تجمع المعلمين والإدارة في فروع المجموعة.</AppText>
+      <View style={s.head}><MessagesSquare size={20} color={T.primary} /><AppText weight="extrabold" color={T.ink} style={s.t}>{tr("wp12.col.1")}</AppText></View>
+      <AppText color={T.text2} style={s.cap}>{tr("wp12.col.6")}</AppText>
       {node}
-      <StaffActions><StaffBtn title={busy ? "جارٍ الفتح…" : "فتح المجتمع المهني"} disabled={busy} onPress={() => void run(async () => open(await fetchCommunity(org)), "")} /></StaffActions>
+      <StaffActions><StaffBtn title={busy ? tr("wp12.col.7") : tr("wp12.col.8")} disabled={busy} onPress={() => void run(async () => open(await fetchCommunity(org)), "")} /></StaffActions>
     </SCard>
   );
 };
 
 export const Library: React.FC<{ org: string; school: string | null; role: string; initialCat?: string }> = ({ org, school, role, initialCat }) => {
+  const { T, P } = usePal(); const s = use_s();
+
   const [cat, setCat] = useState(initialCat ?? "activities");
   const [search, setSearch] = useState("");
   const [branch, setBranch] = useState("");
@@ -73,17 +79,17 @@ export const Library: React.FC<{ org: string; school: string | null; role: strin
   const shelf = useLoad(() => (sup ? fetchSupervisionShelf(org) : Promise.resolve([])), [org, sup]);
   const me = q.data?.me ?? "";
   const open = async (f: { storage_path: string; name: string }) => { const u = await fileUrl(f); if (u) void Linking.openURL(u); };
-  const del = async (m: Material) => { if (await ask.confirm("حذف المادة من المكتبة؟", undefined, "حذف")) await run(() => removeMaterial(m.id), "حُذفت المادة", q.reload); };
-  const cats = [...Object.entries(CO_CATEGORIES).map(([key, label]) => ({ key, label })), { key: SUP, label: "الإشراف التربوي" }];
+  const del = async (m: Material) => { if (await ask.confirm(tr("wp12.col.9"), undefined, tr("wp12.adm.118"))) await run(() => removeMaterial(m.id), tr("wp12.col.10"), q.reload); };
+  const cats = [...Object.entries(CO_CATEGORIES).map(([key, label]) => ({ key, label })), { key: SUP, label: tr("wp12.col.11") }];
   return (
     <>
-      <SSearch value={search} onChange={(v) => { setSearch(v); setPage(0); }} placeholder="عنوان المادة" label="البحث في المكتبة" />
-      <TextField label="تصفية باسم الفرع" value={branch} onChangeText={(v) => { setBranch(v); setPage(0); }} placeholder="اسم الفرع" />
-      <SChips label="التصنيف" value={cat} onChange={(v) => { setCat(v); setPage(0); }} items={cats} />
-      {school && !sup ? <StaffActions><StaffBtn title="مشاركة مادة" onPress={() => setEditing("new")} /></StaffActions> : null}
+      <SSearch value={search} onChange={(v) => { setSearch(v); setPage(0); }} placeholder={tr("wp12.col.12")} label={tr("wp12.col.13")} />
+      <TextField label={tr("wp12.col.14")} value={branch} onChangeText={(v) => { setBranch(v); setPage(0); }} placeholder={tr("wp12.col.15")} />
+      <SChips label={tr("wp12.ads.260")} value={cat} onChange={(v) => { setCat(v); setPage(0); }} items={cats} />
+      {school && !sup ? <StaffActions><StaffBtn title={tr("wp12.col.16")} onPress={() => setEditing("new")} /></StaffActions> : null}
       {node}
       {sup ? (
-        shelf.loading && !shelf.data ? <DataState loading /> : shelf.error ? <DataState error onRetry={shelf.reload} /> : !shelf.data?.length ? <DataState empty emptyTitle="لا توجد موارد إشرافية منشورة" /> : (
+        shelf.loading && !shelf.data ? <DataState loading /> : shelf.error ? <DataState error onRetry={shelf.reload} /> : !shelf.data?.length ? <DataState empty emptyTitle={tr("wp12.col.17")} /> : (
           <View style={{ gap: 10 }}>
             <AppText color={T.text2} style={s.cap}>{RES_INTERNAL_NOTE}</AppText>
             {shelf.data.map((r) => (
@@ -95,7 +101,7 @@ export const Library: React.FC<{ org: string; school: string | null; role: strin
             ))}
           </View>
         )
-      ) : q.loading && !q.data ? <DataState loading /> : q.error ? <DataState error onRetry={q.reload} /> : !q.data?.rows.length ? <DataState empty emptyTitle="لا توجد مشاركات بعد" /> : (
+      ) : q.loading && !q.data ? <DataState loading /> : q.error ? <DataState error onRetry={q.reload} /> : !q.data?.rows.length ? <DataState empty emptyTitle={tr("wp12.col.18")} /> : (
         <View style={{ gap: 10 }}>
           {q.data.rows.map((m) => (
             <SCard key={m.id} onPress={() => setEditing(m)} label={m.title}>
@@ -104,22 +110,22 @@ export const Library: React.FC<{ org: string; school: string | null; role: strin
               <AppText color={T.text2} style={{ fontSize: 11.5, lineHeight: 17 }}>{[m.author_name, m.author_role && (CO_ROLE[m.author_role] ?? m.author_role), m.author_branch, fmtD(m.created_at)].filter(Boolean).join(" · ")}</AppText>
               {(m.stage_name || m.grade_name) ? <View style={s.chips}>{m.stage_name ? <SBadge label={m.stage_name} tone="muted" /> : null}{m.grade_name ? <SBadge label={m.grade_name} tone="muted" /> : null}</View> : null}
               {(q.data?.files ?? []).filter((f) => f.source_id === m.id).map((f) => (
-                <Pressable key={f.id} accessibilityRole="link" accessibilityLabel={`فتح ${f.name}`} style={s.file} onPress={() => void open(f)}><Paperclip size={14} color={T.primary} /><AppText color={T.primary} numberOfLines={1} style={{ flex: 1, fontSize: 12.5 }}>{f.name}</AppText></Pressable>
+                <Pressable key={f.id} accessibilityRole="link" accessibilityLabel={tr("wp12.col.19", { p0: f.name })} style={s.file} onPress={() => void open(f)}><Paperclip size={14} color={T.primary} /><AppText color={T.primary} numberOfLines={1} style={{ flex: 1, fontSize: 12.5 }}>{f.name}</AppText></Pressable>
               ))}
               <View style={s.chips}>
                 {CO_EMOJI.map((e) => {
                   const n = m.co_reactions.filter((r) => r.emoji === e).length;
                   const mine = m.co_reactions.some((r) => r.user_id === me && r.emoji === e);
-                  return <Pressable key={e} accessibilityRole="button" accessibilityLabel={`تفاعل ${e}`} accessibilityState={{ selected: mine }} onPress={() => void run(() => react(m, me, e), "", q.reload)} style={[s.emoji, mine && s.emojiOn]}><AppText style={{ fontSize: 13 }}>{`${e} ${n || ""}`}</AppText></Pressable>;
+                  return <Pressable key={e} accessibilityRole="button" accessibilityLabel={tr("wp12.col.20", { e })} accessibilityState={{ selected: mine }} onPress={() => void run(() => react(m, me, e), "", q.reload)} style={[s.emoji, mine && s.emojiOn]}><AppText style={{ fontSize: 13 }}>{`${e} ${n || ""}`}</AppText></Pressable>;
                 })}
-                {canDeleteMaterial(m.author, me, role) ? <Pressable accessibilityRole="button" accessibilityLabel="حذف المادة" disabled={busy} onPress={() => void del(m)} style={s.emoji}><Trash2 size={16} color="#B3261E" /></Pressable> : null}
+                {canDeleteMaterial(m.author, me, role) ? <Pressable accessibilityRole="button" accessibilityLabel={tr("wp12.col.21")} disabled={busy} onPress={() => void del(m)} style={s.emoji}><Trash2 size={16} color={P.danger} /></Pressable> : null}
               </View>
             </SCard>
           ))}
           <View style={s.pager}>
-            <StaffBtn title="السابق" variant="secondary" disabled={!page} onPress={() => setPage((p) => p - 1)} />
+            <StaffBtn title={tr("wp12.adm.450")} variant="secondary" disabled={!page} onPress={() => setPage((p) => p - 1)} />
             <AppText color={T.text2} style={{ fontSize: 12 }}>{`\u2066${page + 1}\u2069`}</AppText>
-            <StaffBtn title="التالي" variant="secondary" disabled={(page + 1) * 24 >= (q.data?.count ?? 0)} onPress={() => setPage((p) => p + 1)} />
+            <StaffBtn title={tr("wp12.adm.452")} variant="secondary" disabled={(page + 1) * 24 >= (q.data?.count ?? 0)} onPress={() => setPage((p) => p + 1)} />
           </View>
         </View>
       )}
@@ -131,6 +137,8 @@ export const Library: React.FC<{ org: string; school: string | null; role: strin
 
 type EFile = { id: string; name: string; storage_path: string };
 export const Editor: React.FC<{ row: Material | null; org: string; school: string | null; category: string; me: string; existing: EFile[]; onClose: () => void; onSaved: () => void }> = ({ row, org, school, category, me, existing, onClose, onSaved }) => {
+  const { T } = usePal(); const s = use_s();
+
   const canEdit = !row || row.author === me;
   const [title, setTitle] = useState(row?.title ?? "");
   const [desc, setDesc] = useState(row?.description ?? "");
@@ -146,38 +154,38 @@ export const Editor: React.FC<{ row: Material | null; org: string; school: strin
   const stageId = lv.data?.stages.find((x) => x.name === stage)?.id;
   const gradeOpts = stage ? [...new Set([...(lv.data?.grades ?? []).filter((g) => g.stage_id === stageId).map((g) => g.name), ...standardGrades(stage)])] : [];
   const stageOpts = [...(lv.data?.stages ?? []).map((x) => x.name)];
-  const pick = () => choose("إضافة ملفات", ["ملفات", "صور من المعرض", "التقاط صورة"], async (v) => {
+  const pick = () => choose(tr("wp12.col.22"), [tr("wp12.col.23"), tr("wp12.col.24"), tr("wp12.col.25")], async (v) => {
     setErr(null);
     try {
-      if (v === "ملفات") setFiles([...files, ...(await pickDocuments())]);
-      else { const r = await pickImages(v === "التقاط صورة"); if (r === "denied") setErr("لا يوجد إذن للوصول إلى الكاميرا أو الصور"); else setFiles([...files, ...r]); }
+      if (v === tr("wp12.col.23")) setFiles([...files, ...(await pickDocuments())]);
+      else { const r = await pickImages(v === tr("wp12.col.25")); if (r === "denied") setErr(tr("wp12.col.26")); else setFiles([...files, ...r]); }
     } catch (e) { setErr(errorText(e)); }
   });
   const save = () => run(async () => {
     const r = await saveMaterial({ ...(row ? { id: row.id } : {}), org, school, me, title, description: desc, category: cat, stage, grade, files });
-    if (r.failed) throw new Error("حُفظت المادة، وبعض المرفقات لم تُرفع");
+    if (r.failed) throw new Error(tr("wp12.col.27"));
     onSaved();
-  }, "حُفظت المادة");
+  }, tr("wp12.col.28"));
   return (
-    <Sheet visible title={row ? "المادة" : "مشاركة مادة"} onClose={onClose}
-      footer={<>{canEdit ? <StaffBtn title={busy ? "جارٍ الحفظ…" : "حفظ"} disabled={busy || title.trim().length < 2} onPress={() => void save()} /> : null}<StaffBtn title="إغلاق" variant="secondary" onPress={onClose} /></>}>
-      {row ? <AppText color={T.text2} style={s.cap}>{[row.author_name, row.author_role && (CO_ROLE[row.author_role] ?? row.author_role), row.author_branch].filter(Boolean).join(" · ")}</AppText> : <Notice tone="info">شارك مادة مع زملائك في المجموعة: اكتب عنوانًا واضحًا ووصفًا مختصرًا، واختر التصنيف، ثم أرفق الملفات إن وُجدت. المرحلة والصف والمرفقات اختيارية.</Notice>}
-      {!canEdit ? <Notice tone="info">عرض فقط: التعديل لكاتب المادة.</Notice> : null}
-      <TextField label="عنوان المادة *" hint="حرفان على الأقل." value={title} onChangeText={setTitle} editable={canEdit} maxLength={200} placeholder="مثال: ورقة عمل الكسور العشرية" />
-      <TextField label="الشرح / الوصف" value={desc} onChangeText={setDesc} editable={canEdit} multiline maxLength={4000} placeholder="ما الذي تحتويه المادة، ولمن تناسب، وكيف تُستخدم؟" />
-      <PickField label="التصنيف" value={cat} options={Object.keys(CO_CATEGORIES)} fmt={(k) => CO_CATEGORIES[k] ?? k} onChange={setCat} disabled={!canEdit} />
-      <PickField label="المرحلة (اختياري)" value={stage} options={["", ...stageOpts]} fmt={(v) => v || "— غير محددة —"} placeholder="— غير محددة —" onChange={(v) => { setStage(v); setGrade(""); }} disabled={!canEdit} />
-      <PickField label="الصف (اختياري)" value={grade} options={["", ...gradeOpts]} fmt={(v) => v || "— غير محدد —"} placeholder={stage ? "— غير محدد —" : "اختر المرحلة أولًا"} onChange={setGrade} disabled={!canEdit || !stage} />
-      <AppText color={T.text2} style={s.cap}>تحديد المرحلة والصف غير إلزامي، ويساعد الزملاء في الوصول للمادة المناسبة.</AppText>
+    <Sheet visible title={row ? tr("wp12.col.29") : tr("wp12.col.16")} onClose={onClose}
+      footer={<>{canEdit ? <StaffBtn title={busy ? tr("wp12.adm.350") : tr("wp12.adm.120")} disabled={busy || title.trim().length < 2} onPress={() => void save()} /> : null}<StaffBtn title={tr("wp12.adm.60")} variant="secondary" onPress={onClose} /></>}>
+      {row ? <AppText color={T.text2} style={s.cap}>{[row.author_name, row.author_role && (CO_ROLE[row.author_role] ?? row.author_role), row.author_branch].filter(Boolean).join(" · ")}</AppText> : <Notice tone="info">{tr("wp12.col.30")}</Notice>}
+      {!canEdit ? <Notice tone="info">{tr("wp12.col.31")}</Notice> : null}
+      <TextField label={tr("wp12.col.32")} hint={tr("wp12.col.33")} value={title} onChangeText={setTitle} editable={canEdit} maxLength={200} placeholder={tr("wp12.col.34")} />
+      <TextField label={tr("wp12.col.35")} value={desc} onChangeText={setDesc} editable={canEdit} multiline maxLength={4000} placeholder={tr("wp12.col.36")} />
+      <PickField label={tr("wp12.ads.260")} value={cat} options={Object.keys(CO_CATEGORIES)} fmt={(k) => CO_CATEGORIES[k] ?? k} onChange={setCat} disabled={!canEdit} />
+      <PickField label={tr("wp12.col.37")} value={stage} options={["", ...stageOpts]} fmt={(v) => v || tr("wp12.col.38")} placeholder={tr("wp12.col.38")} onChange={(v) => { setStage(v); setGrade(""); }} disabled={!canEdit} />
+      <PickField label={tr("wp12.col.39")} value={grade} options={["", ...gradeOpts]} fmt={(v) => v || tr("wp12.ads.159")} placeholder={stage ? tr("wp12.ads.159") : tr("wp12.ads.158")} onChange={setGrade} disabled={!canEdit || !stage} />
+      <AppText color={T.text2} style={s.cap}>{tr("wp12.col.40")}</AppText>
       {kept.map((f) => (
         <View key={f.id} style={s.fileRow}><Paperclip size={14} color={T.primary} /><AppText numberOfLines={1} style={{ flex: 1, fontSize: 12.5 }} color={T.ink}>{f.name}</AppText>
-          {canEdit ? <StaffBtn title="حذف" variant="ghost" disabled={busy} onPress={() => void run(() => removeMaterialFile(f.id).then(() => setKept((k) => k.filter((x) => x.id !== f.id))), "حُذف المرفق")} /> : null}</View>
+          {canEdit ? <StaffBtn title={tr("wp12.adm.118")} variant="ghost" disabled={busy} onPress={() => void run(() => removeMaterialFile(f.id).then(() => setKept((k) => k.filter((x) => x.id !== f.id))), tr("wp12.adm.460"))} /> : null}</View>
       ))}
       {canEdit ? (
         <>
           <PendingList items={files} onRemove={(k) => setFiles(files.filter((f) => f.key !== k))} />
-          <StaffActions><StaffBtn title="إضافة ملفات" variant="secondary" disabled={busy} onPress={pick} /></StaffActions>
-          <AppText color={T.text2} style={s.cap}>تُرفع الملفات المختارة عند الحفظ.</AppText>
+          <StaffActions><StaffBtn title={tr("wp12.col.22")} variant="secondary" disabled={busy} onPress={pick} /></StaffActions>
+          <AppText color={T.text2} style={s.cap}>{tr("wp12.col.41")}</AppText>
         </>
       ) : null}
       {err ? <Notice tone="error">{err}</Notice> : null}
@@ -187,14 +195,15 @@ export const Editor: React.FC<{ row: Material | null; org: string; school: strin
   );
 };
 
-const s = StyleSheet.create({
+const mk_s = ({ T, P }: Pal) => StyleSheet.create({
   head: { flexDirection: "row", alignItems: "center", gap: 8 },
   t: { fontSize: 14.5, lineHeight: 22 },
   cap: { fontSize: 12.5, lineHeight: 19 },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 6, alignItems: "center" },
-  file: { flexDirection: "row", alignItems: "center", gap: 6, minHeight: 40, borderWidth: 1, borderColor: "#D6E3DD", borderRadius: 999, paddingHorizontal: 12, marginTop: 6 },
+  file: { flexDirection: "row", alignItems: "center", gap: 6, minHeight: 40, borderWidth: 1, borderColor: P.borderTile, borderRadius: 999, paddingHorizontal: 12, marginTop: 6 },
   fileRow: { flexDirection: "row", alignItems: "center", gap: 6 },
-  emoji: { minHeight: 36, minWidth: 44, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: "#D6E3DD", borderRadius: 999, paddingHorizontal: 10 },
-  emojiOn: { borderColor: "#0F5145", backgroundColor: "#E6F3EE" },
+  emoji: { minHeight: 36, minWidth: 44, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: P.borderTile, borderRadius: 999, paddingHorizontal: 10 },
+  emojiOn: { borderColor: P.greenFill, backgroundColor: P.chipOn },
   pager: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
 });
+const use_s = () => { const pal = usePal(); return React.useMemo(() => mk_s(pal), [pal]); };

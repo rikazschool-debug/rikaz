@@ -11,10 +11,14 @@ import { VPS_PLATFORM_URL } from "../../../lib/connection";
 import { useLoad } from "../../../hooks/useLoad";
 import { fmt, ltr, PickField } from "./kit";
 
+import { t as tr } from "../../../i18n";
+import { usePal } from "../../../theme/wp12Pal";
 /** قيم «المدرسة» في نموذج التسجيل بالموقع (نفس FORM_SCHOOLS بالويب). */
 const FORM_SCHOOLS = ["قناديل الشرق", "أجيال المعالي", "الضاحية (بنات)", "الضاحية (بنين)"];
 
 export const AdmissionsSettings: React.FC<{ org: string }> = ({ org }) => {
+  const { P } = usePal();
+
   const q = useLoad(() => adSettingsGet(org), [org]);
   const [defs, setDefs] = useState<Row | null>(null);
   const [map, setMap] = useState<Row | null>(null);
@@ -27,27 +31,27 @@ export const AdmissionsSettings: React.FC<{ org: string }> = ({ org }) => {
   const orgLevel = !!q.data["org_level"];
   const d = defs ?? cur["defaults"] ?? {};
   const m = map ?? cur["school_map"] ?? {};
-  const save = () => run(() => adSettingsSave(org, defs ?? {}, orgLevel ? map ?? cur["school_map"] ?? {} : null, orgLevel ? year ?? cur["year_label"] ?? "" : null), "حُفظت الإعدادات", q.reload);
+  const save = () => run(() => adSettingsSave(org, defs ?? {}, orgLevel ? map ?? cur["school_map"] ?? {} : null, orgLevel ? year ?? cur["year_label"] ?? "" : null), tr("wp12.ads.72"), q.reload);
   return (
     <>
       {node}
-      <SSection title="المسؤول الافتراضي لكل فرع" />
-      <AppText color="#6B7F79" style={{ fontSize: 12, lineHeight: 18 }}>تُسند الطلبات الجديدة إليه تلقائيًا؛ عند غيابه أو سحب صلاحيته تبقى في قائمة «غير مسندة». يظهر هنا فقط من يملك صلاحية القبول في الفرع.</AppText>
+      <SSection title={tr("wp12.ads.73")} />
+      <AppText color={P.muted} style={{ fontSize: 12, lineHeight: 18 }}>{tr("wp12.ads.74")}</AppText>
       {schools.map((s) => (
         <PickField key={s["id"]} label={s["name"]} disabled={!s["editable"]} value={d[s["id"]] ?? ""} onChange={(v) => setDefs({ ...d, [s["id"]]: v })}
-          options={[{ value: "", label: "بدون (قائمة غير مسندة)" }, ...((s["staff"] as Row[]) ?? []).map((u) => ({ value: u["id"], label: u["name"] }))]} />
+          options={[{ value: "", label: tr("wp12.ads.75") }, ...((s["staff"] as Row[]) ?? []).map((u) => ({ value: u["id"], label: u["name"] }))]} />
       ))}
       {orgLevel ? (
         <>
-          <SSection title="ربط نموذج الموقع (WordPress)" />
-          <AppText color="#6B7F79" style={{ fontSize: 12, lineHeight: 18 }}>اربط قيم «المدرسة» في نموذج التسجيل بفروع المؤسسة. القيمة غير المربوطة تُحفظ في «بانتظار تحديد الفرع». أنشئ الربط من «اتصال الموقع» أدناه ثم ثبّت إضافة ركاز في الموقع.</AppText>
+          <SSection title={tr("wp12.ads.76")} />
+          <AppText color={P.muted} style={{ fontSize: 12, lineHeight: 18 }}>{tr("wp12.ads.77")}</AppText>
           {FORM_SCHOOLS.map((k) => (
-            <PickField key={k} label={`«${k}»`} value={m[k] ?? ""} onChange={(v) => setMap({ ...m, [k]: v })} options={[{ value: "", label: "غير مربوط" }, ...schools.map((s) => ({ value: s["id"], label: s["name"] }))]} />
+            <PickField key={k} label={`«${k}»`} value={m[k] ?? ""} onChange={(v) => setMap({ ...m, [k]: v })} options={[{ value: "", label: tr("wp12.ads.78") }, ...schools.map((s) => ({ value: s["id"], label: s["name"] }))]} />
           ))}
-          <TextField label="العام الدراسي للطلبات الواردة" value={year ?? cur["year_label"] ?? ""} onChangeText={setYear} placeholder="يُترك فارغًا = غير محدد" />
+          <TextField label={tr("wp12.ads.79")} value={year ?? cur["year_label"] ?? ""} onChangeText={setYear} placeholder={tr("wp12.ads.80")} />
         </>
       ) : null}
-      <StaffActions><Button title="حفظ الإعدادات" disabled={busy} onPress={save} /></StaffActions>
+      <StaffActions><Button title={tr("wp12.ads.81")} disabled={busy} onPress={save} /></StaffActions>
       {orgLevel ? <Connections org={org} /> : null}
     </>
   );
@@ -55,6 +59,8 @@ export const AdmissionsSettings: React.FC<{ org: string }> = ({ org }) => {
 
 /** اتصال الموقع: يظهر المفتاح السري مرة واحدة عند الإنشاء/التغيير ولا يُحفظ في أي مكان. */
 const Connections: React.FC<{ org: string }> = ({ org }) => {
+  const { P } = usePal();
+
   const l = useLoad(() => adSourceList(org), [org]);
   const [shown, setShown] = useState<{ id: string; secret: string } | null>(null);
   const ask = useStaffAsk();
@@ -62,25 +68,25 @@ const Connections: React.FC<{ org: string }> = ({ org }) => {
   const endpoint = `${VPS_PLATFORM_URL}/api/public/admissions/wordpress`;
   return (
     <>
-      <SSection title="اتصال الموقع" />
+      <SSection title={tr("wp12.ads.82")} />
       {node}
-      <StaffRow icon={Globe} tone="blue" title="عنوان الاستقبال في ركاز (يُلصق في إضافة WordPress)" lines={[ltr(endpoint), "اضغط «ربط جديد» لإنشاء معرّف الربط والمفتاح السري، ثم الصقهما مع العنوان في صفحة «ربط ركاز (القبول)» بالموقع."]}>
-        <StaffActions><Button title="ربط جديد" disabled={busy} onPress={async () => { const n = await ask.askText({ title: "اسم الربط (مثال: موقع المالكي)", label: "اسم الربط", required: true }); if (n) await run(async () => { setShown(await adSourceCreate(org, n)); l.reload(); }, "أُنشئ الربط"); }} /></StaffActions>
+      <StaffRow icon={Globe} tone="blue" title={tr("wp12.ads.83")} lines={[ltr(endpoint), tr("wp12.ads.84")]}>
+        <StaffActions><Button title={tr("wp12.ads.85")} disabled={busy} onPress={async () => { const n = await ask.askText({ title: tr("wp12.ads.86"), label: tr("wp12.ads.87"), required: true }); if (n) await run(async () => { setShown(await adSourceCreate(org, n)); l.reload(); }, tr("wp12.ads.88")); }} /></StaffActions>
       </StaffRow>
       {shown ? (
-        <Notice tone="warning" title="انسخ القيمتين الآن إلى إعدادات الإضافة — لن يظهر المفتاح مرة أخرى.">
-          {`معرّف الربط: ${ltr(shown.id)}\nالمفتاح السري: ${ltr(shown.secret)}`}
+        <Notice tone="warning" title={tr("wp12.ads.89")}>
+          {tr("wp12.ads.90", { p0: ltr(shown.id), p1: ltr(shown.secret) })}
         </Notice>
       ) : null}
-      {shown ? <StaffActions><Button title="نسختهما — إخفاء" variant="secondary" onPress={() => setShown(null)} /></StaffActions> : null}
-      {l.loading && !l.data ? <DataState loading /> : l.error ? <DataState error onRetry={l.reload} /> : !l.data?.length ? <AppText color="#6B7F79" style={{ fontSize: 13 }}>لا يوجد ربط بعد.</AppText> : (
+      {shown ? <StaffActions><Button title={tr("wp12.ads.91")} variant="secondary" onPress={() => setShown(null)} /></StaffActions> : null}
+      {l.loading && !l.data ? <DataState loading /> : l.error ? <DataState error onRetry={l.reload} /> : !l.data?.length ? <AppText color={P.muted} style={{ fontSize: 13 }}>{tr("wp12.ads.92")}</AppText> : (
         <View style={{ gap: 10 }}>
           {l.data.map((s) => (
-            <StaffRow key={s["id"]} icon={SlidersHorizontal} tone={s["is_active"] ? "mint" : "muted"} title={s["name"]} chips={[{ label: s["is_active"] ? "مفعّل" : "موقوف", tone: s["is_active"] ? "mint" : "muted" }]}
-              lines={[`المفتاح ${s["secret_hint"]} · وصل ${ltr(s["received"])} طلب`, `آخر استقبال ${fmt(s["last_seen_at"])}`, s["last_error"]]}>
+            <StaffRow key={s["id"]} icon={SlidersHorizontal} tone={s["is_active"] ? "mint" : "muted"} title={s["name"]} chips={[{ label: s["is_active"] ? tr("wp12.ads.93") : tr("wp12.ads.94"), tone: s["is_active"] ? "mint" : "muted" }]}
+              lines={[tr("wp12.ads.95", { p0: s["secret_hint"], p1: ltr(s["received"]) }), tr("wp12.ads.96", { p0: fmt(s["last_seen_at"]) }), s["last_error"]]}>
               <StaffActions>
-                <Button title="تغيير المفتاح" variant="secondary" disabled={busy} onPress={async () => { await run(async () => { setShown(await adSourceRotate(s["id"])); l.reload(); }, "غُيّر المفتاح"); }} />
-                <Button title={s["is_active"] ? "إيقاف" : "تفعيل"} variant="ghost" disabled={busy} onPress={() => run(async () => { await adSourceSetActive(s["id"], !s["is_active"]); l.reload(); }, s["is_active"] ? "أُوقف الربط" : "فُعّل الربط")} />
+                <Button title={tr("wp12.ads.97")} variant="secondary" disabled={busy} onPress={async () => { await run(async () => { setShown(await adSourceRotate(s["id"])); l.reload(); }, tr("wp12.ads.98")); }} />
+                <Button title={s["is_active"] ? tr("wp12.ads.99") : tr("wp12.adm.97")} variant="ghost" disabled={busy} onPress={() => run(async () => { await adSourceSetActive(s["id"], !s["is_active"]); l.reload(); }, s["is_active"] ? tr("wp12.ads.100") : tr("wp12.ads.101"))} />
               </StaffActions>
             </StaffRow>
           ))}

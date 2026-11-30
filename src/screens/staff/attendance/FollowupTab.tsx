@@ -14,6 +14,7 @@ import { useAuth } from "../../../hooks/useAuth";
 import { FOLLOWUP_HEADERS, followupRow } from "./exports";
 import { TimelineSheet } from "./RecordsTab";
 
+import { t as tr } from "../../../i18n";
 export const FollowupTab: React.FC<{ school: string }> = ({ school }) => {
   const [days, setDays] = useState("30"); const [min, setMin] = useState("3");
   const ex = useExport(); const { active } = useAuth();
@@ -23,13 +24,13 @@ export const FollowupTab: React.FC<{ school: string }> = ({ school }) => {
   const q = useLoad(() => fetchAlerts(school, from, riyadhToday(), m), [school, from, m]);
   return (
     <View style={{ gap: 12 }}>
-      <Hint>تنبيهات للمتابعة الإرشادية فقط؛ لا تُطبَّق أي عقوبة تلقائيًا.</Hint>
-      <TextField label="آخر (يوم)" keyboardType="number-pad" ltr value={days} onChangeText={(v) => setDays(v.replace(/[^0-9]/g, ""))} />
-      <TextField label="الحد الأدنى للتكرار" keyboardType="number-pad" ltr value={min} onChangeText={(v) => setMin(v.replace(/[^0-9]/g, ""))} />
-      {q.data?.length ? <StaffActions><StaffBtn title="تصدير التنبيهات (Excel / PDF / CSV)" variant="secondary" onPress={() => void ex.exportTable("تنبيهات المواظبة", FOLLOWUP_HEADERS, (q.data ?? []).map(followupRow), [active?.schoolName ?? "", `آخر ${d} يومًا · التكرار ≥ ${m}`])} /></StaffActions> : null}
+      <Hint>{tr("wp12.att.42")}</Hint>
+      <TextField label={tr("wp12.att.43")} keyboardType="number-pad" ltr value={days} onChangeText={(v) => setDays(v.replace(/[^0-9]/g, ""))} />
+      <TextField label={tr("wp12.att.44")} keyboardType="number-pad" ltr value={min} onChangeText={(v) => setMin(v.replace(/[^0-9]/g, ""))} />
+      {q.data?.length ? <StaffActions><StaffBtn title={tr("wp12.att.45")} variant="secondary" onPress={() => void ex.exportTable(tr("wp12.att.46"), FOLLOWUP_HEADERS, (q.data ?? []).map(followupRow), [active?.schoolName ?? "", tr("wp12.att.47", { d, m })])} /></StaffActions> : null}
       {ex.node}
-      <StaffList loading={q.loading} error={q.error} rows={q.data} emptyTitle="لا يوجد طلاب تجاوزوا الحد في الفترة" onRetry={q.reload} render={(r) => (
-        <StaffRow key={r["student_id"]} icon={AlertTriangle} tone="amber" title={r["student_name"]} lines={[r["section"], `تأخر ${r["late"]} • غياب ${r["absent"]} • خروج مبكر ${r["early_out"]}`]} onPress={() => setTl({ id: r["student_id"], name: r["student_name"] })} />
+      <StaffList loading={q.loading} error={q.error} rows={q.data} emptyTitle={tr("wp12.att.48")} onRetry={q.reload} render={(r) => (
+        <StaffRow key={r["student_id"]} icon={AlertTriangle} tone="amber" title={r["student_name"]} lines={[r["section"], tr("wp12.att.49", { p0: r["late"], p1: r["absent"], p2: r["early_out"] })]} onPress={() => setTl({ id: r["student_id"], name: r["student_name"] })} />
       )} />
       <TimelineSheet student={tl} days={d} onClose={() => setTl(null)} />
     </View>

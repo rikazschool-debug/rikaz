@@ -15,6 +15,8 @@ import { CARD_HEADERS, cardRow, cardsHtml, printHtml } from "./exports";
 import { Hint, ltr } from "./common";
 import { DataState } from "../../../components/StudentKit";
 
+import { t as tr } from "../../../i18n";
+import { usePal } from "../../../theme/wp12Pal";
 export const CardsTab: React.FC<{ school: string; canManage: boolean }> = ({ school, canManage }) => {
   const students = useLoad(() => fetchActiveStudents(school), [school]);
   const cards = useLoad(() => fetchActiveCards(school), [school]);
@@ -28,48 +30,50 @@ export const CardsTab: React.FC<{ school: string; canManage: boolean }> = ({ sch
   const reload = () => { cards.reload(); };
   const print = (list: Row[]) => {
     const html = cardsHtml(list.map((x) => ({ name: x["full_name"], section: sectionOf(x), id: String(x["id"]), token: byStudent.get(x["id"])?.["token"] ?? null })), active?.schoolName ?? "");
-    if (!html) return void ask.info("لا توجد بطاقات صادرة للطباعة");
-    void run(() => printHtml(html), "أُرسلت البطاقات للطباعة");
+    if (!html) return void ask.info(tr("wp12.att.1"));
+    void run(() => printHtml(html), tr("wp12.att.2"));
   };
   return (
     <View style={{ gap: 12 }}>
       {node}
-      <Hint>لكل طالب بطاقة نشطة واحدة؛ تُلغى القديمة عند الإصدار البديل. يستخدم الرمز في مسح البوابة.</Hint>
-      <SSearch value={q} onChange={setQ} placeholder="ابحث باسم الطالب" label="بحث في البطاقات" />
-      <SChips label="البطاقة" value={f} onChange={setF} items={[{ key: "all", label: "الكل" }, { key: "has", label: "لديه بطاقة" }, { key: "no", label: "بلا بطاقة" }]} />
+      <Hint>{tr("wp12.att.3")}</Hint>
+      <SSearch value={q} onChange={setQ} placeholder={tr("wp12.att.4")} label={tr("wp12.att.5")} />
+      <SChips label={tr("wp12.att.6")} value={f} onChange={setF} items={[{ key: "all", label: tr("wp12.adm.83") }, { key: "has", label: tr("wp12.att.7") }, { key: "no", label: tr("wp12.att.8") }]} />
       {rows.length ? (
         <StaffActions>
-          <StaffBtn title="تصدير القائمة (Excel / PDF / CSV)" variant="secondary" onPress={() => void ex.exportTable("بطاقات الطلاب", CARD_HEADERS, rows.map((x) => cardRow(x["full_name"], sectionOf(x), byStudent.get(x["id"]))), [active?.schoolName ?? ""])} />
-          <StaffBtn title="طباعة بطاقات النتائج" variant="secondary" disabled={busy} onPress={() => print(rows)} />
+          <StaffBtn title={tr("wp12.att.9")} variant="secondary" onPress={() => void ex.exportTable(tr("wp12.att.10"), CARD_HEADERS, rows.map((x) => cardRow(x["full_name"], sectionOf(x), byStudent.get(x["id"]))), [active?.schoolName ?? ""])} />
+          <StaffBtn title={tr("wp12.att.11")} variant="secondary" disabled={busy} onPress={() => print(rows)} />
         </StaffActions>
       ) : null}
       {ex.node}
-      <StaffList loading={students.loading || cards.loading} error={students.error || cards.error} rows={rows.slice(0, 200)} emptyTitle="لا يوجد طلاب" onRetry={() => { students.reload(); cards.reload(); }} render={(x) => {
+      <StaffList loading={students.loading || cards.loading} error={students.error || cards.error} rows={rows.slice(0, 200)} emptyTitle={tr("wp12.att.12")} onRetry={() => { students.reload(); cards.reload(); }} render={(x) => {
         const c = byStudent.get(x["id"]);
         return (
-          <StaffRow key={x["id"]} icon={IdCard} tone={c ? "mint" : "muted"} title={x["full_name"]} lines={[sectionOf(x)]} chips={[{ label: c ? "لديه بطاقة" : "بلا بطاقة", tone: c ? "mint" : "muted" }]}>
+          <StaffRow key={x["id"]} icon={IdCard} tone={c ? "mint" : "muted"} title={x["full_name"]} lines={[sectionOf(x)]} chips={[{ label: c ? tr("wp12.att.7") : tr("wp12.att.8"), tone: c ? "mint" : "muted" }]}>
             {(
               <StaffActions>
-                {!canManage ? null : !c ? <StaffBtn title="إصدار بطاقة" disabled={busy} onPress={() => run(() => issueCard(x["id"], null), "أُصدرت البطاقة", reload)} /> : (
+                {!canManage ? null : !c ? <StaffBtn title={tr("wp12.att.13")} disabled={busy} onPress={() => run(() => issueCard(x["id"], null), tr("wp12.att.14"), reload)} /> : (
                   <>
-                    <StaffBtn title="بطاقة بديلة" variant="secondary" disabled={busy} onPress={async () => { const r = await ask.askText({ title: "سبب البطاقة البديلة", label: "السبب", required: true }); if (r) await run(() => issueCard(x["id"], r), "أُصدرت بطاقة بديلة", reload); }} />
-                    <StaffBtn title="إلغاء" variant="ghost" disabled={busy} onPress={async () => { const r = await ask.askText({ title: "سبب إلغاء البطاقة", label: "السبب", required: true }); if (r) await run(() => revokeCard(c["id"], r), "أُلغيت البطاقة", reload); }} />
+                    <StaffBtn title={tr("wp12.att.15")} variant="secondary" disabled={busy} onPress={async () => { const r = await ask.askText({ title: tr("wp12.att.16"), label: tr("wp12.adm.262"), required: true }); if (r) await run(() => issueCard(x["id"], r), tr("wp12.att.17"), reload); }} />
+                    <StaffBtn title={tr("wp12.adm.121")} variant="ghost" disabled={busy} onPress={async () => { const r = await ask.askText({ title: tr("wp12.att.18"), label: tr("wp12.adm.262"), required: true }); if (r) await run(() => revokeCard(c["id"], r), tr("wp12.att.19"), reload); }} />
                   </>
                 )}
-                {c ? <StaffBtn title="طباعة" variant="secondary" disabled={busy} onPress={() => print([x])} /> : null}
-                <StaffBtn title="المستلمون المفوضون" variant="secondary" onPress={() => setPersons(x)} />
+                {c ? <StaffBtn title={tr("wp12.att.20")} variant="secondary" disabled={busy} onPress={() => print([x])} /> : null}
+                <StaffBtn title={tr("wp12.att.21")} variant="secondary" onPress={() => setPersons(x)} />
               </StaffActions>
             )}
           </StaffRow>
         );
       }} />
-      <Sheet visible={!!persons} title={`المستلمون المفوضون — ${persons?.["full_name"] ?? ""}`} onClose={() => setPersons(null)} tall>{persons ? <Persons student={persons["id"]} /> : null}</Sheet>
+      <Sheet visible={!!persons} title={tr("wp12.att.22", { p0: persons?.["full_name"] ?? "" })} onClose={() => setPersons(null)} tall>{persons ? <Persons student={persons["id"]} /> : null}</Sheet>
       {ask.node}
     </View>
   );
 };
 
 const Persons: React.FC<{ student: string }> = ({ student }) => {
+  const { T } = usePal();
+
   const q = useLoad(() => fetchPickupPersons(student), [student]);
   const [f, setF] = useState({ name: "", nid: "", rel: "", phone: "" });
   const { busy, run, node } = useRunner();
@@ -79,18 +83,18 @@ const Persons: React.FC<{ student: string }> = ({ student }) => {
   return (
     <>
       {node}
-      {(q.data ?? []).length === 0 ? <Hint>لا يوجد مستلمون مفوضون.</Hint> : (q.data ?? []).map((p) => (
-        <StaffRow key={p["id"]} icon={IdCard} tone={p["active"] ? "mint" : "muted"} title={p["full_name"]} lines={[p["relationship"], p["national_id"] ? ltr(p["national_id"]) : null, p["phone"] ? ltr(p["phone"]) : null]} chips={[{ label: p["active"] ? "مفعّل" : "موقوف", tone: p["active"] ? "mint" : "muted" }]}>
-          <StaffActions><StaffBtn title={p["active"] ? "إيقاف" : "تفعيل"} variant="secondary" disabled={busy} onPress={() => run(() => setPickupPersonActive(p["id"], !p["active"]), p["active"] ? "أُوقف المستلم" : "فُعّل المستلم", q.reload)} /></StaffActions>
+      {(q.data ?? []).length === 0 ? <Hint>{tr("wp12.att.23")}</Hint> : (q.data ?? []).map((p) => (
+        <StaffRow key={p["id"]} icon={IdCard} tone={p["active"] ? "mint" : "muted"} title={p["full_name"]} lines={[p["relationship"], p["national_id"] ? ltr(p["national_id"]) : null, p["phone"] ? ltr(p["phone"]) : null]} chips={[{ label: p["active"] ? tr("wp12.ads.93") : tr("wp12.ads.94"), tone: p["active"] ? "mint" : "muted" }]}>
+          <StaffActions><StaffBtn title={p["active"] ? tr("wp12.ads.99") : tr("wp12.adm.97")} variant="secondary" disabled={busy} onPress={() => run(() => setPickupPersonActive(p["id"], !p["active"]), p["active"] ? tr("wp12.att.24") : tr("wp12.att.25"), q.reload)} /></StaffActions>
         </StaffRow>
       ))}
-      <Hint>يُضاف المستلم هنا بعد التحقق من وثائقه. لا يضيف ولي الأمر مستلمًا جديدًا بكتابة اسمه داخل الطلب. ولي الأمر الموثق مخوّل بالاستلام تلقائيًا.</Hint>
-      <AppText weight="bold" color={T.ink}>إضافة مستلم موثق</AppText>
-      <TextField label="الاسم" value={f.name} onChangeText={set("name")} />
-      <TextField label="رقم الهوية" ltr keyboardType="number-pad" value={f.nid} onChangeText={(v) => set("nid")(v.replace(/[^0-9]/g, ""))} />
-      <TextField label="صلة القرابة" value={f.rel} onChangeText={set("rel")} />
-      <TextField label="الجوال" ltr keyboardType="phone-pad" value={f.phone} onChangeText={set("phone")} />
-      <StaffActions><StaffBtn title="إضافة" disabled={busy || !f.name.trim()} onPress={() => void run(() => addPickupPerson(student, { name: f.name.trim(), nid: f.nid.trim(), rel: f.rel.trim(), phone: f.phone.trim() }), "أُضيف المستلم", () => { setF({ name: "", nid: "", rel: "", phone: "" }); q.reload(); })} /></StaffActions>
+      <Hint>{tr("wp12.att.26")}</Hint>
+      <AppText weight="bold" color={T.ink}>{tr("wp12.att.27")}</AppText>
+      <TextField label={tr("wp12.ads.379")} value={f.name} onChangeText={set("name")} />
+      <TextField label={tr("wp12.att.28")} ltr keyboardType="number-pad" value={f.nid} onChangeText={(v) => set("nid")(v.replace(/[^0-9]/g, ""))} />
+      <TextField label={tr("wp12.att.29")} value={f.rel} onChangeText={set("rel")} />
+      <TextField label={tr("wp12.ads.8")} ltr keyboardType="phone-pad" value={f.phone} onChangeText={set("phone")} />
+      <StaffActions><StaffBtn title={tr("wp12.adm.264")} disabled={busy || !f.name.trim()} onPress={() => void run(() => addPickupPerson(student, { name: f.name.trim(), nid: f.nid.trim(), rel: f.rel.trim(), phone: f.phone.trim() }), tr("wp12.att.30"), () => { setF({ name: "", nid: "", rel: "", phone: "" }); q.reload(); })} /></StaffActions>
     </>
   );
 };
