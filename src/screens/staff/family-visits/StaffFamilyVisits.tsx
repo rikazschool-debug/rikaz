@@ -30,7 +30,6 @@ import { useLoad } from "../../../hooks/useLoad";
 import { riyadhToday } from "../../../lib/studentData";
 import { GV_DAYS, GV_EVENT, GV_REASONS, GV_SOURCE, GV_STATUS, addDays, awaitingText, dayName, freeByDay, gvTabs, num, weekStartOf, type GvTab } from "../../../lib/staffCaps.events";
 import { PersonPick, PickField, Sheet, Toggle } from "../events/shared";
-import { T } from "../../../theme/teacher";
 import { t as tt } from "../../../i18n";
 import { getLang, localeOf } from "../../../i18n/core";
 
