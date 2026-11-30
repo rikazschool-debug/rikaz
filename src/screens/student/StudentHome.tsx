@@ -1,7 +1,7 @@
 import React, { useMemo } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
-import { Award, ChevronLeft, ClipboardCheck, ClipboardList, Clock } from "../../lib/icons";
+import { Award, ClipboardCheck, ClipboardList, Clock } from "../../lib/icons";
 import { AppText } from "../../components/ui";
 import { FadeIn } from "../../components/FadeIn";
 import { SScreen } from "../../components/student/SKit";
@@ -13,15 +13,17 @@ import { hm, lessonsOn, riyadhWeekday, type Slot } from "../../lib/studentData";
 import { currentOrNext, planDay, riyadhMinutes, toMinutes, upcomingWork } from "../../lib/studentDay";
 import { subjectStyle } from "../../lib/subjectStyle";
 import { useStudentQuery } from "./useStudentData";
+import { fmtDate, t, teacherLabel, useLang, useT } from "../../i18n";
+import { ChevronNext } from "../../i18n/rtl";
 
-const mer = (t: string | null) => (Number.parseInt(t ?? "0", 10) < 12 ? "ص" : "م");
+const mer = (v: string | null) => t(Number.parseInt(v ?? "0", 10) < 12 ? "home.am" : "home.pm");
 export type StudentTab = "account" | "comm" | "home" | "schedule" | "more";
 /** شاشات بيانات الطالب داخل التطبيق. */
 export type StudentSub = "homework" | "results" | "attendance" | "classrooms" | "pickup" | "events" | "activities" | "notifications";
 
 function todayLabel(): string {
   try {
-    return new Intl.DateTimeFormat("ar-SA-u-nu-latn", { timeZone: "Asia/Riyadh", weekday: "long", day: "numeric", month: "long" }).format(new Date());
+    return fmtDate(new Date(), { weekday: "long", day: "numeric", month: "long" });
   } catch {
     return "";
   }
@@ -40,6 +42,8 @@ export const StudentHome: React.FC<{ onTab: (t: StudentTab) => void; onOpen: (s:
 
 /** عرض الصفحة الرئيسية للطالب (بيانات جاهزة)، ويُستعمل أيضًا للمعاينة. */
 export const StudentHomeView: React.FC<{ today: Slot[]; nowMin: number; loading?: boolean; error?: boolean; homeworkCount: number; schoolName?: string; dateLabel?: string; onTab: (t: StudentTab) => void; onOpen: (s: StudentSub) => void }> = ({ today, nowMin, loading, error, homeworkCount, schoolName, dateLabel, onTab, onOpen }) => {
+  const t = useT();
+  const lang = useLang();
   const ov = { loading: !!loading, error: !!error };
   const active = { schoolName };
   const cur = currentOrNext(today, nowMin);
@@ -68,25 +72,25 @@ export const StudentHomeView: React.FC<{ today: Slot[]; nowMin: number; loading?
             <View style={st.chipGlass}>
               <Clock size={15} color="#FFFFFF" />
               <AppText weight="bold" color="#FFFFFF" numberOfLines={1} style={st.chipText}>
-                {cur ? (live ? `الحصة الحالية${cur.slot.period ? ` · ${cur.slot.period}` : ""}` : `الحصة القادمة${cur.slot.period ? ` · ${cur.slot.period}` : ""}`) : today.length ? "انتهت حصص اليوم" : "يومك الدراسي"}
+                {cur ? `${t(live ? "home.currentLesson" : "home.nextLesson")}${cur.slot.period ? ` · ${cur.slot.period}` : ""}` : today.length ? t("home.dayDone") : t("home.yourDay")}
               </AppText>
             </View>
             <AppText color="rgba(255,255,255,0.85)" numberOfLines={1} style={st.heroDate}>{dateLabel ?? todayLabel()}</AppText>
           </View>
           {ov.loading ? (
-            <AppText weight="extrabold" color="#FFFFFF" style={st.heroTitle}>جارٍ تحميل يومك…</AppText>
+            <AppText weight="extrabold" color="#FFFFFF" style={st.heroTitle}>{t("home.loadingDay")}</AppText>
           ) : cur ? (
             <>
               <View style={st.subjectRow}>
                 <View style={st.subjectTile}><HeroIcon size={26} color="#FFFFFF" /></View>
                 <View style={st.flex}>
                   <AppText weight="extrabold" color="#FFFFFF" numberOfLines={2} style={st.heroTitle}>{cur.slot.subject}</AppText>
-                  {cur.slot.teacher ? <AppText color="rgba(255,255,255,0.8)" numberOfLines={1} style={st.heroSub}>{cur.slot.teacher.startsWith("أ.") ? cur.slot.teacher : `أ. ${cur.slot.teacher}`}</AppText> : null}
+                  {cur.slot.teacher ? <AppText color="rgba(255,255,255,0.8)" numberOfLines={1} style={st.heroSub}>{teacherLabel(cur.slot.teacher, lang)}</AppText> : null}
                 </View>
               </View>
               <View style={st.timeRow}>
                 <AppText weight="bold" color="#FFFFFF" style={st.timeText}>{`${clock(cur.slot.start)} - ${clock(cur.slot.end)} ${mer(cur.slot.end)}`}</AppText>
-                {live && left !== null ? <AppText weight="bold" color="rgba(255,255,255,0.9)" style={st.timeText}>{`متبقي ${left} دقيقة`}</AppText> : <AppText weight="bold" color="rgba(255,255,255,0.9)" style={st.timeText}>{`بعد ${Math.max(cur.startsIn, 1)} دقيقة`}</AppText>}
+                {live && left !== null ? <AppText weight="bold" color="rgba(255,255,255,0.9)" style={st.timeText}>{t("home.remaining", { n: left })}</AppText> : <AppText weight="bold" color="rgba(255,255,255,0.9)" style={st.timeText}>{t("home.after", { n: Math.max(cur.startsIn, 1) })}</AppText>}
               </View>
               <View style={st.track} accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: Math.round(progress * 100) }}>
                 <View style={[st.fill, { width: `${Math.round(progress * 100)}%` }]} />
@@ -94,7 +98,7 @@ export const StudentHomeView: React.FC<{ today: Slot[]; nowMin: number; loading?
               {next ? (
                 <View style={st.nextBox}>
                   <View style={st.nextTile}><NextIcon size={22} color="#FFFFFF" /></View>
-                  <AppText weight="bold" color="#FFFFFF" numberOfLines={1} style={[st.flex, st.nextText]}>{`التالية: ${next.subject}`}</AppText>
+                  <AppText weight="bold" color="#FFFFFF" numberOfLines={1} style={[st.flex, st.nextText]}>{t("home.next", { subject: next.subject })}</AppText>
                   <AppText color="rgba(255,255,255,0.85)" style={st.nextTime}>{`${clock(next.start)} ${mer(next.start)}`}</AppText>
                 </View>
               ) : null}
@@ -102,27 +106,27 @@ export const StudentHomeView: React.FC<{ today: Slot[]; nowMin: number; loading?
           ) : (
             <View style={st.subjectRow}>
               <View style={st.flex}>
-                <AppText weight="extrabold" color="#FFFFFF" numberOfLines={2} style={st.heroTitle}>{today.length ? "أحسنت، أنهيت يومك" : active?.schoolName || "مدرستك"}</AppText>
-                <AppText color="rgba(255,255,255,0.8)" style={st.heroSub}>{today.length ? "راجع واجباتك واستعد للغد." : "لا توجد حصص منشورة لهذا اليوم."}</AppText>
+                <AppText weight="extrabold" color="#FFFFFF" numberOfLines={2} style={st.heroTitle}>{today.length ? t("home.well") : active?.schoolName || t("home.yourSchool")}</AppText>
+                <AppText color="rgba(255,255,255,0.8)" style={st.heroSub}>{today.length ? t("home.reviewHw") : t("home.noLessons")}</AppText>
               </View>
             </View>
           )}
-          <Pressable onPress={() => onTab("schedule")} accessibilityRole="button" accessibilityLabel="فتح الجدول" style={StyleSheet.absoluteFill} />
+          <Pressable onPress={() => onTab("schedule")} accessibilityRole="button" accessibilityLabel={t("home.openSchedule")} style={StyleSheet.absoluteFill} />
         </LinearGradient>
       </FadeIn>
 
-      <View style={st.secRow}><View style={st.secBar} /><AppText weight="extrabold" color="#0F2A25" style={st.secTitle}>وصول سريع</AppText></View>
+      <View style={st.secRow}><View style={st.secBar} /><AppText weight="extrabold" color="#0F2A25" style={st.secTitle}>{t("home.quick")}</AppText></View>
       <View style={st.grid}>
-        <ServiceTile icon={ClipboardList} label="الواجبات" hint="المطلوبة والمسلّمة" bg="#FFEBD3" fg="#C2570C" badge={homeworkCount} onPress={() => onOpen("homework")} />
-        <ServiceTile icon={Award} label="النتائج" hint="الدرجات والتقييم" bg="#EDE4FA" fg="#6B2FD0" onPress={() => onOpen("results")} />
-        <ServiceTile icon={ClipboardCheck} label="الاختبارات" hint="القادمة والسابقة" bg="#DDF1EF" fg="#0F8B7A" onPress={() => onOpen("homework")} />
+        <ServiceTile icon={ClipboardList} label={t("svc.homework")} hint={t("svc.homeworkHint")} bg="#FFEBD3" fg="#C2570C" badge={homeworkCount} onPress={() => onOpen("homework")} />
+        <ServiceTile icon={Award} label={t("svc.results")} hint={t("svc.resultsHint")} bg="#EDE4FA" fg="#6B2FD0" onPress={() => onOpen("results")} />
+        <ServiceTile icon={ClipboardCheck} label={t("svc.tests")} hint={t("svc.testsHint")} bg="#DDF1EF" fg="#0F8B7A" onPress={() => onOpen("homework")} />
       </View>
 
       <View style={st.secHead}>
-        <View style={st.secRow}><View style={st.secBar} /><AppText weight="extrabold" color="#0F2A25" style={st.secTitle}>حصص اليوم</AppText></View>
-        <Pressable onPress={() => onTab("schedule")} accessibilityRole="button" accessibilityLabel="الجدول كامل" style={st.fullLink}>
-          <AppText weight="bold" color="#0F5145" style={st.fullText}>الجدول كامل</AppText>
-          <ChevronLeft size={16} color="#0F5145" />
+        <View style={st.secRow}><View style={st.secBar} /><AppText weight="extrabold" color="#0F2A25" style={st.secTitle}>{t("home.todayLessons")}</AppText></View>
+        <Pressable onPress={() => onTab("schedule")} accessibilityRole="button" accessibilityLabel={t("home.fullSchedule")} style={st.fullLink}>
+          <AppText weight="bold" color="#0F5145" style={st.fullText}>{t("home.fullSchedule")}</AppText>
+          <ChevronNext size={16} color="#0F5145" />
         </Pressable>
       </View>
       {lessons.length ? (
@@ -132,7 +136,7 @@ export const StudentHomeView: React.FC<{ today: Slot[]; nowMin: number; loading?
           ))}
         </View>
       ) : (
-        <View style={st.empty}><AppText color="#6B7F79" align="center" style={st.fullText}>{ov.loading ? "جارٍ التحميل…" : ov.error ? "تعذر تحميل الجدول" : "لا توجد حصص منشورة لهذا اليوم"}</AppText></View>
+        <View style={st.empty}><AppText color="#6B7F79" align="center" style={st.fullText}>{ov.loading ? t("common.loading") : ov.error ? t("home.loadSchedFailed") : t("home.noLessonsShort")}</AppText></View>
       )}
     </SScreen>
   );

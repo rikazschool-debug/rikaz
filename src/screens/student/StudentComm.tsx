@@ -12,6 +12,7 @@ import { useAuth } from "../../hooks/useAuth";
 import { useLoad } from "../../hooks/useLoad";
 import { S, SHADOW } from "../../theme/student";
 import { SPACING } from "../../theme/tokens";
+import { localeOf, useT } from "../../i18n";
 
 type Tab = "chats" | "events";
 
@@ -24,12 +25,12 @@ export function matchConversation(c: Conversation, q: string): boolean {
 
 /** تصفية التواصل كما في التصميم: المعلمون = المحادثات المباشرة، الإدارة = المجموعات. */
 const KINDS = [
-  { key: "all", label: "الكل" },
-  { key: "student", label: "المعلمون" },
-  { key: "group", label: "الإدارة" },
+  { key: "all", labelKey: "common.all" },
+  { key: "student", labelKey: "comm.teachers" },
+  { key: "group", labelKey: "comm.admin" },
 ];
 
-const rf = (o: Intl.DateTimeFormatOptions, v: string) => { try { return new Intl.DateTimeFormat("ar-SA-u-ca-gregory-nu-latn", { timeZone: "Asia/Riyadh", ...o }).format(new Date(v)); } catch { return ""; } };
+const rf = (o: Intl.DateTimeFormatOptions, v: string) => { try { return new Intl.DateTimeFormat(localeOf(undefined, true), { timeZone: "Asia/Riyadh", ...o }).format(new Date(v)); } catch { return ""; } };
 
 /** أيقونة النشاط ولونها حسب النوع؛ الأنواع غير المعروفة تدور على نفس اللوحة. */
 const ACT_STYLE: { icon: LucideIcon; bg: string; fg: string }[] = [
@@ -51,6 +52,7 @@ const actMeta = (e: FamilyEvent): string => {
 };
 
 const ActivityCard: React.FC<{ e: FamilyEvent; idx: number; registered: boolean }> = ({ e, idx, registered }) => {
+  const t = useT();
   const a = ACT_STYLE[ACT_BY_KIND[e.kind] ?? idx % ACT_STYLE.length]!;
   const Icon = a.icon;
   const canReg = !registered && REG_KINDS.has(e.kind);
@@ -66,12 +68,12 @@ const ActivityCard: React.FC<{ e: FamilyEvent; idx: number; registered: boolean 
       {registered ? (
         <View style={[st.actBtn, st.actBtnLight]}>
           <Check size={18} color={S.primary} strokeWidth={2.6} />
-          <AppText weight="bold" color={S.primary} style={st.actBtnText}>مسجّلة</AppText>
+          <AppText weight="bold" color={S.primary} style={st.actBtnText}>{t("comm.registered")}</AppText>
         </View>
       ) : (
-        <Pressable accessibilityRole="button" accessibilityLabel={canReg ? `سجّلي في ${e.title}` : `تفاصيل ${e.title}`}
+        <Pressable accessibilityRole="button" accessibilityLabel={canReg ? t("comm.registerIn", { title: e.title }) : t("comm.detailsOf", { title: e.title })}
           style={({ pressed }) => [st.actBtn, canReg ? st.actBtnDark : st.actBtnLight, pressed && { opacity: 0.85 }]}>
-          <AppText weight="bold" color={canReg ? "#FFFFFF" : S.primary} style={st.actBtnText}>{canReg ? "سجّلي" : "التفاصيل"}</AppText>
+          <AppText weight="bold" color={canReg ? "#FFFFFF" : S.primary} style={st.actBtnText}>{canReg ? t("comm.register") : t("comm.details")}</AppText>
         </Pressable>
       )}
     </View>
@@ -80,13 +82,14 @@ const ActivityCard: React.FC<{ e: FamilyEvent; idx: number; registered: boolean 
 
 /** تبويب الأنشطة داخل التواصل كما في التصميم: بطاقات بأيقونة ملونة وزر إجراء. */
 const ActivityList: React.FC<{ data?: FamilyEvents; loading: boolean; error: boolean; onRetry: () => void; q: string }> = ({ data, loading, error, onRetry, q }) => {
+  const t = useT();
   const apps = data?.apps ?? [];
   const events = (data?.events ?? []).filter((e) => !q.trim() || e.title.includes(q.trim()) || actMeta(e).includes(q.trim()));
   return (
     <>
-      <View style={st.secRow}><View style={st.secBar} /><AppText weight="extrabold" color="#0F2A25" style={st.secTitle}>أنشطة المدرسة</AppText></View>
+      <View style={st.secRow}><View style={st.secBar} /><AppText weight="extrabold" color="#0F2A25" style={st.secTitle}>{t("comm.schoolActs")}</AppText></View>
       <DataState loading={loading} error={error} empty={!events.length} onRetry={onRetry}
-        emptyTitle={q ? "لا توجد نتائج مطابقة" : "لا توجد أنشطة حاليًا"}>
+        emptyTitle={q ? t("comm.noMatch") : t("comm.noActs")}>
         <View style={st.actList}>
           {events.map((e, i) => <ActivityCard key={`${e.id}-${e.student_id ?? ""}`} e={e} idx={i} registered={apps.some((a) => a.item === e.title)} />)}
         </View>
@@ -97,6 +100,7 @@ const ActivityList: React.FC<{ data?: FamilyEvents; loading: boolean; error: boo
 
 /** التواصل: الرسائل والأنشطة كما في تصميم الطالب. */
 export const StudentComm: React.FC<{ onOpen: (c: Conversation) => void; onNew: () => void; onAccount: () => void; initial?: Tab; previewRows?: Conversation[]; previewEvents?: FamilyEvents }> = ({ onOpen, onNew, onAccount, initial = "chats", previewRows, previewEvents }) => {
+  const t = useT();
   const { active } = useAuth();
   const [tab, setTab] = useState<Tab>(initial);
   const [q, setQ] = useState("");
@@ -108,16 +112,16 @@ export const StudentComm: React.FC<{ onOpen: (c: Conversation) => void; onNew: (
   const rows = tab === "chats" ? inbox(all, "student", false).filter((c) => matchKind(c, kind) && matchConversation(c, q)) : [];
   const evCount = (previewEvents ?? ev.data)?.events.length ?? 0;
   const subtitle = tab === "events"
-    ? (evCount ? `${evCount} أنشطة متاحة` : "لا أنشطة متاحة")
-    : unread ? `${unread} رسائل غير مقروءة` : "لا رسائل غير مقروءة";
+    ? (evCount ? t("comm.actsCount", { n: evCount }) : t("comm.actsNone"))
+    : unread ? t("comm.unread", { n: unread }) : t("comm.unreadNone");
   return (
     <View style={st.flex}>
-      <STopBar title="التواصل" subtitle={subtitle} onBell={() => undefined} onAccount={onAccount}
-        action={<Pressable onPress={onNew} accessibilityRole="button" accessibilityLabel="محادثة جديدة" style={({ pressed }) => [st.plus, pressed && { opacity: 0.85 }]}><Plus size={26} color="#FFFFFF" strokeWidth={2.4} /></Pressable>} />
+      <STopBar title={t("title.comm")} subtitle={subtitle} onBell={() => undefined} onAccount={onAccount}
+        action={<Pressable onPress={onNew} accessibilityRole="button" accessibilityLabel={t("comm.newChat")} style={({ pressed }) => [st.plus, pressed && { opacity: 0.85 }]}><Plus size={26} color="#FFFFFF" strokeWidth={2.4} /></Pressable>} />
       <SScreen>
-        <SSearch value={q} onChange={setQ} placeholder={tab === "events" ? "ابحث في الأنشطة" : "ابحث في المحادثات"} label={tab === "events" ? "البحث في الأنشطة" : "البحث في المحادثات"} />
-        <View style={st.seg} accessibilityRole="tablist" accessibilityLabel="التواصل">
-          {([["chats", "الرسائل"], ["events", "الأنشطة"]] as const).map(([key, label]) => {
+        <SSearch value={q} onChange={setQ} placeholder={tab === "events" ? t("comm.searchActs") : t("comm.searchChats")} label={tab === "events" ? t("comm.searchActsLabel") : t("comm.searchChatsLabel")} />
+        <View style={st.seg} accessibilityRole="tablist" accessibilityLabel={t("title.comm")}>
+          {([["chats", t("comm.chats")], ["events", t("comm.activities")]] as const).map(([key, label]) => {
             const on = tab === key;
             return (
               <Pressable key={key} onPress={() => { setTab(key); setQ(""); }} accessibilityRole="tab" accessibilityState={{ selected: on }} style={[st.segItem, on && st.segOn]}>
@@ -126,14 +130,14 @@ export const StudentComm: React.FC<{ onOpen: (c: Conversation) => void; onNew: (
             );
           })}
         </View>
-        {tab === "chats" ? <SChips label="تصفية حسب النوع" value={kind} onChange={setKind} items={KINDS} /> : null}
+        {tab === "chats" ? <SChips label={t("comm.filterByType")} value={kind} onChange={setKind} items={KINDS.map((x) => ({ key: x.key, label: t(x.labelKey) }))} /> : null}
         <FadeIn key={tab}>
           {tab === "chats" ? (
             <>
-              <View style={st.secRow}><View style={st.secBar} /><AppText weight="extrabold" color="#0F2A25" style={st.secTitle}>المحادثات</AppText></View>
+              <View style={st.secRow}><View style={st.secBar} /><AppText weight="extrabold" color="#0F2A25" style={st.secTitle}>{t("comm.conversations")}</AppText></View>
               <DataState loading={!previewRows && conv.loading} error={!previewRows && conv.error} empty={!rows.length} onRetry={conv.reload}
-                emptyTitle={q ? "لا توجد نتائج مطابقة" : "لا توجد محادثات"}
-                emptyHint={!q ? "ابدأ محادثة جديدة من زر + أعلى الصفحة." : undefined}>
+                emptyTitle={q ? t("comm.noMatch") : t("comm.noChats")}
+                emptyHint={!q ? t("comm.noChatsHint") : undefined}>
                 <ConvRows rows={rows} onOpen={onOpen} />
               </DataState>
             </>

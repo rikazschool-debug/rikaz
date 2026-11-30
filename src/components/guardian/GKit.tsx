@@ -1,7 +1,7 @@
 import React from "react";
 import { ActivityIndicator, Linking, Pressable, StyleSheet, View } from "react-native";
 import Constants from "expo-constants";
-import { ChevronLeft, LogOut, ShieldCheck, Trash2, type LucideIcon } from "../../lib/icons";
+import { LogOut, ShieldCheck, Trash2, type LucideIcon } from "../../lib/icons";
 import { AppText } from "../ui";
 import { Avatar } from "../Avatar";
 import { SSection, SWell } from "../student/SKit";
@@ -11,9 +11,12 @@ import { G, GR, GSHADOW } from "../../theme/guardian";
 import { SPACING } from "../../theme/tokens";
 import { useReducedMotion } from "../../hooks/useReducedMotion";
 import { pressScale } from "../../lib/motion";
+import { useT } from "../../i18n";
+import { LanguageRow } from "../../i18n/LanguageRow";
+import { ChevronNext } from "../../i18n/rtl";
 export function GRow({ icon, title, subtitle, onPress, first, danger, tone, children }: { icon: LucideIcon; title: string; subtitle?: string; onPress?: () => void; first?: boolean; danger?: boolean; tone?: "mint" | "amber" | "muted" | "danger" | "primary" | "blue" | "violet"; children?: React.ReactNode }) {
  const reduced = useReducedMotion();
- const body = <><SWell icon={icon} size={46} tone={danger ? "danger" : tone ?? "mint"}/><View style={s.flex}><AppText variant="bodyStrong" weight="bold" color={danger ? G.danger : G.ink}>{title}</AppText>{subtitle ? <AppText variant="caption" color={G.text2}>{subtitle}</AppText> : null}</View>{children}{onPress ? <ChevronLeft size={18} color={G.muted}/> : null}</>;
+ const body = <><SWell icon={icon} size={46} tone={danger ? "danger" : tone ?? "mint"}/><View style={s.flex}><AppText variant="bodyStrong" weight="bold" color={danger ? G.danger : G.ink}>{title}</AppText>{subtitle ? <AppText variant="caption" color={G.text2}>{subtitle}</AppText> : null}</View>{children}{onPress ? <ChevronNext size={18} color={G.muted}/> : null}</>;
  return onPress ? <Pressable accessibilityRole="button" accessibilityLabel={title} onPress={onPress} style={({pressed})=>[s.row,!first&&s.border,pressed&&s.pressed,{transform:[{scale:pressScale(pressed,reduced)}]}]}>{body}</Pressable> : <View style={[s.row,!first&&s.border]}>{body}</View>;
 }
 const s=StyleSheet.create({flex:{flex:1},row:{flexDirection:"row",alignItems:"center",gap:SPACING.md,paddingVertical:SPACING.lg,minHeight:84},border:{borderTopWidth:1,borderTopColor:G.border},pressed:{backgroundColor:G.mint}});
@@ -47,28 +50,36 @@ export const ProfileHero: React.FC<{ name: string; subtitle: string; badge?: Rea
 );
 
 /** قسم «الخصوصية والحساب»: سياسة الخصوصية وطلب حذف الحساب. */
-export const PrivacyRows: React.FC<{ schoolId?: string | null }> = ({ schoolId }) => (
+export const PrivacyRows: React.FC<{ schoolId?: string | null }> = ({ schoolId }) => {
+  const t = useT();
+  return (
   <>
-    <SSection title="الخصوصية والحساب" />
+    <LanguageRow />
+    <SSection title={t("privacy.title")} />
     <View style={k.list}>
-      <GRow first icon={ShieldCheck} title="سياسة الخصوصية" subtitle="اطّلع على كيفية حماية بياناتك" onPress={() => void Linking.openURL(`${CONFIG.platformUrl}/privacy`)} />
-      <GRow danger icon={Trash2} title="طلب حذف الحساب" subtitle="سيتم مراجعة الطلب من إدارة المدرسة" onPress={() => confirmAccountDeletion(schoolId ?? undefined)} />
+      <GRow first icon={ShieldCheck} title={t("privacy.policy")} subtitle={t("privacy.policySub")} onPress={() => void Linking.openURL(`${CONFIG.platformUrl}/privacy`)} />
+      <GRow danger icon={Trash2} title={t("privacy.delete")} subtitle={t("privacy.deleteSub")} onPress={() => confirmAccountDeletion(schoolId ?? undefined)} />
     </View>
   </>
-);
+  );
+};
 
 /** زر تسجيل الخروج بخلفية حمراء هادئة. */
-export const LogoutButton: React.FC<{ onPress: () => void; busy?: boolean }> = ({ onPress, busy }) => (
-  <Pressable onPress={onPress} disabled={busy} accessibilityRole="button" accessibilityLabel="تسجيل الخروج" style={({ pressed }) => [k.logout, pressed && { opacity: 0.85 }]}>
+export const LogoutButton: React.FC<{ onPress: () => void; busy?: boolean }> = ({ onPress, busy }) => {
+  const t = useT();
+  return (
+  <Pressable onPress={onPress} disabled={busy} accessibilityRole="button" accessibilityLabel={t("account.signOut")} style={({ pressed }) => [k.logout, pressed && { opacity: 0.85 }]}>
     {busy ? <ActivityIndicator color={G.danger} /> : <LogOut size={20} color={G.danger} />}
-    <AppText variant="bodyStrong" weight="bold" color={G.danger}>تسجيل الخروج</AppText>
+    <AppText variant="bodyStrong" weight="bold" color={G.danger}>{t("account.signOut")}</AppText>
   </Pressable>
-);
+  );
+};
 
 /** سطر الإصدار أسفل «حسابي». */
-export const VersionLine: React.FC = () => (
-  <AppText variant="caption" color={G.muted} align="center">{`ركاز · الإصدار ${(Constants.expoConfig?.version ?? "1.0").replace(/\.0$/, "")}`}</AppText>
-);
+export const VersionLine: React.FC = () => {
+  const t = useT();
+  return <AppText variant="caption" color={G.muted} align="center">{t("version", { v: (Constants.expoConfig?.version ?? "1.0").replace(/\.0$/, "") })}</AppText>;
+};
 
 const k = StyleSheet.create({
   flex: { flex: 1 },

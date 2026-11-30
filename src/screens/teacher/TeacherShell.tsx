@@ -34,6 +34,7 @@ import { TeacherComm, type TeacherCommTab } from "./TeacherComm";
 import { TeacherTimetable } from "./TeacherTimetable";
 import { EduRecords, LessonAttendance, TeacherDuties, TeacherHomework, TeacherMeetings, TeacherTasks, TeacherVisits, TodayLessons } from "./TeacherSections";
 import { GROUPS, SEC, type Sec } from "./teacherMenu";
+import { t } from "../../i18n";
 
 /** تبويب «الخدمات» كما في التصميم المعتمد: بحث ثم مجموعات البلاطات، ثم بطاقة بوابة الويب والدعم. */
 export const TeacherServices: React.FC<{ name?: string; onSec: (s: Sec) => void; onComm: () => void; onSchedule: () => void; nav?: ServerNav; onStaff?: (k: StaffKey) => void; onHr?: () => void }> = ({ name = "المعلم", onSec, onComm, onSchedule, nav, onStaff, onHr }) => {
@@ -94,10 +95,10 @@ export const TeacherServices: React.FC<{ name?: string; onSec: (s: Sec) => void;
 
 export type TeacherTab = "home" | "schedule" | "comm" | "more" | "account";
 const TABS: BottomItem<TeacherTab>[] = [
-  { key: "more", label: "الرئيسية", icon: LayoutGrid },
-  { key: "schedule", label: "جدولي", icon: CalendarDays },
-  { key: "comm", label: "التواصل", icon: MessagesSquare },
-  { key: "account", label: "حسابي", icon: UserRound },
+  { key: "more", label: "الرئيسية", labelKey: "tabs.home", icon: LayoutGrid },
+  { key: "schedule", label: "جدولي", labelKey: "tabs.schedule", icon: CalendarDays },
+  { key: "comm", label: "التواصل", labelKey: "tabs.comm", icon: MessagesSquare },
+  { key: "account", label: "حسابي", labelKey: "tabs.account", icon: UserRound },
 ];
 const TONES: Partial<Record<Sec, "mint" | "amber" | "blue" | "violet" | "danger">> = { classrooms: "mint", lessons: "mint", homework: "amber", duties: "blue", meetings: "violet", tasks: "danger" };
 const BAR = { active: "#0F5145", inactive: "#7C908A", surface: "#FFFFFF" };
@@ -177,8 +178,8 @@ export function TeacherShell({ onSwitch }: { onSwitch: () => void }) {
   return (
     <FontSetContext.Provider value={READEX}>
       <View style={st.flex}>
-        {!screen && (tab === "schedule" || tab === "more" || tab === "home") ? <STopBar hideAvatar title={tab === "schedule" ? "جدولي" : tab === "home" ? "تحضير الحصص" : "الرئيسية"} subtitle={tab === "schedule" ? weekRangeLabel(riyadhToday(), riyadhWeekday(new Date())) : tab === "home" ? "رصد حضور حصص اليوم" : "كل ما تحتاجه في مكان واحد"} onBell={() => showComm("notifications")} onAccount={() => setTab("account")} /> : null}
-        {!screen && tab !== "schedule" && tab !== "more" && tab !== "home" ? <TTopBar name={name} school={active?.schoolName} title={tab === "account" ? "حسابي" : undefined} onBell={() => showComm("notifications")} onAccount={() => setTab("account")} /> : null}
+        {!screen && (tab === "schedule" || tab === "more" || tab === "home") ? <STopBar hideAvatar title={tab === "schedule" ? t("tabs.schedule") : tab === "home" ? "تحضير الحصص" : t("tabs.home")} subtitle={tab === "schedule" ? weekRangeLabel(riyadhToday(), riyadhWeekday(new Date())) : tab === "home" ? "رصد حضور حصص اليوم" : "كل ما تحتاجه في مكان واحد"} onBell={() => showComm("notifications")} onAccount={() => setTab("account")} /> : null}
+        {!screen && tab !== "schedule" && tab !== "more" && tab !== "home" ? <TTopBar name={name} school={active?.schoolName} title={tab === "account" ? t("tabs.account") : undefined} onBell={() => showComm("notifications")} onAccount={() => setTab("account")} /> : null}
         <View style={st.flex}>{screen ?? body}</View>
         <BottomBar items={TABS} value={tab} onChange={setTab} palette={BAR} />
       </View>

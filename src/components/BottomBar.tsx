@@ -8,11 +8,14 @@ import { pressScale } from "../lib/motion";
 import { useFontSet } from "../theme/fontSet";
 import { ScaledText } from "./Scaled";
 import { COLORS, SPACING } from "../theme/tokens";
+import { useT } from "../i18n";
 
 export interface BottomItem<K extends string> {
   key: K;
   label: string;
   icon: LucideIcon;
+  /** مفتاح ترجمة للتسمية (يتقدم على label عند وجوده). */
+  labelKey?: string;
   /** محفوظ للتوافق: كل الأزرار تُرسم بنفس النمط، والنشط كبسولة خضراء. */
   center?: boolean;
 }
@@ -25,6 +28,7 @@ export function BottomBar<K extends string>({ items, value, onChange, palette }:
   const insets = useSafeAreaInsets();
   const reduced = useReducedMotion();
   const F = useFontSet();
+  const t = useT();
   const activeColor = palette?.active ?? COLORS.primary;
   const inactive = palette?.inactive ?? INACTIVE;
   return (
@@ -33,11 +37,12 @@ export function BottomBar<K extends string>({ items, value, onChange, palette }:
         {items.map((it) => {
           const on = it.key === value;
           const Icon = it.icon;
+          const label = it.labelKey ? t(it.labelKey) : it.label;
           const color = on ? "#FFFFFF" : inactive;
           const inner = (
             <>
               <Icon size={18} color={color} strokeWidth={on ? 2.2 : 1.9} />
-              <ScaledText numberOfLines={1} style={[styles.label, { color, fontFamily: on ? F.bold : F.medium }]}>{it.label}</ScaledText>
+              <ScaledText numberOfLines={1} style={[styles.label, { color, fontFamily: on ? F.bold : F.medium }]}>{label}</ScaledText>
             </>
           );
           return (
@@ -46,7 +51,7 @@ export function BottomBar<K extends string>({ items, value, onChange, palette }:
               onPress={() => onChange(it.key)}
               accessibilityRole="tab"
               accessibilityState={{ selected: on }}
-              accessibilityLabel={it.label}
+              accessibilityLabel={label}
               style={({ pressed }) => [styles.item, on && styles.itemOn, { transform: [{ scale: pressScale(pressed, reduced) }] }]}
             >
               {on ? (

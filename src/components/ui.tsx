@@ -20,6 +20,7 @@ import { pressScale } from "../lib/motion";
 import { useFontSet } from "../theme/fontSet";
 import { MAX_FONT_MULT, scaleText } from "../theme/uiScale";
 import { ScaledText, ScaledTextInput } from "./Scaled";
+import { useIsRTL } from "../i18n/rtl";
 import { COLORS, FONTS, FontWeightName, RADIUS, SHADOWS, SPACING, TOUCH, TYPE, TypeVariant } from "../theme/tokens";
 
 /* ------------------------------------------------------------------ النص */
@@ -34,11 +35,12 @@ type AppTextProps = TextProps & {
 export const AppText: React.FC<AppTextProps> = ({ variant = "body", weight, color = COLORS.foreground, align, style, ...rest }) => {
   const t = TYPE[variant];
   const F = useFontSet();
+  const rtl = useIsRTL();
   return (
     <Text
       maxFontSizeMultiplier={MAX_FONT_MULT}
       {...rest}
-      style={scaleText([{ fontFamily: F[weight ?? t.weight], fontSize: t.fontSize, lineHeight: t.lineHeight, color, textAlign: align, writingDirection: "rtl" }, style])}
+      style={scaleText([{ fontFamily: F[weight ?? t.weight], fontSize: t.fontSize, lineHeight: t.lineHeight, color, textAlign: align, writingDirection: rtl ? "rtl" : "ltr" }, style])}
     />
   );
 };

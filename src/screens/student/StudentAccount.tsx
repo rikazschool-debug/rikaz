@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { Alert, Platform, Pressable, StyleSheet, View } from "react-native";
 import { LogoutButton, PrivacyRows, VersionLine } from "../../components/guardian/GKit";
-import { BadgeCheck, BookOpen, CircleCheck, ShieldCheck, Users, ChevronLeft, ExternalLink, GraduationCap, Home, IdCard, Lock, Mail, Repeat, UserRound, type LucideIcon } from "../../lib/icons";
+import { BadgeCheck, BookOpen, CircleCheck, ShieldCheck, Users, ExternalLink, GraduationCap, Home, IdCard, Lock, Mail, Repeat, UserRound, type LucideIcon } from "../../lib/icons";
 import { AppText, Button, Notice } from "../../components/ui";
 import { openSection, WEB_HINT } from "../../components/StudentKit";
 import { SBadge, SScreen, SSection } from "../../components/student/SKit";
@@ -16,20 +16,23 @@ import { useLoad } from "../../hooks/useLoad";
 import type { MyProfile } from "../../api/profile";
 import { R, S, SHADOW } from "../../theme/student";
 import { SPACING } from "../../theme/tokens";
+import { useT } from "../../i18n";
+import { ChevronNext } from "../../i18n/rtl";
 
 const CHIPS = [{ bg: "#DDF1EB", fg: "#0F5145" }, { bg: "#E6EEFF", fg: "#2F5BD3" }, { bg: "#EDE4FB", fg: "#7A3FD6" }, { bg: "#DDF3E8", fg: "#17855E" }];
 const InfoRow: React.FC<{ icon: LucideIcon; label: string; value: string | null | undefined; ltr?: boolean; end?: React.ReactNode; i?: number; pending?: boolean }> = ({ icon: Icon, label, value, ltr, end, i = 0, pending }) => {
+  const t = useT();
   const c = CHIPS[i % CHIPS.length]!;
   return (
-    <View style={[styles.info, i > 0 && styles.infoLine]} accessible accessibilityLabel={`${label}: ${value || (pending ? "جارٍ التحميل" : "غير مسجل")}`}>
+    <View style={[styles.info, i > 0 && styles.infoLine]} accessible accessibilityLabel={`${label}: ${value || (pending ? t("common.loading") : t("common.notRegistered"))}`}>
       <View style={[styles.infoWell, { backgroundColor: c.bg }]}><Icon size={22} color={c.fg} /></View>
       <View style={styles.flex}>
         <AppText weight="extrabold" color="#0F2A25" style={{ fontSize: 16, lineHeight: 24 }}>{label}</AppText>
         {value ? <AppText color="#6B7F79" style={[{ fontSize: 13.5, lineHeight: 20 }, ltr ? styles.ltr : undefined]} numberOfLines={2}>{value}</AppText> : null}
       </View>
       {end}
-      {!value && pending ? <AppText color="#9AABA6" style={{ fontSize: 12.5, lineHeight: 18 }}>جارٍ التحميل…</AppText> : null}
-      {!value && !pending ? <View style={styles.missing}><AppText weight="bold" color="#C46A0A" style={{ fontSize: 12.5, lineHeight: 18 }}>غير مسجل</AppText></View> : null}
+      {!value && pending ? <AppText color="#9AABA6" style={{ fontSize: 12.5, lineHeight: 18 }}>{t("common.loading")}</AppText> : null}
+      {!value && !pending ? <View style={styles.missing}><AppText weight="bold" color="#C46A0A" style={{ fontSize: 12.5, lineHeight: 18 }}>{t("common.notRegistered")}</AppText></View> : null}
     </View>
   );
 };
@@ -42,12 +45,14 @@ const ActionRow: React.FC<{ icon: LucideIcon; title: string; subtitle?: string; 
       <AppText variant="bodyStrong" weight="bold" color={S.ink}>{title}</AppText>
       {subtitle ? <AppText variant="caption" color={S.text2} numberOfLines={2}>{subtitle}</AppText> : null}
     </View>
-    {web ? <ExternalLink size={18} color={S.muted} /> : <ChevronLeft size={20} color={S.muted} />}
+    {web ? <ExternalLink size={18} color={S.muted} /> : <ChevronNext size={20} color={S.muted} />}
   </Pressable>
 );
 
 /** بطاقة الطالب الداكنة: الاسم والصف ثم نسبتا الحضور والمعدل عند توفرهما. */
-const HeroCard: React.FC<{ name: string; subtitle: string; attendancePct: number | null; gpa: number | null }> = ({ name, subtitle, attendancePct, gpa }) => (
+const HeroCard: React.FC<{ name: string; subtitle: string; attendancePct: number | null; gpa: number | null }> = ({ name, subtitle, attendancePct, gpa }) => {
+  const t = useT();
+  return (
   <View style={styles.heroCard}>
     <View pointerEvents="none" style={styles.heroCircA} />
     <View pointerEvents="none" style={styles.heroCircB} />
@@ -56,32 +61,34 @@ const HeroCard: React.FC<{ name: string; subtitle: string; attendancePct: number
       <View style={styles.flex}>
         <AppText weight="extrabold" color="#FFFFFF" numberOfLines={2} style={{ fontSize: 22, lineHeight: 30 }}>{name}</AppText>
         <AppText color="#BFD8CF" numberOfLines={2} style={{ fontSize: 13, lineHeight: 19 }}>{subtitle}</AppText>
-        <View style={styles.heroBadge}><ShieldCheck size={14} color="#0F5145" /><AppText weight="bold" color="#0F5145" style={{ fontSize: 13, lineHeight: 18 }}>الطالب</AppText></View>
+        <View style={styles.heroBadge}><ShieldCheck size={14} color="#0F5145" /><AppText weight="bold" color="#0F5145" style={{ fontSize: 13, lineHeight: 18 }}>{t("common.student")}</AppText></View>
       </View>
     </View>
     {attendancePct !== null || gpa !== null ? (
       <View style={styles.heroStats}>
         {gpa !== null ? (
-          <View style={styles.heroStat} accessible accessibilityLabel={`المعدل العام: ${gpa}%`}>
+          <View style={styles.heroStat} accessible accessibilityLabel={`${t("account.gpa")}: ${gpa}%`}>
             <View style={styles.heroStatChip}><BookOpen size={20} color="#BFE3D8" /></View>
-            <AppText color="#BFD8CF" style={{ fontSize: 12, lineHeight: 18 }}>المعدل العام</AppText>
+            <AppText color="#BFD8CF" style={{ fontSize: 12, lineHeight: 18 }}>{t("account.gpa")}</AppText>
             <AppText weight="extrabold" color="#FFFFFF" style={{ fontSize: 26, lineHeight: 34 }}>{`${gpa.toFixed(1)}%`}</AppText>
           </View>
         ) : null}
         {attendancePct !== null ? (
-          <View style={styles.heroStat} accessible accessibilityLabel={`نسبة الحضور: ${attendancePct}%`}>
+          <View style={styles.heroStat} accessible accessibilityLabel={`${t("account.attendanceRate")}: ${attendancePct}%`}>
             <View style={styles.heroStatChip}><CircleCheck size={20} color="#BFE3D8" /></View>
-            <AppText color="#BFD8CF" style={{ fontSize: 12, lineHeight: 18 }}>نسبة الحضور</AppText>
+            <AppText color="#BFD8CF" style={{ fontSize: 12, lineHeight: 18 }}>{t("account.attendanceRate")}</AppText>
             <AppText weight="extrabold" color="#FFFFFF" style={{ fontSize: 26, lineHeight: 34 }}>{`${attendancePct}%`}</AppText>
           </View>
         ) : null}
       </View>
     ) : null}
   </View>
-);
+  );
+};
 
 /** حسابي للطالب: الحقول نفسها في الملف الشخصي بالمنصة (قراءة فقط). */
 export const StudentAccount: React.FC<{ onSwitch: () => void; preview?: { profile: MyProfile | null; attendancePct: number | null; gpa: number | null; school?: string; subjects?: number } }> = ({ onSwitch, preview }) => {
+  const t = useT();
   const { fullName, active, contexts, signOut } = useAuth();
   const { profile: loadedProfile, failed } = useStudentProfile();
   const sid = useLoad(() => (preview || !active?.schoolId ? Promise.resolve(null) : fetchMyStudentId(active.schoolId)), [active?.schoolId, preview]);
@@ -111,42 +118,42 @@ export const StudentAccount: React.FC<{ onSwitch: () => void; preview?: { profil
   }
   function askSignOut() {
     if (Platform.OS === "web") return setConfirm(true);
-    Alert.alert("تسجيل الخروج", "سيُمسح من هذا الجهاز كل ما يخص حسابك وصفتك الحالية.", [
-      { text: "إلغاء", style: "cancel" },
-      { text: "تسجيل الخروج", style: "destructive", onPress: () => void doSignOut() },
+    Alert.alert(t("account.signOut"), t("account.signOutMsg"), [
+      { text: t("common.cancel"), style: "cancel" },
+      { text: t("account.signOut"), style: "destructive", onPress: () => void doSignOut() },
     ]);
   }
 
   return (
     <SScreen>
-      <HeroCard name={name || "طالب ركاز"} subtitle={["طالب", profile?.section, school].filter(Boolean).join(" · ")} attendancePct={attendancePct} gpa={gpa} />
+      <HeroCard name={name || t("account.studentDefault")} subtitle={[t("account.studentRole"), profile?.section, school].filter(Boolean).join(" · ")} attendancePct={attendancePct} gpa={gpa} />
 
-      <SSection title="البيانات الدراسية" />
-      {failed ? <Notice tone="warning">تعذر تحميل بعض بياناتك الآن. حاول لاحقًا.</Notice> : null}
+      <SSection title={t("account.studentData")} />
+      {failed ? <Notice tone="warning">{t("account.loadFailed")}</Notice> : null}
       <View style={styles.panel}>
-        <InfoRow pending={pending} icon={IdCard} i={0} label="رقم الهوية الوطنية" value={maskNationalId(profile?.national_id)} ltr />
-        <InfoRow pending={pending} icon={Home} i={1} label="المدرسة" value={school || null} />
-        <InfoRow pending={pending} icon={Users} i={2} label="الصف والشعبة" value={[profile?.section, (preview?.subjects ?? res.data?.length) ? `${preview?.subjects ?? res.data?.length} مواد` : null].filter(Boolean).join(" · ") || null} />
+        <InfoRow pending={pending} icon={IdCard} i={0} label={t("account.nationalId")} value={maskNationalId(profile?.national_id)} ltr />
+        <InfoRow pending={pending} icon={Home} i={1} label={t("account.school")} value={school || null} />
+        <InfoRow pending={pending} icon={Users} i={2} label={t("account.gradeSection")} value={[profile?.section, (preview?.subjects ?? res.data?.length) ? t("account.subjects", { n: preview?.subjects ?? res.data?.length ?? 0 }) : null].filter(Boolean).join(" · ") || null} />
       </View>
 
       {contexts.length > 1 ? (
         <>
-          <SSection title="الحساب والصفة" />
+          <SSection title={t("account.roleGroup")} />
           <View style={styles.actions}>
-            <ActionRow icon={Repeat} title="تبديل الصفة" subtitle={active?.schoolName ? `طالب • ${active.schoolName}` : undefined} onPress={onSwitch} />
+            <ActionRow icon={Repeat} title={t("account.switchRole")} subtitle={active?.schoolName ? t("account.studentAt", { school: active.schoolName }) : undefined} onPress={onSwitch} />
           </View>
         </>
       ) : null}
 
       <PrivacyRows schoolId={active?.schoolId} />
 
-      {signOutFailed ? <Notice tone="error">تعذر تسجيل الخروج. حاول مرة أخرى.</Notice> : null}
+      {signOutFailed ? <Notice tone="error">{t("account.signOutFailed")}</Notice> : null}
       {confirm ? (
         <View style={styles.confirm}>
-          <AppText variant="bodyStrong">تأكيد تسجيل الخروج</AppText>
+          <AppText variant="bodyStrong">{t("account.signOutConfirmTitle")}</AppText>
           <View style={styles.confirmRow}>
-            <Button title="إلغاء" variant="secondary" onPress={() => setConfirm(false)} style={styles.flex} />
-            <Button title="تأكيد الخروج" variant="destructive" loading={busy} onPress={() => void doSignOut()} style={styles.flex} />
+            <Button title={t("common.cancel")} variant="secondary" onPress={() => setConfirm(false)} style={styles.flex} />
+            <Button title={t("account.signOutConfirm")} variant="destructive" loading={busy} onPress={() => void doSignOut()} style={styles.flex} />
           </View>
         </View>
       ) : (

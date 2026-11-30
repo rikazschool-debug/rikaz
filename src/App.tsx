@@ -1,6 +1,6 @@
 import { registerLinkHandler } from "./lib/inAppLink";
 import React, { useEffect, useRef, useState } from "react";
-import { ActivityIndicator, BackHandler, I18nManager, Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, BackHandler, Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import { SafeAreaProvider, useSafeAreaInsets } from "react-native-safe-area-context";
 import { Tajawal_400Regular, Tajawal_500Medium, Tajawal_700Bold, Tajawal_800ExtraBold, useFonts } from "@expo-google-fonts/tajawal";
@@ -42,25 +42,16 @@ import { RikazLogo } from "./components/RikazLogo";
 import { COLORS, FONTS, SPACING } from "./theme/tokens";
 import { ScaledText } from "./components/Scaled";
 
-// نسخة المتصفح تتبع اتجاه التطبيق نفسه حتى تطابق المعاينة الجوال
+// الاتجاه يتبع لغة المستخدم (الافتراضي العربية RTL): يُضبط عند الإقلاع في initLanguage ويسري كاملا بعد إعادة التحميل عند تبديل اللغة.
 if (Platform.OS === "web" && typeof document !== "undefined") {
   document.documentElement.dir = "rtl";
   document.documentElement.lang = "ar";
 }
 
-// الواجهة عربية بالكامل: اتجاه من اليمين لليسار (يسري بعد أول إعادة فتح للتطبيق إن لم يكن مفعّلًا)
-if (!I18nManager.isRTL) {
-  try {
-    I18nManager.allowRTL(true);
-    I18nManager.forceRTL(true);
-  } catch {
-    // لا شيء
-  }
-}
-
 type Tab = "home" | "account";
 
 import { LoadingScreen, SplashScreen } from "./components/Splash";
+import { fmtDate, initLanguage, useLang, useT } from "./i18n";
 const TeacherOrOps: React.FC<{ onSwitch: () => void }> = ({ onSwitch }) => {
   const ops = useOpsStaff();
   if (ops.loading) return <LoadingScreen />;
@@ -70,10 +61,11 @@ const TeacherOrOps: React.FC<{ onSwitch: () => void }> = ({ onSwitch }) => {
 const Splash: React.FC<{ loading?: boolean }> = ({ loading }) => (loading ? <LoadingScreen /> : <SplashScreen />);
 
 const TabBar: React.FC<{ tab: Tab; onChange: (t: Tab) => void }> = ({ tab, onChange }) => {
+  const tr = useT();
   const insets = useSafeAreaInsets();
-  const items: { key: Tab; label: string; icon: LucideIcon }[] = [
-    { key: "home", label: "الرئيسية", icon: Home },
-    { key: "account", label: "حسابي", icon: UserRound },
+  const items: { key: Tab; labelKey: string; icon: LucideIcon }[] = [
+    { key: "home", labelKey: "tabs.home", icon: Home },
+    { key: "account", labelKey: "tabs.account", icon: UserRound },
   ];
   return (
     <View style={[styles.tabBar, { paddingBottom: Math.max(insets.bottom, SPACING.sm) }]} accessibilityRole="tablist">
@@ -81,12 +73,12 @@ const TabBar: React.FC<{ tab: Tab; onChange: (t: Tab) => void }> = ({ tab, onCha
         const on = it.key === tab;
         const Icon = it.icon;
         return (
-          <Pressable key={it.key} onPress={() => onChange(it.key)} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={it.label} style={styles.tabItem}>
+          <Pressable key={it.key} onPress={() => onChange(it.key)} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={tr(it.labelKey)} style={styles.tabItem}>
             <View style={[styles.tabIndicator, on && styles.tabIndicatorOn]}>
               <Icon size={22} color={on ? COLORS.primary : COLORS.mutedForeground} strokeWidth={on ? 2.2 : 1.8} />
             </View>
             <ScaledText style={[styles.tabLabel, { color: on ? COLORS.primary : COLORS.mutedForeground, fontFamily: on ? FONTS.bold : FONTS.medium }]}>
-              {it.label}
+              {tr(it.labelKey)}
             </ScaledText>
           </Pressable>
         );
@@ -97,24 +89,25 @@ const TabBar: React.FC<{ tab: Tab; onChange: (t: Tab) => void }> = ({ tab, onCha
 
 // تصميم الطالب المعتمد: الترتيب يبدأ من اليمين — الرئيسية، جدولي، التواصل، الخدمات، حسابي
 const STUDENT_TABS: BottomItem<StudentTab>[] = [
-  { key: "home", label: "الرئيسية", icon: GraduationCap },
-  { key: "schedule", label: "جدولي", icon: CalendarDays },
-  { key: "comm", label: "التواصل", icon: MessageCircle },
-  { key: "more", label: "الخدمات", icon: LayoutGrid },
-  { key: "account", label: "حسابي", icon: UserRound },
+  { key: "home", label: "الرئيسية", labelKey: "tabs.home", icon: GraduationCap },
+  { key: "schedule", label: "جدولي", labelKey: "tabs.schedule", icon: CalendarDays },
+  { key: "comm", label: "التواصل", labelKey: "tabs.comm", icon: MessageCircle },
+  { key: "more", label: "الخدمات", labelKey: "tabs.services", icon: LayoutGrid },
+  { key: "account", label: "حسابي", labelKey: "tabs.account", icon: UserRound },
 ];
-const STUDENT_TITLES: Record<StudentTab, string> = { home: "الرئيسية", schedule: "الجدول", comm: "التواصل", more: "المزيد", account: "حسابي" };
-function weekRangeLabel(): string {
-  const f = (d: Date, o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("ar-SA-u-nu-latn", { timeZone: "Asia/Riyadh", ...o }).format(d);
+const STUDENT_TITLES: Record<StudentTab, string> = { home: "tabs.home", schedule: "title.schedule", comm: "title.comm", more: "title.more", account: "title.account" };
+function weekRangeLabel(prefix: string): string {
+  const f = (d: Date, o: Intl.DateTimeFormatOptions) => fmtDate(d, o);
   const now = new Date();
   const dow = new Date(now.getTime() + 3 * 3600_000).getUTCDay();
   const start = new Date(now.getTime() - dow * 86400000);
   const end = new Date(start.getTime() + 4 * 86400000);
-  return `الأسبوع الدراسي · ${f(start, { day: "numeric", month: "long" })} - ${f(end, { day: "numeric", month: "long" })}`;
+  return `${prefix} · ${f(start, { day: "numeric", month: "long" })} - ${f(end, { day: "numeric", month: "long" })}`;
 }
 const STUDENT_BAR = { active: "#0F5145", inactive: "#7C908A", surface: "#FFFFFF" };
 
 const StudentShell: React.FC<{ onSwitch: () => void }> = ({ onSwitch }) => {
+  const t = useT();
   const [tab, setTabRaw] = useState<StudentTab>("home");
   const [sub, setSub] = useState<StudentSub | "thread" | "newchat" | null>(null);
   const [conv, setConv] = useState<Conversation | null>(null);
@@ -149,7 +142,7 @@ const StudentShell: React.FC<{ onSwitch: () => void }> = ({ onSwitch }) => {
   const { profile } = useStudentProfile();
   const { fullName: authName, active: activeCtx } = useAuth();
   const person = (profile?.full_name || authName || "").trim();
-  const firstName = person.split(/\s+/)[0] || "طالب ركاز";
+  const firstName = person.split(/\s+/)[0] || t("home.defaultName");
   const [unread, setUnread] = useState(false);
   const [nCount, setNCount] = useState<number | null>(null);
   useEffect(() => {
@@ -158,18 +151,18 @@ const StudentShell: React.FC<{ onSwitch: () => void }> = ({ onSwitch }) => {
     return () => { alive = false; };
   }, [sub]);
   const subtitleFor = tab === "home" ? [profile?.section, activeCtx?.schoolName].filter(Boolean).join(" · ") || undefined
-    : tab === "schedule" ? weekRangeLabel()
-    : tab === "more" ? "كل خدماتك في مكان واحد"
+    : tab === "schedule" ? weekRangeLabel(t("home.weekPrefix"))
+    : tab === "more" ? t("home.moreSub")
     : tab === "account" ? person || undefined
     : undefined;
   return (
     <FontSetContext.Provider value={READEX}>
     <SubChromeContext.Provider value={{ unread, onBell: () => setSub("notifications") }}>
     <View style={[styles.flex, { backgroundColor: S.canvas }]}>
-      {!sub && tab !== "comm" ? <STopBar title={tab === "home" ? `أهلاً، ${firstName}` : STUDENT_TITLES[tab]} subtitle={subtitleFor} unread={unread} onBell={() => setSub("notifications")} onAccount={() => setTab("account")} accountActive={tab === "account"} /> : null}
+      {!sub && tab !== "comm" ? <STopBar title={tab === "home" ? t("home.hello", { name: firstName }) : t(STUDENT_TITLES[tab])} subtitle={subtitleFor} unread={unread} onBell={() => setSub("notifications")} onAccount={() => setTab("account")} accountActive={tab === "account"} /> : null}
       <View style={styles.flex}>
         {sub === "thread" && conv ? <Thread conv={conv} onBack={back} />
-          : sub === "newchat" ? <NewChat role="student" onBack={back} onCreated={(id) => openConv({ id, title: "محادثة جديدة", kind: "student" })} />
+          : sub === "newchat" ? <NewChat role="student" onBack={back} onCreated={(id) => openConv({ id, title: t("comm.newChat"), kind: "student" })} />
           : sub === "homework" ? <StudentHomework onBack={back} />
           : sub === "results" ? <StudentResults onBack={back} />
           : sub === "attendance" ? <StudentAttendance onBack={back} />
@@ -177,7 +170,7 @@ const StudentShell: React.FC<{ onSwitch: () => void }> = ({ onSwitch }) => {
           : sub === "pickup" ? <StudentPickup onBack={back} />
           : sub === "events" ? <Events onBack={back} />
           : sub === "activities" ? <Events onBack={back} initialChip="activity" />
-          : sub === "notifications" ? <SSubPage title="الإشعارات" subtitle={nCount != null ? `${nCount} غير مقروءة` : "تنبيهاتك"} onBack={back}><NotificationsList cards onUnread={setNCount} /></SSubPage>
+          : sub === "notifications" ? <SSubPage title={t("common.notifications")} subtitle={nCount != null ? t("notif.unreadCount", { n: nCount }) : t("notif.alerts")} onBack={back}><NotificationsList cards onUnread={setNCount} /></SSubPage>
           : tab === "home" ? <StudentHome onTab={setTab} onOpen={setSub} />
           : tab === "comm" ? <StudentComm onOpen={openConv} onNew={() => setSub("newchat")} onAccount={() => setTab("account")} />
           : tab === "schedule" ? <StudentSchedule />
@@ -254,9 +247,13 @@ export default function App() {
   const [fontsLoaded, fontError] = useFonts({
     Tajawal_400Regular, Tajawal_500Medium, Tajawal_700Bold, Tajawal_800ExtraBold,
   });
+  // اللغة المحفوظة تُقرأ قبل رسم أي شاشة حتى لا تومض العربية ثم الإنجليزية
+  const [langReady, setLangReady] = useState(false);
+  useEffect(() => { void initLanguage().finally(() => setLangReady(true)); }, []);
+  useLang();
   return (
     <SafeAreaProvider>
-      {fontsLoaded || fontError ? (
+      {(fontsLoaded || fontError) && langReady ? (
         <AuthProvider>
           <Root />
         </AuthProvider>

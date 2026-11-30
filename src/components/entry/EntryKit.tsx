@@ -5,6 +5,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import type { LucideIcon } from "../../lib/icons";
 import { AppText } from "../ui";
 import { useFontSet } from "../../theme/fontSet";
+import { useStartAlign } from "../../i18n/rtl";
 
 /** مفاتيح الهوية البصرية لشاشات الدخول (من التصاميم المعتمدة). */
 export const E = {
@@ -83,6 +84,7 @@ export function RoleTabs<K extends string>({ items, value, onChange }: { items: 
 export const EntryField = forwardRef<TextInput, TextInputProps & { label: string; icon: LucideIcon; hint?: string; hintIcon?: LucideIcon; error?: string | null }>(
   ({ label, icon: Icon, hint, hintIcon: HintIcon, error, ...rest }, ref) => {
     const F = useFontSet();
+    const align = useStartAlign();
     const [focus, setFocus] = useState(false);
     return (
       <View style={s.fieldBox}>
@@ -97,7 +99,7 @@ export const EntryField = forwardRef<TextInput, TextInputProps & { label: string
               onBlur={(e) => { setFocus(false); rest.onBlur?.(e); }}
               placeholderTextColor={E.muted}
               accessibilityLabel={label}
-              style={[s.inputText, { fontFamily: F.semibold }]}
+              style={[s.inputText, { fontFamily: F.semibold, textAlign: align }]}
             />
           </View>
         </View>
