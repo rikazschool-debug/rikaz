@@ -1,3 +1,4 @@
+import { useTheme } from "../../../theme/ThemeProvider";
 /** بطاقات الطلاب والمستلمون المفوضون. مصدر الويب: attendance/staff.tsx (CardsTab) + lessons.tsx. الصلاحيات: إصدار/إلغاء البطاقة وإدارة المستلمين لمن يشغّل البوابة (gate.operate أو attendance.approve)؛ الخادم يحكم. الطباعة غير متاحة في التطبيق. */
 import React, { useState } from "react";
 import { View } from "react-native";
@@ -7,7 +8,6 @@ import { AppText, TextField } from "../../../components/ui";
 import { StaffActions, StaffBtn, StaffList, StaffRow, useRunner, useStaffAsk } from "../../../components/staff/StaffKit";
 import { addPickupPerson, fetchActiveCards, fetchActiveStudents, fetchPickupPersons, issueCard, revokeCard, sectionOf, setPickupPersonActive, type Row } from "../../../api/staff-attendance";
 import { useLoad } from "../../../hooks/useLoad";
-import { T } from "../../../theme/teacher";
 import { Sheet } from "../students/kit";
 import { useExport } from "../../../components/staff/useExport";
 import { useAuth } from "../../../hooks/useAuth";
@@ -71,7 +71,7 @@ export const CardsTab: React.FC<{ school: string; canManage: boolean }> = ({ sch
   );
 };
 
-const Persons: React.FC<{ student: string }> = ({ student }) => {
+const Persons: React.FC<{ student: string }> = ({ student }) => { const th = useTheme();
   const { T } = usePal();
 
   const q = useLoad(() => fetchPickupPersons(student), [student]);
@@ -89,7 +89,7 @@ const Persons: React.FC<{ student: string }> = ({ student }) => {
         </StaffRow>
       ))}
       <Hint>{tr("wp12.att.26")}</Hint>
-      <AppText weight="bold" color={T.ink}>{tr("wp12.att.27")}</AppText>
+      <AppText weight="bold" color={th.s.ink}>{tr("wp12.att.27")}</AppText>
       <TextField label={tr("wp12.ads.379")} value={f.name} onChangeText={set("name")} />
       <TextField label={tr("wp12.att.28")} ltr keyboardType="number-pad" value={f.nid} onChangeText={(v) => set("nid")(v.replace(/[^0-9]/g, ""))} />
       <TextField label={tr("wp12.att.29")} value={f.rel} onChangeText={set("rel")} />

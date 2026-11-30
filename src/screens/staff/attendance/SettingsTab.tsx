@@ -1,3 +1,4 @@
+import { useTheme } from "../../../theme/ThemeProvider";
 /** إعدادات الحضور وإصداراتها. مصدر الويب: attendance/calls-settings.tsx (SettingsTab، save_attendance_policy). الصلاحيات: التبويب لمن يملك attendance.settings (أو المدير)؛ كل حقل مقفل ما لم تسمح السياسة المركزية (principal_editable) والخادم يحكم. نطاق السياسة المركزية لمالك المؤسسة غير متاح في التطبيق. */
 import React, { useEffect, useState } from "react";
 import { View } from "react-native";
@@ -10,7 +11,6 @@ import { StaffActions, StaffBtn, StaffList, StaffRow, useRunner } from "../../..
 import { fetchPolicies, savePolicy, type Row } from "../../../api/staff-attendance";
 import { useLoad } from "../../../hooks/useLoad";
 import { riyadhToday } from "../../../lib/studentData";
-import { T } from "../../../theme/teacher";
 import { Toggle } from "../students/kit";
 import { Hint, ltr, ymd } from "./common";
 import { DataState } from "../../../components/StudentKit";
@@ -23,7 +23,7 @@ const KEYS = ["holidays", "extra_days", "arrival_open", "day_start", "day_end", 
 const DEFAULT_EDITABLE = KEYS.slice(0, 9);
 const APPROVERS: [string, string][] = lazy(() => ([["vice_principal", tr("wp12.att.138")], ["student_affairs", tr("wp12.ads.287")], ["principal", tr("wp12.ads.283")]]), true);
 
-export const SettingsTab: React.FC<{ org: string; school: string; owner?: boolean }> = ({ org, school, owner = false }) => {
+export const SettingsTab: React.FC<{ org: string; school: string; owner?: boolean }> = ({ org, school, owner = false }) => { const th = useTheme();
   const { T } = usePal();
 
   const q = useLoad(() => fetchPolicies(org, school), [org, school]);
@@ -67,14 +67,14 @@ export const SettingsTab: React.FC<{ org: string; school: string; owner?: boolea
       <SelectField label={lab("guardian_cancel_until", tr("wp12.att.152"))} value={f["guardian_cancel_until"]} options={[{ value: "approved", label: tr("wp12.att.153") }, { value: "arrived", label: tr("wp12.att.154") }, { value: "preparing", label: tr("wp12.att.155") }]} onChange={(v) => can("guardian_cancel_until") && set("guardian_cancel_until", v)} />
       <SelectField label={lab("notify_arrival", tr("wp12.att.156"))} value={String(f["notify_arrival"])} options={[{ value: "true", label: tr("wp12.adm.222") }, { value: "false", label: tr("wp12.adm.223") }]} onChange={(v) => can("notify_arrival") && set("notify_arrival", v === "true")} />
       <Hint>{tr("wp12.att.157", { p0: ltr(f["day_start"]), p1: ltr(f["grace_minutes"]), p2: f["late_from"] === "grace_end" ? tr("wp12.att.158") : tr("wp12.att.145") })}</Hint>
-      <AppText weight="bold" color={can("study_days") ? T.ink : T.text2}>{lab("study_days", tr("wp12.att.159"))}</AppText>
+      <AppText weight="bold" color={can("study_days") ? th.s.ink : th.s.text2}>{lab("study_days", tr("wp12.att.159"))}</AppText>
       <View style={{ gap: 6 }}>{DAYS.map((d, i) => <Toggle key={d} label={d} on={f["study_days"].includes(i)} disabled={!can("study_days")} onChange={() => togg("study_days", i)} />)}</View>
       <TextField label={lab("holidays", tr("wp12.att.160"))} ltr editable={can("holidays")} value={f["holidays"]} onChangeText={(v) => set("holidays", v)} />
       <TextField label={lab("extra_days", tr("wp12.att.161"))} ltr editable={can("extra_days")} value={f["extra_days"]} onChangeText={(v) => set("extra_days", v)} />
-      <AppText weight="bold" color={can("approver_roles") ? T.ink : T.text2}>{lab("approver_roles", tr("wp12.att.162"))}</AppText>
+      <AppText weight="bold" color={can("approver_roles") ? th.s.ink : th.s.text2}>{lab("approver_roles", tr("wp12.att.162"))}</AppText>
       <View style={{ gap: 6 }}>{APPROVERS.map(([r, l]) => <Toggle key={r} label={l} on={f["approver_roles"].includes(r)} disabled={!can("approver_roles")} onChange={() => togg("approver_roles", r)} />)}</View>
       <StaffActions><StaffBtn title={tr("wp12.att.163")} disabled={busy} onPress={save} /></StaffActions>
-      <AppText weight="extrabold" color={T.ink}>{tr("wp12.att.164")}</AppText>
+      <AppText weight="extrabold" color={th.s.ink}>{tr("wp12.att.164")}</AppText>
       <StaffList loading={false} error={false} rows={list} emptyTitle={tr("wp12.att.165")} onRetry={q.reload} render={(p) => (
         <StaffRow key={p["id"]} icon={Clock} tone="blue" title={tr("wp12.att.166", { p0: p["school_id"] ? tr("wp12.ads.195") : tr("wp12.att.167"), p1: p["version"] })} lines={[tr("wp12.att.168", { p0: ymd(p["effective_from"]) }), tr("wp12.att.169", { p0: ltr(String(p["day_start"]).slice(0, 5)), p1: p["grace_minutes"] })]} chips={p["id"] === current?.["id"] ? [{ label: tr("wp12.att.170"), tone: "mint" }] : undefined} />
       )} />

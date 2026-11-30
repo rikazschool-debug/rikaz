@@ -1,3 +1,4 @@
+import { useTheme } from "../../../theme/ThemeProvider";
 /** حضور الحصص (الإدارة) + كشف الحصة + مدة تعديل المعلم. مصدر الويب: attendance/lessons.tsx (LessonsSchoolTab, Session, EditWindow). الصلاحيات: العرض لمن يرى التبويب؛ الرصد الاستثنائي والحفظ والاعتماد وأحداث اليوم يحكمها الخادم (can_edit)؛ مدة التعديل للمدير عبر att_daily_settings_save. */
 import React, { useEffect, useMemo, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
@@ -9,7 +10,6 @@ import { StaffActions, StaffBtn, StaffList, StaffRow, useRunner, useStaffAsk } f
 import { approveLa, dayEvent, fetchEditDays, fetchLaDetail, fetchSchoolDay, openException, saveEditDays, saveLa, type SchoolLesson } from "../../../api/staff-attendance";
 import { useLoad } from "../../../hooks/useLoad";
 import { riyadhToday } from "../../../lib/studentData";
-import { T } from "../../../theme/teacher";
 import { Sheet } from "../students/kit";
 import { DataState } from "../../../components/StudentKit";
 import { Hint, hm, ltr, ymd } from "./common";
@@ -69,7 +69,7 @@ const EditWindow: React.FC<{ school: string }> = ({ school }) => {
   );
 };
 
-const Session: React.FC<{ id: string; onChange: () => void }> = ({ id, onChange }) => {
+const Session: React.FC<{ id: string; onChange: () => void }> = ({ id, onChange }) => { const th = useTheme();
   const { T, P } = usePal(); const s = use_s();
 
   const q = useLoad(() => fetchLaDetail(id), [id]);
@@ -108,22 +108,22 @@ const Session: React.FC<{ id: string; onChange: () => void }> = ({ id, onChange 
     <>
       {node}
       <View style={{ gap: 2 }}>
-        <AppText weight="extrabold" color={T.ink} style={{ fontSize: 15 }}>{`${d.subject} — ${d.section}`}</AppText>
-        <AppText color={T.text2} style={{ fontSize: 12.5 }}>{`${d.period} · ${ymd(d.date)} · ${d.teacher}`}</AppText>
+        <AppText weight="extrabold" color={th.s.ink} style={{ fontSize: 15 }}>{`${d.subject} — ${d.section}`}</AppText>
+        <AppText color={th.s.text2} style={{ fontSize: 12.5 }}>{`${d.period} · ${ymd(d.date)} · ${d.teacher}`}</AppText>
         {d.exception_reason ? <AppText color={P.danger} style={{ fontSize: 12 }}>{tr("wp12.att.85", { p0: d.exception_reason })}</AppText> : null}
-        <AppText color={T.text2} style={{ fontSize: 12.5 }}>{`${d.status === "approved" ? tr("wp12.att.57") : tr("wp12.adm.225")}${d.approved_at ? tr("wp12.att.86", { p0: d.approved_by ?? tr("wp12.att.87"), p1: hm(d.approved_at) }) : ""}`}</AppText>
+        <AppText color={th.s.text2} style={{ fontSize: 12.5 }}>{`${d.status === "approved" ? tr("wp12.att.57") : tr("wp12.adm.225")}${d.approved_at ? tr("wp12.att.86", { p0: d.approved_by ?? tr("wp12.att.87"), p1: hm(d.approved_at) }) : ""}`}</AppText>
       </View>
       <Hint>{tr("wp12.att.88", { p0: counts.present, p1: counts.absent, p2: counts.late, p3: counts.excused })}</Hint>
       {!d.marks.length ? <Hint>{tr("wp12.att.89")}</Hint> : d.marks.map((m) => (
         <View key={m.student_id} style={s.mark}>
-          <AppText weight="bold" color={T.ink} style={{ fontSize: 13.5 }}>{m.name}</AppText>
-          {m.gate_in ? <AppText color={m.gate_after ? P.danger : T.text2} style={{ fontSize: 11.5, lineHeight: 17 }}>{tr("wp12.att.90", { p0: hm(m.gate_in), p1: m.gate_by ? tr("wp12.att.91", { p0: m.gate_by }) : tr("wp12.att.92"), p2: m.gate_after ? tr("wp12.att.93") : "" })}</AppText> : null}
+          <AppText weight="bold" color={th.s.ink} style={{ fontSize: 13.5 }}>{m.name}</AppText>
+          {m.gate_in ? <AppText color={m.gate_after ? P.danger : th.s.text2} style={{ fontSize: 11.5, lineHeight: 17 }}>{tr("wp12.att.90", { p0: hm(m.gate_in), p1: m.gate_by ? tr("wp12.att.91", { p0: m.gate_by }) : tr("wp12.att.92"), p2: m.gate_after ? tr("wp12.att.93") : "" })}</AppText> : null}
           {m.gate_in && marks[m.student_id] === "absent" ? <AppText weight="bold" color={P.danger} style={{ fontSize: 11.5 }}>{tr("wp12.att.94")}</AppText> : null}
-          {m.day_note ? <AppText color={T.text2} style={{ fontSize: 11.5 }}>{m.day_note}</AppText> : null}
+          {m.day_note ? <AppText color={th.s.text2} style={{ fontSize: 11.5 }}>{m.day_note}</AppText> : null}
           <View style={s.row}>
             {(Object.keys(ST) as St[]).map((k) => (
               <Pressable key={k} accessibilityRole="radio" accessibilityState={{ checked: marks[m.student_id] === k, disabled: !d.can_edit }} disabled={!d.can_edit} onPress={() => setMarks((x) => ({ ...x, [m.student_id]: k }))} style={[s.opt, marks[m.student_id] === k && s.optOn]}>
-                <AppText weight={marks[m.student_id] === k ? "bold" : "medium"} color={marks[m.student_id] === k ? P.green : T.text2} style={{ fontSize: 12 }}>{ST[k]}</AppText>
+                <AppText weight={marks[m.student_id] === k ? "bold" : "medium"} color={marks[m.student_id] === k ? P.green : th.s.text2} style={{ fontSize: 12 }}>{ST[k]}</AppText>
               </Pressable>
             ))}
           </View>
@@ -143,12 +143,12 @@ const Session: React.FC<{ id: string; onChange: () => void }> = ({ id, onChange 
       ) : null}
       {d.events.length ? (
         <View style={{ gap: 6 }}>
-          <AppText weight="bold" color={T.ink}>{tr("wp12.att.99", { p0: d.events.length })}</AppText>
+          <AppText weight="bold" color={th.s.ink}>{tr("wp12.att.99", { p0: d.events.length })}</AppText>
           {d.events.map((e, i) => (
             <View key={i} style={s.ev}>
-              <AppText color={T.ink} style={{ fontSize: 12.5, lineHeight: 19 }}>{`${ACT[e.action] ?? e.action} — ${e.by ?? "—"} · ${fmtDate(e.at, { dateStyle: "medium", timeStyle: "short" })}`}</AppText>
-              {e.reason ? <AppText color={T.text2} style={{ fontSize: 12 }}>{tr("wp12.adm.145", { p0: e.reason })}</AppText> : null}
-              {e.action === "correct" ? e.changes.map((c, j) => <AppText key={j} color={T.text2} style={{ fontSize: 11.5 }}>{`${d.marks.find((m) => m.student_id === c.student_id)?.name}: ${ST[c.from as St] ?? ""} ← ${ST[c.to as St] ?? ""}`}</AppText>) : null}
+              <AppText color={th.s.ink} style={{ fontSize: 12.5, lineHeight: 19 }}>{`${ACT[e.action] ?? e.action} — ${e.by ?? "—"} · ${fmtDate(e.at, { dateStyle: "medium", timeStyle: "short" })}`}</AppText>
+              {e.reason ? <AppText color={th.s.text2} style={{ fontSize: 12 }}>{tr("wp12.adm.145", { p0: e.reason })}</AppText> : null}
+              {e.action === "correct" ? e.changes.map((c, j) => <AppText key={j} color={th.s.text2} style={{ fontSize: 11.5 }}>{`${d.marks.find((m) => m.student_id === c.student_id)?.name}: ${ST[c.from as St] ?? ""} ← ${ST[c.to as St] ?? ""}`}</AppText>) : null}
             </View>
           ))}
         </View>

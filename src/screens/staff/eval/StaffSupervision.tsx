@@ -278,7 +278,7 @@ function Checks({ label, items, sel, set }: { label: string; items: Named[]; sel
       <AppText weight="bold" color={th.s.ink} style={{ fontSize: 13 }}>{label}</AppText>
       {!items.length ? <AppText color={th.s.text2} style={{ fontSize: 12 }}>{tr("wp4.sup.226")}</AppText> : items.map((t) => {
         const on = sel.includes(t.id);
-        return <Pressable key={t.id} accessibilityRole="checkbox" accessibilityState={{ checked: on }} accessibilityLabel={t.name} onPress={() => set(on ? sel.filter((x) => x !== t.id) : [...sel, t.id])} style={st.chk}><View style={[st.box, on && st.boxOn]}>{on ? <AppText color="#fff" style={{ fontSize: 12, lineHeight: 16 }}>✓</AppText> : null}</View><AppText color={th.s.ink} style={{ flex: 1, fontSize: 13 }}>{t.name}</AppText></Pressable>;
+        return <Pressable key={t.id} accessibilityRole="checkbox" accessibilityState={{ checked: on }} accessibilityLabel={t.name} onPress={() => set(on ? sel.filter((x) => x !== t.id) : [...sel, t.id])} style={st.chk}><View style={[st.box, on && st.boxOn]}>{on ? <AppText color={th.s.onPrimary} style={{ fontSize: 12, lineHeight: 16 }}>✓</AppText> : null}</View><AppText color={th.s.ink} style={{ flex: 1, fontSize: 13 }}>{t.name}</AppText></Pressable>;
       })}
     </View>
   );

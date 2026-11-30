@@ -1,3 +1,4 @@
+import { useTheme } from "../../../theme/ThemeProvider";
 /** السجلات + السجل الزمني + طلب التصحيح. مصدر الويب: attendance/staff.tsx (RecordsTab, StudentTimeline). الصلاحيات: طلب التصحيح لمن يشغّل البوابة (gate.operate أو attendance.approve)؛ الخادم يحكم. التصدير غير متاح في التطبيق. */
 import React, { useState } from "react";
 import { View } from "react-native";
@@ -10,7 +11,6 @@ import { StaffActions, StaffBtn, StaffList, StaffRow, useRunner } from "../../..
 import { DAY_STATUS, fetchDayRows, fetchTimeline, requestCorrection, type Row } from "../../../api/staff-attendance";
 import { useLoad } from "../../../hooks/useLoad";
 import { riyadhToday } from "../../../lib/studentData";
-import { T } from "../../../theme/teacher";
 import { Sheet } from "../students/kit";
 import { useExport } from "../../../components/staff/useExport";
 import { RECORD_HEADERS, recordRow } from "./exports";
@@ -25,7 +25,7 @@ import { usePal } from "../../../theme/wp12Pal";
 export const TimelineSheet: React.FC<{ student: { id: string; name: string } | null; days?: number; onClose: () => void }> = ({ student, days = 30, onClose }) => (
   <Sheet visible={!!student} title={tr("wp12.att.100", { p0: student?.name ?? "" })} onClose={onClose} tall>{student ? <Timeline id={student.id} days={days} /> : null}</Sheet>
 );
-const Timeline: React.FC<{ id: string; days: number }> = ({ id, days }) => {
+const Timeline: React.FC<{ id: string; days: number }> = ({ id, days }) => { const th = useTheme();
   const { T, P } = usePal();
 
   const q = useLoad(() => fetchTimeline(id, days), [id, days]);
@@ -35,7 +35,7 @@ const Timeline: React.FC<{ id: string; days: number }> = ({ id, days }) => {
   return <View style={{ gap: 8 }}>{q.data.map((e, i) => (
     <View key={i} style={{ flexDirection: "row", gap: 10, alignItems: "center", borderWidth: 1, borderColor: P.border, borderRadius: 12, paddingHorizontal: 10, paddingVertical: 8 }}>
       <AppText color={P.muted} style={{ fontSize: 12, width: 78 }}>{ymd(e.date)}</AppText>
-      <View style={{ flex: 1, flexDirection: "row", gap: 6, flexWrap: "wrap", alignItems: "center" }}>{e.tone ? <StatusPill s={e.tone} /> : null}{e.text ? <AppText color={T.ink} style={{ fontSize: 12.5, lineHeight: 19 }}>{e.text}</AppText> : null}</View>
+      <View style={{ flex: 1, flexDirection: "row", gap: 6, flexWrap: "wrap", alignItems: "center" }}>{e.tone ? <StatusPill s={e.tone} /> : null}{e.text ? <AppText color={th.s.ink} style={{ fontSize: 12.5, lineHeight: 19 }}>{e.text}</AppText> : null}</View>
     </View>
   ))}</View>;
 };
