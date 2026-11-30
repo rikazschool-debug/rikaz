@@ -151,7 +151,7 @@ export const StudentPickup: React.FC<{ onBack: () => void }> = ({ onBack }) => {
         <View style={k.tabs}>
           {([["early", tr("wpx2.pickup.25")], ["recipient", tr("wpx2.pickup.26")]] as const).map(([tk, l]) => (
             <Pressable key={tk} accessibilityRole="button" accessibilityState={{ selected: tab === tk }} onPress={() => setTab(tk)} style={[k.tabBtn, tab === tk && k.tabBtnOn]}>
-              <AppText weight="extrabold" color={tab === tk ? "#FFFFFF" : th.s.text2} style={{ fontSize: 14 }}>{l}</AppText>
+              <AppText weight="extrabold" color={tab === tk ? th.s.onPrimary : th.s.text2} style={{ fontSize: 14 }}>{l}</AppText>
             </Pressable>
           ))}
         </View>
@@ -464,7 +464,7 @@ export const GuardianPickup: React.FC<{ onBack: () => void; initialChild?: strin
               <GSection title={tr("wpx2.pickup.80")} />
               <View style={k.reqCardMint}>
                 <View style={k.row}>
-                  <GAvatar letter={(last.students?.full_name ?? "؟").trim().slice(0, 1)} tone={GTONE.teal} size={60} />
+                  <GAvatar letter={(last.students?.full_name ?? tr("r1104.1")).trim().slice(0, 1)} tone={GTONE.teal} size={60} />
                   <View style={k.flex}>
                     <AppText weight="extrabold" color={th.x.title} style={{ fontSize: 16, lineHeight: 23 }}>{tr("wpx2.pickup.81", { name: (last.students?.full_name ?? "").split(/\s+/)[0], by: last.pickup_name ?? tr("wpx2.pickup.33") })}</AppText>
                     <AppText color={th.x.subtitle} style={{ fontSize: 12, lineHeight: 18 }}>{pickDay(last.created_at)}</AppText>
@@ -476,7 +476,7 @@ export const GuardianPickup: React.FC<{ onBack: () => void; initialChild?: strin
                     <View key={i} style={k.tlRow}>
                       <View style={k.tlRail}>
                         {s2.state === "done" ? (
-                          <View style={k.stepDone}><Check size={15} color="#FFFFFF" /></View>
+                          <View style={k.stepDone}><Check size={15} color={th.s.onPrimary} /></View>
                         ) : s2.state === "now" ? (
                           <View style={k.stepNowHalo}><View style={k.stepNow}><View style={k.stepNowDot} /></View></View>
                         ) : (

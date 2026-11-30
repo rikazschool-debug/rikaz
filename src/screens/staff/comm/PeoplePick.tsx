@@ -14,7 +14,6 @@ import { Check, ChevronDown, X } from "../../../lib/icons";
 import { AppText, TextField } from "../../../components/ui";
 import { SelectField } from "../../../components/SelectField";
 import { StaffBtn } from "../../../components/staff/StaffKit";
-import { T } from "../../../theme/teacher";
 import { ROLE_AR, peoplePick, peoplePickByIds, peoplePickFacets, type Person, type PickScope } from "../../../api/staff-comm";
 import { Sheet } from "./common";
 import { t as tt } from "../../../i18n";
