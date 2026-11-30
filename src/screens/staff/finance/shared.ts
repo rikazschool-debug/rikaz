@@ -1,12 +1,11 @@
 import type { StaffTone } from "../../../components/staff/StaffKit";
 import type { Row, Scope } from "../../../api/staff-finance";
 
-import { t as tx } from "../../../i18n";
+import { translate as tx, fmtNumber, localeOf } from "../../../i18n/core";
 export const isoNum = (s: string) => `\u2066${s}\u2069`;
-const nf = new Intl.NumberFormat("ar-SA-u-nu-latn", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-export const sar = (v: unknown) => tx("fin.1247", { n: isoNum(nf.format(Number(v ?? 0))) });
-export const n2 = (v: unknown) => isoNum(new Intl.NumberFormat("ar-SA-u-nu-latn", { maximumFractionDigits: 2 }).format(Number(v ?? 0)));
-export const day = (d?: string | null) => (d ? new Date(d.length === 10 ? d + "T12:00:00" : d).toLocaleDateString("ar-SA-u-ca-gregory-nu-latn", { timeZone: "Asia/Riyadh" }) : "—");
+export const sar = (v: unknown) => tx("fin.1247", { n: isoNum(fmtNumber(Number(v ?? 0), { minimumFractionDigits: 2, maximumFractionDigits: 2 })) });
+export const n2 = (v: unknown) => isoNum(fmtNumber(Number(v ?? 0), { maximumFractionDigits: 2 }));
+export const day = (d?: string | null) => (d ? new Date(d.length === 10 ? d + "T12:00:00" : d).toLocaleDateString(localeOf(undefined, true), { timeZone: "Asia/Riyadh" }) : "—");
 export const todayRiyadh = () => new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10);
 export const num = (v: unknown) => Math.round(Number(v ?? 0) * 100) / 100;
 

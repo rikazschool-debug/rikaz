@@ -11,7 +11,7 @@ import { sfActiveStudents, sfCopyPrices, sfDueApply, sfPriceDueSave, sfRepriceAp
 import { KIND_LABEL, TRANSPORT_LABEL, money, num } from "./sfLabels";
 import { Callout, Facts } from "./ui";
 
-import { t as tx } from "../../../i18n";
+import { translate as tx } from "../../../i18n/core";
 import { useTheme } from "../../../theme/ThemeProvider";
 const PRICE_STATUS: Record<string, string> = { get draft() { return tx("fin.358"); }, get approved() { return tx("fin.640"); }, get inactive() { return tx("fin.641"); } };
 const DISCOUNT_STATUS: Record<string, string> = { get active() { return tx("fin.642"); }, get scheduled() { return tx("fin.643"); }, get expired() { return tx("fin.644"); }, get disabled() { return tx("fin.645"); } };
@@ -20,7 +20,7 @@ type Tab = "tuition" | "transport" | "discounts";
 const yearLabel = (n: unknown) => String(n ?? "");/** المبلغ الصحيح فقط: رقم غير سالب (يقبل الأرقام العربية). */
 
 /** المبلغ الصحيح فقط: رقم غير سالب (يقبل الأرقام العربية). */
-const toNum = (s: string) => Number(s.replace(/[٠-٩]/g, (c) => String(tx("fin.1").indexOf(c))).replace("٫", "."));
+const toNum = (s: string) => Number(s.replace(/[٠-٩]/g, (c) => String("٠١٢٣٤٥٦٧٨٩".indexOf(c))).replace("٫", "."));
 
 const Toggle: React.FC<{ on: boolean; label: string; onPress: () => void }> = ({ on, label, onPress }) => { const thm = useTheme(); return (  <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: on }} onPress={onPress} style={{ paddingHorizontal: 12, paddingVertical: 7, borderRadius: 999, backgroundColor: on ? (thm.isDark ? thm.s.primary : "#0F766E") : (thm.isDark ? thm.s.well : "#EEF3F1") }}>
     <AppText color={on ? thm.x.fillText : thm.x.title} style={{ fontSize: 12.5 }}>{label}</AppText>

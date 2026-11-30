@@ -9,7 +9,7 @@ import { useLoad } from "../../../hooks/useLoad";
 import { carryCustody, custodyCaps, expenseAction, expenseList, expenseReviewEdit, newKey, type PcMe, type Row } from "../../../api/staff-finance";
 import { E_STATUS, R_KIND, R_STATUS, day, n2, num, sar, statusTone } from "./shared";
 import { Callout, Facts } from "./ui";
-import { t as tx } from "../../../i18n";
+import { translate as tx } from "../../../i18n/core";
 import { useTheme } from "../../../theme/ThemeProvider";
 import { useExport } from "../../../components/staff/useExport";/** إجراءات العهدة: طلبات مرتبطة، ترحيل المتبقي، مطابقة التسوية وطلبات العهدة. الخادم يعيد كل فحص (pc_custody_caps). */
 

@@ -14,11 +14,11 @@ import {
 import { R_KIND, calcLine, n2, num, sar, todayRiyadh } from "./shared";
 import { Attachments, Callout } from "./ui";
 
-import { t as tx } from "../../../i18n";
+import { translate as tx } from "../../../i18n/core";
 import { useTheme } from "../../../theme/ThemeProvider";
 type FormProps = { org: string; me: PcMe; onDone: (id: string) => void; onCancel: () => void };
 const PERSON_ROLE: Record<string, string> = { get org_owner() { return tx("fin.269"); }, get principal() { return tx("fin.270"); }, get vice_principal() { return tx("fin.271"); }, get dept_head() { return tx("fin.272"); }, get supervisor() { return tx("fin.273"); }, get student_affairs() { return tx("fin.274"); }, get teacher() { return tx("fin.275"); }, get student() { return tx("fin.276"); }, get guardian() { return tx("fin.277"); }, get counselor() { return tx("fin.278"); }, get nurse() { return tx("fin.279"); }, get security() { return tx("fin.280"); } };
-const money = (v: string) => v.replace(/[٠-٩]/g, (c) => String(tx("fin.1").indexOf(c))).replace(/[^0-9.]/g, "");/** بديل PeoplePicker: بحث ضمن نفس مجموعة الصلاحيات (people_pick) ثم اختيار شخص واحد. */
+const money = (v: string) => v.replace(/[٠-٩]/g, (c) => String("٠١٢٣٤٥٦٧٨٩".indexOf(c))).replace(/[^0-9.]/g, "");/** بديل PeoplePicker: بحث ضمن نفس مجموعة الصلاحيات (people_pick) ثم اختيار شخص واحد. */
 
 /** بديل PeoplePicker: بحث ضمن نفس مجموعة الصلاحيات (people_pick) ثم اختيار شخص واحد. */
 const HolderPicker: React.FC<{ org: string; school: string | null; purpose: string; value: string; onChange: (id: string, name: string) => void; label: string; exclude?: string[] }> = ({ org, school, purpose, value, onChange, label, exclude }) => { const thm = useTheme();

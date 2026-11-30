@@ -9,7 +9,7 @@ import { sfBulkApply, sfBulkPreview, sfGrades, sfPendingCreation, type Row } fro
 import { money } from "./sfLabels";
 import { Callout, Facts } from "./ui";
 
-import { t as tx } from "../../../i18n";
+import { translate as tx } from "../../../i18n/core";
 import { useTheme } from "../../../theme/ThemeProvider";
 const STATE: Record<string, string> = { get new() { return tx("fin.756"); }, get exists() { return tx("fin.757"); }, get partial() { return tx("fin.758"); }, get no_price() { return tx("fin.759"); } };
 const PENDING_REASON: Record<string, string> = { get no_price() { return tx("fin.760"); }, get failed() { return tx("fin.761"); }, get not_created() { return tx("fin.762"); } };

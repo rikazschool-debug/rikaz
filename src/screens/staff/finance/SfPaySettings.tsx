@@ -8,7 +8,7 @@ import { useLoad } from "../../../hooks/useLoad";
 import { finPayGet, finPaySave, sfOrgSchools, type PayBank, type PayLink } from "../../../api/staff-finance";
 import { Callout } from "./ui";
 
-import { t as tx } from "../../../i18n";
+import { translate as tx } from "../../../i18n/core";
 import { useTheme } from "../../../theme/ThemeProvider";
 const ERR: Record<string, string> = {
   get invalid_iban() { return tx("fin.785"); }, get invalid_url() { return tx("fin.786"); },

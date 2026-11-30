@@ -17,7 +17,7 @@ import { SfPaySettings } from "./SfPaySettings";
 import { ReportsCatalog } from "./SfReports";
 import { Accounts, AppliedList, Arrears, Buses, Dashboard, Receipts, SchoolProvider, StudentFile } from "./StudentFinanceViews";
 
-import { t as tx } from "../../../i18n";
+import { translate as tx } from "../../../i18n/core";
 import { useTheme } from "../../../theme/ThemeProvider";
 type V = "dashboard" | "accounts" | "collect" | "receipts" | "arrears" | "discounts" | "transport" | "adjustments" | "buses" | "reports" | "statements" | "carry" | "bulk" | "pending" | "fees" | "pay";
 const VIEWS: { key: V; label: string }[] = [

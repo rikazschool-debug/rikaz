@@ -15,10 +15,10 @@ import { CreditSheet, DiscountSheet, TransportSheet } from "./StudentFileActions
 import { Linking } from "react-native";
 import { todayRiyadh } from "./shared";
 
-import { t as tx } from "../../../i18n";
+import { translate as tx, localeOf } from "../../../i18n/core";
 import { useTheme } from "../../../theme/ThemeProvider";
-const SEARCH_HINT = "بحث باسم الطالب أو ولي الأمر أو الهوية أو الجوال";
-const dtm = (v: unknown) => (v ? new Date(String(v)).toLocaleString("ar-SA-u-ca-gregory-nu-latn", { timeZone: "Asia/Riyadh", dateStyle: "short", timeStyle: "short" }) : "—");/** بحث موحد (sf_search_index): اسم الطالب/الهوية + ولي الأمر/جواله؛ نفس تطبيع الويب. */
+const searchHint = () => tx("fin.1282");
+const dtm = (v: unknown) => (v ? new Date(String(v)).toLocaleString(localeOf(undefined, true), { timeZone: "Asia/Riyadh", dateStyle: "short", timeStyle: "short" }) : "—");/** بحث موحد (sf_search_index): اسم الطالب/الهوية + ولي الأمر/جواله؛ نفس تطبيع الويب. */
 
 /** بحث موحد (sf_search_index): اسم الطالب/الهوية + ولي الأمر/جواله؛ نفس تطبيع الويب. */
 export function useStudentSearch(school: string) {
@@ -85,7 +85,7 @@ export const Accounts: React.FC<P & { mode: "accounts" | "collect" | "statements
     <>
       <SSection title={mode === "collect" ? tx("fin.1060") : mode === "statements" ? tx("fin.998") : tx("fin.1061")} />
       <Facts items={[[tx("fin.912"), money(total.previous)], [tx("fin.1035"), money(total.net)], [tx("fin.658"), money(total.discount)], [tx("fin.599"), money(total.recorded)], [tx("fin.1062"), money(total.remaining)], [tx("fin.914"), money(total.credit)]]} />
-      <SSearch value={search} onChange={(v) => { setSearch(v); setLimit(30); }} placeholder={SEARCH_HINT} label={tx("fin.370")} />
+      <SSearch value={search} onChange={(v) => { setSearch(v); setLimit(30); }} placeholder={searchHint()} label={tx("fin.370")} />
       <SelectField label={tx("fin.936")} value={st} onChange={setSt} options={[{ value: "", label: tx("fin.1063") }, { value: "due", label: tx("fin.1064") }, ...Object.entries(STATE).map(([value, label]) => ({ value, label }))]} />
       <SelectField label={tx("fin.1065")} value={flag} onChange={setFlag} options={[{ value: "", label: tx("fin.1066") }, { value: "previous", label: tx("fin.1067") }, { value: "credit", label: tx("fin.1068") }, { value: "overdue", label: tx("fin.1069") }, { value: "none", label: tx("fin.1070") }]} />
       <AppText color={thm.x.subtitle} style={{ fontSize: 12 }}>{tx("fin.1011", { length: cnt(shown.length) })}</AppText>
@@ -163,7 +163,7 @@ export const Arrears: React.FC<P & { canRemind: boolean }> = ({ school, year, op
       {ask.node}{node}
       <SSection title={tx("fin.1102")} />
       <Callout>{tx("fin.1014", { n: money(total) })}</Callout>
-      <SSearch value={s} onChange={setS} placeholder={SEARCH_HINT} label={tx("fin.370")} />
+      <SSearch value={s} onChange={setS} placeholder={searchHint()} label={tx("fin.370")} />
       <SelectField label={tx("fin.391")} value={st} onChange={setSt} options={[{ value: "", label: tx("fin.1103") }, ...Object.entries(ARREAR_STATE).map(([value, label]) => ({ value, label }))]} />
       <SelectField label={tx("fin.240")} value={kind} onChange={setKind} options={[{ value: "", label: tx("fin.398") }, { value: "tuition", label: tx("fin.656") }, { value: "transport", label: tx("fin.896") }]} />
       <SelectField label={tx("fin.812")} value={term} onChange={setTerm} options={[{ value: "", label: tx("fin.1104") }, { value: "1", label: tx("fin.684") }, { value: "2", label: tx("fin.685") }]} />
@@ -206,7 +206,7 @@ export const AppliedList: React.FC<P & { kind: ListKind }> = ({ school, year, ki
     <>
       <SSection title={title} />
       <Callout>{note}</Callout>
-      <SSearch value={s} onChange={setS} placeholder={kind === "sf_adjustments" ? tx("fin.1128", { SEARCH_HINT }) : SEARCH_HINT} label={tx("fin.370")} />
+      <SSearch value={s} onChange={setS} placeholder={kind === "sf_adjustments" ? tx("fin.1128", { SEARCH_HINT: searchHint() }) : searchHint()} label={tx("fin.370")} />
       {kind !== "sf_adjustments" ? <>
         <SelectField label={tx("fin.768")} value={grade} onChange={setGrade} options={[{ value: "", label: tx("fin.769") }, ...grades.map((g) => ({ value: g, label: g }))]} />
         <SelectField label={tx("fin.812")} value={term} onChange={setTerm} options={[{ value: "", label: tx("fin.1104") }, { value: "1", label: tx("fin.684") }, { value: "2", label: tx("fin.685") }]} />
@@ -425,7 +425,7 @@ const CollectForm: React.FC<{ f: Fin; id: string; done: () => void; cancel: () =
           <AppText weight="bold" color={thm.x.title} style={{ fontSize: 13.5 }}>{obLabel(o)}</AppText>
           {prevYear.has(o.id) ? <AppText color={thm.s.danger} style={{ fontSize: 11.5 }}>{tx("fin.1026", { id: yearLabel(prevYear.get(o.id)) })}</AppText> : null}
           <AppText color={thm.x.subtitle} style={{ fontSize: 12 }}>{tx("fin.1027", { remaining: money(o.balance.remaining) })}</AppText>
-          <TextField label={tx("fin.1206", { n: obLabel(o) })} value={amounts[o.id] ?? ""} onChangeText={(t) => setAmounts({ ...amounts, [o.id]: t.replace(/[٠-٩]/g, (c) => String(tx("fin.1").indexOf(c))).replace(/[^0-9.]/g, "") })} keyboardType="decimal-pad" ltr />
+          <TextField label={tx("fin.1206", { n: obLabel(o) })} value={amounts[o.id] ?? ""} onChangeText={(t) => setAmounts({ ...amounts, [o.id]: t.replace(/[٠-٩]/g, (c) => String("٠١٢٣٤٥٦٧٨٩".indexOf(c))).replace(/[^0-9.]/g, "") })} keyboardType="decimal-pad" ltr />
           <StaffActions><Button title={tx("fin.985")} variant="secondary" onPress={() => setAmounts({ ...amounts, [o.id]: String(o.balance.remaining) })} /></StaffActions>
         </View>
       ))}

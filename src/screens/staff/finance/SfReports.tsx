@@ -13,7 +13,7 @@ import { Callout, Facts } from "./ui";
 import { useExport } from "../../../components/staff/useExport";
 import { useStudentSearch } from "./StudentFinanceViews";
 
-import { t as tx } from "../../../i18n";
+import { translate as tx } from "../../../i18n/core";
 import { useTheme } from "../../../theme/ThemeProvider";
 type Cell = string | number;
 type Src = "ob" | "col" | "disc" | "tr" | "bus" | "adj" | "rcpt" | "pend";/** One report line; the standard fields drive the shared filters, cells are what is shown/exported. */

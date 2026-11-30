@@ -9,7 +9,7 @@ import { useLoad } from "../../../hooks/useLoad";
 import { pcForms, pcFormSave, pcFormPublish, pcFormDiscard, type Row } from "../../../api/staff-finance";
 import { Callout } from "./ui";
 
-import { t as tx } from "../../../i18n";
+import { translate as tx } from "../../../i18n/core";
 import { useTheme } from "../../../theme/ThemeProvider";
 const TYPES: Record<string, string> = { get text() { return tx("fin.215"); }, get longtext() { return tx("fin.216"); }, get number() { return tx("fin.217"); }, get date() { return tx("fin.218"); }, get choice() { return tx("fin.219"); }, get file() { return tx("fin.220"); } };
 const move = <T,>(a: T[], i: number, d: number) => { const b = [...a]; const j = i + d; if (j < 0 || j >= b.length) return a; [b[i], b[j]] = [b[j]!, b[i]!]; return b; };/** نموذج إدخال الفواتير: مسودة (ترتيب، تسمية، وصف، إلزامي، حقول إضافية) ثم نشر بسبب. الحقول المالية محمية في الخادم؛ التعديل لمن يملك settings=org. */

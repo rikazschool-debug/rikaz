@@ -11,11 +11,11 @@ import { custodyList, expenseSave, expenseAction, expenseGet, pcForms, newKey, t
 import { calcLine, n2, num, sar, todayRiyadh } from "./shared";
 import { Attachments, Callout } from "./ui";
 
-import { t as tx } from "../../../i18n";
+import { translate as tx } from "../../../i18n/core";
 import { useTheme } from "../../../theme/ThemeProvider";
 type G = { k: string; date: string; supplier: string; invoice_no: string; description: string; category_id: string; amount: string; tax: boolean; notes: string; custom: Record<string, string>; err?: string; id?: string };
 const blank = (): G => ({ k: newKey(), date: todayRiyadh(), supplier: "", invoice_no: "", description: "", category_id: "", amount: "", tax: true, notes: "", custom: {} });
-const money = (v: string) => v.replace(/[٠-٩]/g, (c) => String(tx("fin.1").indexOf(c))).replace(/[^0-9.]/g, "");/** حقل ملف لفاتورة محفوظة كمسودة: يُرفع الملف كمرفق للفاتورة؛ ربطه بالحقل يتم من شاشة تعديل الفاتورة (اختيار من المرفقات) كما في الويب. */
+const money = (v: string) => v.replace(/[٠-٩]/g, (c) => String("٠١٢٣٤٥٦٧٨٩".indexOf(c))).replace(/[^0-9.]/g, "");/** حقل ملف لفاتورة محفوظة كمسودة: يُرفع الملف كمرفق للفاتورة؛ ربطه بالحقل يتم من شاشة تعديل الفاتورة (اختيار من المرفقات) كما في الويب. */
 
 /** حقل ملف لفاتورة محفوظة كمسودة: يُرفع الملف كمرفق للفاتورة؛ ربطه بالحقل يتم من شاشة تعديل الفاتورة (اختيار من المرفقات) كما في الويب. */
 const FileField: React.FC<{ id: string; label: string }> = ({ id, label }) => {

@@ -1,6 +1,6 @@
 /** Account statement lines built only from sf_get results (obligations, applied discounts, collections). No local balance authority. *//** Account statement lines built only from sf_get results (obligations, applied discounts, collections). No local balance authority. */
 import { num } from "./sfLabels";
-import { t as tx } from "../../../i18n";
+import { translate as tx } from "../../../i18n/core";
 type R = Record<string, unknown>;
 export type StatementLine = { date: string; student: string; text: string; debit: number; credit: number; balance: number };
 const KIND: Record<string, string> = { get tuition() { return tx("fin.656"); }, get transport() { return tx("fin.896"); } };

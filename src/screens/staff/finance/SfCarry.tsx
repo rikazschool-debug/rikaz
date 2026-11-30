@@ -10,7 +10,7 @@ import { newKey, sfCarryApply, sfCarryPreview, sfCarryRuns, sfOrgSchools, sfOrgY
 import { KIND_LABEL, TERM_LABEL, money, num, yearLabel } from "./sfLabels";
 import { Callout, Facts } from "./ui";
 
-import { t as tx } from "../../../i18n";
+import { translate as tx } from "../../../i18n/core";
 import { useTheme } from "../../../theme/ThemeProvider";
 type Stu = { id: string; name: string; school: string; years: Set<string>; net: number; recorded: number; debit: number; credit: number; carried: number; items: number };/** «الأرصدة السابقة والمرحلة» (مالك المنصة فقط، كما في carry.tsx): معاينة من الخادم ثم اعتماد ترحيل واحد. الترحيل يربط بالمستحق الأصلي ولا ينشئ دينًا جديدًا. */
 

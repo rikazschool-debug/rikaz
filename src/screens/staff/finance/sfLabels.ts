@@ -1,5 +1,5 @@
 
-import { t as tx } from "../../../i18n";/** تسميات حسابات الطلاب (مطابقة لـ lib/student-finance/labels.ts في الويب). المبالغ يحسبها الخادم دائمًا. *//** تسميات حسابات الطلاب (مطابقة لـ lib/student-finance/labels.ts في الويب). المبالغ يحسبها الخادم دائمًا. */
+import { translate as tx, fmtNumber } from "../../../i18n/core";/** تسميات حسابات الطلاب (مطابقة لـ lib/student-finance/labels.ts في الويب). المبالغ يحسبها الخادم دائمًا. *//** تسميات حسابات الطلاب (مطابقة لـ lib/student-finance/labels.ts في الويب). المبالغ يحسبها الخادم دائمًا. */
 export type Balance = { gross: number; discount: number; net: number; recorded: number; remaining: number; credit: number };
 export type Obligation = { id: string; term: number; kind: "tuition" | "transport"; status: "pending" | "exempt" | "void"; original: number; amount: number; manual_override: boolean; year_id: string; balance: Balance };
 export const KIND_LABEL: Record<string, string> = { get tuition() { return tx("fin.656"); }, get transport() { return tx("fin.657"); }, get both() { return tx("fin.1214"); } };
@@ -13,8 +13,7 @@ export const EVENT_LABEL: Record<string, string> = { get transfer_attach() { ret
 export const ARREAR_STATE: Record<string, string> = { get overdue() { return tx("fin.1072"); }, get upcoming() { return tx("fin.1232"); }, get no_due() { return tx("fin.1233"); } };
 
 export const num = (v: unknown) => { const n = Number(v ?? 0); return Number.isFinite(n) ? n : 0; };
-const nf = new Intl.NumberFormat("ar-SA-u-nu-latn", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-export const money = (v: unknown) => tx("fin.1234", { n: nf.format(num(v)) });
+export const money = (v: unknown) => tx("fin.1234", { n: fmtNumber(num(v), { minimumFractionDigits: 2, maximumFractionDigits: 2 }) });
 export const cnt = (v: unknown) => `\u2066${num(v)}\u2069`;
 
 export function paymentState(o: Pick<Obligation, "status" | "balance"> | null | undefined): string {

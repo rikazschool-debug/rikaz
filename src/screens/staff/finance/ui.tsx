@@ -8,7 +8,7 @@ import { StaffBtn as Button, StaffActions, useRunner } from "../../../components
 import { pcFileUrl, removePcFile, uploadPcFile, type Row } from "../../../api/staff-finance";
 import { Linking } from "react-native";
 
-import { t as tx } from "../../../i18n";
+import { translate as tx } from "../../../i18n/core";
 import { useTheme } from "../../../theme/ThemeProvider";
 export const Fact: React.FC<{ k: string; v?: React.ReactNode }> = ({ k, v }) => { const thm = useTheme(); return (  <View style={{ flexDirection: "row", justifyContent: "space-between", gap: 12 }}>
     <AppText color={thm.x.subtitle} style={{ fontSize: 12.5, lineHeight: 19 }}>{k}</AppText>

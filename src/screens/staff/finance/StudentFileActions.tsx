@@ -10,7 +10,7 @@ import { KIND_LABEL, TERM_LABEL, TRANSPORT_LABEL, money, num, validAllocation, y
 import { Callout } from "./ui";
 import { todayRiyadh } from "./shared";
 
-import { t as tx } from "../../../i18n";
+import { translate as tx } from "../../../i18n/core";
 import { useTheme } from "../../../theme/ThemeProvider";
 const obLabel = (o: Obligation) => `${KIND_LABEL[o.kind]} — ${TERM_LABEL(o.term)}`;
 type F = Row;/** تطبيق خصم متاح على مستحقات مؤهلة: معاينة من الخادم ثم اعتماد (caps.discount). */

@@ -10,7 +10,7 @@ import { sfGet } from "../../../api/staff-finance";
 import { statementLines } from "./sfStatement";
 import { money } from "./sfLabels";
 import { Callout, Facts } from "./ui";
-import { t as tx } from "../../../i18n";
+import { translate as tx } from "../../../i18n/core";
 import { useTheme } from "../../../theme/ThemeProvider";
 import { useExport } from "../../../components/staff/useExport";/** كشف حساب طالب: يُبنى من نتيجة sf_get فقط (لا رصيد محلي)، مثل statementLines في الويب. التصدير بالمشاركة وبصلاحية export. */
 

@@ -9,7 +9,7 @@ import { DateField } from "../../../components/DateField";
 import { custodyList, expenseList, myNeeds, needList, pcAck, pcTasks, requestList, type PcMe, type Row } from "../../../api/staff-finance";
 import { C_STATUS, E_STATUS, N_STATUS, R_KIND, R_STATUS, day, n2, sar, statusTone } from "./shared";
 
-import { t as tx } from "../../../i18n";
+import { translate as tx } from "../../../i18n/core";
 import { useTheme } from "../../../theme/ThemeProvider";
 export type Open = (kind: "custody" | "expense" | "request" | "need", id: string) => void;
 export type NewRec = (kind: "custody" | "expense" | "request" | "need") => void;

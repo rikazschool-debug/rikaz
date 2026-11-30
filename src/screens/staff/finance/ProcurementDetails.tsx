@@ -16,7 +16,7 @@ import { Attachments, Callout, Facts } from "./ui";
 import type { Open } from "./ProcurementLists";
 import { CustodyOps, SettlementSheet } from "./ProcurementOps";
 
-import { t as tx } from "../../../i18n";
+import { translate as tx } from "../../../i18n/core";
 import { useTheme } from "../../../theme/ThemeProvider";
 const logLines = (log: Row[] | undefined) => (log ?? []).map((l) => `${day(l.at)} · ${l.actor ?? ""} · ${l.action}${l.note ? ` — ${l.note}` : ""}`);
 

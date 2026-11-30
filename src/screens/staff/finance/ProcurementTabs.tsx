@@ -13,7 +13,7 @@ import { C_STATUS, MOVE, day, n2, sar } from "./shared";
 import { Callout, Facts } from "./ui";
 import { useExport } from "../../../components/staff/useExport";
 
-import { t as tx } from "../../../i18n";
+import { translate as tx } from "../../../i18n/core";
 import { useTheme } from "../../../theme/ThemeProvider";
 export const BranchOverview: React.FC<{ org: string }> = ({ org }) => {
   const q = useLoad(() => pcBranchOverview(org), [org]);
@@ -123,7 +123,7 @@ export const ReportsBlock: React.FC<{ org: string; me: PcMe }> = ({ org, me }) =
   );
 };
 
-const dec = (v: string) => v.replace(/[٠-٩]/g, (c) => String(tx("fin.1").indexOf(c))).replace(/[^0-9.]/g, "");
+const dec = (v: string) => v.replace(/[٠-٩]/g, (c) => String("٠١٢٣٤٥٦٧٨٩".indexOf(c))).replace(/[^0-9.]/g, "");
 export const SettingsBlock: React.FC<{ org: string; me: PcMe; reload: () => void }> = ({ org, me, reload }) => { const thm = useTheme();
   const st = me.settings ?? { vat_rate: 15, vat_inclusive: false, require_attachment: true, block_overdue: true, low_balance: 0, purchase_request_above: null, due_soon_days: 3, rev: 0 };
   const [f, setF] = useState({ vat_rate: String(st.vat_rate), vat_inclusive: st.vat_inclusive, require_attachment: st.require_attachment, block_overdue: st.block_overdue, low_balance: String(st.low_balance), purchase_above: st.purchase_request_above == null ? "" : String(st.purchase_request_above), due_soon: String(st.due_soon_days ?? 3) });

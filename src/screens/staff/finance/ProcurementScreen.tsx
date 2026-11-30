@@ -14,7 +14,7 @@ import { ExpenseBatch } from "./ProcurementBatch";
 import { CustodyForm, ExpenseForm, NeedForm, RequestForm } from "./ProcurementForms";
 import { BranchOverview, ReportsBlock, SettingsBlock, SummaryBlock } from "./ProcurementTabs";
 
-import { t as tx } from "../../../i18n";
+import { translate as tx } from "../../../i18n/core";
 import { useTheme } from "../../../theme/ThemeProvider";
 type Tab = "summary" | "needs" | "custodies" | "expenses" | "invoices" | "requests" | "reports" | "archive" | "settings";
 const TABS: Record<Tab, string> = { get summary() { return tx("fin.472"); }, get needs() { return tx("fin.473"); }, get custodies() { return tx("fin.474"); }, get expenses() { return tx("fin.475"); }, get invoices() { return tx("fin.476"); }, get requests() { return tx("fin.477"); }, get reports() { return tx("fin.478"); }, get archive() { return tx("fin.479"); }, get settings() { return tx("fin.480"); } };
