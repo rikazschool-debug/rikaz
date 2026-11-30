@@ -15,14 +15,15 @@ import { useLoad } from "../../../hooks/useLoad";
 import { hrCan } from "../../../lib/staffCaps.hr-a";
 import { contractApprover, contractCaps, contractEnd, contractGet, contractIssue, contractList, contractPaperAck, contractSave, contractTemplateSave, contractTemplates, contractWithdraw, hrEmployees, hrSettings, hrSettingsAlerts, hrSettingsSave, type CCaps, type CDetail, type CompLine, type CRow, type CVersion } from "../../../api/staff-hr-a";
 import { EventLog, FormCard, HrGate, Hint, Line, PickField, SaveCancel, Tiles, Toggle, ViewOnly, ltr, ridayh, stamp, ShareText } from "./kit";
+import { t as tr, fmtNumber } from "../../../i18n";
 
-export const C_STATUS: Record<string, string> = { draft: "مسودة", pending: "بانتظار إقرار الموظف", active: "ساري", terminated: "منتهٍ بالإنهاء", cancelled: "ملغى" };
-const V_STATUS: Record<string, string> = { draft: "مسودة", issued: "صادر بانتظار الإقرار", accepted: "مقبول (ساري)", superseded: "سابق (استُبدل)", rejected: "مرفوض", withdrawn: "مسحوب" };
-const KIND: Record<string, string> = { fixed: "محدد المدة", open: "غير محدد المدة", part_time: "دوام جزئي", temporary: "مؤقت" };
-const COMP_KIND: Record<string, string> = { basic: "أساسي", allowance: "بدل", benefit: "استحقاق تعاقدي" };
-const PERIOD: Record<string, string> = { monthly: "شهري", annual: "سنوي", one_time: "مرة واحدة" };
-const EVENT: Record<string, string> = { create: "إنشاء", renewal: "إنشاء تجديد", edit_draft: "تعديل مسودة", redraft: "مسودة جديدة بعد رفض/سحب", amend_draft: "مسودة تعديل", issue: "اعتماد وإصدار", withdraw: "سحب إصدار", "ack:accept": "قبول الموظف", "ack:reject": "رفض الموظف", "ack:accept:paper": "إقرار ورقي بالقبول", "ack:reject:paper": "إقرار ورقي بالرفض", cancel: "إلغاء", terminate: "إنهاء" };
-const money = (l: { amount: string | number; currency: string }) => `${Number(l.amount).toLocaleString("ar-SA-u-nu-latn", { maximumFractionDigits: 2 })} ${l.currency}`;
+export const C_STATUS: Record<string, string> = { get draft() { return tr("wp9.186"); }, get pending() { return tr("wp9.187"); }, get active() { return tr("wp9.188"); }, get terminated() { return tr("wp9.189"); }, get cancelled() { return tr("wp9.190"); } };
+const V_STATUS: Record<string, string> = { get draft() { return tr("wp9.186"); }, get issued() { return tr("wp9.191"); }, get accepted() { return tr("wp9.192"); }, get superseded() { return tr("wp9.193"); }, get rejected() { return tr("wp9.194"); }, get withdrawn() { return tr("wp9.195"); } };
+const KIND: Record<string, string> = { get fixed() { return tr("wp9.196"); }, get open() { return tr("wp9.197"); }, get part_time() { return tr("wp9.198"); }, get temporary() { return tr("wp9.199"); } };
+const COMP_KIND: Record<string, string> = { get basic() { return tr("wp9.200"); }, get allowance() { return tr("wp9.201"); }, get benefit() { return tr("wp9.202"); } };
+const PERIOD: Record<string, string> = { get monthly() { return tr("wp9.203"); }, get annual() { return tr("wp9.204"); }, get one_time() { return tr("wp9.205"); } };
+const EVENT: Record<string, string> = { get create() { return tr("wp9.206"); }, get renewal() { return tr("wp9.207"); }, get edit_draft() { return tr("wp9.208"); }, get redraft() { return tr("wp9.209"); }, get amend_draft() { return tr("wp9.210"); }, get issue() { return tr("wp9.211"); }, get withdraw() { return tr("wp9.212"); }, get "ack:accept"() { return tr("wp9.213"); }, get "ack:reject"() { return tr("wp9.214"); }, get "ack:accept:paper"() { return tr("wp9.215"); }, get "ack:reject:paper"() { return tr("wp9.216"); }, get cancel() { return tr("wp9.217"); }, get terminate() { return tr("wp9.218"); } };
+const money = (l: { amount: string | number; currency: string }) => `${fmtNumber(Number(l.amount), { maximumFractionDigits: 2 })} ${l.currency}`;
 const opts = (m: Record<string, string>, all?: string) => [...(all ? [{ value: "", label: all }] : []), ...Object.entries(m).map(([value, label]) => ({ value, label }))];
 
 type Mode = { t: "list" } | { t: "tpl" } | { t: "new" } | { t: "renew"; id: string } | { t: "edit"; id: string } | { t: "one"; id: string };
@@ -35,10 +36,10 @@ export const StaffHrContracts: React.FC<{ onBack: () => void }> = ({ onBack }) =
   const k = caps.data;
   const can = (a: keyof CCaps["caps"]) => hrCan(k?.caps[a], perms, "hr_contracts", a);
   const kk: CCaps | null = k ? { ...k, caps: Object.fromEntries(Object.keys(k.caps).map((a) => [a, can(a as keyof CCaps["caps"])])) as CCaps["caps"] } : null;
-  const title = mode.t === "tpl" ? "قوالب نصوص العقود" : mode.t === "new" ? "عقد جديد" : mode.t === "renew" ? "تجديد العقد" : mode.t === "edit" ? "تعديل العقد" : mode.t === "one" ? "تفاصيل العقد" : "العقود";
+  const title = mode.t === "tpl" ? tr("wp9.219") : mode.t === "new" ? tr("wp9.220") : mode.t === "renew" ? tr("wp9.221") : mode.t === "edit" ? tr("wp9.222") : mode.t === "one" ? tr("wp9.223") : tr("wp9.224");
   const home = () => setMode({ t: "list" });
   return (
-    <SSubPage title={title} subtitle={mode.t === "list" ? "أي تعديل أو تجديد ينشئ إصدارًا جديدًا يقرّه الموظف" : undefined} onBack={mode.t === "list" ? onBack : home} refreshing={caps.loading} onRefresh={caps.reload}>
+    <SSubPage title={title} subtitle={mode.t === "list" ? tr("wp9.225") : undefined} onBack={mode.t === "list" ? onBack : home} refreshing={caps.loading} onRefresh={caps.reload}>
       <HrGate loading={caps.loading && !k} missing={!caps.loading && !k} error={caps.error} onRetry={caps.reload} locked={!!k && !k.enabled} forbidden={!!kk && !!k?.enabled && !kk.caps.view}>
         {kk ? (
           mode.t === "tpl" ? <Templates org={org} admin={kk.templates_admin} /> :
@@ -54,13 +55,13 @@ export const StaffHrContracts: React.FC<{ onBack: () => void }> = ({ onBack }) =
 };
 
 function statusChips(r: CRow): { label: string; tone?: StaffTone }[] {
-  const c: { label: string; tone?: StaffTone }[] = [{ label: r.expired ? (r.renewed ? "انتهت مدته — مُجدَّد" : "منتهي المدة دون تجديد") : C_STATUS[r.status] ?? r.status, tone: r.status === "active" && !r.expired ? "mint" : r.status === "pending" || (r.expired && !r.renewed) ? "amber" : "muted" }];
-  if (r.renewed && !r.expired) c.push({ label: "له تجديد مقبول متصل", tone: "mint" });
-  if (r.renewal_gap != null) c.push({ label: `تجديد مقبول بفجوة ${r.renewal_gap} يومًا`, tone: "amber" });
-  if (r.renewal_pending && !r.renewed) c.push({ label: "تجديد قيد الإعداد/الإقرار", tone: "blue" });
-  if (r.status === "active" && !r.expired && r.days_left !== null && r.days_left <= 60) c.push({ label: `ينتهي بعد ${r.days_left} يومًا`, tone: "amber" });
-  if (r.in_force !== null && r.pending_version) c.push({ label: "تعديل بانتظار الإقرار", tone: "blue" });
-  if (r.draft_version && r.in_force !== null) c.push({ label: "مسودة تعديل", tone: "blue" });
+  const c: { label: string; tone?: StaffTone }[] = [{ label: r.expired ? (r.renewed ? tr("wp9.226") : tr("wp9.227")) : C_STATUS[r.status] ?? r.status, tone: r.status === "active" && !r.expired ? "mint" : r.status === "pending" || (r.expired && !r.renewed) ? "amber" : "muted" }];
+  if (r.renewed && !r.expired) c.push({ label: tr("wp9.228"), tone: "mint" });
+  if (r.renewal_gap != null) c.push({ label: tr("wp9.229", { p0: r.renewal_gap }), tone: "amber" });
+  if (r.renewal_pending && !r.renewed) c.push({ label: tr("wp9.230"), tone: "blue" });
+  if (r.status === "active" && !r.expired && r.days_left !== null && r.days_left <= 60) c.push({ label: tr("wp9.231", { p0: r.days_left }), tone: "amber" });
+  if (r.in_force !== null && r.pending_version) c.push({ label: tr("wp9.232"), tone: "blue" });
+  if (r.draft_version && r.in_force !== null) c.push({ label: tr("wp9.210"), tone: "blue" });
   return c;
 }
 
@@ -75,20 +76,20 @@ function Workspace({ org, k, onOpen, onNew, onTpl }: { org: string; k: CCaps; on
   const a = all.data ?? [];
   const live = (r: CRow) => r.status === "active" && !r.expired;
   const kpi = [
-    { key: "active", label: "سارية", n: a.filter(live).length, pick: { status: "active", expiring: "" } },
-    { key: "e30", label: "تنتهي خلال 30 يومًا", n: a.filter((r) => live(r) && r.days_left !== null && r.days_left <= 30).length, pick: { status: "", expiring: "30" }, warn: true },
-    { key: "e60", label: "تنتهي خلال 60 يومًا", n: a.filter((r) => live(r) && r.days_left !== null && r.days_left <= 60).length, pick: { status: "", expiring: "60" } },
-    { key: "exp", label: "انتهت مدتها ولم تُجدَّد أو تُنهَ", n: a.filter((r) => r.expired && !r.renewed).length, pick: { status: "active", expiring: "" }, warn: true },
-    { key: "pending", label: "بانتظار إقرار الموظف", n: a.filter((r) => r.status === "pending" || (r.in_force !== null && r.pending_version)).length, pick: { status: "pending", expiring: "" } },
-    { key: "draft", label: "مسودات", n: a.filter((r) => r.status === "draft" || r.draft_version).length, pick: { status: "draft", expiring: "" } },
+    { key: "active", label: tr("wp9.233"), n: a.filter(live).length, pick: { status: "active", expiring: "" } },
+    { key: "e30", label: tr("wp9.234"), n: a.filter((r) => live(r) && r.days_left !== null && r.days_left <= 30).length, pick: { status: "", expiring: "30" }, warn: true },
+    { key: "e60", label: tr("wp9.235"), n: a.filter((r) => live(r) && r.days_left !== null && r.days_left <= 60).length, pick: { status: "", expiring: "60" } },
+    { key: "exp", label: tr("wp9.236"), n: a.filter((r) => r.expired && !r.renewed).length, pick: { status: "active", expiring: "" }, warn: true },
+    { key: "pending", label: tr("wp9.187"), n: a.filter((r) => r.status === "pending" || (r.in_force !== null && r.pending_version)).length, pick: { status: "pending", expiring: "" } },
+    { key: "draft", label: tr("wp9.237"), n: a.filter((r) => r.status === "draft" || r.draft_version).length, pick: { status: "draft", expiring: "" } },
   ];
   const showPay = rows.some((r) => r.basic);
   return (
     <>
       {!k.caps.draft && !k.templates_admin ? <ViewOnly /> : null}
       <StaffActions>
-        {(k.templates_admin || k.caps.draft) ? <Button title="القوالب" variant="secondary" onPress={onTpl} /> : null}
-        {k.caps.draft ? <Button title="عقد جديد" onPress={onNew} /> : null}
+        {(k.templates_admin || k.caps.draft) ? <Button title={tr("wp9.238")} variant="secondary" onPress={onTpl} /> : null}
+        {k.caps.draft ? <Button title={tr("wp9.220")} onPress={onNew} /> : null}
       </StaffActions>
       {a.length ? (
         <>
@@ -96,15 +97,15 @@ function Workspace({ org, k, onOpen, onNew, onTpl }: { org: string; k: CCaps; on
           <Tiles items={kpi} onPick={(key) => setF((x) => ({ ...x, ...kpi.find((z) => z.key === key)!.pick }))} />
         </>
       ) : null}
-      <SSearch value={f.q} onChange={(v) => set("q", v)} placeholder="بحث بالاسم أو الرقم الوظيفي أو رقم العقد" label="بحث في العقود" />
-      <PickField label="المدرسة" value={f.school} onChange={(v) => set("school", v)} options={[{ value: "", label: "كل المدارس" }, ...k.schools.map((s) => ({ value: s.id, label: s.name }))]} />
-      <SChips label="الحالة" value={f.status} onChange={(v) => set("status", v)} items={[{ key: "", label: "كل الحالات" }, ...Object.entries(C_STATUS).map(([key, label]) => ({ key, label }))]} />
-      <SChips label="النوع" value={f.kind} onChange={(v) => set("kind", v)} items={[{ key: "", label: "كل الأنواع" }, ...Object.entries(KIND).map(([key, label]) => ({ key, label }))]} />
-      <SChips label="قرب الانتهاء" value={f.expiring} onChange={(v) => set("expiring", v)} items={[{ key: "", label: "كل التواريخ" }, { key: "30", label: "خلال 30 يومًا" }, { key: "60", label: "خلال 60 يومًا" }, { key: "90", label: "خلال 90 يومًا" }]} />
-      {k.caps.export ? <ShareText title="العقود" header={["رقم العقد", "الموظف", "المدرسة", "الحالة", "من", "إلى"]} rows={rows.map((r) => [r.contract_no, r.employee, r.school, C_STATUS[r.status] ?? r.status, r.start_date, r.end_date])} /> : null}
-      <StaffList loading={list.loading} error={list.error} rows={rows} emptyTitle="لا توجد عقود مطابقة" onRetry={list.reload} render={(r) => (
+      <SSearch value={f.q} onChange={(v) => set("q", v)} placeholder={tr("wp9.239")} label={tr("wp9.240")} />
+      <PickField label={tr("wp9.141")} value={f.school} onChange={(v) => set("school", v)} options={[{ value: "", label: tr("wp9.241") }, ...k.schools.map((s) => ({ value: s.id, label: s.name }))]} />
+      <SChips label={tr("wp9.242")} value={f.status} onChange={(v) => set("status", v)} items={[{ key: "", label: tr("wp9.243") }, ...Object.entries(C_STATUS).map(([key, label]) => ({ key, label }))]} />
+      <SChips label={tr("wp9.244")} value={f.kind} onChange={(v) => set("kind", v)} items={[{ key: "", label: tr("wp9.245") }, ...Object.entries(KIND).map(([key, label]) => ({ key, label }))]} />
+      <SChips label={tr("wp9.246")} value={f.expiring} onChange={(v) => set("expiring", v)} items={[{ key: "", label: tr("wp9.247") }, { key: "30", label: tr("wp9.248") }, { key: "60", label: tr("wp9.249") }, { key: "90", label: tr("wp9.250") }]} />
+      {k.caps.export ? <ShareText title={tr("wp9.224")} header={[tr("wp9.251"), tr("wp9.252"), tr("wp9.141"), tr("wp9.242"), tr("wp9.253"), tr("wp9.254")]} rows={rows.map((r) => [r.contract_no, r.employee, r.school, C_STATUS[r.status] ?? r.status, r.start_date, r.end_date])} /> : null}
+      <StaffList loading={list.loading} error={list.error} rows={rows} emptyTitle={tr("wp9.255")} onRetry={list.reload} render={(r) => (
         <StaffRow key={r.id} icon={FileText} tone={r.status === "active" && !r.expired ? "mint" : r.status === "pending" ? "amber" : "muted"} title={r.employee} onPress={() => onOpen(r.id)} chips={statusChips(r)}
-          lines={[`${r.school} · ${KIND[r.kind] ?? r.kind} · ${ltr(r.contract_no)}`, `${ltr(r.start_date)} ← ${r.end_date ? ltr(r.end_date) : "غير محددة"}`, showPay && r.basic ? `الأساسي ${money(r.basic)} ${PERIOD[r.basic.period] ?? ""}` : null]} />
+          lines={[`${r.school} · ${KIND[r.kind] ?? r.kind} · ${ltr(r.contract_no)}`, tr("wp9.256", { p0: ltr(r.start_date), p1: r.end_date ? ltr(r.end_date) : tr("wp9.287") }), showPay && r.basic ? tr("wp9.257", { p0: money(r.basic), p1: PERIOD[r.basic.period] ?? "" }) : null]} />
       )} />
     </>
   );
@@ -118,38 +119,38 @@ function AlertSettings({ org }: { org: string }) {
   const [log, setLog] = useState(false);
   const s = q.data;
   if (!s) return null;
-  const days = s.contract_alert_days.join("، ");
+  const days = s.contract_alert_days.join(tr("wp9.144"));
   const decide = async () => {
-    if (s.active) { const r = await ask.askText({ title: "سبب إيقاف تنبيهات انتهاء العقود", label: "السبب", confirm: "إيقاف" }); if (r) await run(() => hrSettingsAlerts(org, false, r), "سُجّل القرار", q.reload); }
-    else if (await ask.confirm(`تفعيل تنبيهات انتهاء العقود بالمواعيد ${days} يومًا؟`)) await run(() => hrSettingsAlerts(org, true, null), "سُجّل القرار", q.reload);
+    if (s.active) { const r = await ask.askText({ title: tr("wp9.258"), label: tr("wp9.259"), confirm: tr("wp9.260") }); if (r) await run(() => hrSettingsAlerts(org, false, r), tr("wp9.261"), q.reload); }
+    else if (await ask.confirm(tr("wp9.262", { p0: days }))) await run(() => hrSettingsAlerts(org, true, null), tr("wp9.261"), q.reload);
   };
   const save = () => {
     if (!edit) return;
     const d = edit.days.split(/[,،\s]+/).filter(Boolean).map(Number);
-    if (d.some((x) => !Number.isInteger(x))) return void run(() => Promise.reject(new Error("أدخل أرقامًا صحيحة")), "");
-    void run(() => hrSettingsSave(org, d, edit.emp), "حُفظت إعدادات التنبيه", () => { setEdit(null); q.reload(); });
+    if (d.some((x) => !Number.isInteger(x))) return void run(() => Promise.reject(new Error(tr("wp9.263"))), "");
+    void run(() => hrSettingsSave(org, d, edit.emp), tr("wp9.264"), () => { setEdit(null); q.reload(); });
   };
   return (
-    <FormCard title={s.active ? "التنبيهات مفعّلة" : "التنبيهات غير مفعّلة — لا يُرسل شيء"}>
+    <FormCard title={s.active ? tr("wp9.265") : tr("wp9.266")}>
       {node}{ask.node}
-      {s.decided_at ? <Hint>{s.source === "migrated" ? "تفعيل موروث من الترحيل (لم يقرره المالك صراحة بعد): " : "قرار صريح: "}{s.decided_by ?? "—"} · {ltr(stamp(s.decided_at))}{s.decision_reason ? ` · ${s.decision_reason}` : ""}</Hint> : null}
-      {s.auto_runs?.length ? <Hint>آخر تشغيل تلقائي: {s.auto_runs.map((r) => `${r.job.includes("doc") ? "المستندات" : "العقود"} ${ridayh(r.at)} — ${r.status === "succeeded" ? "نجح" : "فشل"}`).join(" · ")}</Hint> : null}
+      {s.decided_at ? <Hint>{s.source === "migrated" ? tr("wp9.267") : tr("wp9.268")}{s.decided_by ?? "—"} · {ltr(stamp(s.decided_at))}{s.decision_reason ? ` · ${s.decision_reason}` : ""}</Hint> : null}
+      {s.auto_runs?.length ? <Hint>{tr("wp9.1109")} {s.auto_runs.map((r) => tr("wp9.269", { p0: r.job.includes("doc") ? tr("wp9.1207") : tr("wp9.224"), p1: ridayh(r.at), p2: r.status === "succeeded" ? tr("wp9.1208") : tr("wp9.1209") })).join(" · ")}</Hint> : null}
       {edit ? (
         <>
-          <TextField label="أيام التنبيه قبل الانتهاء (مفصولة بفاصلة، من 1 إلى 365)" value={edit.days} onChangeText={(x) => setEdit({ ...edit, days: x })} ltr />
-          <Toggle label="تنبيه الموظف نفسه بانتهاء عقده" value={edit.emp} onChange={(v) => setEdit({ ...edit, emp: v })} />
+          <TextField label={tr("wp9.270")} value={edit.days} onChangeText={(x) => setEdit({ ...edit, days: x })} ltr />
+          <Toggle label={tr("wp9.271")} value={edit.emp} onChange={(v) => setEdit({ ...edit, emp: v })} />
           <StaffActions><SaveCancel onSave={save} onCancel={() => setEdit(null)} busy={busy} /></StaffActions>
         </>
       ) : (
         <>
-          <Hint>تنبيه انتهاء العقود: قبل الانتهاء بـ {days} يومًا، ثم عند الانتهاء دون تجديد ساري. يصل لمعدّي العقود ومعتمديها في المدرسة والمالك{s.notify_employee ? "، وللموظف نفسه" : "، ولا يصل للموظف"}. لا يتضمن التنبيه أي مبالغ.</Hint>
-          {!s.reviewed ? <Hint tone="warn">هذه مواعيد مقترحة فقط وليست سياسة معتمدة. راجعها واحفظها أولًا، ثم فعّل التنبيهات بقرار مستقل.</Hint> : <Hint>آخر تعديل: {s.updated_by ?? "—"} · {ltr(stamp(s.updated_at))}</Hint>}
-          <Hint>موعد تشغيل الفحص التقني: {ltr(s.job_time)} — منفصل عن مهلات التنبيه.</Hint>
-          {log ? s.history.map((h, i) => <Hint key={i}>{ltr(stamp(h.at))} · {h.by ?? "—"} · {h.action === "contract_alerts_on" ? "تفعيل" : h.action === "contract_alerts_off" ? "إيقاف" : "تعديل المواعيد"}{h.reason ? ` — ${h.reason}` : ""}</Hint>) : null}
+          <Hint>{tr("wp9.1110", { p0: days })}{s.notify_employee ? tr("wp9.272") : tr("wp9.273")}{tr("wp9.1112")}</Hint>
+          {!s.reviewed ? <Hint tone="warn">{tr("wp9.1113")}</Hint> : <Hint>{tr("wp9.1114", { p0: s.updated_by ?? "—" })} {ltr(stamp(s.updated_at))}</Hint>}
+          <Hint>{tr("wp9.1115", { p0: ltr(s.job_time) })}</Hint>
+          {log ? s.history.map((h, i) => <Hint key={i}>{ltr(stamp(h.at))} · {h.by ?? "—"} · {h.action === "contract_alerts_on" ? tr("wp9.274") : h.action === "contract_alerts_off" ? tr("wp9.260") : tr("wp9.275")}{h.reason ? ` — ${h.reason}` : ""}</Hint>) : null}
           <StaffActions>
-            {s.can_edit ? <Button title={s.active ? "إيقاف التنبيهات" : "تفعيل التنبيهات"} variant={s.active ? "secondary" : "primary"} disabled={busy || (!s.active && !s.reviewed)} onPress={decide} /> : null}
-            {s.can_edit ? <Button title={s.reviewed ? "تعديل" : "مراجعة واعتماد المواعيد"} variant="secondary" onPress={() => setEdit({ days: s.contract_alert_days.join(", "), emp: s.notify_employee })} /> : null}
-            {s.history.length ? <Button title={log ? "إخفاء سجل القرارات" : "سجل القرارات"} variant="ghost" onPress={() => setLog(!log)} /> : null}
+            {s.can_edit ? <Button title={s.active ? tr("wp9.276") : tr("wp9.277")} variant={s.active ? "secondary" : "primary"} disabled={busy || (!s.active && !s.reviewed)} onPress={decide} /> : null}
+            {s.can_edit ? <Button title={s.reviewed ? tr("wp9.278") : tr("wp9.279")} variant="secondary" onPress={() => setEdit({ days: s.contract_alert_days.join(", "), emp: s.notify_employee })} /> : null}
+            {s.history.length ? <Button title={log ? tr("wp9.280") : tr("wp9.281")} variant="ghost" onPress={() => setLog(!log)} /> : null}
           </StaffActions>
         </>
       )}
@@ -160,20 +161,20 @@ function AlertSettings({ org }: { org: string }) {
 function VersionCard({ v, current }: { v: CVersion; current: boolean }) {
   const x = v.data;
   return (
-    <FormCard title={`الإصدار ${v.version}${current ? " (الساري)" : ""} — ${V_STATUS[v.status] ?? v.status}`}>
-      <Line k="يسري من" v={ltr(v.effective_from)} />
-      <Line k="النوع" v={KIND[x.kind]} />
-      <Line k="الوظيفة" v={x.job_title} />
-      <Line k="البداية" v={ltr(x.start_date)} />
-      <Line k="النهاية" v={x.end_date ? ltr(x.end_date) : "غير محددة"} />
-      <Line k="فترة التجربة" v={x.probation_days ? `${x.probation_days} يومًا` : null} />
-      <Line k="القالب" v={x.template_name ? `${x.template_name} (نسخة ${x.template_version})` : null} />
-      {x.probation_terms ? <Line k="شروط التجربة" v={x.probation_terms} /> : null}
-      {x.terms ? <Line k="شروط العمل" v={x.terms} /> : null}
-      {x.body ? <Line k="نص العقد" v={x.body} /> : null}
-      {v.comp_hidden ? <Hint>بنود التعويض مخفية (تحتاج صلاحية عرض التعويض).</Hint> : !(x.comp ?? []).length ? <Hint>لا توجد بنود تعويض.</Hint> : (x.comp ?? []).map((l, i) => <Line key={i} k={`${COMP_KIND[l.kind]} · ${PERIOD[l.period]}`} v={`${l.label}: ${ltr(money(l))}`} />)}
-      <Hint>{[v.created_by && `أعدّه: ${v.created_by}`, v.issued_by && `اعتمده: ${v.issued_by}`, v.ack_at && `${v.status === "rejected" ? "رُفض" : "أُقر"} ${v.ack_source === "paper" ? "ورقيًا عبر " + (v.ack_by ?? "") : "من الموظف"}`, v.reason && `سبب التعديل: ${v.reason}`, v.ack_reason && `ملاحظة الإقرار: ${v.ack_reason}`].filter(Boolean).join(" · ")}</Hint>
-      <Hint>الإقرار هنا إقرار داخلي في ركاز، وليس توقيعًا إلكترونيًا موثقًا من جهة خارجية.</Hint>
+    <FormCard title={tr("wp9.282", { p0: v.version, p1: current ? tr("wp9.1210") : "", p2: V_STATUS[v.status] ?? v.status })}>
+      <Line k={tr("wp9.283")} v={ltr(v.effective_from)} />
+      <Line k={tr("wp9.244")} v={KIND[x.kind]} />
+      <Line k={tr("wp9.284")} v={x.job_title} />
+      <Line k={tr("wp9.285")} v={ltr(x.start_date)} />
+      <Line k={tr("wp9.286")} v={x.end_date ? ltr(x.end_date) : tr("wp9.287")} />
+      <Line k={tr("wp9.288")} v={x.probation_days ? tr("wp9.289", { p0: x.probation_days }) : null} />
+      <Line k={tr("wp9.290")} v={x.template_name ? tr("wp9.291", { p0: x.template_name ?? "", p1: x.template_version ?? "" }) : null} />
+      {x.probation_terms ? <Line k={tr("wp9.292")} v={x.probation_terms} /> : null}
+      {x.terms ? <Line k={tr("wp9.293")} v={x.terms} /> : null}
+      {x.body ? <Line k={tr("wp9.294")} v={x.body} /> : null}
+      {v.comp_hidden ? <Hint>{tr("wp9.1117")}</Hint> : !(x.comp ?? []).length ? <Hint>{tr("wp9.1118")}</Hint> : (x.comp ?? []).map((l, i) => <Line key={i} k={`${COMP_KIND[l.kind]} · ${PERIOD[l.period]}`} v={`${l.label}: ${ltr(money(l))}`} />)}
+      <Hint>{[v.created_by && tr("wp9.295", { p0: v.created_by }), v.issued_by && tr("wp9.296", { p0: v.issued_by }), v.ack_at && tr("wp9.297", { p0: v.status === "rejected" ? tr("wp9.1211") : tr("wp9.1212"), p1: v.ack_source === "paper" ? tr("wp9.1213") + (v.ack_by ?? "") : tr("wp9.1214") }), v.reason && tr("wp9.298", { p0: v.reason }), v.ack_reason && tr("wp9.299", { p0: v.ack_reason })].filter(Boolean).join(" · ")}</Hint>
+      <Hint>{tr("wp9.1119")}</Hint>
     </FormCard>
   );
 }
@@ -190,49 +191,49 @@ function Detail({ id, onEdit, onRenew, onOpen }: { id: string; onEdit: () => voi
   const can = d.data.can ?? { draft: false, approve: false, comp_view: false, comp_edit: false };
   const draft = vs.find((v) => v.status === "draft");
   const issued = vs.find((v) => v.status === "issued");
-  const go = (fn: () => Promise<unknown>) => run(fn, "تم", d.reload);
+  const go = (fn: () => Promise<unknown>) => run(fn, tr("wp9.300"), d.reload);
   const issue = async (v: CVersion) => {
-    const pay = v.comp_hidden ? "" : `\nالتعويض: ${(v.data.comp ?? []).map((l) => `${l.label} ${money(l)} ${PERIOD[l.period]}`).join("، ") || "بلا بنود"}`;
-    const msg = `اعتماد وإصدار الإصدار ${v.version} من العقد ${c.contract_no} للموظف ${c.employee}؟\nالنوع: ${KIND[v.data.kind]} · من ${v.data.start_date} إلى ${v.data.end_date ?? "غير محددة"}${v.version > 1 ? ` · يسري التعديل من ${v.effective_from}` : ""}${pay}\nبعد الإصدار لا يُعدَّل هذا الإصدار، ويُرسل للموظف لإقراره.`;
-    if (await ask.confirm("اعتماد وإصدار", msg, "اعتماد وإصدار")) await go(() => contractIssue(id, v.version));
+    const pay = v.comp_hidden ? "" : tr("wp9.301", { p0: (v.data.comp ?? []).map((l) => `${l.label} ${money(l)} ${PERIOD[l.period]}`).join(tr("wp9.144")) || tr("wp9.1215") });
+    const msg = tr("wp9.302", { p0: v.version, p1: c.contract_no ?? "", p2: c.employee ?? "", p3: KIND[v.data.kind] ?? "", p4: v.data.start_date, p5: v.data.end_date ?? tr("wp9.287"), p6: v.version > 1 ? tr("wp9.1216", { p0: v.effective_from }) : "", p7: pay });
+    if (await ask.confirm(tr("wp9.211"), msg, tr("wp9.211"))) await go(() => contractIssue(id, v.version));
   };
-  const withdraw = async (v: CVersion) => { const r = await ask.askText({ title: `سبب سحب الإصدار ${v.version}`, label: "السبب", confirm: "سحب" }); if (r) await go(() => contractWithdraw(id, v.version, r)); };
+  const withdraw = async (v: CVersion) => { const r = await ask.askText({ title: tr("wp9.303", { p0: v.version }), label: tr("wp9.259"), confirm: tr("wp9.304") }); if (r) await go(() => contractWithdraw(id, v.version, r)); };
   const paper = async (v: CVersion, decision: "accept" | "reject") => {
-    const r = await ask.askText({ title: decision === "accept" ? "مرجع الإقرار الورقي بالقبول (رقم النسخة الموقعة ومكان حفظها)" : "سبب الرفض ومرجعه", label: "المرجع", confirm: "تسجيل" });
+    const r = await ask.askText({ title: decision === "accept" ? tr("wp9.305") : tr("wp9.306"), label: tr("wp9.307"), confirm: tr("wp9.308") });
     if (r) await go(() => contractPaperAck(id, v.version, decision, r));
   };
   const end = async (action: "cancel" | "terminate", date: string | null) => {
-    const r = await ask.askText({ title: action === "cancel" ? "سبب إلغاء العقد (لا يُحذف، يبقى في السجل)" : "سبب إنهاء العقد", label: "السبب", confirm: action === "cancel" ? "إلغاء العقد" : "إنهاء العقد" });
+    const r = await ask.askText({ title: action === "cancel" ? tr("wp9.309") : tr("wp9.310"), label: tr("wp9.259"), confirm: action === "cancel" ? tr("wp9.311") : tr("wp9.312") });
     if (r) { setEndDate(null); await go(() => contractEnd(id, action, date, r)); }
   };
   return (
     <>
       {node}{ask.node}
-      <StaffRow icon={FileText} tone="mint" title={`العقد ${ltr(c.contract_no)} — ${c.employee ?? ""}`} chips={[{ label: C_STATUS[c.status] ?? c.status }]}
-        lines={[`${ltr(c.employee_no)} · ${c.school}${c.in_force ? ` · الإصدار الساري ${c.in_force}` : ""}${c.parent_no ? ` · تجديد للعقد ${ltr(c.parent_no)}` : ""}${c.has_login === false ? " · الموظف بلا حساب دخول" : ""}`, c.ended_on ? `${c.status === "cancelled" ? "أُلغي" : "أُنهي"} في ${ltr(c.ended_on)} — ${c.end_reason ?? ""}` : null]} />
+      <StaffRow icon={FileText} tone="mint" title={tr("wp9.313", { p0: ltr(c.contract_no), p1: c.employee ?? "" })} chips={[{ label: C_STATUS[c.status] ?? c.status }]}
+        lines={[tr("wp9.314", { p0: ltr(c.employee_no), p1: c.school, p2: c.in_force ? tr("wp9.1217", { p0: c.in_force }) : "", p3: c.parent_no ? tr("wp9.1218", { p0: ltr(c.parent_no) }) : "", p4: c.has_login === false ? tr("wp9.1219") : "" }), c.ended_on ? tr("wp9.315", { p0: c.status === "cancelled" ? tr("wp9.646") : tr("wp9.1220"), p1: ltr(c.ended_on), p2: c.end_reason ?? "" }) : null]} />
       {endDate !== null ? (
-        <FormCard title="إنهاء العقد" actions={<SaveCancel onSave={() => end("terminate", endDate)} onCancel={() => setEndDate(null)} saveLabel="متابعة" disabled={!endDate} />}>
-          <DateField label="تاريخ الإنهاء" value={endDate} onChange={setEndDate} />
+        <FormCard title={tr("wp9.312")} actions={<SaveCancel onSave={() => end("terminate", endDate)} onCancel={() => setEndDate(null)} saveLabel={tr("wp9.316")} disabled={!endDate} />}>
+          <DateField label={tr("wp9.317")} value={endDate} onChange={setEndDate} />
         </FormCard>
       ) : (
         <StaffActions>
-          {can.draft && !["terminated", "cancelled"].includes(c.status) && !issued ? <Button title={draft ? "تعديل المسودة" : c.in_force ? "تعديل العقد (إصدار جديد)" : "مسودة جديدة"} variant="secondary" disabled={busy} onPress={onEdit} /> : null}
-          {can.approve && draft && !ap.data?.me_blocked ? <Button title={`مراجعة واعتماد الإصدار ${draft.version}`} disabled={busy} onPress={() => issue(draft)} /> : null}
-          {can.approve && draft ? <Button title="تجاهل المسودة" variant="ghost" disabled={busy} onPress={() => withdraw(draft)} /> : null}
-          {can.approve && issued ? <Button title={`سحب الإصدار ${issued.version}`} variant="secondary" disabled={busy} onPress={() => withdraw(issued)} /> : null}
-          {can.approve && issued && c.has_login === false ? <><Button title="تسجيل قبول ورقي" disabled={busy} onPress={() => paper(issued, "accept")} /><Button title="تسجيل رفض ورقي" variant="secondary" disabled={busy} onPress={() => paper(issued, "reject")} /></> : null}
-          {can.draft && c.status === "active" ? <Button title="تجديد" variant="secondary" disabled={busy} onPress={onRenew} /> : null}
-          {can.approve && c.in_force === null && c.status !== "cancelled" ? <Button title="إلغاء العقد" variant="ghost" disabled={busy} onPress={() => end("cancel", null)} /> : null}
-          {can.approve && c.status === "active" ? <Button title="إنهاء العقد" variant="ghost" disabled={busy} onPress={() => setEndDate("")} /> : null}
+          {can.draft && !["terminated", "cancelled"].includes(c.status) && !issued ? <Button title={draft ? tr("wp9.318") : c.in_force ? tr("wp9.319") : tr("wp9.320")} variant="secondary" disabled={busy} onPress={onEdit} /> : null}
+          {can.approve && draft && !ap.data?.me_blocked ? <Button title={tr("wp9.321", { p0: draft.version })} disabled={busy} onPress={() => issue(draft)} /> : null}
+          {can.approve && draft ? <Button title={tr("wp9.322")} variant="ghost" disabled={busy} onPress={() => withdraw(draft)} /> : null}
+          {can.approve && issued ? <Button title={tr("wp9.323", { p0: issued.version })} variant="secondary" disabled={busy} onPress={() => withdraw(issued)} /> : null}
+          {can.approve && issued && c.has_login === false ? <><Button title={tr("wp9.324")} disabled={busy} onPress={() => paper(issued, "accept")} /><Button title={tr("wp9.325")} variant="secondary" disabled={busy} onPress={() => paper(issued, "reject")} /></> : null}
+          {can.draft && c.status === "active" ? <Button title={tr("wp9.326")} variant="secondary" disabled={busy} onPress={onRenew} /> : null}
+          {can.approve && c.in_force === null && c.status !== "cancelled" ? <Button title={tr("wp9.311")} variant="ghost" disabled={busy} onPress={() => end("cancel", null)} /> : null}
+          {can.approve && c.status === "active" ? <Button title={tr("wp9.312")} variant="ghost" disabled={busy} onPress={() => setEndDate("")} /> : null}
         </StaffActions>
       )}
-      {draft && ap.data?.draft && ap.data.other_approver === false ? <Hint tone="warn">المسودة تنتظر تعيين معتمد: لا يوجد من يملك صلاحية الاعتماد غير معدّ المسودة أو الموظف نفسه. امنح صلاحية «مراجعة العقود واعتماد إصدارها» لشخص آخر من الصلاحيات.</Hint> : null}
-      {draft && ap.data?.me_blocked && ap.data.other_approver ? <Hint>أنت أعددت هذه المسودة أو عدّلتها، فيعتمدها شخص آخر.</Hint> : null}
-      {issued && c.has_login ? <Hint tone="warn">الإصدار {issued.version} بانتظار قبول الموظف أو رفضه من «ملفي الوظيفي».</Hint> : null}
-      <SSection title="الإصدارات" />
-      {!can.comp_view ? <Hint>المبالغ مخفية لأن عرض التعويض صلاحية مستقلة.</Hint> : null}
+      {draft && ap.data?.draft && ap.data.other_approver === false ? <Hint tone="warn">{tr("wp9.1120")}</Hint> : null}
+      {draft && ap.data?.me_blocked && ap.data.other_approver ? <Hint>{tr("wp9.1121")}</Hint> : null}
+      {issued && c.has_login ? <Hint tone="warn">{tr("wp9.1122", { p0: issued.version })}</Hint> : null}
+      <SSection title={tr("wp9.327")} />
+      {!can.comp_view ? <Hint>{tr("wp9.1124")}</Hint> : null}
       {vs.map((v) => <VersionCard key={v.id} v={v} current={v.version === c.in_force} />)}
-      {d.data.renewals?.length ? <StaffActions>{d.data.renewals.map((r) => <Button key={r.id} title={`تجديد ${r.contract_no} (${C_STATUS[r.status]})`} variant="ghost" onPress={() => onOpen(r.id)} />)}</StaffActions> : null}
+      {d.data.renewals?.length ? <StaffActions>{d.data.renewals.map((r) => <Button key={r.id} title={tr("wp9.328", { p0: r.contract_no, p1: C_STATUS[r.status] })} variant="ghost" onPress={() => onOpen(r.id)} />)}</StaffActions> : null}
       <EventLog rows={(d.data.events ?? []).map((e) => ({ at: e.at, label: EVENT[e.action] ?? e.action, by: e.by, reason: e.reason }))} />
     </>
   );
@@ -279,56 +280,56 @@ function ContractForm({ org, k, renewOf, editId, amend, compHidden, init, employ
     delete p["reason"];
     if (!compEdit) delete p["comp"];
     let id = "";
-    const ok = await run(async () => { id = await contractSave(org, editId ?? null, p, f.reason || null); }, editId ? "حُفظت المسودة" : "أُنشئت مسودة العقد");
+    const ok = await run(async () => { id = await contractSave(org, editId ?? null, p, f.reason || null); }, editId ? tr("wp9.329") : tr("wp9.330"));
     if (ok) onDone(id || editId || "");
   };
   return (
     <>
       {node}
-      {amend ? <Hint>الإصدار الساري يبقى كما هو حتى يُعتمد هذا التعديل ويقرّه الموظف. حدّد تاريخ سريان التعديل وسببه.</Hint> : null}
-      <FormCard title={editId ? (amend ? "تعديل عقد ساري — إصدار جديد" : "تعديل مسودة العقد") : renewOf ? "تجديد العقد" : "عقد جديد"} actions={<SaveCancel onSave={save} onCancel={onClose} busy={busy} saveLabel={busy ? "جارٍ الحفظ…" : "حفظ المسودة"} disabled={!ready} />}>
-        {editId || renewOf ? <Line k="الموظف" v={employeeLabel ?? renew.data?.contract.employee} /> : (
+      {amend ? <Hint>{tr("wp9.1125")}</Hint> : null}
+      <FormCard title={editId ? (amend ? tr("wp9.331") : tr("wp9.332")) : renewOf ? tr("wp9.221") : tr("wp9.220")} actions={<SaveCancel onSave={save} onCancel={onClose} busy={busy} saveLabel={busy ? tr("wp9.182") : tr("wp9.333")} disabled={!ready} />}>
+        {editId || renewOf ? <Line k={tr("wp9.252")} v={employeeLabel ?? renew.data?.contract.employee} /> : (
           <>
-            {emps.error ? <Hint tone="danger">تعذّر تحميل الموظفين — اختيار الموظف يحتاج صلاحية عرض ملفات الموظفين.</Hint> : (
-              <PickField label="الموظف" value={f.employee_id} placeholder="اختر…" options={(emps.data ?? []).map((e) => ({ value: e.id, label: `${e.full_name} — ${e.employee_no}` }))} onChange={(v) => {
+            {emps.error ? <Hint tone="danger">{tr("wp9.1126")}</Hint> : (
+              <PickField label={tr("wp9.252")} value={f.employee_id} placeholder={tr("wp9.334")} options={(emps.data ?? []).map((e) => ({ value: e.id, label: `${e.full_name} — ${e.employee_no}` }))} onChange={(v) => {
                 const em = emps.data?.find((x) => x.id === v);
                 const a = (em?.assignments ?? []).find((x) => k.schools.some((s) => s.id === x.school_id && s.draft));
                 setF((x) => ({ ...x, employee_id: v, school_id: a?.school_id ?? "", job_title: x.job_title || a?.job_title || em?.job_title || "" }));
               }} />
             )}
-            <PickField label="مكان العمل" value={f.school_id} placeholder="اختر…" options={empSchools.map((a) => ({ value: a.school_id, label: a.school }))} onChange={(v) => set("school_id", v)} />
-            {emp && !empSchools.length ? <Hint tone="danger">لا يوجد للموظف تعيين حالي في مدرسة يحق لك إعداد عقودها.</Hint> : null}
+            <PickField label={tr("wp9.335")} value={f.school_id} placeholder={tr("wp9.334")} options={empSchools.map((a) => ({ value: a.school_id, label: a.school }))} onChange={(v) => set("school_id", v)} />
+            {emp && !empSchools.length ? <Hint tone="danger">{tr("wp9.1127")}</Hint> : null}
           </>
         )}
-        <PickField label="نوع العقد" value={f.kind} options={opts(KIND)} onChange={(v) => set("kind", v)} />
-        <TextField label="الوظيفة" value={f.job_title} onChangeText={(v) => set("job_title", v)} />
-        <DateField label="تاريخ البداية" value={f.start_date} onChange={(v) => set("start_date", v)} />
-        <DateField label={`تاريخ النهاية ${fixed ? "" : "(اختياري)"}`} value={f.end_date} onChange={(v) => set("end_date", v)} />
-        {amend ? <DateField label="يسري التعديل من" value={f.effective_from} onChange={(v) => set("effective_from", v)} /> : null}
-        <TextField label="فترة التجربة (أيام، إن وُجدت)" value={f.probation_days} onChangeText={(v) => set("probation_days", v.replace(/\D/g, ""))} keyboardType="number-pad" ltr />
-        <TextField label="شروط التجربة" value={f.probation_terms} onChangeText={(v) => set("probation_terms", v)} />
-        <PickField label="قالب النص (اختياري)" value={f.template_id} onChange={(v) => set("template_id", v)} options={[{ value: "", label: "بلا قالب" }, ...(tpls.data ?? []).filter((t) => t.is_active || t.id === f.template_id).map((t) => ({ value: t.id, label: `${t.name} (نسخة ${t.version})` }))]} />
-        <Hint>يُحفظ نص القالب داخل الإصدار عند الحفظ؛ تعديل القالب لاحقًا لا يغير عقدًا صادرًا.</Hint>
-        <TextField label="شروط العمل" value={f.terms} onChangeText={(v) => set("terms", v)} multiline inputStyle={{ minHeight: 90 }} />
-        <TextField label="ملاحظات" value={f.notes} onChangeText={(v) => set("notes", v)} />
-        <Hint>التعويض</Hint>
-        {!compEdit ? <Hint>{compHidden || !k.caps.comp_view ? "بنود التعويض لا تظهر لك، وتبقى كما هي في الإصدار." : "تعديل التعويض صلاحية مستقلة؛ البنود تبقى كما هي."}</Hint> : (
+        <PickField label={tr("wp9.336")} value={f.kind} options={opts(KIND)} onChange={(v) => set("kind", v)} />
+        <TextField label={tr("wp9.284")} value={f.job_title} onChangeText={(v) => set("job_title", v)} />
+        <DateField label={tr("wp9.337")} value={f.start_date} onChange={(v) => set("start_date", v)} />
+        <DateField label={tr("wp9.338", { p0: fixed ? "" : tr("wp9.1221") })} value={f.end_date} onChange={(v) => set("end_date", v)} />
+        {amend ? <DateField label={tr("wp9.339")} value={f.effective_from} onChange={(v) => set("effective_from", v)} /> : null}
+        <TextField label={tr("wp9.340")} value={f.probation_days} onChangeText={(v) => set("probation_days", v.replace(/\D/g, ""))} keyboardType="number-pad" ltr />
+        <TextField label={tr("wp9.292")} value={f.probation_terms} onChangeText={(v) => set("probation_terms", v)} />
+        <PickField label={tr("wp9.341")} value={f.template_id} onChange={(v) => set("template_id", v)} options={[{ value: "", label: tr("wp9.342") }, ...(tpls.data ?? []).filter((t) => t.is_active || t.id === f.template_id).map((t) => ({ value: t.id, label: tr("wp9.291", { p0: t.name, p1: t.version }) }))]} />
+        <Hint>{tr("wp9.1128")}</Hint>
+        <TextField label={tr("wp9.293")} value={f.terms} onChangeText={(v) => set("terms", v)} multiline inputStyle={{ minHeight: 90 }} />
+        <TextField label={tr("wp9.343")} value={f.notes} onChangeText={(v) => set("notes", v)} />
+        <Hint>{tr("wp9.1129")}</Hint>
+        {!compEdit ? <Hint>{compHidden || !k.caps.comp_view ? tr("wp9.344") : tr("wp9.345")}</Hint> : (
           <>
-            {!f.comp.length ? <Hint>لا توجد بنود. أضف الأساسي والبدلات كما اتُّفق عليها؛ لا تُقترح مبالغ تلقائيًا.</Hint> : null}
+            {!f.comp.length ? <Hint>{tr("wp9.1130")}</Hint> : null}
             {f.comp.map((l, i) => (
-              <FormCard key={i} title={`بند ${i + 1}`} actions={<Button title="حذف البند" variant="ghost" onPress={() => set("comp", f.comp.filter((_, j) => j !== i))} />}>
-                <PickField label="نوع البند" value={l.kind} options={opts(COMP_KIND)} onChange={(v) => line(i, { kind: v as CompLine["kind"] })} />
-                <TextField label="اسم البند" value={l.label} onChangeText={(v) => line(i, { label: v })} />
-                <TextField label="المبلغ" value={l.amount} onChangeText={(v) => line(i, { amount: v.replace(/[^\d.]/g, "") })} keyboardType="decimal-pad" ltr />
-                <TextField label="العملة (SAR)" value={l.currency} onChangeText={(v) => line(i, { currency: v.toUpperCase().replace(/[^A-Z]/g, "") })} maxLength={3} ltr autoCapitalize="characters" />
-                <PickField label="الدورية" value={l.period} options={opts(PERIOD)} onChange={(v) => line(i, { period: v as CompLine["period"] })} />
+              <FormCard key={i} title={tr("wp9.346", { p0: i + 1 })} actions={<Button title={tr("wp9.347")} variant="ghost" onPress={() => set("comp", f.comp.filter((_, j) => j !== i))} />}>
+                <PickField label={tr("wp9.348")} value={l.kind} options={opts(COMP_KIND)} onChange={(v) => line(i, { kind: v as CompLine["kind"] })} />
+                <TextField label={tr("wp9.349")} value={l.label} onChangeText={(v) => line(i, { label: v })} />
+                <TextField label={tr("wp9.350")} value={l.amount} onChangeText={(v) => line(i, { amount: v.replace(/[^\d.]/g, "") })} keyboardType="decimal-pad" ltr />
+                <TextField label={tr("wp9.351")} value={l.currency} onChangeText={(v) => line(i, { currency: v.toUpperCase().replace(/[^A-Z]/g, "") })} maxLength={3} ltr autoCapitalize="characters" />
+                <PickField label={tr("wp9.352")} value={l.period} options={opts(PERIOD)} onChange={(v) => line(i, { period: v as CompLine["period"] })} />
               </FormCard>
             ))}
-            <StaffActions><Button title="إضافة بند" variant="secondary" onPress={() => set("comp", [...f.comp, { kind: f.comp.some((x) => x.kind === "basic") ? "allowance" : "basic", label: "", amount: "", currency: f.comp[0]?.currency ?? "", period: "monthly" }])} /></StaffActions>
+            <StaffActions><Button title={tr("wp9.353")} variant="secondary" onPress={() => set("comp", [...f.comp, { kind: f.comp.some((x) => x.kind === "basic") ? "allowance" : "basic", label: "", amount: "", currency: f.comp[0]?.currency ?? "", period: "monthly" }])} /></StaffActions>
           </>
         )}
-        <TextField label={amend ? "سبب التعديل (مطلوب)" : "ملاحظة الحفظ (اختياري)"} value={f.reason} onChangeText={(v) => set("reason", v)} />
-        <Hint>الحفظ ينشئ مسودة فقط. الإصدار يحتاج مراجعًا آخر يملك صلاحية الاعتماد، ثم إقرار الموظف.</Hint>
+        <TextField label={amend ? tr("wp9.354") : tr("wp9.355")} value={f.reason} onChangeText={(v) => set("reason", v)} />
+        <Hint>{tr("wp9.1131")}</Hint>
       </FormCard>
     </>
   );
@@ -341,19 +342,19 @@ function Templates({ org, admin }: { org: string; admin: boolean }) {
   return (
     <>
       {node}
-      <Hint>المتغيرات المتاحة: {"{{الاسم}} {{الرقم_الوظيفي}} {{الوظيفة}} {{المدرسة}} {{رقم_العقد}} {{البداية}} {{النهاية}}"}. المبالغ لا تُدرج في النص. {admin ? "" : "تعديل القوالب لصاحب صلاحية الاعتماد على مستوى المؤسسة."}</Hint>
+      <Hint>{tr("wp9.1132", { p0: tr("wp9.356") })} {admin ? "" : tr("wp9.357")}</Hint>
       {f ? (
-        <FormCard title={f.id ? "تعديل القالب" : "قالب جديد"} actions={<SaveCancel onSave={() => run(() => contractTemplateSave(org, f.id, f.name, f.body, f.active), "حُفظ القالب", () => { setF(null); t.reload(); })} onCancel={() => setF(null)} busy={busy} disabled={!f.name.trim() || !f.body.trim()} />}>
-          <TextField label="اسم القالب" value={f.name} onChangeText={(v) => setF({ ...f, name: v })} />
-          <TextField label="نص القالب" value={f.body} onChangeText={(v) => setF({ ...f, body: v })} multiline inputStyle={{ minHeight: 140 }} />
-          <Toggle label="متاح للعقود الجديدة" value={f.active} onChange={(v) => setF({ ...f, active: v })} />
+        <FormCard title={f.id ? tr("wp9.358") : tr("wp9.359")} actions={<SaveCancel onSave={() => run(() => contractTemplateSave(org, f.id, f.name, f.body, f.active), tr("wp9.360"), () => { setF(null); t.reload(); })} onCancel={() => setF(null)} busy={busy} disabled={!f.name.trim() || !f.body.trim()} />}>
+          <TextField label={tr("wp9.361")} value={f.name} onChangeText={(v) => setF({ ...f, name: v })} />
+          <TextField label={tr("wp9.362")} value={f.body} onChangeText={(v) => setF({ ...f, body: v })} multiline inputStyle={{ minHeight: 140 }} />
+          <Toggle label={tr("wp9.363")} value={f.active} onChange={(v) => setF({ ...f, active: v })} />
         </FormCard>
       ) : (
         <>
-          {admin ? <StaffActions><Button title="قالب جديد" onPress={() => setF({ id: null, name: "", body: "", active: true })} /></StaffActions> : null}
-          <StaffList loading={t.loading} error={t.error} rows={t.data} emptyTitle="لا توجد قوالب" onRetry={t.reload} render={(x) => (
-            <StaffRow key={x.id} icon={FileText} tone={x.is_active ? "mint" : "muted"} title={x.name} chips={[{ label: `نسخة ${x.version}` }, ...(x.is_active ? [] : [{ label: "غير متاح", tone: "muted" as StaffTone }])]} lines={[x.body.slice(0, 120)]}>
-              {admin ? <StaffActions><Button title="تعديل" variant="secondary" onPress={() => setF({ id: x.id, name: x.name, body: x.body, active: x.is_active })} /></StaffActions> : null}
+          {admin ? <StaffActions><Button title={tr("wp9.359")} onPress={() => setF({ id: null, name: "", body: "", active: true })} /></StaffActions> : null}
+          <StaffList loading={t.loading} error={t.error} rows={t.data} emptyTitle={tr("wp9.364")} onRetry={t.reload} render={(x) => (
+            <StaffRow key={x.id} icon={FileText} tone={x.is_active ? "mint" : "muted"} title={x.name} chips={[{ label: tr("wp9.365", { p0: x.version }) }, ...(x.is_active ? [] : [{ label: tr("wp9.366"), tone: "muted" as StaffTone }])]} lines={[x.body.slice(0, 120)]}>
+              {admin ? <StaffActions><Button title={tr("wp9.278")} variant="secondary" onPress={() => setF({ id: x.id, name: x.name, body: x.body, active: x.is_active })} /></StaffActions> : null}
             </StaffRow>
           )} />
         </>

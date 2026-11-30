@@ -16,11 +16,12 @@ import { hrCan } from "../../../lib/staffCaps.hr-a";
 import { extList, rcCandidate, rcCandidates, rcCandidateSave, rcConvert, rcInterview, rcOfferAct, rcOfferSave, rcStage, rcVacancies, rcVacancyAct, rcVacancySave, type Ext, type Offer, type Vac } from "../../../api/staff-hr-a";
 import { Extensions, sar } from "./ext";
 import { FormCard, HrGate, Hint, Line, PickField, SaveCancel, ShareText, ViewOnly, ltr } from "./kit";
+import { t as tr } from "../../../i18n";
 
-const VS: Record<string, string> = { requested: "احتياج بانتظار الاعتماد", open: "شاغر مفتوح", rejected: "مرفوض", filled: "مكتمل", closed: "مغلق" };
-const CS: Record<string, string> = { applied: "متقدم", screening: "قيد الفرز", shortlisted: "قائمة مختصرة", interview: "مقابلة", offer: "عرض", accepted: "قبل العرض", rejected: "مستبعد", withdrawn: "منسحب", converted: "حُوّل إلى موظف" };
-const OS: Record<string, string> = { draft: "مسودة بانتظار الاعتماد", approved: "معتمد — بانتظار رد المرشح", accepted: "مقبول", declined: "اعتذر", superseded: "مستبدل بإصدار أحدث", withdrawn: "مسحوب" };
-const RES: Record<string, string> = { pass: "ناجح", hold: "معلّق", fail: "غير ناجح" };
+const VS: Record<string, string> = { get requested() { return tr("wp9.741"); }, get open() { return tr("wp9.742"); }, get rejected() { return tr("wp9.194"); }, get filled() { return tr("wp9.743"); }, get closed() { return tr("wp9.744"); } };
+const CS: Record<string, string> = { get applied() { return tr("wp9.745"); }, get screening() { return tr("wp9.746"); }, get shortlisted() { return tr("wp9.747"); }, get interview() { return tr("wp9.748"); }, get offer() { return tr("wp9.749"); }, get accepted() { return tr("wp9.750"); }, get rejected() { return tr("wp9.751"); }, get withdrawn() { return tr("wp9.752"); }, get converted() { return tr("wp9.753"); } };
+const OS: Record<string, string> = { get draft() { return tr("wp9.754"); }, get approved() { return tr("wp9.755"); }, get accepted() { return tr("wp9.370"); }, get declined() { return tr("wp9.756"); }, get superseded() { return tr("wp9.757"); }, get withdrawn() { return tr("wp9.195"); } };
+const RES: Record<string, string> = { get pass() { return tr("wp9.758"); }, get hold() { return tr("wp9.759"); }, get fail() { return tr("wp9.760"); } };
 
 export const StaffHrRecruit: React.FC<{ onBack: () => void }> = ({ onBack }) => {
   const { active, perms } = useAuth();
@@ -30,13 +31,13 @@ export const StaffHrRecruit: React.FC<{ onBack: () => void }> = ({ onBack }) => 
   const on = d?.items.find((i) => i.ext === "recruit")?.enabled;
   const view = hrCan(d?.recruit.view, perms, "hr_recruit", "view");
   return (
-    <SSubPage title="التوظيف" subtitle="من الاحتياج إلى التحويل لموظف" onBack={onBack} refreshing={q.loading} onRefresh={q.reload}>
+    <SSubPage title={tr("wp9.761")} subtitle={tr("wp9.762")} onBack={onBack} refreshing={q.loading} onRefresh={q.reload}>
       <HrGate loading={q.loading && !d} missing={!q.loading && !d} error={q.error} onRetry={q.reload} locked={!!d && !d.hr}>
         {d ? (
           <>
             {d.owner ? <Extensions org={org} d={d} only="recruit" onDone={q.reload} /> : null}
-            {!on ? <DataState empty emptyTitle="امتداد التوظيف غير مفعّل" emptyHint={d.owner ? "فعّله أعلاه بقرار موثق." : "يفعّله مالك المؤسسة."} />
-              : !view ? <DataState empty emptyTitle="لا تملك صلاحية هذا القسم" emptyHint="تُمنح الصلاحية من مالك المؤسسة." />
+            {!on ? <DataState empty emptyTitle={tr("wp9.763")} emptyHint={d.owner ? tr("wp9.681") : tr("wp9.682")} />
+              : !view ? <DataState empty emptyTitle={tr("wp9.683")} emptyHint={tr("wp9.684")} />
               : <Workspace org={org} d={d} manage={hrCan(d.recruit.manage, perms, "hr_recruit", "manage")} />}
           </>
         ) : null}
@@ -54,34 +55,34 @@ function Workspace({ org, d, manage }: { org: string; d: Ext; manage: boolean })
   const { busy, run, node } = useRunner();
   const vact = async (v: Vac, action: string) => {
     let r: string | null = null;
-    if (action !== "approve") { r = await ask.askText({ title: action === "reject" ? "سبب الرفض" : "سبب الإغلاق", label: "السبب" }); if (!r) return; }
-    await run(() => rcVacancyAct(v.id, v.rev, action, r), "حُدّث الشاغر", vq.reload);
+    if (action !== "approve") { r = await ask.askText({ title: action === "reject" ? tr("wp9.635") : tr("wp9.764"), label: tr("wp9.259") }); if (!r) return; }
+    await run(() => rcVacancyAct(v.id, v.rev, action, r), tr("wp9.765"), vq.reload);
   };
   return (
     <>
       {node}{ask.node}
       {!manage && !(vq.data ?? []).some((v) => v.can.decide || v.can.add || v.can.close) ? <ViewOnly /> : null}
-      <SChips label="حالة الشاغر" value={st} onChange={setSt} items={[{ key: "", label: "كل الحالات" }, ...Object.entries(VS).map(([key, label]) => ({ key, label }))]} />
-      {manage && d.recruit_schools.length > 0 && !nv ? <StaffActions><Button title="احتياج جديد" onPress={() => setNv({ school_id: d.recruit_schools[0]!.id, job_title: "", subject: "", stage: "", seats: "1", reason: "" })} /></StaffActions> : null}
+      <SChips label={tr("wp9.766")} value={st} onChange={setSt} items={[{ key: "", label: tr("wp9.243") }, ...Object.entries(VS).map(([key, label]) => ({ key, label }))]} />
+      {manage && d.recruit_schools.length > 0 && !nv ? <StaffActions><Button title={tr("wp9.767")} onPress={() => setNv({ school_id: d.recruit_schools[0]!.id, job_title: "", subject: "", stage: "", seats: "1", reason: "" })} /></StaffActions> : null}
       {nv ? (
-        <FormCard title="احتياج جديد" actions={<SaveCancel saveLabel="إرسال للاعتماد" busy={busy} disabled={!nv.job_title.trim() || !nv.reason.trim()} onCancel={() => setNv(null)} onSave={() => run(() => rcVacancySave(org, nv), "أُرسل الاحتياج للاعتماد", () => { setNv(null); vq.reload(); })} />}>
-          <PickField label="المدرسة" value={nv.school_id} onChange={(v) => setNv({ ...nv, school_id: v })} options={d.recruit_schools.map((s) => ({ value: s.id, label: s.name }))} />
-          <TextField label="المسمى الوظيفي" value={nv.job_title} onChangeText={(v) => setNv({ ...nv, job_title: v })} />
-          <TextField label="عدد الشواغر" value={nv.seats} onChangeText={(v) => setNv({ ...nv, seats: v })} keyboardType="number-pad" ltr />
-          <TextField label="التخصص/المقرر (اختياري)" value={nv.subject} onChangeText={(v) => setNv({ ...nv, subject: v })} />
-          <TextField label="المرحلة (اختياري)" value={nv.stage} onChangeText={(v) => setNv({ ...nv, stage: v })} />
-          <TextField label="مبرر الاحتياج" value={nv.reason} onChangeText={(v) => setNv({ ...nv, reason: v })} />
+        <FormCard title={tr("wp9.767")} actions={<SaveCancel saveLabel={tr("wp9.768")} busy={busy} disabled={!nv.job_title.trim() || !nv.reason.trim()} onCancel={() => setNv(null)} onSave={() => run(() => rcVacancySave(org, nv), tr("wp9.769"), () => { setNv(null); vq.reload(); })} />}>
+          <PickField label={tr("wp9.141")} value={nv.school_id} onChange={(v) => setNv({ ...nv, school_id: v })} options={d.recruit_schools.map((s) => ({ value: s.id, label: s.name }))} />
+          <TextField label={tr("wp9.471")} value={nv.job_title} onChangeText={(v) => setNv({ ...nv, job_title: v })} />
+          <TextField label={tr("wp9.770")} value={nv.seats} onChangeText={(v) => setNv({ ...nv, seats: v })} keyboardType="number-pad" ltr />
+          <TextField label={tr("wp9.771")} value={nv.subject} onChangeText={(v) => setNv({ ...nv, subject: v })} />
+          <TextField label={tr("wp9.772")} value={nv.stage} onChangeText={(v) => setNv({ ...nv, stage: v })} />
+          <TextField label={tr("wp9.773")} value={nv.reason} onChangeText={(v) => setNv({ ...nv, reason: v })} />
         </FormCard>
       ) : null}
-      {d.recruit.export ? <ShareText title="احتياجات التوظيف" header={["المرجع", "المدرسة", "الوظيفة", "الحالة", "الشواغر", "المرشحون"]} rows={(vq.data ?? []).map((v) => [v.ref, v.school, v.job_title, VS[v.status] ?? v.status, v.seats, v.candidates])} /> : null}
-      <StaffList loading={vq.loading} error={vq.error} rows={vq.data} emptyTitle="لا توجد احتياجات" onRetry={vq.reload} render={(v) => (
+      {d.recruit.export ? <ShareText title={tr("wp9.774")} header={[tr("wp9.307"), tr("wp9.141"), tr("wp9.284"), tr("wp9.242"), tr("wp9.775"), tr("wp9.776")]} rows={(vq.data ?? []).map((v) => [v.ref, v.school, v.job_title, VS[v.status] ?? v.status, v.seats, v.candidates])} /> : null}
+      <StaffList loading={vq.loading} error={vq.error} rows={vq.data} emptyTitle={tr("wp9.777")} onRetry={vq.reload} render={(v) => (
         <StaffRow key={v.id} icon={Users} tone={v.status === "open" ? "mint" : v.status === "requested" ? "amber" : "muted"} title={`${v.job_title} — ${v.school}`} onPress={() => setVac(vac === v.id ? null : v.id)}
           chips={[{ label: VS[v.status] ?? v.status, tone: v.status === "open" ? "mint" : v.status === "requested" ? "amber" : "muted" }]}
-          lines={[`${ltr(v.ref)} · ${v.seats} شاغر · ${v.candidates} مرشح · ${v.hired} معيّن${v.subject ? ` · ${v.subject}` : ""}`, `${v.reason}${v.decided_by ? ` · قرار: ${v.decided_by}` : ""}${v.decision_reason ? ` — ${v.decision_reason}` : ""}`]}>
+          lines={[tr("wp9.778", { p0: ltr(v.ref), p1: v.seats, p2: v.candidates, p3: v.hired, p4: v.subject ? ` · ${v.subject}` : "" }), tr("wp9.146", { p0: v.reason, p1: v.decided_by ? tr("wp9.1241", { p0: v.decided_by }) : "", p2: v.decision_reason ? ` — ${v.decision_reason}` : "" })]}>
           {v.can.decide || v.can.close ? (
             <StaffActions>
-              {v.can.decide ? <><Button title="اعتماد الشاغر" disabled={busy} onPress={() => vact(v, "approve")} /><Button title="رفض" variant="secondary" onPress={() => vact(v, "reject")} /></> : null}
-              {v.can.close ? <Button title="إغلاق" variant="ghost" onPress={() => vact(v, "close")} /> : null}
+              {v.can.decide ? <><Button title={tr("wp9.779")} disabled={busy} onPress={() => vact(v, "approve")} /><Button title={tr("wp9.378")} variant="secondary" onPress={() => vact(v, "reject")} /></> : null}
+              {v.can.close ? <Button title={tr("wp9.33")} variant="ghost" onPress={() => vact(v, "close")} /> : null}
             </StaffActions>
           ) : null}
         </StaffRow>
@@ -97,19 +98,19 @@ function Candidates({ org, vac, onChange }: { org: string; vac: Vac | undefined;
   const [nc, setNc] = useState<Record<"full_name" | "national_id" | "email" | "phone" | "education" | "experience" | "languages", string> | null>(null);
   const { busy, run, node } = useRunner();
   if (!vac) return null;
-  const fields = [["full_name", "الاسم"], ["education", "التعليم"], ["experience", "الخبرة"], ["languages", "اللغات"], ["national_id", "رقم الهوية (حساس)"], ["email", "البريد (حساس)"], ["phone", "الجوال (حساس)"]] as const;
+  const fields = [["full_name", tr("wp9.139")], ["education", tr("wp9.780")], ["experience", tr("wp9.781")], ["languages", tr("wp9.782")], ["national_id", tr("wp9.783")], ["email", tr("wp9.784")], ["phone", tr("wp9.785")]] as const;
   return (
     <>
       {node}
-      <SSection title={`مرشحو ${vac.job_title}`} />
-      <Hint>الهوية وبيانات التواصل تظهر وتُدخل لمن يملك صلاحية البيانات الحساسة فقط.</Hint>
-      {vac.can.add && !nc ? <StaffActions><Button title="مرشح جديد" onPress={() => setNc({ full_name: "", national_id: "", email: "", phone: "", education: "", experience: "", languages: "" })} /></StaffActions> : null}
+      <SSection title={tr("wp9.786", { p0: vac.job_title })} />
+      <Hint>{tr("wp9.1184")}</Hint>
+      {vac.can.add && !nc ? <StaffActions><Button title={tr("wp9.787")} onPress={() => setNc({ full_name: "", national_id: "", email: "", phone: "", education: "", experience: "", languages: "" })} /></StaffActions> : null}
       {nc ? (
-        <FormCard title="مرشح جديد" actions={<SaveCancel busy={busy} disabled={!nc.full_name.trim()} onCancel={() => setNc(null)} onSave={() => run(() => rcCandidateSave(vac.id, nc), "أُضيف المرشح", () => { setNc(null); lq.reload(); onChange(); })} />}>
+        <FormCard title={tr("wp9.787")} actions={<SaveCancel busy={busy} disabled={!nc.full_name.trim()} onCancel={() => setNc(null)} onSave={() => run(() => rcCandidateSave(vac.id, nc), tr("wp9.788"), () => { setNc(null); lq.reload(); onChange(); })} />}>
           {fields.map(([k, l]) => <TextField key={k} label={l} value={nc[k]} onChangeText={(v) => setNc({ ...nc, [k]: v })} ltr={["national_id", "email", "phone"].includes(k)} />)}
         </FormCard>
       ) : null}
-      <StaffList loading={lq.loading} error={lq.error} rows={lq.data} emptyTitle="لا يوجد مرشحون" onRetry={lq.reload} render={(c) => (
+      <StaffList loading={lq.loading} error={lq.error} rows={lq.data} emptyTitle={tr("wp9.789")} onRetry={lq.reload} render={(c) => (
         <React.Fragment key={c.id}>
           <StaffRow icon={Users} tone={c.stage === "converted" || c.stage === "accepted" ? "mint" : c.stage === "rejected" || c.stage === "withdrawn" ? "danger" : "amber"} title={c.full_name} onPress={() => setOpen(open === c.id ? null : c.id)} chips={[{ label: CS[c.stage] ?? c.stage }]} />
           {open === c.id ? <CandPanel id={c.id} onDone={() => { lq.reload(); onChange(); }} /> : null}
@@ -131,22 +132,22 @@ function CandPanel({ id, onDone }: { id: string; onDone: () => void }) {
   const after = () => { setIv(null); setOf(null); q.reload(); onDone(); };
   const stage = async (s: string) => {
     let r: string | null = null;
-    if (["rejected", "withdrawn"].includes(s)) { r = await ask.askText({ title: "السبب", label: "السبب" }); if (!r) return; }
-    await run(() => rcStage(c.id, c.rev, s, r), "حُدّثت المرحلة", after);
+    if (["rejected", "withdrawn"].includes(s)) { r = await ask.askText({ title: tr("wp9.259"), label: tr("wp9.259") }); if (!r) return; }
+    await run(() => rcStage(c.id, c.rev, s, r), tr("wp9.790"), after);
   };
   const respond = async (o: Offer, action: "accept" | "decline") => {
-    const ref = await ask.askText({ title: "مرجع رد المرشح (توقيع أو رسالة)", label: "المرجع" });
+    const ref = await ask.askText({ title: tr("wp9.791"), label: tr("wp9.307") });
     if (!ref) return;
     let r: string | null = null;
-    if (action === "decline") { r = await ask.askText({ title: "سبب الاعتذار", label: "السبب" }); if (!r) return; }
-    await run(() => rcOfferAct(o.id, action, ref, r), action === "accept" ? "سُجّل القبول" : "سُجّل الاعتذار", after);
+    if (action === "decline") { r = await ask.askText({ title: tr("wp9.792"), label: tr("wp9.259") }); if (!r) return; }
+    await run(() => rcOfferAct(o.id, action, ref, r), action === "accept" ? tr("wp9.793") : tr("wp9.794"), after);
   };
   const convert = async () => {
-    if (!(await ask.confirm("تحويل المرشح إلى ملف موظف؟", "يتم مرة واحدة فقط، دون إنشاء حساب دخول أو تكليف أكاديمي.", "تحويل"))) return;
+    if (!(await ask.confirm(tr("wp9.795"), tr("wp9.796"), tr("wp9.797")))) return;
     try { await rcConvert(c.id, c.rev, false); after(); }
     catch (e) {
       const m = String((e as { message?: string })?.message ?? "");
-      if (m.includes("EXISTS:") && (await ask.confirm(m.replace("EXISTS:", "") + " — ربط المرشح بالملف الموجود؟", undefined, "ربط"))) await run(() => rcConvert(c.id, c.rev, true), "رُبط بالملف الموجود", after);
+      if (m.includes("EXISTS:") && (await ask.confirm(m.replace("EXISTS:", "") + tr("wp9.798"), undefined, tr("wp9.799")))) await run(() => rcConvert(c.id, c.rev, true), tr("wp9.800"), after);
       else await run(() => Promise.reject(e), "");
     }
   };
@@ -154,60 +155,60 @@ function CandPanel({ id, onDone }: { id: string; onDone: () => void }) {
     <>
       {node}{ask.node}
       <FormCard title={c.full_name}>
-        <Line k="الشاغر" v={`${c.vacancy} · ${ltr(c.vacancy_ref)} · ${CS[c.stage]}${c.stage_reason ? ` — ${c.stage_reason}` : ""}`} />
-        <Line k="الهوية" v={ltr(c.national_id)} />
-        <Line k="التواصل" v={c.sensitive ? ltr([c.email, c.phone].filter(Boolean).join(" · ") || null) : "محجوب"} />
-        <Line k="التعليم" v={c.education} /><Line k="الخبرة" v={c.experience} /><Line k="اللغات" v={c.languages} />
-        {c.employee_id ? <Hint>حُوّل إلى موظف بواسطة {c.converted_by}</Hint> : null}
+        <Line k={tr("wp9.801")} v={`${c.vacancy} · ${ltr(c.vacancy_ref)} · ${CS[c.stage]}${c.stage_reason ? ` — ${c.stage_reason}` : ""}`} />
+        <Line k={tr("wp9.802")} v={ltr(c.national_id)} />
+        <Line k={tr("wp9.803")} v={c.sensitive ? ltr([c.email, c.phone].filter(Boolean).join(" · ") || null) : tr("wp9.804")} />
+        <Line k={tr("wp9.780")} v={c.education} /><Line k={tr("wp9.781")} v={c.experience} /><Line k={tr("wp9.782")} v={c.languages} />
+        {c.employee_id ? <Hint>{tr("wp9.1185", { p0: c.converted_by ?? "" })}</Hint> : null}
         {c.can.manage ? (
           <StaffActions>
-            {c.stage === "applied" ? <Button title="بدء الفرز" variant="secondary" onPress={() => stage("screening")} /> : null}
-            {c.stage === "screening" ? <Button title="إلى القائمة المختصرة" variant="secondary" onPress={() => stage("shortlisted")} /> : null}
-            {["screening", "shortlisted", "interview"].includes(c.stage) && !iv ? <Button title="تسجيل مقابلة" variant="secondary" onPress={() => setIv({ panel: "", held_on: "", result: "pass", notes: "", criteria: [{ name: "", score: "3" }] })} /> : null}
-            {["interview", "offer"].includes(c.stage) && c.interviews.some((i) => i.result === "pass") && !of ? <Button title={c.offers.length ? "إصدار جديد للعرض" : "إعداد عرض"} onPress={() => setOf({ job_title: c.vacancy, start_date: "", basic: "", allowances: "", notes: "" })} /> : null}
-            <Button title="استبعاد" variant="ghost" onPress={() => stage("rejected")} /><Button title="انسحاب" variant="ghost" onPress={() => stage("withdrawn")} />
+            {c.stage === "applied" ? <Button title={tr("wp9.805")} variant="secondary" onPress={() => stage("screening")} /> : null}
+            {c.stage === "screening" ? <Button title={tr("wp9.806")} variant="secondary" onPress={() => stage("shortlisted")} /> : null}
+            {["screening", "shortlisted", "interview"].includes(c.stage) && !iv ? <Button title={tr("wp9.807")} variant="secondary" onPress={() => setIv({ panel: "", held_on: "", result: "pass", notes: "", criteria: [{ name: "", score: "3" }] })} /> : null}
+            {["interview", "offer"].includes(c.stage) && c.interviews.some((i) => i.result === "pass") && !of ? <Button title={c.offers.length ? tr("wp9.808") : tr("wp9.809")} onPress={() => setOf({ job_title: c.vacancy, start_date: "", basic: "", allowances: "", notes: "" })} /> : null}
+            <Button title={tr("wp9.810")} variant="ghost" onPress={() => stage("rejected")} /><Button title={tr("wp9.811")} variant="ghost" onPress={() => stage("withdrawn")} />
           </StaffActions>
         ) : null}
       </FormCard>
       {iv ? (
-        <FormCard title="مقابلة" actions={<SaveCancel busy={busy} disabled={!iv.panel.trim()} onCancel={() => setIv(null)} saveLabel="حفظ المقابلة" onSave={() => run(() => rcInterview(c.id, { panel: iv.panel, result: iv.result, notes: iv.notes, ...(iv.held_on ? { held_on: iv.held_on } : {}), criteria: iv.criteria.map((x) => ({ name: x.name, score: Number(x.score) })) }), "سُجّلت المقابلة", after)} />}>
-          <TextField label="اللجنة" value={iv.panel} onChangeText={(v) => setIv({ ...iv, panel: v })} />
-          <DateField label="تاريخ المقابلة" value={iv.held_on} onChange={(v) => setIv({ ...iv, held_on: v })} />
-          <PickField label="النتيجة" value={iv.result} onChange={(v) => setIv({ ...iv, result: v })} options={Object.entries(RES).map(([value, label]) => ({ value, label }))} />
-          <TextField label="ملاحظات" value={iv.notes} onChangeText={(v) => setIv({ ...iv, notes: v })} />
+        <FormCard title={tr("wp9.748")} actions={<SaveCancel busy={busy} disabled={!iv.panel.trim()} onCancel={() => setIv(null)} saveLabel={tr("wp9.812")} onSave={() => run(() => rcInterview(c.id, { panel: iv.panel, result: iv.result, notes: iv.notes, ...(iv.held_on ? { held_on: iv.held_on } : {}), criteria: iv.criteria.map((x) => ({ name: x.name, score: Number(x.score) })) }), tr("wp9.813"), after)} />}>
+          <TextField label={tr("wp9.814")} value={iv.panel} onChangeText={(v) => setIv({ ...iv, panel: v })} />
+          <DateField label={tr("wp9.815")} value={iv.held_on} onChange={(v) => setIv({ ...iv, held_on: v })} />
+          <PickField label={tr("wp9.142")} value={iv.result} onChange={(v) => setIv({ ...iv, result: v })} options={Object.entries(RES).map(([value, label]) => ({ value, label }))} />
+          <TextField label={tr("wp9.343")} value={iv.notes} onChangeText={(v) => setIv({ ...iv, notes: v })} />
           {iv.criteria.map((x, i) => (
             <React.Fragment key={i}>
-              <TextField label={`المعيار ${i + 1}`} value={x.name} onChangeText={(v) => setIv({ ...iv, criteria: iv.criteria.map((y, j) => (j === i ? { ...y, name: v } : y)) })} />
-              <PickField label={`درجة المعيار ${i + 1}`} value={x.score} onChange={(v) => setIv({ ...iv, criteria: iv.criteria.map((y, j) => (j === i ? { ...y, score: v } : y)) })} options={[1, 2, 3, 4, 5].map((n) => ({ value: String(n), label: String(n) }))} />
+              <TextField label={tr("wp9.695", { p0: i + 1 })} value={x.name} onChangeText={(v) => setIv({ ...iv, criteria: iv.criteria.map((y, j) => (j === i ? { ...y, name: v } : y)) })} />
+              <PickField label={tr("wp9.816", { p0: i + 1 })} value={x.score} onChange={(v) => setIv({ ...iv, criteria: iv.criteria.map((y, j) => (j === i ? { ...y, score: v } : y)) })} options={[1, 2, 3, 4, 5].map((n) => ({ value: String(n), label: String(n) }))} />
             </React.Fragment>
           ))}
-          <StaffActions><Button title="+ معيار" variant="ghost" onPress={() => setIv({ ...iv, criteria: [...iv.criteria, { name: "", score: "3" }] })} /></StaffActions>
+          <StaffActions><Button title={tr("wp9.699")} variant="ghost" onPress={() => setIv({ ...iv, criteria: [...iv.criteria, { name: "", score: "3" }] })} /></StaffActions>
         </FormCard>
       ) : null}
       {of ? (
-        <FormCard title="عرض وظيفي" actions={<SaveCancel busy={busy} disabled={!of.job_title.trim() || !of.start_date || !of.basic} onCancel={() => setOf(null)} saveLabel="حفظ العرض" onSave={() => run(() => rcOfferSave(c.id, c.rev, of), "حُفظ العرض بإصدار جديد بانتظار الاعتماد", after)} />}>
-          <TextField label="المسمى" value={of.job_title} onChangeText={(v) => setOf({ ...of, job_title: v })} />
-          <DateField label="تاريخ المباشرة" value={of.start_date} onChange={(v) => setOf({ ...of, start_date: v })} />
-          <TextField label="الأجر الأساسي (ر.س)" value={of.basic} onChangeText={(v) => setOf({ ...of, basic: v.replace(/[^\d.]/g, "") })} keyboardType="decimal-pad" ltr />
-          <TextField label="البدلات (وصف)" value={of.allowances} onChangeText={(v) => setOf({ ...of, allowances: v })} />
-          <TextField label="ملاحظات" value={of.notes} onChangeText={(v) => setOf({ ...of, notes: v })} />
+        <FormCard title={tr("wp9.817")} actions={<SaveCancel busy={busy} disabled={!of.job_title.trim() || !of.start_date || !of.basic} onCancel={() => setOf(null)} saveLabel={tr("wp9.818")} onSave={() => run(() => rcOfferSave(c.id, c.rev, of), tr("wp9.819"), after)} />}>
+          <TextField label={tr("wp9.820")} value={of.job_title} onChangeText={(v) => setOf({ ...of, job_title: v })} />
+          <DateField label={tr("wp9.525")} value={of.start_date} onChange={(v) => setOf({ ...of, start_date: v })} />
+          <TextField label={tr("wp9.821")} value={of.basic} onChangeText={(v) => setOf({ ...of, basic: v.replace(/[^\d.]/g, "") })} keyboardType="decimal-pad" ltr />
+          <TextField label={tr("wp9.822")} value={of.allowances} onChangeText={(v) => setOf({ ...of, allowances: v })} />
+          <TextField label={tr("wp9.343")} value={of.notes} onChangeText={(v) => setOf({ ...of, notes: v })} />
         </FormCard>
       ) : null}
       {c.interviews.length ? (
-        <FormCard title="المقابلات">
-          {c.interviews.map((i) => <Hint key={i.id}>• {ltr(i.held_on)} — {i.panel} — {RES[i.result]}{i.criteria.length ? ` — ${i.criteria.map((x) => `${x.name}: ${x.score}/5`).join("، ")}` : ""}{i.notes ? ` — ${i.notes}` : ""}</Hint>)}
+        <FormCard title={tr("wp9.823")}>
+          {c.interviews.map((i) => <Hint key={i.id}>• {ltr(i.held_on)} — {i.panel} — {RES[i.result]}{i.criteria.length ? tr("wp9.824", { p0: i.criteria.map((x) => `${x.name}: ${x.score}/5`).join(tr("wp9.144")) }) : ""}{i.notes ? ` — ${i.notes}` : ""}</Hint>)}
         </FormCard>
       ) : null}
       {c.offers.map((o) => (
-        <StaffRow key={o.id} icon={Users} tone={o.status === "accepted" ? "mint" : o.status === "approved" || o.status === "draft" ? "amber" : "muted"} title={`الإصدار ${o.version} — ${o.terms.job_title} — ${sar(o.terms.basic)}`} chips={[{ label: OS[o.status] ?? o.status, tone: (o.status === "accepted" ? "mint" : "amber") as StaffTone }]}
-          lines={[`المباشرة ${ltr(o.terms.start_date)}${o.terms.allowances ? ` · ${o.terms.allowances}` : ""} · أعدّه ${o.created_by}${o.approved_by ? ` · اعتمده ${o.approved_by}` : ""}${o.response_ref ? ` · مرجع الرد ${o.response_ref}` : ""}`]}>
+        <StaffRow key={o.id} icon={Users} tone={o.status === "accepted" ? "mint" : o.status === "approved" || o.status === "draft" ? "amber" : "muted"} title={tr("wp9.825", { p0: o.version, p1: o.terms.job_title, p2: sar(o.terms.basic) })} chips={[{ label: OS[o.status] ?? o.status, tone: (o.status === "accepted" ? "mint" : "amber") as StaffTone }]}
+          lines={[tr("wp9.826", { p0: ltr(o.terms.start_date), p1: o.terms.allowances ? ` · ${o.terms.allowances}` : "", p2: o.created_by, p3: o.approved_by ? tr("wp9.1242", { p0: o.approved_by }) : "", p4: o.response_ref ? tr("wp9.1243", { p0: o.response_ref }) : "" })]}>
           <StaffActions>
-            {o.can_approve ? <Button title="اعتماد العرض" disabled={busy} onPress={() => run(() => rcOfferAct(o.id, "approve", null, null), "اعتُمد العرض", after)} /> : null}
-            {o.status === "approved" && c.can.manage ? <><Button title="تسجيل القبول" variant="secondary" onPress={() => respond(o, "accept")} /><Button title="تسجيل الاعتذار" variant="ghost" onPress={() => respond(o, "decline")} /></> : null}
+            {o.can_approve ? <Button title={tr("wp9.827")} disabled={busy} onPress={() => run(() => rcOfferAct(o.id, "approve", null, null), tr("wp9.828"), after)} /> : null}
+            {o.status === "approved" && c.can.manage ? <><Button title={tr("wp9.829")} variant="secondary" onPress={() => respond(o, "accept")} /><Button title={tr("wp9.830")} variant="ghost" onPress={() => respond(o, "decline")} /></> : null}
           </StaffActions>
         </StaffRow>
       ))}
-      {c.can.convert ? <StaffActions><Button title="تحويل إلى موظف" onPress={convert} /></StaffActions> : null}
+      {c.can.convert ? <StaffActions><Button title={tr("wp9.831")} onPress={convert} /></StaffActions> : null}
     </>
   );
 }

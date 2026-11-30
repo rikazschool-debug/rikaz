@@ -1,5 +1,6 @@
 import { tintPair } from "../../theme/palettes";
 import { useTheme, type Theme } from "../../theme/ThemeProvider";
+import { dk } from "../../theme/dk";
 import React, { useState } from "react";
 import { Alert, Platform, Pressable, StyleSheet, View } from "react-native";
 import { LogoutButton, PrivacyRows, VersionLine } from "../../components/guardian/GKit";
@@ -19,23 +20,24 @@ import type { MyProfile } from "../../api/profile";
 import { R, S, SHADOW } from "../../theme/student";
 import { SPACING } from "../../theme/tokens";
 import { useT } from "../../i18n";
-import { ChevronNext } from "../../i18n/rtl";
+import { ChevronNext, useStartAlign } from "../../i18n/rtl";
+import { t as tr } from "../../i18n";
 
 const CHIPS = [{ bg: "#DDF1EB", fg: "#0F5145" }, { bg: "#E6EEFF", fg: "#2F5BD3" }, { bg: "#EDE4FB", fg: "#7A3FD6" }, { bg: "#DDF3E8", fg: "#17855E" }];
 const InfoRow: React.FC<{ icon: LucideIcon; label: string; value: string | null | undefined; ltr?: boolean; end?: React.ReactNode; i?: number; pending?: boolean }> = ({ icon: Icon, label, value, ltr, end, i = 0, pending }) => {
   const tr = useT();
-  const t = useTheme(); const styles = use_styles(t);
+  const t = useTheme(); const styles = use_styles(t); const al = useStartAlign();
   const c0 = CHIPS[i % CHIPS.length]!; const c = tintPair(t.isDark, c0.bg, c0.fg);
   return (
     <View style={[styles.info, i > 0 && styles.infoLine]} accessible accessibilityLabel={`${label}: ${value || (pending ? tr("common.loading") : tr("common.notRegistered"))}`}>
       <View style={[styles.infoWell, { backgroundColor: c.bg }]}><Icon size={22} color={c.fg} /></View>
       <View style={styles.flex}>
         <AppText weight="extrabold" color={t.x.title} style={{ fontSize: 16, lineHeight: 24 }}>{label}</AppText>
-        {value ? <AppText color={t.x.subtitle} style={[{ fontSize: 13.5, lineHeight: 20 }, ltr ? styles.ltr : undefined]} numberOfLines={2}>{value}</AppText> : null}
+        {value ? <AppText color={t.x.subtitle} style={[{ fontSize: 13.5, lineHeight: 20 }, ltr ? [styles.ltr, { textAlign: al }] : undefined]} numberOfLines={2}>{value}</AppText> : null}
       </View>
       {end}
       {!value && pending ? <AppText color={t.s.muted} style={{ fontSize: 12.5, lineHeight: 18 }}>{tr("common.loading")}</AppText> : null}
-      {!value && !pending ? <View style={styles.missing}><AppText weight="bold" color="#C46A0A" style={{ fontSize: 12.5, lineHeight: 18 }}>{tr("common.notRegistered")}</AppText></View> : null}
+      {!value && !pending ? <View style={styles.missing}><AppText weight="bold" color={dk(t, "#C46A0A", "fg")} style={{ fontSize: 12.5, lineHeight: 18 }}>{tr("common.notRegistered")}</AppText></View> : null}
     </View>
   );
 };
@@ -43,9 +45,9 @@ const InfoRow: React.FC<{ icon: LucideIcon; label: string; value: string | null 
 const ActionRow: React.FC<{ icon: LucideIcon; title: string; subtitle?: string; onPress: () => void; web?: boolean; tone?: "mint" | "blue" }> = ({ icon: Icon, title, subtitle, onPress, web, tone = "mint" }) =>{
   const t = useTheme(); const styles = use_styles(t);
   return (
-  <Pressable onPress={onPress} accessibilityRole={web ? "link" : "button"} accessibilityLabel={subtitle ? `${title}، ${subtitle}` : title} accessibilityHint={web ? WEB_HINT : undefined}
+  <Pressable onPress={onPress} accessibilityRole={web ? "link" : "button"} accessibilityLabel={subtitle ? tr("wp9.1008", { p0: title, p1: subtitle }) : title} accessibilityHint={web ? WEB_HINT : undefined}
     style={({ pressed }) => [styles.action, pressed && { backgroundColor: t.s.mint }]}>
-    <View style={[styles.actionWell, tone === "blue" && { backgroundColor: t.s.blueWash }]}><Icon size={22} color={tone === "blue" ? "#1E3A8A" : t.s.primary} /></View>
+    <View style={[styles.actionWell, tone === "blue" && { backgroundColor: t.s.blueWash }]}><Icon size={22} color={tone === "blue" ? dk(t, "#1E3A8A", "fg") : t.s.primary} /></View>
     <View style={styles.flex}>
       <AppText variant="bodyStrong" weight="bold" color={t.s.ink}>{title}</AppText>
       {subtitle ? <AppText variant="caption" color={t.s.text2} numberOfLines={2}>{subtitle}</AppText> : null}
@@ -184,7 +186,7 @@ const mk_styles = (t: Theme) => StyleSheet.create({
   heroStat: { flex: 1, gap: 4, backgroundColor: "rgba(255,255,255,0.10)", borderRadius: 20, padding: 14, borderWidth: 1, borderColor: "rgba(255,255,255,0.14)" },
   heroStatChip: { width: 40, height: 40, borderRadius: 20, backgroundColor: "rgba(255,255,255,0.14)", alignItems: "center", justifyContent: "center", marginBottom: 4 },
   flex: { flex: 1 },
-  ltr: { writingDirection: "ltr", textAlign: "right" },
+  ltr: { writingDirection: "ltr" },
   hero: { alignItems: "center", gap: SPACING.xs, backgroundColor: t.s.surface, borderRadius: R.card + 8, padding: SPACING.xl, overflow: "hidden", borderWidth: 1, borderColor: t.s.hairline, ...SHADOW.l1 },
   heroGlow: { position: "absolute", bottom: -120, end: -60, width: 260, height: 260, borderRadius: 130, backgroundColor: t.s.mint },
   photo: { width: 112, height: 112, borderRadius: 28, backgroundColor: t.s.primary, alignItems: "center", justifyContent: "center", marginBottom: SPACING.sm, ...SHADOW.l2 },
@@ -194,7 +196,7 @@ const mk_styles = (t: Theme) => StyleSheet.create({
   info: { flexDirection: "row", alignItems: "center", gap: SPACING.md, paddingVertical: SPACING.md },
   infoWell: { width: 54, height: 54, borderRadius: 18, alignItems: "center", justifyContent: "center" },
   infoLine: { borderTopWidth: 1, borderTopColor: t.s.hairline },
-  missing: { backgroundColor: "#FDEBD3", borderRadius: 999, paddingHorizontal: 12, paddingVertical: 3 },
+  missing: { backgroundColor: dk(t, "#FDEBD3", "bg"), borderRadius: 999, paddingHorizontal: 12, paddingVertical: 3 },
   actions: { gap: SPACING.md },
   action: { flexDirection: "row", alignItems: "center", gap: SPACING.md, backgroundColor: t.s.surface, borderRadius: R.card + 8, padding: SPACING.lg, minHeight: 80, borderWidth: 1, borderColor: t.s.hairline, ...SHADOW.l1 },
   actionWell: { width: 56, height: 56, borderRadius: 28, backgroundColor: t.s.mint, alignItems: "center", justifyContent: "center" },

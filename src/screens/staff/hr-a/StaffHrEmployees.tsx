@@ -20,10 +20,11 @@ import { useLoad } from "../../../hooks/useLoad";
 import { hrCan } from "../../../lib/staffCaps.hr-a";
 import { ROLE_LABELS } from "../../../api/types";
 import { CENTRAL, HR_DIRECTOR, TPL_LABELS, hrCatSave, hrCats, hrChildren, hrCreateLogin, hrLoginRoles, hrOpenAssets, hrPrint, type LoginConflict, hrCandidates, hrDupCheck, hrEmployee, hrEmployeeAccount, hrEmployeeSave, hrEmployees, hrMe, hrOwners, hrProfile, hrProfileSave, hrSelfAccessSet, type HrAccount, type HrEmp, type HrMe } from "../../../api/staff-hr-a";
-import { CAL_LABEL, GENDER, HR_FIELDS, HR_GROUPS, HR_OPTIONS, ID_TYPES, MASKED, NAME_EN_MAX, OWNER_ACC, OWNER_VAL, PROFILE_FIELDS, ID_KEYS, STATUS, cleanValue, frozen, hasIqamaProfession, passportDateErr, profileForm, profilePayload, sectionKeyRows, type HrField, type Prof } from "./fields";
+import { CAL_LABEL, GENDER, HR_FIELDS, HR_GROUPS, HR_OPTIONS, ID_TYPES, NAME_EN_MAX, OWNER_ACC, OWNER_VAL, PROFILE_FIELDS, ID_KEYS, STATUS, cleanValue, frozen, hasIqamaProfession, passportDateErr, profileForm, profilePayload, sectionKeyRows, type HrField, type Prof } from "./fields";
 import { EventLog, FormCard, HrGate, Hint, Line, PickField, SaveCancel, ShareText, Toggle, ViewOnly, day, ltr, stamp } from "./kit";
+import { t as tr } from "../../../i18n";
 
-const ACT: Record<string, string> = { self_link: "ربط بحساب", self_unlink: "فك الربط بالحساب", self_on: "تفعيل الوصول للملف", self_off: "إيقاف الوصول للملف", create: "إنشاء", update: "تعديل", end: "إنهاء تعيين", "status:ended": "إنهاء الخدمة", "status:suspended": "إيقاف مؤقت", "status:active": "إعادة للعمل" };
+const ACT: Record<string, string> = { get self_link() { return tr("wp9.435"); }, get self_unlink() { return tr("wp9.436"); }, get self_on() { return tr("wp9.437"); }, get self_off() { return tr("wp9.438"); }, get create() { return tr("wp9.206"); }, get update() { return tr("wp9.278"); }, get end() { return tr("wp9.439"); }, get "status:ended"() { return tr("wp9.440"); }, get "status:suspended"() { return tr("wp9.441"); }, get "status:active"() { return tr("wp9.54"); } };
 const roleLabel = (r: string) => (r.startsWith("tpl:") ? TPL_LABELS[r.slice(4)] ?? r.slice(4) : (ROLE_LABELS as Record<string, string>)[r] ?? r);
 const LTR_KEYS = new Set(["national_id", "id_version", "passport_no", "iban", "mid_iban", "mid_id", "phone", "email", "employee_no", "name_en", "sponsor_no"]);
 
@@ -36,9 +37,9 @@ export const StaffHrEmployees: React.FC<{ onBack: () => void }> = ({ onBack }) =
   const [mode, setMode] = useState<Mode>({ t: "list" });
   const m = me.data;
   const mm: HrMe | null = m ? { ...m, caps: { view: hrCan(m.caps.view, perms, "hr_employees", "view"), sensitive: hrCan(m.caps.sensitive, perms, "hr_employees", "sensitive"), create: hrCan(m.caps.create, perms, "hr_employees", "create"), edit: hrCan(m.caps.edit, perms, "hr_employees", "edit"), export: m.caps.export, print: m.caps.print } } : null;
-  const title = mode.t === "add" ? "إضافة موظف" : mode.t === "print" ? "طباعة بيانات الموظفين" : mode.t === "import" ? "استيراد موظفين" : mode.t === "one" ? "ملف الموظف" : "الموارد البشرية";
+  const title = mode.t === "add" ? tr("wp9.442") : mode.t === "print" ? tr("wp9.443") : mode.t === "import" ? tr("wp9.444") : mode.t === "one" ? tr("wp9.445") : tr("wp9.446");
   return (
-    <SSubPage title={title} subtitle={mode.t === "list" ? "ملفات الموظفين وتعييناتهم" : undefined} onBack={mode.t === "list" ? onBack : () => setMode({ t: "list" })} refreshing={me.loading} onRefresh={me.reload}>
+    <SSubPage title={title} subtitle={mode.t === "list" ? tr("wp9.447") : undefined} onBack={mode.t === "list" ? onBack : () => setMode({ t: "list" })} refreshing={me.loading} onRefresh={me.reload}>
       <HrGate loading={me.loading && !m} missing={!me.loading && !m} error={me.error} onRetry={me.reload} locked={!!m && !m.enabled} forbidden={!!mm && !!m?.enabled && !mm.caps.view}>
         {mm ? (
           mode.t === "add" ? <AddEmployee org={org} m={mm} onDone={(id) => setMode({ t: "one", id })} onClose={() => setMode({ t: "list" })} /> :
@@ -57,9 +58,9 @@ function OpenAssets({ emp }: { emp: string }) {
   const rows = q.data ?? [];
   if (!rows.length) return null;
   return (
-    <FormCard title={`عهد عينية مفتوحة (${rows.length})`}>
-      <Hint tone="warn">تُستلم قبل إنهاء الخدمة؛ أي أثر مالي يمر بقرار مستقل.</Hint>
-      {rows.map((c) => <Line key={c.id} k={`${c.asset}${c.serial ? ` (${c.serial})` : ""}`} v={`${c.school} · منذ ${ltr(day(c.handed_at))}`} />)}
+    <FormCard title={tr("wp9.448", { p0: rows.length })}>
+      <Hint tone="warn">{tr("wp9.1137")}</Hint>
+      {rows.map((c) => <Line key={c.id} k={`${c.asset}${c.serial ? ` (${c.serial})` : ""}`} v={tr("wp9.449", { p0: c.school, p1: ltr(day(c.handed_at)) })} />)}
     </FormCard>
   );
 }
@@ -69,8 +70,8 @@ function Children({ emp }: { emp: string }) {
   const rows = q.data ?? [];
   if (!rows.length) return null;
   return (
-    <FormCard title={`الموظف ولي أمر — الطلاب المرتبطون (${rows.length})`}>
-      {rows.map((k) => <Line key={k.id} k={`${k.name}${k.relationship ? ` · ${k.relationship}` : ""}`} v={`${k.school}${k.section ? ` · ${k.section}` : ""}${k.verified ? "" : " · الربط غير موثّق"}`} />)}
+    <FormCard title={tr("wp9.450", { p0: rows.length })}>
+      {rows.map((k) => <Line key={k.id} k={`${k.name}${k.relationship ? ` · ${k.relationship}` : ""}`} v={tr("wp9.146", { p0: k.school, p1: k.section ? ` · ${k.section}` : "", p2: k.verified ? "" : tr("wp9.1227") })} />)}
     </FormCard>
   );
 }
@@ -86,27 +87,27 @@ function Categories({ org }: { org: string }) {
   return (
     <>
       {node}
-      <StaffActions><Button title={`التصنيفات الوظيفية (${q.data?.length ?? 0})`} variant="secondary" onPress={() => setOpen(!open)} /></StaffActions>
+      <StaffActions><Button title={tr("wp9.451", { p0: q.data?.length ?? 0 })} variant="secondary" onPress={() => setOpen(!open)} /></StaffActions>
       {open ? (
-        <FormCard title="التصنيفات الوظيفية" hint="مثل: معلم، وكيل، مدير مدرسة، إداري. التصنيف منفصل عن التعيين بالمدرسة وعن دور الدخول، ولا يمنح أي صلاحية.">
-          <TextField label="تصنيف جديد" value={name} onChangeText={setName} maxLength={60} />
-          <StaffActions><Button title="إضافة" disabled={!name.trim() || busy} onPress={() => run(() => hrCatSave(org, null, name, true), "حُفظ التصنيف", done)} /></StaffActions>
+        <FormCard title={tr("wp9.452")} hint={tr("wp9.453")}>
+          <TextField label={tr("wp9.454")} value={name} onChangeText={setName} maxLength={60} />
+          <StaffActions><Button title={tr("wp9.455")} disabled={!name.trim() || busy} onPress={() => run(() => hrCatSave(org, null, name, true), tr("wp9.456"), done)} /></StaffActions>
           {(q.data ?? []).map((c) => (
             edit?.id === c.id ? (
               <React.Fragment key={c.id}>
-                <TextField label="اسم التصنيف" value={edit.name} onChangeText={(v) => setEdit({ ...edit, name: v })} maxLength={60} />
-                <SaveCancel busy={busy} disabled={!edit.name.trim()} onCancel={() => setEdit(null)} onSave={() => run(() => hrCatSave(org, c.id, edit.name, c.is_active), "حُفظ التصنيف", done)} />
+                <TextField label={tr("wp9.457")} value={edit.name} onChangeText={(v) => setEdit({ ...edit, name: v })} maxLength={60} />
+                <SaveCancel busy={busy} disabled={!edit.name.trim()} onCancel={() => setEdit(null)} onSave={() => run(() => hrCatSave(org, c.id, edit.name, c.is_active), tr("wp9.456"), done)} />
               </React.Fragment>
             ) : (
-              <StaffRow key={c.id} icon={IdCard} tone={c.is_active ? "mint" : "muted"} title={c.name} chips={[{ label: c.is_active ? "نشط" : "معطل", tone: c.is_active ? "mint" : "muted" }]} lines={[`${c.used} تعيين`]}>
+              <StaffRow key={c.id} icon={IdCard} tone={c.is_active ? "mint" : "muted"} title={c.name} chips={[{ label: c.is_active ? tr("wp9.458") : tr("wp9.459"), tone: c.is_active ? "mint" : "muted" }]} lines={[tr("wp9.460", { p0: c.used })]}>
                 <StaffActions>
-                  <Button title="تعديل" variant="secondary" onPress={() => setEdit({ id: c.id, name: c.name })} />
-                  <Button title={c.is_active ? "تعطيل" : "تفعيل"} variant="ghost" disabled={busy} onPress={() => run(() => hrCatSave(org, c.id, c.name, !c.is_active), "حُفظ التصنيف", done)} />
+                  <Button title={tr("wp9.278")} variant="secondary" onPress={() => setEdit({ id: c.id, name: c.name })} />
+                  <Button title={c.is_active ? tr("wp9.461") : tr("wp9.274")} variant="ghost" disabled={busy} onPress={() => run(() => hrCatSave(org, c.id, c.name, !c.is_active), tr("wp9.456"), done)} />
                 </StaffActions>
               </StaffRow>
             )
           ))}
-          {!q.data?.length ? <Hint>لا توجد تصنيفات بعد.</Hint> : null}
+          {!q.data?.length ? <Hint>{tr("wp9.1138")}</Hint> : null}
         </FormCard>
       ) : null}
     </>
@@ -128,28 +129,28 @@ function Workspace({ org, m, onOpen, onAdd, onImport, onPrint }: { org: string; 
   return (
     <>
       {!m.caps.create && !m.caps.edit ? <ViewOnly /> : null}
-      <Hint>{m.org_wide ? "نطاقك: المؤسسة كاملة." : "نطاقك: موظفو المدارس المصرح لك بها حسب تعييناتهم الحالية."} {m.caps.sensitive ? "" : "رقم الهوية يظهر مختصرًا لأن البيانات الحساسة صلاحية مستقلة."}</Hint>
-      {m.caps.create ? <StaffActions><Button title="إضافة موظف" onPress={onAdd} /><Button title="استيراد من Excel" variant="secondary" onPress={onImport} /></StaffActions> : null}
-      <StaffActions><Button title="أدوات الملفات" variant={tools ? "secondary" : "ghost"} onPress={() => setTools(!tools)} /></StaffActions>
+      <Hint>{m.org_wide ? tr("wp9.462") : tr("wp9.463")} {m.caps.sensitive ? "" : tr("wp9.464")}</Hint>
+      {m.caps.create ? <StaffActions><Button title={tr("wp9.442")} onPress={onAdd} /><Button title={tr("wp9.465")} variant="secondary" onPress={onImport} /></StaffActions> : null}
+      <StaffActions><Button title={tr("wp9.466")} variant={tools ? "secondary" : "ghost"} onPress={() => setTools(!tools)} /></StaffActions>
       {tools ? <>{m.org_wide && m.caps.edit ? <Categories org={org} /> : null}<IdReadiness org={org} school={school} onOpen={onOpen} /></> : null}
-      <SSearch value={q} onChange={setQ} placeholder="الاسم أو الرقم الوظيفي أو الوظيفة" label="بحث في الموظفين" />
-      <PickField label="المدرسة" value={school} onChange={setSchool} options={[{ value: "", label: "كل المدارس" }, ...m.schools.map((s) => ({ value: s.id, label: s.name }))]} />
-      <SChips label="الحالة" value={status} onChange={setStatus} items={[{ key: "", label: "كل الحالات" }, ...Object.entries(STATUS).map(([key, label]) => ({ key, label }))]} />
-      <SSection title={`ملفات الموظفين ${list.loading ? "" : rows.length}`} />
-      {m.caps.export ? <ShareText title="ملفات الموظفين" header={["الرقم الوظيفي", "الاسم", "المسمى الوظيفي", "الحالة"]} rows={rows.map((r) => [r.employee_no, r.full_name, r.job_title, STATUS[r.status] ?? r.status])} /> : null}
+      <SSearch value={q} onChange={setQ} placeholder={tr("wp9.467")} label={tr("wp9.468")} />
+      <PickField label={tr("wp9.141")} value={school} onChange={setSchool} options={[{ value: "", label: tr("wp9.241") }, ...m.schools.map((s) => ({ value: s.id, label: s.name }))]} />
+      <SChips label={tr("wp9.242")} value={status} onChange={setStatus} items={[{ key: "", label: tr("wp9.243") }, ...Object.entries(STATUS).map(([key, label]) => ({ key, label }))]} />
+      <SSection title={tr("wp9.469", { p0: list.loading ? "" : rows.length })} />
+      {m.caps.export ? <ShareText title={tr("wp9.470")} header={[tr("wp9.140"), tr("wp9.139"), tr("wp9.471"), tr("wp9.242")]} rows={rows.map((r) => [r.employee_no, r.full_name, r.job_title, STATUS[r.status] ?? r.status])} /> : null}
       {(m.caps.edit || m.caps.print) && rows.length > 0 ? (
         <StaffActions>
-          <Button title={allSel ? "إلغاء تحديد الكل" : "تحديد الكل"} variant="ghost" onPress={() => setSel(allSel ? new Set() : new Set(rows.map((r) => r.id)))} />
-          {m.caps.print ? <Button title={`طباعة المحددين (${sel.size})`} variant="secondary" disabled={!sel.size} onPress={() => onPrint([...sel])} /> : null}
-          {sel.size > 0 ? <Button title={`إلغاء التحديد (${sel.size})`} variant="ghost" onPress={() => setSel(new Set())} /> : null}
+          <Button title={allSel ? tr("wp9.472") : tr("wp9.473")} variant="ghost" onPress={() => setSel(allSel ? new Set() : new Set(rows.map((r) => r.id)))} />
+          {m.caps.print ? <Button title={tr("wp9.474", { p0: sel.size })} variant="secondary" disabled={!sel.size} onPress={() => onPrint([...sel])} /> : null}
+          {sel.size > 0 ? <Button title={tr("wp9.475", { p0: sel.size })} variant="ghost" onPress={() => setSel(new Set())} /> : null}
         </StaffActions>
       ) : null}
       {m.caps.edit && sel.size > 0 ? <BulkActions org={org} m={m} ids={[...sel]} archived={status === "archived"} onDone={() => { setSel(new Set()); list.reload(); }} /> : null}
-      <StaffList loading={list.loading} error={list.error} rows={rows} emptyTitle="لا يوجد موظفون مطابقون" onRetry={list.reload} render={(r) => (
+      <StaffList loading={list.loading} error={list.error} rows={rows} emptyTitle={tr("wp9.476")} onRetry={list.reload} render={(r) => (
         <StaffRow key={r.id} icon={IdCard} tone={r.status === "active" ? "mint" : "muted"} title={r.full_name} onPress={() => onOpen(r.id)}
-          chips={[{ label: STATUS[r.status] ?? r.status, tone: r.status === "active" ? "mint" : "muted" }, ...(r.has_login ? [{ label: "حساب دخول", tone: "blue" as StaffTone }] : []), ...(r.assignments?.some((a) => a.teacher_id) ? [{ label: "سجل معلم", tone: "violet" as StaffTone }] : [])]}
-          lines={[`${ltr(r.employee_no)} · ${r.job_title || "بلا مسمى"}`, r.assignments?.map((a) => a.school).join("، ") || "بلا تعيين حالي"]}>
-          {m.caps.edit || m.caps.print ? <StaffActions><Button title={sel.has(r.id) ? "محدد ✓" : "تحديد"} variant={sel.has(r.id) ? "secondary" : "ghost"} onPress={() => toggle(r.id)} /></StaffActions> : null}
+          chips={[{ label: STATUS[r.status] ?? r.status, tone: r.status === "active" ? "mint" : "muted" }, ...(r.has_login ? [{ label: tr("wp9.477"), tone: "blue" as StaffTone }] : []), ...(r.assignments?.some((a) => a.teacher_id) ? [{ label: tr("wp9.478"), tone: "violet" as StaffTone }] : [])]}
+          lines={[tr("wp9.168", { p0: ltr(r.employee_no), p1: r.job_title || tr("wp9.1199") }), r.assignments?.map((a) => a.school).join(tr("wp9.144")) || tr("wp9.479")]}>
+          {m.caps.edit || m.caps.print ? <StaffActions><Button title={sel.has(r.id) ? tr("wp9.480") : tr("wp9.481")} variant={sel.has(r.id) ? "secondary" : "ghost"} onPress={() => toggle(r.id)} /></StaffActions> : null}
         </StaffRow>
       )} />
     </>
@@ -164,31 +165,31 @@ function buildSheet(e: HrEmp, assignments: { school: string; department: string 
   const str = (v: unknown) => (v === null || v === undefined || v === "" ? "" : String(v));
   const one = (k: string): SheetRow | null => {
     if (k === "iqama_profession" && (!p["sensitive"] || !hasIqamaProfession(p["id_type"]))) return null;
-    if (k === "@schools") return { label: "الفرع", value: asg.map((a) => a.school).join("، ") };
-    if (k === "@manager") return { label: "المسؤول المباشر", value: str(p["manager"]) ? `${str(p["manager"])}${str(p["manager_no"]) ? ` (${str(p["manager_no"])})` : ""}` : p["manager_kind"] === "owner" ? "مدير النظام" : "الموارد البشرية (افتراضي)" };
-    if (k === "@status") return { label: "الحالة", value: STATUS[e.status] ?? e.status };
-    if (k === "@end_date") return e.status === "ended" ? { label: "تاريخ انتهاء الخدمة", value: str(e.end_date), ltr: true } : null;
+    if (k === "@schools") return { label: tr("wp9.80"), value: asg.map((a) => a.school).join(tr("wp9.144")) };
+    if (k === "@manager") return { label: tr("wp9.172"), value: str(p["manager"]) ? `${str(p["manager"])}${str(p["manager_no"]) ? ` (${str(p["manager_no"])})` : ""}` : p["manager_kind"] === "owner" ? tr("wp9.102") : tr("wp9.173") };
+    if (k === "@status") return { label: tr("wp9.242"), value: STATUS[e.status] ?? e.status };
+    if (k === "@end_date") return e.status === "ended" ? { label: tr("wp9.482"), value: str(e.end_date), ltr: true } : null;
     const f = HR_FIELDS.find((x) => x.key === k);
     if (!f) return null;
     const src = (f.where === "base" ? e : p) as Record<string, unknown>;
     let v = str(k === "department" ? (p["department"] ?? primary?.department) : src[k]);
-    if (f.sensitive && !sens && !v) return { label: f.label, value: MASKED, masked: true };
+    if (f.sensitive && !sens && !v) return { label: f.label, value: tr("wp9.948"), masked: true };
     if (f.kind === "gender") v = GENDER[v] ?? v;
     else if (f.kind === "idtype") v = ID_TYPES[v] ?? v;
-    else if (f.kind === "check") v = v === "yes" || v === "true" ? "نعم" : v ? "لا" : "";
+    else if (f.kind === "check") v = v === "yes" || v === "true" ? tr("wp9.483") : v ? tr("wp9.484") : "";
     else if (f.kind === "docdate" && v) { const c = str(p[`${k}_cal`]); if (c && CAL_LABEL[c]) v = `${v} (${CAL_LABEL[c]})`; }
     return { label: f.label, value: v, ltr: LTR_KEYS.has(k) || f.kind === "date" || f.kind === "docdate", masked: v.startsWith("••••") };
   };
   const out = HR_GROUPS.map((g) => ({ key: g.key as string, title: g.label, rows: (sectionKeyRows[g.key] ?? []).map(one).filter((r): r is SheetRow => !!r) }));
   const rows: SheetRow[] = [
-    { label: "حساب الدخول", value: acc ? (acc.has_login ? "مرتبط" : "لا يوجد حساب مرتبط") : e.has_login ? "مرتبط" : "لا يوجد حساب مرتبط" },
-    { label: "الوصول إلى «ملفي الوظيفي»", value: (acc?.self_access ?? e.self_access) ? "مفعّل" : "غير مفعّل" },
+    { label: tr("wp9.485"), value: acc ? (acc.has_login ? tr("wp9.486") : tr("wp9.487")) : e.has_login ? tr("wp9.486") : tr("wp9.487") },
+    { label: tr("wp9.488"), value: (acc?.self_access ?? e.self_access) ? tr("wp9.432") : tr("wp9.489") },
   ];
   if (acc) {
-    rows.push({ label: "الأدوار", value: acc.roles.map((r) => `${r.role === "teacher" && acc.is_teacher === false ? (acc.templates[0] ?? "موظف إداري") : roleLabel(r.role)}${r.school ? ` — ${r.school}` : ""}${r.active ? "" : " (موقوف)"}`).join("، ") });
-    if (acc.templates.length) rows.push({ label: "قوالب الصلاحيات", value: acc.templates.join("، ") });
+    rows.push({ label: tr("wp9.490"), value: acc.roles.map((r) => tr("wp9.146", { p0: r.role === "teacher" && acc.is_teacher === false ? (acc.templates[0] ?? tr("wp9.1228")) : roleLabel(r.role), p1: r.school ? ` — ${r.school}` : "", p2: r.active ? "" : tr("wp9.1226") })).join(tr("wp9.144")) });
+    if (acc.templates.length) rows.push({ label: tr("wp9.491"), value: acc.templates.join(tr("wp9.144")) });
   }
-  out.push({ key: "account", title: "الحساب والصلاحيات", rows });
+  out.push({ key: "account", title: tr("wp9.492"), rows });
   return out;
 }
 
@@ -211,7 +212,7 @@ function Panel({ id, org, m, onPrint }: { id: string; org: string; m: HrMe; onPr
     if (!edit) return;
     let reason: string | null = null;
     if ((edit.base["status"] ?? "active") !== e.status) {
-      reason = await ask.askText({ title: "سبب تغيير حالة الموظف", label: "السبب", confirm: "حفظ" });
+      reason = await ask.askText({ title: tr("wp9.493"), label: tr("wp9.259"), confirm: tr("wp9.494") });
       if (!reason) return;
     }
     await run(async () => {
@@ -226,16 +227,16 @@ function Panel({ id, org, m, onPrint }: { id: string; org: string; m: HrMe; onPr
       const note = (assignment_note ?? edit.initAsg).trim();
       await hrEmployeeSave(org, id, p, reason);
       await hrProfileSave(org, id, { ...profile, ...(note === edit.initAsg.trim() ? {} : { assignment_note: note }) }, reason, true);
-    }, "حُفظت التعديلات", () => { setEdit(null); d.reload(); prof.reload(); });
+    }, tr("wp9.495"), () => { setEdit(null); d.reload(); prof.reload(); });
   };
   if (edit) {
     return (
       <>
         {node}{ask.node}
-        <FormCard title={`تعديل ملف ${e.full_name}`} actions={<SaveCancel onSave={save} onCancel={() => setEdit(null)} busy={busy} />}>
+        <FormCard title={tr("wp9.496", { p0: e.full_name })} actions={<SaveCancel onSave={save} onCancel={() => setEdit(null)} busy={busy} />}>
           <BaseFields f={edit.base} set={(k, v) => setEdit({ ...edit, base: { ...edit.base, [k]: v } })} sensitive={!!e.sensitive} withStatus />
           <ProfFields f={edit.px} set={(k, v) => setEdit({ ...edit, px: { ...edit.px, [k]: v } })} sensitive={!!prof.data?.sensitive} org={org} self={id} />
-          {edit.base["status"] === "ended" ? <Hint tone="warn">إنهاء الخدمة لا يوقف حساب الدخول تلقائيًا؛ يصل تنبيه للمالك لمراجعة الحساب والعضويات.</Hint> : null}
+          {edit.base["status"] === "ended" ? <Hint tone="warn">{tr("wp9.1139")}</Hint> : null}
         </FormCard>
       </>
     );
@@ -245,8 +246,8 @@ function Panel({ id, org, m, onPrint }: { id: string; org: string; m: HrMe; onPr
     <>
       {node}{ask.node}
       <StaffRow icon={IdCard} tone={e.status === "active" ? "mint" : "muted"} title={e.display_name || e.full_name} chips={[{ label: STATUS[e.status] ?? e.status }]}
-        lines={[e.display_name && e.display_name !== e.full_name ? `الاسم الرسمي: ${e.full_name}` : null, ltr(e.employee_no)]} />
-      <StaffActions>{canEdit && e.status !== "archived" ? <Button title="تعديل الملف" variant="secondary" disabled={prof.loading} onPress={start} /> : null}{m.caps.print && d.data.view === "hr" ? <Button title="طباعة بيانات الموظف" variant="ghost" onPress={onPrint} /> : null}</StaffActions>
+        lines={[e.display_name && e.display_name !== e.full_name ? tr("wp9.497", { p0: e.full_name }) : null, ltr(e.employee_no)]} />
+      <StaffActions>{canEdit && e.status !== "archived" ? <Button title={tr("wp9.498")} variant="secondary" disabled={prof.loading} onPress={start} /> : null}{m.caps.print && d.data.view === "hr" ? <Button title={tr("wp9.499")} variant="ghost" onPress={onPrint} /> : null}</StaffActions>
       {!canEdit ? <ViewOnly /> : null}
       {d.data.view === "hr" ? <SelfAccess e={e} org={org} canEdit={canEdit} onDone={d.reload} /> : null}
       <OpenAssets emp={id} />
@@ -256,7 +257,7 @@ function Panel({ id, org, m, onPrint }: { id: string; org: string; m: HrMe; onPr
           {s.rows.map((r) => <Line key={r.label} k={r.label} v={r.masked && !r.value.startsWith("••••") ? <Hint>{r.value}</Hint> : r.ltr && r.value ? ltr(r.value) : r.value} />)}
         </FormCard>
       ))}
-      <EventLog title={`سجل التغييرات (${events?.length ?? 0})`} rows={(events ?? []).map((v) => ({ at: v.at, label: `${v.entity === "assignment" ? "تعيين: " : ""}${ACT[v.action] ?? v.action}`, by: v.by, reason: v.reason }))} />
+      <EventLog title={tr("wp9.500", { p0: events?.length ?? 0 })} rows={(events ?? []).map((v) => ({ at: v.at, label: tr("wp9.51", { p0: v.entity === "assignment" ? tr("wp9.1229") : "", p1: ACT[v.action] ?? v.action }), by: v.by, reason: v.reason }))} />
     </>
   );
 }
@@ -266,31 +267,31 @@ function SelfAccess({ e, org, canEdit, onDone }: { e: HrEmp; org: string; canEdi
   const cand = useLoad(() => (canEdit && !e.has_login ? hrCandidates(org).catch(() => null) : Promise.resolve(null)), [org, canEdit, e.has_login]);
   const ask = useStaffAsk();
   const { busy, run, node } = useRunner();
-  const link = () => run(() => hrEmployeeSave(org, e.id, { full_name: e.full_name, job_title: e.job_title ?? "", hire_date: e.hire_date ?? "", phone: e.phone ?? "", email: e.email ?? "", gender: e.gender ?? "", status: e.status, end_date: e.end_date ?? "", notes: e.notes ?? "", user_id: uid }, null), "رُبط الملف بالحساب. الوصول ما زال غير مفعّل.", () => { setUid(""); onDone(); });
+  const link = () => run(() => hrEmployeeSave(org, e.id, { full_name: e.full_name, job_title: e.job_title ?? "", hire_date: e.hire_date ?? "", phone: e.phone ?? "", email: e.email ?? "", gender: e.gender ?? "", status: e.status, end_date: e.end_date ?? "", notes: e.notes ?? "", user_id: uid }, null), tr("wp9.501"), () => { setUid(""); onDone(); });
   const toggle = async (on: boolean) => {
     let reason: string | null = null;
-    if (!on) { reason = await ask.askText({ title: "سبب إيقاف وصول الموظف إلى ملفه", label: "السبب", confirm: "إيقاف" }); if (!reason) return; }
-    await run(() => hrSelfAccessSet(e.id, on, reason), on ? "فُعّل وصول الموظف إلى ملفه" : "أُوقف وصول الموظف إلى ملفه", onDone);
+    if (!on) { reason = await ask.askText({ title: tr("wp9.502"), label: tr("wp9.259"), confirm: tr("wp9.260") }); if (!reason) return; }
+    await run(() => hrSelfAccessSet(e.id, on, reason), on ? tr("wp9.503") : tr("wp9.504"), onDone);
   };
   return (
-    <FormCard title="وصول الموظف إلى «ملفي الوظيفي»">
+    <FormCard title={tr("wp9.505")}>
       {node}{ask.node}
       {!e.has_login ? (
         <>
-          <Hint>الملف غير مرتبط بحساب. اربطه بحساب الموظف الحالي، ثم فعّل الوصول في خطوة منفصلة.</Hint>
+          <Hint>{tr("wp9.1140")}</Hint>
           {canEdit && cand.data ? (
             <>
-              <PickField label="الحساب" value={uid} onChange={setUid} placeholder="اختر الحساب…" options={cand.data.accounts.map((a) => ({ value: a.user_id, label: `${a.name} — ${(a.schools ?? []).map((s) => s.name).join("، ")}` }))} />
-              <StaffActions><Button title="ربط بالحساب" disabled={!uid || busy} onPress={link} /></StaffActions>
+              <PickField label={tr("wp9.506")} value={uid} onChange={setUid} placeholder={tr("wp9.507")} options={cand.data.accounts.map((a) => ({ value: a.user_id, label: tr("wp9.508", { p0: a.name, p1: (a.schools ?? []).map((s) => s.name).join(tr("wp9.144")) }) }))} />
+              <StaffActions><Button title={tr("wp9.509")} disabled={!uid || busy} onPress={link} /></StaffActions>
             </>
-          ) : canEdit && cand.error ? <Hint>ربط الحسابات يحتاج صلاحية إنشاء ملفات الموظفين.</Hint> : null}
+          ) : canEdit && cand.error ? <Hint>{tr("wp9.1141")}</Hint> : null}
         </>
       ) : (
         <>
-          <Line k="الحالة" v={e.self_access ? "مفعّل" : "مرتبط — غير مفعّل"} />
-          {e.self_linked_at ? <Hint>رُبط {ltr(stamp(e.self_linked_at))}.</Hint> : null}
-          {e.self_access_at ? <Hint>{e.self_access ? "فُعّل" : "آخر تغيير"} {ltr(stamp(e.self_access_at))}{e.self_access_by ? ` بواسطة ${e.self_access_by}` : ""}.</Hint> : null}
-          {canEdit ? <StaffActions>{e.self_access ? <Button title="إيقاف الوصول" variant="secondary" disabled={busy} onPress={() => toggle(false)} /> : <Button title="تفعيل الوصول" disabled={busy || e.status === "ended"} onPress={() => toggle(true)} />}</StaffActions> : null}
+          <Line k={tr("wp9.242")} v={e.self_access ? tr("wp9.432") : tr("wp9.510")} />
+          {e.self_linked_at ? <Hint>{tr("wp9.1142", { p0: ltr(stamp(e.self_linked_at)) })}</Hint> : null}
+          {e.self_access_at ? <Hint>{e.self_access ? tr("wp9.511") : tr("wp9.512")} {ltr(stamp(e.self_access_at))}{e.self_access_by ? tr("wp9.513", { p0: e.self_access_by }) : ""}.</Hint> : null}
+          {canEdit ? <StaffActions>{e.self_access ? <Button title={tr("wp9.514")} variant="secondary" disabled={busy} onPress={() => toggle(false)} /> : <Button title={tr("wp9.515")} disabled={busy || e.status === "ended"} onPress={() => toggle(true)} />}</StaffActions> : null}
         </>
       )}
     </FormCard>
@@ -307,27 +308,27 @@ function BaseFields({ f, set, sensitive, withStatus, only, withNo, loginPhone }:
   return (
     <>
       {on("personal") ? <>
-        {T("full_name", only ? "الاسم باللغة العربية" : "الاسم الرسمي الكامل")}
-        {T("display_name", "الاسم المعروض", { hint: "يُملأ تلقائيًا بالاسم الأول والأخير" })}
-        <PickField label="الجنس" value={f["gender"] ?? ""} onChange={(v) => s("gender", v)} options={[{ value: "", label: "—" }, ...Object.entries(GENDER).map(([value, label]) => ({ value, label }))]} />
+        {T("full_name", only ? tr("wp9.516") : tr("wp9.517"))}
+        {T("display_name", tr("wp9.518"), { hint: tr("wp9.519") })}
+        <PickField label={tr("wp9.81")} value={f["gender"] ?? ""} onChange={(v) => s("gender", v)} options={[{ value: "", label: "—" }, ...Object.entries(GENDER).map(([value, label]) => ({ value, label }))]} />
         {sensitive ? <>
-          <DateField label="تاريخ الميلاد" value={f["birth_date"] ?? ""} onChange={(v) => s("birth_date", v)} />
-          <PickField label="الجنسية" value={f["nationality"] ?? ""} onChange={(v) => s("nationality", v)} options={[{ value: "", label: "—" }, ...nat.map((o) => ({ value: o, label: o })), ...(f["nationality"] && !nat.includes(f["nationality"]) ? [{ value: f["nationality"], label: f["nationality"] }] : [])]} />
-        </> : <Hint>الجنسية وتاريخ الميلاد تحتاج صلاحية «البيانات الحساسة».</Hint>}
+          <DateField label={tr("wp9.520")} value={f["birth_date"] ?? ""} onChange={(v) => s("birth_date", v)} />
+          <PickField label={tr("wp9.521")} value={f["nationality"] ?? ""} onChange={(v) => s("nationality", v)} options={[{ value: "", label: "—" }, ...nat.map((o) => ({ value: o, label: o })), ...(f["nationality"] && !nat.includes(f["nationality"]) ? [{ value: f["nationality"], label: f["nationality"] }] : [])]} />
+        </> : <Hint>{tr("wp9.1143")}</Hint>}
       </> : null}
-      {on("docs") ? (sensitive ? T("national_id", "رقم الهوية / الإقامة", { ltr: true, keyboardType: "number-pad" }) : <Hint>نوع الهوية ورقمها تحتاج صلاحية «البيانات الحساسة».</Hint>) : null}
+      {on("docs") ? (sensitive ? T("national_id", tr("wp9.522"), { ltr: true, keyboardType: "number-pad" }) : <Hint>{tr("wp9.1144")}</Hint>) : null}
       {on("job") ? <>
-        {withNo ? T("employee_no", "الرقم الوظيفي", { ltr: true, hint: "اتركه فارغًا ليُولَّد تلقائيًا" }) : null}
-        {T("job_title", "المسمى الوظيفي")}
-        <DateField label={only ? "تاريخ الالتحاق" : "تاريخ المباشرة"} value={f["hire_date"] ?? ""} onChange={(v) => s("hire_date", v)} />
+        {withNo ? T("employee_no", tr("wp9.140"), { ltr: true, hint: tr("wp9.523") }) : null}
+        {T("job_title", tr("wp9.471"))}
+        <DateField label={only ? tr("wp9.524") : tr("wp9.525")} value={f["hire_date"] ?? ""} onChange={(v) => s("hire_date", v)} />
       </> : null}
       {on("contact") ? <>
-        {T("phone", loginPhone ? "رقم الجوال المعتمد للدخول" : "الجوال", { ltr: true, keyboardType: "phone-pad", placeholder: "05xxxxxxxx" })}
-        {T("email", "البريد الإلكتروني", { ltr: true, keyboardType: "email-address", autoCapitalize: "none" })}
+        {T("phone", loginPhone ? tr("wp9.526") : tr("wp9.527"), { ltr: true, keyboardType: "phone-pad", placeholder: "05xxxxxxxx" })}
+        {T("email", tr("wp9.528"), { ltr: true, keyboardType: "email-address", autoCapitalize: "none" })}
       </> : null}
       {withStatus ? <>
-        <PickField label="الحالة" value={f["status"] ?? "active"} onChange={(v) => s("status", v)} options={Object.entries(STATUS).filter(([k]) => k !== "archived").map(([value, label]) => ({ value, label }))} />
-        {f["status"] === "ended" ? <DateField label="تاريخ انتهاء الخدمة" value={f["end_date"] ?? ""} onChange={(v) => s("end_date", v)} /> : null}
+        <PickField label={tr("wp9.242")} value={f["status"] ?? "active"} onChange={(v) => s("status", v)} options={Object.entries(STATUS).filter(([k]) => k !== "archived").map(([value, label]) => ({ value, label }))} />
+        {f["status"] === "ended" ? <DateField label={tr("wp9.482")} value={f["end_date"] ?? ""} onChange={(v) => s("end_date", v)} /> : null}
       </> : null}
     </>
   );
@@ -350,28 +351,28 @@ function ProfFields({ f, set, sensitive, org, self, only }: { f: Record<string, 
           if (x.kind === "check") return <Toggle key={x.key} label={x.label} value={f[x.key] === "yes"} onChange={(v) => set(x.key, v ? "yes" : "")} />;
           if (x.kind === "docdate") return (
             <React.Fragment key={x.key}>
-              <TextField label={x.label} value={off ? "" : f[x.key] ?? ""} onChangeText={(v) => set(x.key, v)} editable={!off} ltr placeholder={off ? "غير مطلوب" : "1447-05-10 أو 2027-01-31"} />
+              <TextField label={x.label} value={off ? "" : f[x.key] ?? ""} onChangeText={(v) => set(x.key, v)} editable={!off} ltr placeholder={off ? tr("wp9.529") : tr("wp9.530")} />
               {!off ? <DocDateButton label={x.label} value={f[x.key] ?? ""} cal={f[`${x.key}_cal`] ?? ""} onPick={(v, c) => { set(x.key, v); set(`${x.key}_cal`, c); }} /> : null}
-              <PickField label={`تقويم ${x.label}`} value={f[`${x.key}_cal`] ?? ""} onChange={(v) => set(`${x.key}_cal`, v)} options={[{ value: "", label: "تلقائي" }, { value: "hijri", label: "هجري" }, { value: "gregorian", label: "ميلادي" }]} />
+              <PickField label={tr("wp9.531", { p0: x.label })} value={f[`${x.key}_cal`] ?? ""} onChange={(v) => set(`${x.key}_cal`, v)} options={[{ value: "", label: tr("wp9.532") }, { value: "hijri", label: tr("wp9.533") }, { value: "gregorian", label: tr("wp9.35") }]} />
               {x.key === "passport_expiry" && passportDateErr(f) ? <Hint tone="danger">{passportDateErr(f)}</Hint> : null}
             </React.Fragment>
           );
           if (opts) return <PickField key={x.key} label={x.label} value={f[x.key] ?? ""} onChange={(v) => set(x.key, v)} options={[{ value: "", label: "—" }, ...opts.map((o) => ({ value: o, label: o })), ...(f[x.key] && !opts.includes(f[x.key]!) ? [{ value: f[x.key]!, label: f[x.key]! }] : [])]} />;
-          return <TextField key={x.key} label={x.label} value={off ? "" : f[x.key] ?? ""} onChangeText={(v) => set(x.key, v)} editable={!off} ltr={x.kind === "iban" || x.kind === "digits"} maxLength={x.max} placeholder={off ? "غير مطلوب" : undefined} />;
+          return <TextField key={x.key} label={x.label} value={off ? "" : f[x.key] ?? ""} onChangeText={(v) => set(x.key, v)} editable={!off} ltr={x.kind === "iban" || x.kind === "digits"} maxLength={x.max} placeholder={off ? tr("wp9.529") : undefined} />;
         };
         return (
           <React.Fragment key={g.key}>
             <Hint>{g.label}</Hint>
             {g.key === "docs" && sensitive ? <IdTypeFields f={f} set={set} /> : null}
             {g.key === "job" ? (
-              <PickField label="المسؤول المباشر" value={f["manager_id"] ?? ""} onChange={(v) => set("manager_id", v)} options={[
-                { value: "", label: "الموارد البشرية (افتراضي)" }, { value: OWNER_VAL, label: "مدير النظام (أي مالك، بدل الموارد البشرية)" },
-                ...(owners.data ?? []).filter((o) => !o.employee_id || o.employee_id !== self).map((o) => ({ value: o.employee_id ?? `${OWNER_ACC}${o.user_id}`, label: `حساب المالك: ${o.name}` })),
+              <PickField label={tr("wp9.172")} value={f["manager_id"] ?? ""} onChange={(v) => set("manager_id", v)} options={[
+                { value: "", label: tr("wp9.173") }, { value: OWNER_VAL, label: tr("wp9.534") },
+                ...(owners.data ?? []).filter((o) => !o.employee_id || o.employee_id !== self).map((o) => ({ value: o.employee_id ?? `${OWNER_ACC}${o.user_id}`, label: tr("wp9.535", { p0: o.name }) })),
                 ...(emps.data ?? []).filter((x) => x.id !== self && !ownerEmp.has(x.id)).map((x) => ({ value: x.id, label: `${x.display_name || x.full_name} — ${x.employee_no}` })),
               ]} />
             ) : null}
             {list.map(field)}
-            {hidden ? <Hint>بيانات هذا القسم الحساسة تحتاج صلاحية «البيانات الحساسة».</Hint> : null}
+            {hidden ? <Hint>{tr("wp9.1145")}</Hint> : null}
           </React.Fragment>
         );
       })}
@@ -383,19 +384,19 @@ function IdTypeFields({ f, set }: { f: Record<string, string>; set: (k: string, 
   const none = f["id_type"] === "none";
   return (
     <>
-      <PickField label="نوع الهوية" value={f["id_type"] ?? ""} onChange={(v) => { set("id_type", v); if (v === "none") set("id_version", ""); }} options={[{ value: "", label: "—" }, ...Object.entries(ID_TYPES).map(([value, label]) => ({ value, label }))]} />
-      <TextField label="رقم النسخة" value={f["id_version"] ?? ""} onChangeText={(v) => set("id_version", v)} ltr editable={!none} placeholder={none ? "لا يوجد" : undefined} />
-      {hasIqamaProfession(f["id_type"]) ? <TextField label="المهنة في الإقامة" value={f["iqama_profession"] ?? ""} onChangeText={(v) => set("iqama_profession", v)} maxLength={300} /> : null}
+      <PickField label={tr("wp9.536")} value={f["id_type"] ?? ""} onChange={(v) => { set("id_type", v); if (v === "none") set("id_version", ""); }} options={[{ value: "", label: "—" }, ...Object.entries(ID_TYPES).map(([value, label]) => ({ value, label }))]} />
+      <TextField label={tr("wp9.537")} value={f["id_version"] ?? ""} onChangeText={(v) => set("id_version", v)} ltr editable={!none} placeholder={none ? tr("wp9.538") : undefined} />
+      {hasIqamaProfession(f["id_type"]) ? <TextField label={tr("wp9.539")} value={f["iqama_profession"] ?? ""} onChangeText={(v) => set("iqama_profession", v)} maxLength={300} /> : null}
     </>
   );
 }
 
 const EMPTY = { employee_no: "", full_name: "", display_name: "", user_id: "", school_id: "", teacher_id: "", job_title: "", hire_date: "", phone: "", email: "", gender: "", national_id: "", nationality: "", birth_date: "" };
-const GROUP_TABS = [...HR_GROUPS.map((g) => g.label), "الحساب والصلاحيات", "المراجعة والتأكيد"];
+const GROUP_TABS = [...HR_GROUPS.map((g) => g.label), tr("wp9.492"), tr("wp9.540")];
 const CONFLICT: Record<string, string> = {
-  bad_id: "رقم الهوية/الإقامة غير صحيح (10 أرقام تبدأ بـ1 أو 2)", bad_phone: "رقم الجوال غير صحيح (05xxxxxxxx)",
-  hr_file: "رقم الهوية مسجل لملف موظف في المؤسسة", teacher: "رقم الهوية مسجل لسجل معلم", guardian: "رقم الهوية مسجل لولي أمر",
-  owner: "رقم الهوية مسجل لمالك مؤسسة", other_org: "رقم الهوية مسجل لموظف في مؤسسة أخرى", phone_used: "رقم الجوال مستخدم لحساب شخص آخر",
+  get bad_id() { return tr("wp9.541"); }, get bad_phone() { return tr("wp9.542"); },
+  get hr_file() { return tr("wp9.543"); }, get teacher() { return tr("wp9.544"); }, get guardian() { return tr("wp9.545"); },
+  get owner() { return tr("wp9.546"); }, get other_org() { return tr("wp9.547"); }, get phone_used() { return tr("wp9.548"); },
 };
 
 function AddEmployee({ org, m, onDone, onClose }: { org: string; m: HrMe; onDone: (id: string) => void; onClose: () => void }) {
@@ -420,18 +421,18 @@ function AddEmployee({ org, m, onDone, onClose }: { org: string; m: HrMe; onDone
   const pErr = err(() => { const r = profilePayload(px, sens); if (r.err) throw new Error(r.err); });
   const phoneErr = f.phone ? err(() => { const c = cleanValue(HR_FIELDS.find((x) => x.key === "phone")!, f.phone); if (c.err) throw new Error(c.err); }) : "";
   const missing: { t: number; msg: string }[] = [
-    ...(!f.full_name.trim() ? [{ t: 0, msg: "الاسم باللغة العربية" }] : []),
-    ...((px["name_en"] ?? "").length > NAME_EN_MAX ? [{ t: 0, msg: `الاسم بالإنجليزية لا يزيد عن ${NAME_EN_MAX} خانة` }] : []),
+    ...(!f.full_name.trim() ? [{ t: 0, msg: tr("wp9.516") }] : []),
+    ...((px["name_en"] ?? "").length > NAME_EN_MAX ? [{ t: 0, msg: tr("wp9.549", { p0: NAME_EN_MAX }) }] : []),
     ...(pErr ? [{ t: 1, msg: pErr }] : []),
-    ...(!f.school_id ? [{ t: 2, msg: "الفرع" }] : []),
+    ...(!f.school_id ? [{ t: 2, msg: tr("wp9.80") }] : []),
     ...(phoneErr ? [{ t: 4, msg: phoneErr }] : []),
     ...(mode === "new" && !noId ? [
-      ...(!m.caps.sensitive ? [{ t: 6, msg: "إنشاء حساب الدخول يحتاج صلاحية «البيانات الحساسة»" }] : []),
-      ...(m.caps.sensitive && !/^[12]\d{9}$/.test(f.national_id.replace(/\D/g, "")) ? [{ t: 1, msg: "رقم الهوية / الإقامة (10 أرقام تبدأ بـ1 أو 2)" }] : []),
-      ...(!localPhone(f.phone) ? [{ t: 4, msg: "رقم الجوال المعتمد للدخول (05xxxxxxxx)" }] : []),
-      ...(!base ? [{ t: 6, msg: "دور المستخدم" }] : []),
+      ...(!m.caps.sensitive ? [{ t: 6, msg: tr("wp9.550") }] : []),
+      ...(m.caps.sensitive && !/^[12]\d{9}$/.test(f.national_id.replace(/\D/g, "")) ? [{ t: 1, msg: tr("wp9.551") }] : []),
+      ...(!localPhone(f.phone) ? [{ t: 4, msg: tr("wp9.552") }] : []),
+      ...(!base ? [{ t: 6, msg: tr("wp9.553") }] : []),
     ] : []),
-    ...(mode === "new" && noId && central ? [{ t: 2, msg: "ملف الإدارة المركزية بلا هوية غير ممكن" }] : []),
+    ...(mode === "new" && noId && central ? [{ t: 2, msg: tr("wp9.554") }] : []),
   ];
   const nid = f.national_id.replace(/\D/g, "");
   const dup = useLoad(() => (tab === 7 && (f.employee_no.trim() || nid) ? hrDupCheck(org, f.employee_no.trim() || null, nid || null) : Promise.resolve(null)), [org, tab, f.employee_no, nid]);
@@ -446,7 +447,7 @@ function AddEmployee({ org, m, onDone, onClose }: { org: string; m: HrMe; onDone
       if (mode === "new" && !noId) {
         const p = Object.fromEntries(Object.entries({ ...f, user_id: "", teacher_id: "", school_id: central ? "" : f.school_id, ...(f.phone ? { phone: localPhone(f.phone) } : {}) }).filter(([, v]) => v !== "")) as Record<string, string>;
         const r = await hrCreateLogin(org, base, p, null);
-        if (r.conflicts?.length) { setConflicts(r.conflicts); throw new Error("لم يُنشأ شيء — توجد بيانات سابقة تحتاج مراجعة"); }
+        if (r.conflicts?.length) { setConflicts(r.conflicts); throw new Error(tr("wp9.555")); }
         id = r.employeeId ?? "";
         if (id) await hrProfileSave(org, id, ex.p, null);
         return;
@@ -455,18 +456,18 @@ function AddEmployee({ org, m, onDone, onClose }: { org: string; m: HrMe; onDone
       if (f.phone) b["phone"] = localPhone(f.phone);
       id = await hrEmployeeSave(org, null, b, null);
       await hrProfileSave(org, id, ex.p, null);
-    }, mode === "new" && !noId ? "أُنشئ ملف الموظف وحساب دخوله" : "أُضيف ملف الموظف");
+    }, mode === "new" && !noId ? tr("wp9.556") : tr("wp9.557"));
     if (ok && id) onDone(id);
   };
   const pickAccount = (uid: string) => {
     const a = cand.data?.accounts.find((x) => x.user_id === uid);
     const t = (cand.data?.teachers ?? []).find((x) => x.user_id === uid);
     const sch = t?.school_id ?? a?.schools?.find((s) => schools.some((x) => x.id === s.id))?.id ?? f.school_id;
-    setF((x) => ({ ...x, user_id: uid, full_name: a?.name && a.name !== "—" ? a.name : x.full_name, school_id: sch, teacher_id: t && t.school_id === sch ? t.teacher_id : "", job_title: x.job_title || (t ? (t.specialization ? `معلم ${t.specialization}` : "معلم") : "") }));
+    setF((x) => ({ ...x, user_id: uid, full_name: a?.name && a.name !== "—" ? a.name : x.full_name, school_id: sch, teacher_id: t && t.school_id === sch ? t.teacher_id : "", job_title: x.job_title || (t ? (t.specialization ? tr("wp9.558", { p0: t.specialization }) : tr("wp9.559")) : "") }));
   };
   const pickTeacher = (tid: string) => {
     const t = (cand.data?.teachers ?? []).find((x) => x.teacher_id === tid);
-    setF((x) => ({ ...x, teacher_id: tid, ...(t ? { school_id: t.school_id, full_name: x.full_name || t.name, job_title: x.job_title || (t.specialization ? `معلم ${t.specialization}` : "معلم"), ...(t.user_id ? { user_id: t.user_id } : {}) } : {}) }));
+    setF((x) => ({ ...x, teacher_id: tid, ...(t ? { school_id: t.school_id, full_name: x.full_name || t.name, job_title: x.job_title || (t.specialization ? tr("wp9.558", { p0: t.specialization }) : tr("wp9.559")), ...(t.user_id ? { user_id: t.user_id } : {}) } : {}) }));
   };
   if (cand.loading && !cand.data) return <DataState loading />;
   if (cand.error) return <DataState error onRetry={cand.reload} />;
@@ -475,14 +476,14 @@ function AddEmployee({ org, m, onDone, onClose }: { org: string; m: HrMe; onDone
   return (
     <>
       {node}
-      <SChips label="أقسام بيانات الموظف" value={String(tab)} onChange={(v) => setTab(Number(v))} items={GROUP_TABS.map((t, i) => ({ key: String(i), label: `${i + 1}. ${t}`, count: missing.filter((x) => x.t === i).length }))} />
+      <SChips label={tr("wp9.560")} value={String(tab)} onChange={(v) => setTab(Number(v))} items={GROUP_TABS.map((t, i) => ({ key: String(i), label: `${i + 1}. ${t}`, count: missing.filter((x) => x.t === i).length }))} />
       <FormCard title={GROUP_TABS[tab]!}>
         {tab === 0 ? <><BaseFields only="personal" f={f} set={set} sensitive={sens} /><ProfFields only="personal" f={px} set={setP} sensitive={sens} org={org} /></> : null}
         {tab === 1 ? <><BaseFields only="docs" f={f} set={set} sensitive={sens} /><ProfFields only="docs" f={px} set={setP} sensitive={sens} org={org} /></> : null}
         {tab === 2 ? (
           <>
-            <PickField label="الفرع" value={f.school_id} onChange={(v) => { setF((x) => ({ ...x, school_id: v, teacher_id: "" })); setBase(""); }} placeholder="اختر الفرع" options={[...schools.map((s) => ({ value: s.id, label: s.name })), ...(m.owner && mode === "new" ? [{ value: CENTRAL, label: "الإدارة المركزية (بلا مدرسة)" }] : [])]} />
-            {central ? <Hint>للإدارة المركزية دور «مدير إدارة الموارد البشرية» فقط.</Hint> : null}
+            <PickField label={tr("wp9.80")} value={f.school_id} onChange={(v) => { setF((x) => ({ ...x, school_id: v, teacher_id: "" })); setBase(""); }} placeholder={tr("wp9.66")} options={[...schools.map((s) => ({ value: s.id, label: s.name })), ...(m.owner && mode === "new" ? [{ value: CENTRAL, label: tr("wp9.166") }] : [])]} />
+            {central ? <Hint>{tr("wp9.1146")}</Hint> : null}
             <BaseFields only="job" withNo f={f} set={set} sensitive={sens} />
             <ProfFields only="job" f={px} set={setP} sensitive={sens} org={org} />
           </>
@@ -492,58 +493,58 @@ function AddEmployee({ org, m, onDone, onClose }: { org: string; m: HrMe; onDone
         {tab === 5 ? <ProfFields only="pay" f={px} set={setP} sensitive={sens} org={org} /> : null}
         {tab === 6 ? (
           <>
-            <PickField label="نوع الحساب" value={mode} onChange={(v) => { setMode(v as "new" | "link"); setConflicts([]); setBase(""); setF((x) => ({ ...x, user_id: "", teacher_id: "", school_id: v === "link" && x.school_id === CENTRAL ? "" : x.school_id })); }} options={[{ value: "new", label: "إنشاء حساب جديد للموظف" }, { value: "link", label: "ربط بحساب موجود" }]} />
-            <Hint>{mode === "new" ? "يدخل الموظف برقم الهوية أو الإقامة ثم رمز يصل إلى جواله المعتمد." : "لموظف لديه حساب دخول في المؤسسة من قبل، أو حفظ الملف بلا حساب."}</Hint>
+            <PickField label={tr("wp9.561")} value={mode} onChange={(v) => { setMode(v as "new" | "link"); setConflicts([]); setBase(""); setF((x) => ({ ...x, user_id: "", teacher_id: "", school_id: v === "link" && x.school_id === CENTRAL ? "" : x.school_id })); }} options={[{ value: "new", label: tr("wp9.562") }, { value: "link", label: tr("wp9.563") }]} />
+            <Hint>{mode === "new" ? tr("wp9.564") : tr("wp9.565")}</Hint>
             {mode === "new" ? (
               <>
-                {!sens ? <Hint tone="warn">إنشاء حساب الدخول يحتاج إدخال رقم الهوية، وهو صلاحية «البيانات الحساسة» غير المتاحة لك.</Hint> : null}
-                {noId ? <Hint tone="warn">نوع الهوية «لا يوجد»: لا يمكن إنشاء حساب دخول الآن، ويُحفظ ملف الموظف بلا حساب.</Hint> : null}
-                <PickField label="دور المستخدم" value={base} placeholder={f.school_id ? "اختر الدور" : "اختر الفرع أولًا (البيانات الوظيفية)"} onChange={(v) => { setBase(v); if (!f.job_title) set("job_title", roleLabel(v)); }} options={(roles.data ?? []).map((r) => ({ value: r, label: roleLabel(r) }))} />
-                <Hint>تظهر الأدوار التي يحق لك منحها فقط. لا تُمنح صلاحيات الموارد البشرية تلقائيًا.</Hint>
+                {!sens ? <Hint tone="warn">{tr("wp9.1147")}</Hint> : null}
+                {noId ? <Hint tone="warn">{tr("wp9.1148")}</Hint> : null}
+                <PickField label={tr("wp9.553")} value={base} placeholder={f.school_id ? tr("wp9.176") : tr("wp9.566")} onChange={(v) => { setBase(v); if (!f.job_title) set("job_title", roleLabel(v)); }} options={(roles.data ?? []).map((r) => ({ value: r, label: roleLabel(r) }))} />
+                <Hint>{tr("wp9.1149")}</Hint>
               </>
             ) : null}
-            {mode === "link" ? <><PickField label="الحساب الموجود" value={f.user_id} onChange={(v) => (v ? pickAccount(v) : set("user_id", ""))} options={[{ value: "", label: "بلا حساب دخول" }, ...(cand.data?.accounts ?? []).map((a) => ({ value: a.user_id, label: `${a.name} — ${(a.schools ?? []).map((s) => s.name).join("، ")}` }))]} />
-            <PickField label="ربط بسجل معلم موجود في الفرع (اختياري)" value={f.teacher_id} onChange={(v) => (v ? pickTeacher(v) : set("teacher_id", ""))} options={[{ value: "", label: "ليس معلمًا / لا ربط" }, ...teachers.map((t) => ({ value: t.teacher_id, label: `${t.name}${t.specialization ? ` — ${t.specialization}` : ""}${t.user_id ? " (له حساب)" : ""}` }))]} />
+            {mode === "link" ? <><PickField label={tr("wp9.567")} value={f.user_id} onChange={(v) => (v ? pickAccount(v) : set("user_id", ""))} options={[{ value: "", label: tr("wp9.568") }, ...(cand.data?.accounts ?? []).map((a) => ({ value: a.user_id, label: tr("wp9.508", { p0: a.name, p1: (a.schools ?? []).map((s) => s.name).join(tr("wp9.144")) }) }))]} />
+            <PickField label={tr("wp9.569")} value={f.teacher_id} onChange={(v) => (v ? pickTeacher(v) : set("teacher_id", ""))} options={[{ value: "", label: tr("wp9.570") }, ...teachers.map((t) => ({ value: t.teacher_id, label: tr("wp9.146", { p0: t.name, p1: t.specialization ? ` — ${t.specialization}` : "", p2: t.user_id ? tr("wp9.1230") : "" }) }))]} />
             </> : null}
-            {mode === "link" ? <Hint>يبقى الملف الأكاديمي للمعلم كما هو؛ الربط يضيف الملف الوظيفي فقط.</Hint> : null}
+            {mode === "link" ? <Hint>{tr("wp9.1150")}</Hint> : null}
           </>
         ) : null}
         {tab === 7 ? (
           <>
-            <Line k="الاسم باللغة العربية" v={f.full_name} />
-            <Line k="الاسم باللغة الإنجليزية" v={px["name_en"]} />
-            <Line k="الفرع" v={schoolName} />
-            <Line k="المسمى الوظيفي" v={f.job_title} />
-            <Line k="الرقم الوظيفي" v={f.employee_no || "يُولَّد تلقائيًا"} />
-            <Line k="تاريخ الالتحاق" v={f.hire_date} />
-            <Line k="نوع الحساب" v={mode === "new" ? (noId ? "بلا حساب (لا توجد هوية)" : "إنشاء حساب جديد") : f.user_id ? `ربط بحساب: ${accName ?? ""}` : "بلا حساب دخول"} />
-            {mode === "new" && !noId ? <><Line k="دور المستخدم" v={base ? roleLabel(base) : ""} /><Line k="الجوال المعتمد" v={ltr(localPhone(f.phone))} /></> : null}
-            <Hint>التحقق من اكتمال الحقول الإلزامية</Hint>
-            {missing.length ? missing.map((x, i) => <Hint key={i} tone="danger">• {x.msg} — {GROUP_TABS[x.t]}</Hint>) : <Hint>الحقول الإلزامية مكتملة.</Hint>}
-            <Hint>التحقق من عدم تكرار الرقم الوظيفي أو رقم الهوية</Hint>
-            {!f.employee_no.trim() && !nid ? <Hint>لا يوجد رقم وظيفي أو رقم هوية للتحقق (الرقم الوظيفي يُولَّد تلقائيًا).</Hint>
-              : dup.loading ? <Hint>جارٍ التحقق…</Hint> : dup.error ? <Hint tone="danger">تعذّر التحقق</Hint> : (
+            <Line k={tr("wp9.516")} v={f.full_name} />
+            <Line k={tr("wp9.571")} v={px["name_en"]} />
+            <Line k={tr("wp9.80")} v={schoolName} />
+            <Line k={tr("wp9.471")} v={f.job_title} />
+            <Line k={tr("wp9.140")} v={f.employee_no || tr("wp9.572")} />
+            <Line k={tr("wp9.524")} v={f.hire_date} />
+            <Line k={tr("wp9.561")} v={mode === "new" ? (noId ? tr("wp9.573") : tr("wp9.574")) : f.user_id ? tr("wp9.575", { p0: accName ?? "" }) : tr("wp9.568")} />
+            {mode === "new" && !noId ? <><Line k={tr("wp9.553")} v={base ? roleLabel(base) : ""} /><Line k={tr("wp9.576")} v={ltr(localPhone(f.phone))} /></> : null}
+            <Hint>{tr("wp9.1151")}</Hint>
+            {missing.length ? missing.map((x, i) => <Hint key={i} tone="danger">• {x.msg} — {GROUP_TABS[x.t]}</Hint>) : <Hint>{tr("wp9.1152")}</Hint>}
+            <Hint>{tr("wp9.1153")}</Hint>
+            {!f.employee_no.trim() && !nid ? <Hint>{tr("wp9.1154")}</Hint>
+              : dup.loading ? <Hint>{tr("wp9.1155")}</Hint> : dup.error ? <Hint tone="danger">{tr("wp9.1156")}</Hint> : (
                 <>
-                  {f.employee_no.trim() ? (dup.data?.no_used ? <StaffActions><Hint tone="danger">الرقم الوظيفي مستخدم لموظف آخر</Hint><Button title="فتح الملف الموجود" variant="ghost" onPress={() => onDone(dup.data!.no_emp!)} /></StaffActions> : <Hint>الرقم الوظيفي غير مكرر.</Hint>) : null}
-                  {nid ? (dup.data?.nid_used ? <StaffActions><Hint tone="danger">رقم الهوية مسجل لموظف آخر في المؤسسة</Hint><Button title="فتح الملف الموجود" variant="ghost" onPress={() => onDone(dup.data!.nid_emp!)} /></StaffActions> : <Hint>رقم الهوية غير مكرر في المؤسسة.</Hint>) : null}
+                  {f.employee_no.trim() ? (dup.data?.no_used ? <StaffActions><Hint tone="danger">{tr("wp9.1157")}</Hint><Button title={tr("wp9.577")} variant="ghost" onPress={() => onDone(dup.data!.no_emp!)} /></StaffActions> : <Hint>{tr("wp9.1158")}</Hint>) : null}
+                  {nid ? (dup.data?.nid_used ? <StaffActions><Hint tone="danger">{tr("wp9.1159")}</Hint><Button title={tr("wp9.577")} variant="ghost" onPress={() => onDone(dup.data!.nid_emp!)} /></StaffActions> : <Hint>{tr("wp9.1160")}</Hint>) : null}
                 </>
               )}
           </>
         ) : null}
         {conflicts.length > 0 ? (
           <>
-            <Hint tone="danger">لم يُنشأ شيء — توجد بيانات سابقة تحتاج مراجعة:</Hint>
+            <Hint tone="danger">{tr("wp9.1161")}</Hint>
             {conflicts.map((c, i) => (
-              <StaffActions key={i}><Hint tone="danger">• {CONFLICT[c.kind] ?? c.kind}</Hint>{c.employee_id ? <Button title="فتح الملف الموجود" variant="ghost" onPress={() => onDone(c.employee_id!)} /> : null}</StaffActions>
+              <StaffActions key={i}><Hint tone="danger">• {CONFLICT[c.kind] ?? c.kind}</Hint>{c.employee_id ? <Button title={tr("wp9.577")} variant="ghost" onPress={() => onDone(c.employee_id!)} /> : null}</StaffActions>
             ))}
-            <Hint>لا يُدمج أو يُستبدل أي سجل تلقائيًا. إن كان الشخص نفسه ولديه حساب، اختر «ربط بحساب موجود» في تبويب الحساب والصلاحيات.</Hint>
+            <Hint>{tr("wp9.1162")}</Hint>
           </>
         ) : null}
       </FormCard>
       <StaffActions>
-        {tab > 0 ? <Button title="السابق" variant="secondary" onPress={() => setTab(tab - 1)} /> : null}
-        {tab < 7 ? <Button title="التالي" onPress={() => setTab(tab + 1)} /> : <Button title={busy ? "…" : mode === "new" && !noId ? "حفظ بيانات الموظف وإنشاء الحساب" : "حفظ بيانات الموظف"} disabled={!ready || busy} onPress={submit} />}
-        <Button title="إلغاء" variant="ghost" onPress={onClose} />
+        {tab > 0 ? <Button title={tr("wp9.578")} variant="secondary" onPress={() => setTab(tab - 1)} /> : null}
+        {tab < 7 ? <Button title={tr("wp9.579")} onPress={() => setTab(tab + 1)} /> : <Button title={busy ? "…" : mode === "new" && !noId ? tr("wp9.580") : tr("wp9.581")} disabled={!ready || busy} onPress={submit} />}
+        <Button title={tr("wp9.217")} variant="ghost" onPress={onClose} />
       </StaffActions>
     </>
   );
@@ -563,13 +564,13 @@ function PrintDialog({ org, ids, orgName }: { org: string; ids: string[]; orgNam
   return (
     <>
       {node}
-      <FormCard title={`معاينة طباعة بيانات الموظف${ids.length > 1 ? "ين" : ""}`} hint="كل موظف يبدأ في صفحة جديدة بنفس ترتيب أقسام «إضافة موظف». البيانات الحساسة تظهر حسب صلاحيتك، ولا تُطبع كلمات المرور.">
-        <Hint>{items.length} موظف جاهز للطباعة</Hint>
-        {q.data.refused ? <Hint tone="warn">استُبعد {q.data.refused} خارج صلاحية الطباعة أو نطاق فرعك</Hint> : null}
+      <FormCard title={tr("wp9.582", { p0: ids.length > 1 ? tr("wp9.1231") : "" })} hint={tr("wp9.583")}>
+        <Hint>{items.length} {tr("wp9.1163")}</Hint>
+        {q.data.refused ? <Hint tone="warn">{tr("wp9.1164", { p0: q.data.refused })}</Hint> : null}
         {pages.map((p) => (
-          <StaffRow key={p.no} icon={IdCard} title={p.name} lines={[ltr(p.no), `${p.secs.length} أقسام`]} />
+          <StaffRow key={p.no} icon={IdCard} title={p.name} lines={[ltr(p.no), tr("wp9.584", { p0: p.secs.length })]} />
         ))}
-        <StaffActions><Button title={busy ? "…" : "طباعة"} disabled={!items.length || busy} onPress={() => run(() => Print.printAsync({ html: sheetHtml(pages, { org: orgName }) }), "أُرسل للطباعة")} /></StaffActions>
+        <StaffActions><Button title={busy ? "…" : tr("wp9.585")} disabled={!items.length || busy} onPress={() => run(() => Print.printAsync({ html: sheetHtml(pages, { org: orgName }) }), tr("wp9.586"))} /></StaffActions>
       </FormCard>
     </>
   );
