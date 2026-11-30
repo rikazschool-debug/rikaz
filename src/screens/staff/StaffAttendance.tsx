@@ -12,8 +12,9 @@ import { LessonsTab } from "./attendance/LessonsTab";
 import { RecordsTab } from "./attendance/RecordsTab";
 import { SettingsTab } from "./attendance/SettingsTab";
 import { TodayTab } from "./attendance/TodayTab";
+import { t, useT } from "../../i18n";
 
-const LABEL: Record<AttTab, string> = { today: "اليوم", records: "السجلات", followup: "المتابعة", cards: "البطاقات", lessons: "حضور الحصص", settings: "الإعدادات", compare: "مقارنة الفروع" };
+const LABEL: Record<AttTab, string> = { get today() { return t("attTab.today"); }, get records() { return t("attTab.records"); }, get followup() { return t("attTab.followup"); }, get cards() { return t("attTab.cards"); }, get lessons() { return t("attTab.lessons"); }, get settings() { return t("attTab.settings"); }, get compare() { return t("attTab.compare"); } };
 
 /**
  * المواظبة (الكادر الإداري). مصدر الويب: routes/_authenticated/app/attendance.tsx + components/attendance/{staff,lessons,calls-settings,tick-status}.tsx + lib/roles.ts (attTabsWith).
@@ -21,6 +22,7 @@ const LABEL: Record<AttTab, string> = { today: "اليوم", records: "السج�
  */
 export const StaffAttendance: React.FC<{ onBack: () => void }> = ({ onBack }) => {
   const { active, perms } = useAuth();
+  const tr = useT();
   const cap = useStaffCan();
   const role = active?.role ?? "principal";
   const tabs = attTabsWith(role, perms);
@@ -30,10 +32,10 @@ export const StaffAttendance: React.FC<{ onBack: () => void }> = ({ onBack }) =>
   const gate = attGateOpen(role, perms);
   const list: AttTab[] = tabs.length ? tabs : ["today"];
   return (
-    <SSubPage title="المواظبة" subtitle="الحضور والغياب والمتابعة" onBack={onBack}>
+    <SSubPage title={tr("attPage.title")} subtitle={tr("attPage.subtitle")} onBack={onBack}>
       <View style={{ gap: 14 }}>
-        {list.length > 1 ? <SChips label="أقسام المواظبة" value={tab} onChange={setTab} items={list.map((k) => ({ key: k, label: LABEL[k] }))} /> : null}
-        {!tabs.length ? <Notice tone="info">لا تملك صلاحية في أقسام المواظبة.</Notice> : null}
+        {list.length > 1 ? <SChips label={tr("attPage.sections")} value={tab} onChange={setTab} items={list.map((k) => ({ key: k, label: LABEL[k] }))} /> : null}
+        {!tabs.length ? <Notice tone="info">{tr("attPage.noPerm")}</Notice> : null}
         {tab === "today" ? <TodayTab school={school} canApprove={cap.approveAttendance} /> : null}
         {tab === "records" ? <RecordsTab school={school} canCorrect={gate} /> : null}
         {tab === "followup" ? <FollowupTab school={school} /> : null}
