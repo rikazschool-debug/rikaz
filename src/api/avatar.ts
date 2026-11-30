@@ -12,6 +12,20 @@ export async function fetchMyAvatar(schoolId: string | null | undefined): Promis
   return { path, url: data?.signedUrl ?? null };
 }
 
+/** رابط موقّع لصورة طرف آخر في محادثة (avatar_path القادم من my_conversations). يفشل بأمان: أي خطأ أو رفض من التخزين = بلا صورة، وتبقى الحروف الاحتياطية. */
+const peerCache = new Map<string, { url: string | null; exp: number }>();
+export async function fetchPeerAvatarUrl(path: string): Promise<string | null> {
+  const hit = peerCache.get(path);
+  if (hit && hit.exp > Date.now()) return hit.url;
+  let url: string | null = null;
+  try {
+    const { data, error } = await supabase.storage.from(BUCKET).createSignedUrl(path, 3600);
+    url = error ? null : data?.signedUrl ?? null;
+  } catch { url = null; }
+  peerCache.set(path, { url, exp: Date.now() + 55 * 60 * 1000 });
+  return url;
+}
+
 /** رفع صورة جديدة لمسار المستخدم نفسه ثم set_my_avatar وحذف القديمة (كما في الويب). */
 export async function uploadMyAvatar(file: { uri: string; mime: string }, oldPath: string | null): Promise<void> {
   const { data: u } = await supabase.auth.getUser();

@@ -6,7 +6,7 @@ import { lastSeenText, usePresenceMyConvs } from "../../hooks/usePresence";
 import { ScaledTextInput } from "../../components/Scaled";
 import { useStaffAsk } from "../../components/staff/StaffKit";
 import React, { useEffect, useRef, useState } from "react";
-import { Pressable, StyleSheet, TextInput, View } from "react-native";
+import { Image, Pressable, StyleSheet, TextInput, View, type StyleProp, type TextStyle } from "react-native";
 import { Briefcase, Check, Home, MessageCircle, MoreVertical, Pencil, Pin, Plus, Search, Send, Users, X } from "../../lib/icons"
 import { AppText, Button, Notice, TextField } from "../../components/ui";
 import { Chips, DataState, Panel, Pill, SubScreen } from "../../components/StudentKit";
@@ -18,6 +18,7 @@ import {
   markConversationRead, newKey, sendMessage, fetchChatLimits, uploadChatFile, uploadVoice, type ChatLimits, startFamilyConversation, startStudentConversation, fetchTeacherStudents, fetchFamilyContacts, fetchStaffDirectory, startDirectConversation, myUserId, type Contact, type Conversation, type Message,
 } from "../../api/family";
 import { reportMessage } from "../../api/family";
+import { fetchPeerAvatarUrl } from "../../api/avatar";
 import { classGroupSuccessor, coSenderLabels, deleteMessage, editMessage, pinMessage, setMemberPrefs, csCommMe, csStartConversation, startXbranchConversation, xbGet, peoplePick, peoplePickByIds, type Row } from "../../api/staff-comm";
 import { AttachBar, MessageFiles, PendingList, VoiceRecorder, type PickedFile, type VoiceClip } from "./ChatMedia";
 import { useAuth } from "../../hooks/useAuth";
@@ -29,6 +30,23 @@ type Role = "student" | "guardian";
 
 /** ألوان هادئة متناوبة لأيقونات الأسماء في القائمة. */
 const AVATAR_TINTS = [{ bg: "#E8F5F1", fg: "#0F5145" }, { bg: "#E0ECFF", fg: "#1E3A8A" }, { bg: "#FEF3C7", fg: "#B45309" }, { bg: "#EDE9FE", fg: "#5B21B6" }];
+
+/** صورة الطرف الآخر: تظهر عندما يعيد الخادم avatar_path وينجح توقيعه، وإلا حرف الاسم (خادم قديم أو رفض التخزين). */
+const PeerAvatar: React.FC<{ path: string | null | undefined; title: string | null | undefined; size: number; tint: { bg: string; fg: string }; strip?: boolean; weight?: "bold" | "extrabold"; textStyle?: StyleProp<TextStyle> }> = ({ path, title, size, tint, strip, weight, textStyle }) => {
+  const [url, setUrl] = useState<string | null>(null);
+  const [broken, setBroken] = useState(false);
+  useEffect(() => {
+    setUrl(null); setBroken(false);
+    if (!path) return;
+    let live = true;
+    fetchPeerAvatarUrl(path).then((u) => { if (live && u) setUrl(u); }).catch(() => undefined);
+    return () => { live = false; };
+  }, [path]);
+  if (url && !broken) return <Image source={{ uri: url }} onError={() => setBroken(true)} style={{ width: size, height: size, borderRadius: size / 2 }} resizeMode="cover" accessibilityLabel="الصورة الشخصية" />;
+  const t = String(title ?? "؟");
+  const initial = (strip ? t.replace(/^أ\.\s*/, "") : t).trim().charAt(0) || "؟";
+  return <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: tint.bg, alignItems: "center", justifyContent: "center" }}><AppText weight={weight ?? "bold"} color={tint.fg} style={textStyle}>{initial}</AppText></View>;
+};
 
 /** قائمة المحادثات (الوارد/الأرشيف) مع زر محادثة جديدة. */
 export const ConversationList: React.FC<{ role: Role | "teacher"; onOpen: (c: Conversation) => void; onNew?: () => void }> = ({ role, onOpen, onNew }) => {
@@ -53,7 +71,7 @@ export const ConversationList: React.FC<{ role: Role | "teacher"; onOpen: (c: Co
           {rows.map((c, i) => (
             <Pressable key={c.id} onPress={() => onOpen(c)} accessibilityRole="button" accessibilityLabel={`${c.title ?? ""}${c.unread ? `، ${c.unread} غير مقروءة` : ""}`} style={({ pressed }) => [styles.conv, i > 0 && styles.border, pressed && { backgroundColor: COLORS.muted }]}>
               <View>
-              <View style={[styles.avatar, { backgroundColor: AVATAR_TINTS[i % AVATAR_TINTS.length]!.bg }]}><AppText weight="bold" color={AVATAR_TINTS[i % AVATAR_TINTS.length]!.fg}>{String(c.title ?? "؟").trim().charAt(0)}</AppText></View>
+                <PeerAvatar path={c.avatar_path} title={c.title} size={42} tint={AVATAR_TINTS[i % AVATAR_TINTS.length]!} />
                 {pres.get(c.id) ? <View accessibilityLabel={pres.get(c.id)!.online ? "متصل" : "غير متصل"} style={[styles.pdot, { backgroundColor: pres.get(c.id)!.online ? "#18A058" : "#B7C4BF" }]} /> : null}
               </View>
               <View style={styles.flex}>
@@ -230,7 +248,7 @@ export const Thread: React.FC<{ conv: Conversation; onBack: () => void; preview?
         const c = await ask.choose("خيارات المحادثة", opts.map((o) => o.label));
         await opts.find((o) => o.label === c)?.run();
       })(); }} accessibilityRole="button" accessibilityLabel="خيارات المحادثة" hitSlop={10} style={{ width: 46, height: 46, borderRadius: 16, backgroundColor: "#E8F3EE", alignItems: "center", justifyContent: "center" }}><MoreVertical size={20} color="#0F2A25" /></Pressable>}
-      leading={<View style={[styles.hAvatar, { backgroundColor: "#DDF1EB" }]}><AppText weight="extrabold" color="#0F5145" style={styles.hInitial}>{String(conv.title ?? "؟").replace(/^أ\.\s*/, "").trim().charAt(0)}</AppText></View>}>
+      leading={<PeerAvatar path={conv.avatar_path} title={conv.title} size={46} tint={{ bg: "#DDF1EB", fg: "#0F5145" }} strip weight="extrabold" textStyle={styles.hInitial} />}>
       <DataState loading={!rows && !error} error={error} empty={!!rows && !rows.length} emptyTitle="لا رسائل بعد" emptyHint={readOnly ? undefined : "اكتب رسالتك الأولى بالأسفل."} onRetry={load}>
         <View style={styles.gap}>
           {topSlot}

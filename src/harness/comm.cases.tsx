@@ -19,11 +19,17 @@ import { GroupPanel } from "../screens/staff/comm/GroupPanel";
 import { StaffChatSettings } from "../screens/staff/comm/StaffChatSettings";
 import { StaffHub, StaffNotice, Composer } from "../screens/staff/comm/StaffHub";
 import { ClassGroupRoom } from "../screens/staff/comm/ClassGroupRoom";
-import { TeacherNewChat } from "../screens/shared/Conversations";
+import { ConversationList, TeacherNewChat, Thread } from "../screens/shared/Conversations";
 import { SSubPage } from "../components/student/SKit";
 
 const noop = () => undefined;
 (supabase.auth as unknown as { getUser: unknown }).getUser = async () => ({ data: { user: { id: "u1" } }, error: null });
+// avatars bucket: sign "ok/" paths with an inline image, deny the rest (fallback path). Other buckets keep their real behavior.
+const AVATAR_URI = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAIAAABt+uBvAAABfklEQVR42u3bQQ7CMAxEUbA4DhLcB47HgZDgQCxZQAEVz9iJvpdIUPd1UtQk3R5Otw21XAEBQAABBBBAAAEEEAUQQAABBBBAAAFEPWvXpI/rZf/64fF8L29sWzvl+tallVQZ0I805Uwxis7qbw2WoJSTdEYphtMxR4m/+TZAuZfdFqIYUcdpxBBrAKS71IYQkSCAmgOpR4H690kQQAABBBBAAC2Weu5G/fskCKD+QLpRYJh7JUE9gBSX2jN170tQ7vnYFjYYYp2Asi67c12sZul59SSOf/W5ZoitO8+StXl2d/QG+izF/iD+xQACCCAKIIAAAggggCat+nc1vj6v1j6RMR/UCShxs5NNygQk2gdmYJIDGTaiSplidB31UWJ0HfWxYgId6RHz70Elr73pbkkxmU56DzxqGIE6xCe9k5hPJ7efmFInsSvuQXqgnvHJ6o0EiYE6xyelQxIEEEB9gfrfgP7vkwQBBBBAAAEEEEAAragOO+HVfZIggACS1gNkAoCx5ICrBAAAAABJRU5ErkJggg==";
+const realFrom = supabase.storage.from.bind(supabase.storage);
+(supabase.storage as unknown as { from: unknown }).from = (bucket: string) => bucket === "avatars"
+  ? { createSignedUrl: async (path: string) => path.startsWith("ok/") ? { data: { signedUrl: AVATAR_URI }, error: null } : { data: null, error: new Error("denied") } }
+  : realFrom(bucket);
 let CASE = "";
 const P = (n: number, t: string) => ({ user_id: `p${n}`, full_name: t, roles: ["teacher"], school_id: "1", school_name: "مدرسة الاختبار", dept_name: "الرياضيات", job_title: null });
 const GROUP = { id: "g1", title: "لجنة الاختبارات", description: "تنسيق جداول الاختبارات", group_type: "committee", membership_mode: "manual", post_policy: "all", history_policy: "from_join", allow_attachments: true, status: "active", expires_at: null, school_id: "1", org_id: "o", updated_at: "2026-11-20T00:00:00Z", departments: null, created_at: "2026-11-01T00:00:00Z" };
@@ -77,6 +83,17 @@ D["k-newchat"] = { rpc: {
   people_pick: [{ user_id: "x1", full_name: "ماجد السبيعي", roles: ["vice_principal"], school_id: "2", school_name: "مدرسة الفرع الثاني", dept_name: null }],
 } };
 D["k-newchat2"] = D["k-newchat"]!;
+D["k-list"] = { rpc: { my_conversations: [
+  { id: "v1", kind: "family", title: "أ. نورة العتيبي", avatar_path: "ok/avatar.png", unread: 2, last_at: "2026-11-30T05:12:00Z", last_body: "شكرًا جزيلًا أستاذ", status: "active", counterpart: "ولي الأمر", student_name: "سارة" },
+  { id: "v2", kind: "direct", title: "فيصل الحربي", avatar_path: "missing/avatar.png", last_at: "2026-11-29T06:12:00Z", last_body: "تم الإرسال", status: "active" },
+  { id: "v3", kind: "family", title: "أ. سلمان الدوسري", last_at: "2026-11-28T06:12:00Z", last_body: "أرجو مراجعة الواجب", status: "active", counterpart: "ولي الأمر", student_name: "محمد" },
+  { id: "v4", kind: "group", group_type: "committee", title: "لجنة الاختبارات", unread: 3, last_at: "2026-11-27T06:12:00Z", last_body: "تم اعتماد الجدول", status: "active" }] } };
+const THREAD_CONVS: Record<string, Record<string, unknown>> = {
+  "k-thread": { id: "v1", kind: "family", title: "أ. نورة العتيبي", avatar_path: "ok/avatar.png", status: "active", allow_replies: true, allow_attachments: true, counterpart: "ولي الأمر", student_name: "سارة العتيبي" },
+  "k-thread-old": { id: "v2", kind: "family", title: "أ. سلمان الدوسري", status: "active", allow_replies: true, allow_attachments: true, counterpart: "ولي الأمر", student_name: "محمد الدوسري" },
+};
+D["k-thread"] = { rpc: { conv_messages: [KM("t1", 1, "السلام عليكم أستاذ، متى موعد تسليم البحث؟"), KM("t2", 2, "وعليكم السلام ورحمة الله، الخميس القادم إن شاء الله.", { mine: true, sender_name: "عبدالله الراشد" })] } };
+D["k-thread-old"] = D["k-thread"]!;
 const J = (v: unknown) => new Response(JSON.stringify(v ?? null), { status: 200, headers: { "content-type": "application/json" } });
 const realFetch = globalThis.fetch;
 globalThis.fetch = ((input: RequestInfo | URL, init?: RequestInit) => {
@@ -118,6 +135,8 @@ const Screen: React.FC<{ name: string }> = ({ name }) => {
     case "c-comp": case "c-comp2": return auth(<Composer org="o" k={SCOPE} id={null} onBack={noop} onClose={noop} init={name === "c-comp2" ? { title: "دعوة لحضور لقاء الأولياء", body: "ندعوكم لحضور اللقاء يوم الخميس.", t: { schools: ["1"], categories: ["guardian"], departments: [], mode: "all", users: [] } } : undefined} />);
     case "k-succ": case "k-chat": case "k-members": case "k-adding": case "k-settings": return auth(<ClassGroupRoom conv="cg1" school="1" onBack={noop} />);
     case "k-newchat": case "k-newchat2": return auth(<TeacherNewChat onBack={noop} onCreated={noop} />);
+    case "k-list": return auth(<ConversationList role="teacher" onOpen={noop} />);
+    case "k-thread": case "k-thread-old": return auth(<Thread conv={THREAD_CONVS[name] as never} onBack={noop} />);
     case "c-notice": return auth(<StaffNotice id="n1" onBack={noop} />);
     default: return <View />;
   }
