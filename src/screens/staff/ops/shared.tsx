@@ -7,6 +7,7 @@ import type { LucideIcon } from "lucide-react-native";
 import { ICON_SCALE, Check } from "../../../lib/icons";
 import { AppText } from "../../../components/ui";
 import { useTheme, type Theme } from "../../../theme/ThemeProvider";
+import { localeOf } from "../../../i18n/core";
 
 // ---- icons not yet exported by lib/icons.tsx (same wrap, same scale) ----
 function wrap(C: LucideIcon): LucideIcon {
@@ -70,8 +71,8 @@ export const Plus = wrap(L.Plus as LucideIcon);
 export const FileText = wrap(L.FileText as LucideIcon);
 
 // ---- formatting (same locales/timezone as the web) ----
-export const dt = (d?: string | null) => (d ? new Date(d).toLocaleString("ar-SA-u-ca-gregory-nu-latn", { timeZone: "Asia/Riyadh", dateStyle: "medium", timeStyle: "short" }) : "—");
-export const dd = (d?: string | null) => (d ? new Date(d.length === 10 ? d + "T12:00:00" : d).toLocaleDateString("ar-SA-u-ca-gregory-nu-latn", { timeZone: "Asia/Riyadh" }) : "—");
+export const dt = (d?: string | null) => (d ? new Date(d).toLocaleString(localeOf(undefined, true), { timeZone: "Asia/Riyadh", dateStyle: "medium", timeStyle: "short" }) : "—");
+export const dd = (d?: string | null) => (d ? new Date(d.length === 10 ? d + "T12:00:00" : d).toLocaleDateString(localeOf(undefined, true), { timeZone: "Asia/Riyadh" }) : "—");
 /** حماية الأرقام والمعرفات داخل النص العربي (اتجاه LTR). */
 export const ltr = (v: unknown) => `⁦${String(v ?? "")}⁩`;
 
