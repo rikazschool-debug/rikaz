@@ -42,3 +42,7 @@ registerDict("ar", wp8ar);
 registerDict("en", wp8en);
 registerDict("ar", wp2ar);
 registerDict("en", wp2en);
+import { wp10AR } from "./wp10.ar";
+import { wp10EN } from "./wp10.en";
+registerDict("ar", wp10AR);
+registerDict("en", wp10EN);
