@@ -42,6 +42,7 @@
 - `src/components/entry/EntryKit.tsx`: 1
 - `src/components/guardian/GSub.tsx`: 3
 - `src/components/staff/StaffKit.tsx`: 7
+- `src/screens/staff/ops/shared.tsx`: 0 (ثيم فقط — ألوان ثابتة، لا نصوص عربية خارج التعليقات)
 - `src/components/staff/useExport.tsx`: 3
 - `src/components/staff/useRowSelect.tsx`: 2
 - `src/components/student/ServiceTile.tsx`: 1
