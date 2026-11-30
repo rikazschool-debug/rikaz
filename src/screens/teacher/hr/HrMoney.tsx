@@ -9,7 +9,7 @@ import { errorText, useLoad } from "../../../hooks/useLoad";
 import { fetchMyMoney, fetchMyPayslip, requestAdvance, type HrMoney } from "../../../api/hr";
 import { riyadhToday } from "../../../lib/studentData";
 import { HrBadge, HrCard, HrDivider, HrProgress, HrRow, HrSection, money, monthLabel, type Tone } from "./HrKit";
-import { T, TR, TSHADOW } from "../../../theme/teacher";
+import { TR, TSHADOW } from "../../../theme/teacher";
 import { SPACING } from "../../../theme/tokens";
 import { t as tr } from "../../../i18n";
 import { useTheme, type Theme } from "../../../theme/ThemeProvider";
@@ -32,7 +32,7 @@ export function HrSalary({ org, onBack, onOpen, onAdvances }: { org: string; onB
           <View style={st.hero}>
             <View style={st.heroC1} /><View style={st.heroC2} />
             <AppText color={th.s.onPrimaryMuted} style={st.heroLabel}>{tr("wp10.HrMoney.5", { p0: monthLabel(latest.month) })}</AppText>
-            <AppText weight="extrabold" color="#fff" style={st.heroValue}>
+            <AppText weight="extrabold" color={th.s.onPrimary} style={st.heroValue}>
               {money(latest.net)} <AppText color={th.s.onPrimaryMuted} style={st.heroCur}>{tr("wp10.HrMoney.6")}</AppText>
             </AppText>
             <View style={st.heroStats}>
@@ -97,7 +97,7 @@ export function HrPayslip({ id, onBack }: { id: string; onBack: () => void }) {
             <View style={st.hero}>
               <View style={st.heroC1} /><View style={st.heroC2} />
               <AppText color={th.s.onPrimaryMuted} style={st.heroLabel}>{tr("wp10.HrMoney.27")}</AppText>
-              <AppText weight="extrabold" color="#fff" style={st.heroValue}>
+              <AppText weight="extrabold" color={th.s.onPrimary} style={st.heroValue}>
                 {money(p.net)} <AppText color={th.s.onPrimaryMuted} style={st.heroCur}>{tr("wp10.HrMoney.6")}</AppText>
               </AppText>
               <AppText color={th.s.onPrimaryMuted} style={{ fontSize: 12 }}>
@@ -144,7 +144,7 @@ export function HrPayslip({ id, onBack }: { id: string; onBack: () => void }) {
                 <AppText weight="extrabold" color={th.s.onPrimary} style={{ fontSize: 15 }}>{tr("wp10.HrMoney.35")}</AppText>
                 <AppText color={th.s.onPrimaryMuted} style={{ fontSize: 12 }}>{tr("wp10.HrMoney.36")}</AppText>
               </View>
-              <AppText weight="extrabold" color="#fff" style={{ fontSize: 20 }}>{money(p.net)} {tr("wp10.HrMoney.6")}</AppText>
+              <AppText weight="extrabold" color={th.s.onPrimary} style={{ fontSize: 20 }}>{money(p.net)} {tr("wp10.HrMoney.6")}</AppText>
             </View>
           </>
         ) : null}
@@ -233,7 +233,7 @@ const mk_st = (th: Theme) => StyleSheet.create({
   heroStats: { flexDirection: "row", gap: 10 },
   heroStat: { flex: 1, backgroundColor: th.s.onPrimarySubtle, borderRadius: TR.tile, padding: 10, gap: 3, minWidth: 0 },
   heroStatL: { fontSize: 10.5, lineHeight: 15, color: th.s.onPrimaryMuted },
-  heroStatV: { fontSize: 14.5, lineHeight: 20, color: "#fff" },
+  heroStatV: { fontSize: 14.5, lineHeight: 20, color: th.s.onPrimary },
   padRow: { paddingHorizontal: SPACING.lg, paddingBottom: SPACING.lg },
   advLink: { flexDirection: "row", alignItems: "center", gap: SPACING.md, backgroundColor: th.s.surface, borderRadius: TR.card, borderWidth: 1, borderColor: th.s.hairline, padding: SPACING.lg, ...TSHADOW.l1 },
   advIc: { width: 44, height: 44, borderRadius: 14, backgroundColor: th.s.amberWash, alignItems: "center", justifyContent: "center" },

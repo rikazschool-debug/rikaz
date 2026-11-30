@@ -114,7 +114,7 @@ export const OpCheck: React.FC<{ label: string; checked: boolean; onChange: (v: 
   const th = useTheme(); const st = useSt(th);
   return (
   <Pressable accessibilityRole="checkbox" accessibilityState={{ checked, disabled }} disabled={disabled} onPress={() => onChange(!checked)} style={st.check} hitSlop={8}>
-    <View style={[st.box, checked && st.boxOn, disabled && { opacity: 0.5 }]}>{checked ? <Check size={14} color="#FFFFFF" /> : null}</View>
+    <View style={[st.box, checked && st.boxOn, disabled && { opacity: 0.5 }]}>{checked ? <Check size={14} color={th.s.onPrimary} /> : null}</View>
     <AppText color={th.s.ink} style={{ fontSize: 13, flexShrink: 1 }}>{label}</AppText>
   </Pressable>
   );
@@ -148,7 +148,7 @@ const mk = (t: Theme) => StyleSheet.create({
   fact: { minWidth: "30%", flexGrow: 1, gap: 2 },
   check: { flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 6 },
   box: { width: 22, height: 22, borderRadius: 7, borderWidth: 1.5, borderColor: t.s.text2, alignItems: "center", justifyContent: "center", backgroundColor: t.s.surface },
-  boxOn: { backgroundColor: t.isDark ? "#1B8570" : t.s.primary, borderColor: t.isDark ? "#1B8570" : t.s.primary },
+  boxOn: { backgroundColor: t.s.primary, borderColor: t.s.primary },
   more: { alignSelf: "center", paddingVertical: 10, paddingHorizontal: 18 },
 });
 const useSt = (t: Theme) => useMemo(() => mk(t), [t]);

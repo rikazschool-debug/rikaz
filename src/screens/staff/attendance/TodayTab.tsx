@@ -1,3 +1,4 @@
+import { useTheme } from "../../../theme/ThemeProvider";
 /** لوحة اليوم. مصدر الويب: components/attendance/staff.tsx (TodayTab + TickStatus). الصلاحيات: attendance.approve (تحديث قائمة الغياب، اعتماد/عذر/تصعيد، قرارات التصحيح)؛ غير ذلك عرض فقط. */
 import React, { useState } from "react";
 import { StyleSheet, View } from "react-native";
@@ -10,7 +11,6 @@ import { decideCorrection, escalateAbsence, fetchCorrections, fetchPendingAbsenc
 import { buildAbsenceReview, DAY_STATUS, fetchBoardFull, fetchTick } from "../../../api/staff-attendance";
 import { useLoad } from "../../../hooks/useLoad";
 import { riyadhToday } from "../../../lib/studentData";
-import { T } from "../../../theme/teacher";
 import { Hint, hm, ltr, ymd } from "./common";
 
 import { t as tr } from "../../../i18n";
@@ -35,7 +35,7 @@ const TickStatus: React.FC<{ school: string }> = ({ school }) => {
   );
 };
 
-export const TodayTab: React.FC<{ school: string; canApprove: boolean }> = ({ school, canApprove }) => {
+export const TodayTab: React.FC<{ school: string; canApprove: boolean }> = ({ school, canApprove }) => { const th = useTheme();
   const { T } = usePal(); const st = use_st();
 
   const [date, setDate] = useState(riyadhToday());
@@ -62,7 +62,7 @@ export const TodayTab: React.FC<{ school: string; canApprove: boolean }> = ({ sc
       {board.error ? <Notice tone="error">{tr("wp12.att.191")}</Notice> : null}
       {!board.loading && !b && !board.error ? <Notice tone="info">{tr("wp12.att.192")}</Notice> : null}
       {b ? <View style={st.grid}>{tiles.map(([l, v]) => (
-        <View key={l} style={st.tile}><AppText weight="extrabold" color={T.ink} style={{ fontSize: 20, lineHeight: 28 }}>{String(v ?? 0)}</AppText><AppText color={T.text2} style={{ fontSize: 11.5, lineHeight: 16, textAlign: "center" }}>{l}</AppText></View>
+        <View key={l} style={st.tile}><AppText weight="extrabold" color={th.s.ink} style={{ fontSize: 20, lineHeight: 28 }}>{String(v ?? 0)}</AppText><AppText color={th.s.text2} style={{ fontSize: 11.5, lineHeight: 16, textAlign: "center" }}>{l}</AppText></View>
       ))}</View> : null}
       <SSection title={tr("wp12.att.182")} />
       <Hint>{tr("wp12.att.193")}</Hint>

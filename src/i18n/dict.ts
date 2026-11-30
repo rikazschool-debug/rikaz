@@ -66,3 +66,6 @@ registerDict("ar", wp3ar);
 registerDict("en", wp3en);
 registerDict("ar", wpxAr);
 registerDict("en", wpxEn);
+
+import r1111Ar from "./r1111.ar"; import r1111En from "./r1111.en";
+registerDict("ar", r1111Ar); registerDict("en", r1111En);

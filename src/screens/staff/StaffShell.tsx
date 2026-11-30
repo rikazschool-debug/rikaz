@@ -1,3 +1,4 @@
+import { t as r11tr } from "../../i18n";
 import React, { useEffect, useMemo, useState } from "react";
 import { BackHandler, Linking, Pressable, StyleSheet, View } from "react-native";
 import {
@@ -8,7 +9,7 @@ import {
 import { BottomBar, type BottomItem } from "../../components/BottomBar";
 import { AppText, Notice } from "../../components/ui";
 import { SCard, SScreen, SSubBar, SSearch, SSection, SWell } from "../../components/student/SKit";
-import { TTile, TTopBar, tStyles } from "../../components/teacher/TKit";
+import { TTile, TTopBar, useTStyles } from "../../components/teacher/TKit";
 import { fetchConversations, type Conversation } from "../../api/family";
 import { fetchMyMeetings } from "../../api/teacher";
 import { fetchBoard, fetchDelegateReviews } from "../../api/staff";
@@ -23,7 +24,6 @@ import { applyServerNav } from "../../lib/staffCaps.serverNav";
 import { STAFF_ITEM, groupKeys, hubKeys, staffGroups, staffKeys, type StaffKey } from "../../lib/staffNav";
 import { ROLE_LABELS } from "../../api/types";
 import { FontSetContext, READEX } from "../../theme/fontSet";
-import { T } from "../../theme/teacher";
 import { SPACING } from "../../theme/tokens";
 import { TeacherAccount } from "../teacher/TeacherAccount";
 import { TeacherComm, type TeacherCommTab } from "../teacher/TeacherComm";
@@ -50,17 +50,17 @@ const openWeb = (path: string) => void Linking.openURL(`${CONFIG.platformUrl}${p
 
 type Tab = "home" | "more" | "comm" | "account";
 const TABS: BottomItem<Tab>[] = [
-  { key: "home", label: "الرئيسية", labelKey: "tabs.home", icon: LayoutGrid },
-  { key: "more", label: "الخدمات", labelKey: "tabs.services", icon: Briefcase },
-  { key: "comm", label: "التواصل", labelKey: "tabs.comm", icon: MessagesSquare },
-  { key: "account", label: "حسابي", labelKey: "tabs.account", icon: UserRound },
+  { key: "home", get label() { return r11tr("r1111.tabs.home"); }, labelKey: "tabs.home", icon: LayoutGrid },
+  { key: "more", get label() { return r11tr("r1111.tabs.services"); }, labelKey: "tabs.services", icon: Briefcase },
+  { key: "comm", get label() { return r11tr("r1111.tabs.comm"); }, labelKey: "tabs.comm", icon: MessagesSquare },
+  { key: "account", get label() { return r11tr("r1111.tabs.account"); }, labelKey: "tabs.account", icon: UserRound },
 ];
 
 /** بطاقة ترحيب + إحصاءات اليوم + «يحتاج انتباهك» (تُخفى عند عدم وجود شيء) + أبرز الأقسام. */
 const StaffHome: React.FC<{ name: string; role: string; keys: StaffKey[]; onOpen: (k: StaffKey) => void; onComm: () => void }> = ({ name, role, keys, onOpen, onComm }) => {
   const { active } = useAuth();
   const tr = useT();
-  const th = useTheme();
+  const th = useTheme(); const tStyles = useTStyles();
   const st = use_st(th);
   const school = active?.schoolId ?? "";
   const today = riyadhToday();
@@ -148,7 +148,7 @@ const StaffHubPage: React.FC<{ kind: "hr" | "operations"; keys: StaffKey[]; onOp
 
 const StaffServices: React.FC<{ groups: ReturnType<typeof groupKeys>; onOpen: (k: StaffKey) => void }> = ({ groups: all, onOpen }) => {
   const tr = useT();
-  const th = useTheme();
+  const th = useTheme(); const tStyles = useTStyles();
   const [search, setSearch] = useState("");
   const term = search.trim();
   const groups = useMemo(() => all.map((g) => ({ title: g.title, keys: g.keys.filter((k) => !term || STAFF_ITEM[k].label.includes(term) || STAFF_ITEM[k].hint.includes(term)) })).filter((g) => g.keys.length), [all, term]);
@@ -172,7 +172,7 @@ export type OpsProps = { keys: StaffKey[]; title: string | null; central: boolea
 export function StaffShell({ onSwitch, ops, initialTab, initialSec }: { onSwitch: () => void; ops?: OpsProps; initialTab?: "home" | "more" | "comm" | "account"; initialSec?: StaffKey }) {
   const { active, fullName, perms } = useAuth();
   const tr = useT();
-  const th = useTheme();
+  const th = useTheme(); const tStyles = useTStyles();
   const st = use_st(th);
   const role = active?.role ?? "principal";
   const roleLabel = ops?.title ?? active?.title ?? ROLE_LABELS[role];

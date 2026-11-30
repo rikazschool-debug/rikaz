@@ -19,7 +19,7 @@ import { HrLeaves, HrLeaveNew } from "./HrLeaves";
 import { HrAdvances, HrPayslip, HrSalary } from "./HrMoney";
 import { HrContract, HrCustody, HrPenalties } from "./HrMisc";
 import { HrChips, HrDocs, HrHousing, HrInsurance, HrLetters, HrMe, HrPerformance, HrPermissions } from "./HrExtra";
-import { T, TR, TSHADOW } from "../../../theme/teacher";
+import { TR, TSHADOW } from "../../../theme/teacher";
 import { SPACING } from "../../../theme/tokens";
 import { t as tr, getLang } from "../../../i18n";
 import { useTheme, type Theme } from "../../../theme/ThemeProvider";
@@ -130,7 +130,7 @@ function HrHome({ org, emp, onBack, go }: { org: string; emp: ReturnType<typeof 
                 <HrSection title={tr("wp10.TeacherHr.21")} />
                 <HrCard>
                   <HrRow icon={Package} tone="amber" title={tr("wp10.TeacherHr.22")} sub={`${pendingAsset.asset ?? tr("wp10.TeacherHr.23")}${pendingAsset.handed_at ? tr("wp10.TeacherHr.24", { p0: dayMonthAr(pendingAsset.handed_at) }) : ""}`}
-                    end={<Pressable accessibilityRole="button" accessibilityLabel={tr("wp10.TeacherHr.25")} onPress={() => go({ k: "custody" })} style={st.ackBtn}><AppText weight="bold" color="#fff" style={{ fontSize: 12.5 }}>{tr("wp10.TeacherHr.25")}</AppText></Pressable>} />
+                    end={<Pressable accessibilityRole="button" accessibilityLabel={tr("wp10.TeacherHr.25")} onPress={() => go({ k: "custody" })} style={st.ackBtn}><AppText weight="bold" color={th.s.onPrimary} style={{ fontSize: 12.5 }}>{tr("wp10.TeacherHr.25")}</AppText></Pressable>} />
                 </HrCard>
               </>
             ) : null}
@@ -316,7 +316,7 @@ const Ring: React.FC<{ pct: number }> = ({ pct }) => {
   return (
     <View style={{ width: 96, height: 96 }}>
       <Svg width={96} height={96} viewBox="0 0 96 96">
-        <Circle cx={48} cy={48} r={r} stroke="#FFFFFF" strokeWidth={11} fill="none" />
+        <Circle cx={48} cy={48} r={r} stroke={th.s.onPrimary} strokeWidth={11} fill="none" />
         <Circle cx={48} cy={48} r={r} stroke={th.s.primary} strokeWidth={11} fill="none" strokeLinecap="round" strokeDasharray={`${c}`} strokeDashoffset={off} rotation={-90} origin="48,48" />
       </Svg>
       <View style={[StyleSheet.absoluteFill, { alignItems: "center", justifyContent: "center" }]}>
@@ -342,7 +342,7 @@ const mk_st = (th: Theme) => StyleSheet.create({
   heroStats: { flexDirection: "row", gap: 10 },
   heroStat: { flex: 1, backgroundColor: th.s.onPrimarySubtle, borderRadius: TR.tile, padding: 10, gap: 3, minWidth: 0 },
   heroStatL: { fontSize: 10.5, lineHeight: 15, color: th.s.onPrimaryMuted },
-  heroStatV: { fontSize: 16, lineHeight: 22, color: "#fff" },
+  heroStatV: { fontSize: 16, lineHeight: 22, color: th.s.onPrimary },
   ackBtn: { backgroundColor: th.s.primary, borderRadius: TR.chip, paddingHorizontal: 14, paddingVertical: 8 },
   tiles: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   tile: { width: "23.5%", flexGrow: 1, backgroundColor: th.s.surface, borderWidth: 1, borderColor: th.s.hairline, borderRadius: 20, paddingVertical: 10, paddingHorizontal: 4, alignItems: "center", gap: 6, ...TSHADOW.l1 },
@@ -362,7 +362,7 @@ const mk_st = (th: Theme) => StyleSheet.create({
   locNote: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 4 },
   seg: { backgroundColor: th.s.mint, borderRadius: TR.chip, padding: 4, flexDirection: "row", gap: 4 },
   segO: { flex: 1, textAlign: "center", paddingVertical: 9, paddingHorizontal: 12, borderRadius: TR.chip, fontSize: 13.5, fontWeight: "700", color: th.s.text2, overflow: "hidden" },
-  segOn: { backgroundColor: th.s.primary, color: "#fff" },
+  segOn: { backgroundColor: th.s.primary, color: th.s.onPrimary },
   btnRow: { flexDirection: "row", gap: 10, alignItems: "center" },
 });
 const use_st = (th: Theme) => React.useMemo(() => mk_st(th), [th]);
