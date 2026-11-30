@@ -1,3 +1,4 @@
+import { useTheme, type Theme } from "../../theme/ThemeProvider";
 import { ActivityIndicator } from "react-native";
 import { INBOX_SPECS, useRealtime } from "../../hooks/useRealtime";
 import { schoolDay } from "../../lib/chatDay";
@@ -32,6 +33,7 @@ const AVATAR_TINTS = [{ bg: "#E8F5F1", fg: "#0F5145" }, { bg: "#E0ECFF", fg: "#1
 
 /** قائمة المحادثات (الوارد/الأرشيف) مع زر محادثة جديدة. */
 export const ConversationList: React.FC<{ role: Role | "teacher"; onOpen: (c: Conversation) => void; onNew?: () => void }> = ({ role, onOpen, onNew }) => {
+  const th = useTheme(); const styles = use_styles(th);
   const { active } = useAuth();
   const [box, setBox] = useState<"inbox" | "archive">("inbox");
   const q = useLoad(() => fetchConversations(active?.schoolId ?? ""), [active?.schoolId]);
@@ -46,12 +48,12 @@ export const ConversationList: React.FC<{ role: Role | "teacher"; onOpen: (c: Co
       <SSearch value={term} onChange={setTerm} placeholder="ابحث في المحادثات…" label="البحث في المحادثات" />
       <View style={styles.row}>
         <View style={styles.flex}><Chips label="الصندوق" value={box} onChange={setBox} items={[{ key: "inbox", label: role === "student" ? "رسائلي" : "الوارد" }, { key: "archive", label: "الأرشيف" }]} /></View>
-        {onNew ? <Pressable onPress={onNew} accessibilityRole="button" accessibilityLabel="محادثة جديدة" style={styles.plus}><Plus size={20} color={COLORS.primaryForeground} /></Pressable> : null}
+        {onNew ? <Pressable onPress={onNew} accessibilityRole="button" accessibilityLabel="محادثة جديدة" style={styles.plus}><Plus size={20} color={th.c.primaryForeground} /></Pressable> : null}
       </View>
       <DataState loading={q.loading} error={q.error} empty={!rows.length} emptyTitle={t ? "لا نتائج مطابقة" : box === "archive" ? "الأرشيف فارغ" : "لا توجد محادثات"} emptyHint={box === "inbox" && onNew ? (role === "teacher" ? "ابدأ محادثة جديدة من زر +" : "ابدأ محادثة جديدة مع إدارة المدرسة من زر +") : undefined} onRetry={q.reload}>
         <Panel>
           {rows.map((c, i) => (
-            <Pressable key={c.id} onPress={() => onOpen(c)} accessibilityRole="button" accessibilityLabel={`${c.title ?? ""}${c.unread ? `، ${c.unread} غير مقروءة` : ""}`} style={({ pressed }) => [styles.conv, i > 0 && styles.border, pressed && { backgroundColor: COLORS.muted }]}>
+            <Pressable key={c.id} onPress={() => onOpen(c)} accessibilityRole="button" accessibilityLabel={`${c.title ?? ""}${c.unread ? `، ${c.unread} غير مقروءة` : ""}`} style={({ pressed }) => [styles.conv, i > 0 && styles.border, pressed && { backgroundColor: th.c.muted }]}>
               <View>
               <View style={[styles.avatar, { backgroundColor: AVATAR_TINTS[i % AVATAR_TINTS.length]!.bg }]}><AppText weight="bold" color={AVATAR_TINTS[i % AVATAR_TINTS.length]!.fg}>{String(c.title ?? "؟").trim().charAt(0)}</AppText></View>
                 {pres.get(c.id) ? <View accessibilityLabel={pres.get(c.id)!.online ? "متصل" : "غير متصل"} style={[styles.pdot, { backgroundColor: pres.get(c.id)!.online ? "#18A058" : "#B7C4BF" }]} /> : null}
@@ -59,12 +61,12 @@ export const ConversationList: React.FC<{ role: Role | "teacher"; onOpen: (c: Co
               <View style={styles.flex}>
                 <View style={styles.row}>
                   <AppText variant="bodyStrong" weight={c.unread ? "extrabold" : "semibold"} style={styles.flex} numberOfLines={1}>{c.title ?? "محادثة"}</AppText>
-                  {c.last_at ? <AppText variant="micro" color={COLORS.mutedForeground}>{schoolTime(c.last_at)}</AppText> : null}
+                  {c.last_at ? <AppText variant="micro" color={th.c.mutedForeground}>{schoolTime(c.last_at)}</AppText> : null}
                 </View>
-                <AppText variant="micro" color={COLORS.mutedForeground} numberOfLines={1}>{`${KIND_LABEL[c.kind] ?? ""}${c.student_name ? ` · ${c.student_name}` : ""}`}</AppText>
+                <AppText variant="micro" color={th.c.mutedForeground} numberOfLines={1}>{`${KIND_LABEL[c.kind] ?? ""}${c.student_name ? ` · ${c.student_name}` : ""}`}</AppText>
                 <View style={styles.row}>
-                  <AppText variant="caption" color={COLORS.mutedForeground} style={styles.flex} numberOfLines={1}>{c.last_body ?? "لا رسائل بعد"}</AppText>
-                  {c.unread ? <View style={styles.badge}><AppText variant="micro" weight="bold" color={COLORS.primaryForeground}>{String(c.unread)}</AppText></View> : null}
+                  <AppText variant="caption" color={th.c.mutedForeground} style={styles.flex} numberOfLines={1}>{c.last_body ?? "لا رسائل بعد"}</AppText>
+                  {c.unread ? <View style={styles.badge}><AppText variant="micro" weight="bold" color={th.c.primaryForeground}>{String(c.unread)}</AppText></View> : null}
                 </View>
               </View>
             </Pressable>
@@ -105,6 +107,7 @@ const SuccessorRoom: React.FC<{ id: string; onBack: () => void }> = ({ id, onBac
 };
 
 export const Thread: React.FC<{ conv: Conversation; onBack: () => void; preview?: Message[]; eyebrow?: string; peerOnline?: boolean; topSlot?: React.ReactNode; extraActions?: { label: string; run: () => void }[]; onChanged?: () => void }> = ({ conv, onBack, preview, eyebrow, peerOnline, topSlot, extraActions, onChanged }) => {
+  const th = useTheme(); const styles = use_styles(th);
   const ask = useStaffAsk();
   const [rows, setRows] = useState<Message[] | null>(preview ?? null);
   const [error, setError] = useState(false);
@@ -189,15 +192,15 @@ export const Thread: React.FC<{ conv: Conversation; onBack: () => void; preview?
     <View style={styles.gap}>
     {replyTo && !editing ? (
       <View style={styles.editBar}>
-        <AppText weight="bold" color="#0F5145" numberOfLines={1} style={{ flex: 1, fontSize: 12.5 }}>{`رد على ${replyTo.mine ? "رسالتك" : (replyTo.sender_label ? `${replyTo.sender_name} · ${replyTo.sender_label}` : replyTo.sender_name) ?? ""}: ${replyTo.body ?? "مرفق"}`}</AppText>
-        <Pressable onPress={() => setReplyTo(null)} accessibilityRole="button" accessibilityLabel="إلغاء الرد" hitSlop={8}><X size={16} color="#0F5145" /></Pressable>
+        <AppText weight="bold" color={th.x.link} numberOfLines={1} style={{ flex: 1, fontSize: 12.5 }}>{`رد على ${replyTo.mine ? "رسالتك" : (replyTo.sender_label ? `${replyTo.sender_name} · ${replyTo.sender_label}` : replyTo.sender_name) ?? ""}: ${replyTo.body ?? "مرفق"}`}</AppText>
+        <Pressable onPress={() => setReplyTo(null)} accessibilityRole="button" accessibilityLabel="إلغاء الرد" hitSlop={8}><X size={16} color={th.x.link} /></Pressable>
       </View>
     ) : null}
     {editing ? (
       <View style={styles.editBar}>
-        <Pencil size={14} color="#0F5145" />
-        <AppText weight="bold" color="#0F5145" style={{ flex: 1, fontSize: 13 }}>تعديل الرسالة</AppText>
-        <Pressable onPress={() => { setEditing(null); setBody(""); }} accessibilityRole="button" accessibilityLabel="إلغاء التعديل" hitSlop={8}><X size={16} color="#0F5145" /></Pressable>
+        <Pencil size={14} color={th.x.link} />
+        <AppText weight="bold" color={th.x.link} style={{ flex: 1, fontSize: 13 }}>تعديل الرسالة</AppText>
+        <Pressable onPress={() => { setEditing(null); setBody(""); }} accessibilityRole="button" accessibilityLabel="إلغاء التعديل" hitSlop={8}><X size={16} color={th.x.link} /></Pressable>
       </View>
     ) : null}
     {pending.length ? <PendingList items={pending} onRemove={(k) => setPending((x) => x.filter((p) => p.key !== k))} /> : null}
@@ -208,7 +211,7 @@ export const Thread: React.FC<{ conv: Conversation; onBack: () => void; preview?
         {limits?.voice ? <VoiceRecorder limits={limits} disabled={busy} onSend={sendVoice} onError={setSendErr} onActive={setRecording} /> : null}
       </View>
       {recording ? null : <ScaledTextInput value={body} onChangeText={setBody} placeholder="اكتب رسالة…" placeholderTextColor="#8A9C96" multiline maxLength={4000} accessibilityLabel="نص الرسالة" style={styles.input} />}
-      {recording ? null : <Pressable onPress={() => void send()} disabled={busy || (!body.trim() && !pending.length)} accessibilityRole="button" accessibilityLabel="إرسال" style={[styles.plus, busy && { opacity: 0.5 }]}><Send size={22} color={COLORS.primaryForeground} /></Pressable>}
+      {recording ? null : <Pressable onPress={() => void send()} disabled={busy || (!body.trim() && !pending.length)} accessibilityRole="button" accessibilityLabel="إرسال" style={[styles.plus, busy && { opacity: 0.5 }]}><Send size={22} color={th.c.primaryForeground} /></Pressable>}
     </View>
     </View>
     </View>
@@ -217,7 +220,7 @@ export const Thread: React.FC<{ conv: Conversation; onBack: () => void; preview?
   if (succOpen && succ) return <SuccessorRoom id={succ} onBack={() => setSuccOpen(false)} />;
   if (showFiles) return <ConvAttachments convId={conv.id} title={conv.title ?? "محادثة"} onBack={() => setShowFiles(false)} />;
   return (
-    <SubScreen title={conv.title ?? "محادثة"} eyebrow={<View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>{peerOnline || peer?.online ? <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: "#18A058" }} /> : null}<AppText color={peer?.online ? "#18A058" : "#6B7F79"} numberOfLines={1} style={{ fontSize: 13, lineHeight: 19 }}>{peer ? (peer.online ? "متصل" : lastSeenText(peer.last_seen)) : eyebrow ?? `${KIND_LABEL[conv.kind] ?? "محادثة"}${conv.student_name ? ` · ${conv.student_name}` : ""}`}</AppText></View>} onBack={onBack} footer={composerFooter} stickBottom scrollToken={sentTick}
+    <SubScreen title={conv.title ?? "محادثة"} eyebrow={<View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>{peerOnline || peer?.online ? <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: "#18A058" }} /> : null}<AppText color={peer?.online ? "#18A058" : th.x.subtitle} numberOfLines={1} style={{ fontSize: 13, lineHeight: 19 }}>{peer ? (peer.online ? "متصل" : lastSeenText(peer.last_seen)) : eyebrow ?? `${KIND_LABEL[conv.kind] ?? "محادثة"}${conv.student_name ? ` · ${conv.student_name}` : ""}`}</AppText></View>} onBack={onBack} footer={composerFooter} stickBottom scrollToken={sentTick}
       action={<Pressable onPress={() => { (async () => {
         const last = [...(rows ?? [])].reverse().find((m) => !m.mine && !m.deleted_at);
         const opts: { label: string; run: () => Promise<void> | void }[] = [
@@ -229,18 +232,18 @@ export const Thread: React.FC<{ conv: Conversation; onBack: () => void; preview?
         ];
         const c = await ask.choose("خيارات المحادثة", opts.map((o) => o.label));
         await opts.find((o) => o.label === c)?.run();
-      })(); }} accessibilityRole="button" accessibilityLabel="خيارات المحادثة" hitSlop={10} style={{ width: 46, height: 46, borderRadius: 16, backgroundColor: "#E8F3EE", alignItems: "center", justifyContent: "center" }}><MoreVertical size={20} color="#0F2A25" /></Pressable>}
-      leading={<View style={[styles.hAvatar, { backgroundColor: "#DDF1EB" }]}><AppText weight="extrabold" color="#0F5145" style={styles.hInitial}>{String(conv.title ?? "؟").replace(/^أ\.\s*/, "").trim().charAt(0)}</AppText></View>}>
+      })(); }} accessibilityRole="button" accessibilityLabel="خيارات المحادثة" hitSlop={10} style={{ width: 46, height: 46, borderRadius: 16, backgroundColor: th.s.mint, alignItems: "center", justifyContent: "center" }}><MoreVertical size={20} color={th.x.title} /></Pressable>}
+      leading={<View style={[styles.hAvatar, { backgroundColor: "#DDF1EB" }]}><AppText weight="extrabold" color={th.x.link} style={styles.hInitial}>{String(conv.title ?? "؟").replace(/^أ\.\s*/, "").trim().charAt(0)}</AppText></View>}>
       <DataState loading={!rows && !error} error={error} empty={!!rows && !rows.length} emptyTitle="لا رسائل بعد" emptyHint={readOnly ? undefined : "اكتب رسالتك الأولى بالأسفل."} onRetry={load}>
         <View style={styles.gap}>
           {topSlot}
-          {succ ? <Pressable onPress={() => setSuccOpen(true)} accessibilityRole="link" style={styles.pinBox}><AppText weight="bold" color="#0F5145" style={{ fontSize: 13 }}>انتقلت المحادثة إلى مجموعة الشعبة — افتح مجموعة الشعبة النشطة</AppText></Pressable> : null}
+          {succ ? <Pressable onPress={() => setSuccOpen(true)} accessibilityRole="link" style={styles.pinBox}><AppText weight="bold" color={th.x.link} style={{ fontSize: 13 }}>انتقلت المحادثة إلى مجموعة الشعبة — افتح مجموعة الشعبة النشطة</AppText></Pressable> : null}
           {conv.status === "archived" ? <Notice tone="info">🔒 هذه المجموعة مؤرشفة: الرسائل السابقة للقراءة فقط، ولا يمكن الإرسال.</Notice> : null}
           {mineArchived && conv.status !== "archived" ? <Notice tone="info">هذه المحادثة في أرشيفك أنت فقط؛ ما زالت نشطة للآخرين ويمكنك الإرسال فيها.</Notice> : null}
           {muted ? <Notice tone="info">الإشعارات مكتومة لهذه المحادثة.</Notice> : null}
           {(rows ?? []).some((m) => m.pinned_at && !m.deleted_at) ? (
             <View style={styles.pinBox}>
-              {(rows ?? []).filter((m) => m.pinned_at && !m.deleted_at).map((m) => <View key={m.id} style={{ flexDirection: "row", alignItems: "center", gap: 6 }}><Pin size={13} color="#0F5145" /><AppText color="#0F2A25" numberOfLines={1} style={{ flex: 1, fontSize: 12.5, lineHeight: 19 }}>{m.body || "مرفق"}</AppText></View>)}
+              {(rows ?? []).filter((m) => m.pinned_at && !m.deleted_at).map((m) => <View key={m.id} style={{ flexDirection: "row", alignItems: "center", gap: 6 }}><Pin size={13} color={th.x.link} /><AppText color={th.x.title} numberOfLines={1} style={{ flex: 1, fontSize: 12.5, lineHeight: 19 }}>{m.body || "مرفق"}</AppText></View>)}
             </View>
           ) : null}
           {more && rows?.length ? <Button title="عرض الرسائل الأقدم" variant="ghost" onPress={() => void older()} /> : null}
@@ -250,16 +253,16 @@ export const Thread: React.FC<{ conv: Conversation; onBack: () => void; preview?
             const newDay = !!day && (!prev || schoolDay(prev) !== day);
             return (
             <React.Fragment key={m.id}>
-            {newDay ? <View style={styles.dayChip}><AppText variant="micro" weight="bold" color={COLORS.primary}>{day}</AppText></View> : null}
+            {newDay ? <View style={styles.dayChip}><AppText variant="micro" weight="bold" color={th.x.link}>{day}</AppText></View> : null}
             <Pressable onLongPress={canAct && !m.deleted_at ? () => void messageMenu(m) : undefined} accessibilityLabel={canAct && !m.deleted_at ? "خيارات الرسالة (ضغطة مطولة)" : undefined} style={[styles.bubble, m.mine ? styles.mine : styles.theirs]}>
-              {!m.mine && (conv.kind === "group" || conv.kind === "family") ? <AppText variant="micro" weight="bold" color={COLORS.primary}>{nameOf(m)}</AppText> : null}
-              {m.reply_to ? (() => { const par = all.find((x) => x.id === m.reply_to); return <View style={styles.quote}><AppText numberOfLines={1} color={m.mine ? "#BFD8CF" : "#6B7F79"} style={{ fontSize: 12, lineHeight: 18 }}>{par ? `رد على ${par.mine ? "أنت" : par.sender_name ?? ""}: ${par.deleted_at ? "رسالة محذوفة" : par.body || "مرفق"}` : "رد على رسالة أقدم"}</AppText></View>; })() : null}
+              {!m.mine && (conv.kind === "group" || conv.kind === "family") ? <AppText variant="micro" weight="bold" color={th.x.link}>{nameOf(m)}</AppText> : null}
+              {m.reply_to ? (() => { const par = all.find((x) => x.id === m.reply_to); return <View style={styles.quote}><AppText numberOfLines={1} color={m.mine ? "#BFD8CF" : th.x.subtitle} style={{ fontSize: 12, lineHeight: 18 }}>{par ? `رد على ${par.mine ? "أنت" : par.sender_name ?? ""}: ${par.deleted_at ? "رسالة محذوفة" : par.body || "مرفق"}` : "رد على رسالة أقدم"}</AppText></View>; })() : null}
               {m.files?.length && !m.deleted_at ? <MessageFiles files={m.files} mine={m.mine} /> : null}
-              {m.body || m.deleted_at ? <AppText variant="body" style={{ fontSize: 16, lineHeight: 27 }} color={m.mine ? COLORS.primaryForeground : COLORS.foreground}>{m.deleted_at ? "حُذفت هذه الرسالة" : m.body ?? ""}</AppText> : null}
+              {m.body || m.deleted_at ? <AppText variant="body" style={{ fontSize: 16, lineHeight: 27 }} color={m.mine ? th.c.primaryForeground : th.c.foreground}>{m.deleted_at ? "حُذفت هذه الرسالة" : m.body ?? ""}</AppText> : null}
               <View style={styles.meta}>
-                {m.edited_at && !m.deleted_at ? <AppText color={m.mine ? "#BFD8CF" : "#6B7F79"} style={styles.time}>• معدّلة</AppText> : null}
+                {m.edited_at && !m.deleted_at ? <AppText color={m.mine ? "#BFD8CF" : th.x.subtitle} style={styles.time}>• معدّلة</AppText> : null}
                 {m.mine && !m.deleted_at ? <Check size={13} color="#BFD8CF" strokeWidth={3} /> : null}
-                {m.created_at ? <AppText color={m.mine ? "#BFD8CF" : "#6B7F79"} style={styles.time}>{schoolClock(m.created_at)}</AppText> : null}
+                {m.created_at ? <AppText color={m.mine ? "#BFD8CF" : th.x.subtitle} style={styles.time}>{schoolClock(m.created_at)}</AppText> : null}
 
               </View>
             </Pressable>
@@ -268,8 +271,8 @@ export const Thread: React.FC<{ conv: Conversation; onBack: () => void; preview?
           })}
           {busy ? (
             <View style={[styles.bubble, styles.mine, { opacity: 0.75, flexDirection: "row", alignItems: "center", gap: 8 }]} accessibilityLiveRegion="polite">
-              <ActivityIndicator size="small" color={COLORS.primaryForeground} />
-              <AppText color={COLORS.primaryForeground} style={{ fontSize: 14 }}>{pending.length ? "جارٍ رفع المرفقات وإرسالها…" : "جارٍ الإرسال…"}</AppText>
+              <ActivityIndicator size="small" color={th.c.primaryForeground} />
+              <AppText color={th.c.primaryForeground} style={{ fontSize: 14 }}>{pending.length ? "جارٍ رفع المرفقات وإرسالها…" : "جارٍ الإرسال…"}</AppText>
             </View>
           ) : null}
         </View>
@@ -286,6 +289,7 @@ const KID_TINTS = [{ bg: "#DDF1EB", fg: "#0F7A6A" }, { bg: "#FDEFD9", fg: "#C46A
 const TEACHER_TINTS = [{ bg: "#FDEFD9", fg: "#C46A0A" }, { bg: "#FCE4EE", fg: "#C0306C" }, { bg: "#E6EEFF", fg: "#2F5BD3" }, { bg: "#EDE4FB", fg: "#7A3FD6" }, { bg: "#DDF1EB", fg: "#0F7A6A" }];
 
 export const NewChat: React.FC<{ role: Role; onBack: () => void; onCreated: (id: string) => void; previewContacts?: Contact[]; previewKids?: GuardianKid[]; previewTo?: string }> = ({ role, onBack, onCreated, previewContacts, previewKids, previewTo }) => {
+  const th = useTheme(); const styles = use_styles(th);
   const { active } = useAuth();
   const loadedKids = useLoad(() => (role === "guardian" ? fetchGuardianLinks(active?.schoolId ?? "") : Promise.resolve([])), [role, active?.schoolId]);
   const kids: { data: GuardianKid[] | null | undefined; loading: boolean; error: boolean; reload: () => void } = previewKids ? { data: previewKids, loading: false, error: false, reload: () => undefined } : loadedKids;
@@ -322,8 +326,8 @@ export const NewChat: React.FC<{ role: Role; onBack: () => void; onCreated: (id:
       <Pressable key={c.user_id} onPress={() => setTo(c.user_id)} accessibilityRole="radio" accessibilityState={{ checked: on }} style={[styles.conv, styles.contactCard, on && styles.contactOn]}>
         <View style={[styles.radio, on && styles.radioOn]}>{on ? <Check size={14} color="#fff" strokeWidth={3} /> : null}</View>
         <View style={styles.flex}>
-          <AppText weight="extrabold" color="#0F2A25" style={{ fontSize: 16, lineHeight: 24 }}>{teacher ? c.full_name : c.label ?? c.full_name}</AppText>
-          <AppText color="#6B7F79" style={{ fontSize: 13, lineHeight: 19 }}>{teacher ? c.label ?? "" : c.label ? c.full_name : ""}</AppText>
+          <AppText weight="extrabold" color={th.x.title} style={{ fontSize: 16, lineHeight: 24 }}>{teacher ? c.full_name : c.label ?? c.full_name}</AppText>
+          <AppText color={th.x.subtitle} style={{ fontSize: 13, lineHeight: 19 }}>{teacher ? c.label ?? "" : c.label ? c.full_name : ""}</AppText>
         </View>
         {teacher ? (
           <View style={[styles.cAvatar, { backgroundColor: tint!.bg }]}><AppText weight="extrabold" color={tint!.fg} style={styles.hInitial}>{c.full_name.replace(/^أ\.\s*/, "").trim().charAt(0)}</AppText></View>
@@ -335,19 +339,19 @@ export const NewChat: React.FC<{ role: Role; onBack: () => void; onCreated: (id:
   };
   return (
     <SubScreen title="محادثة جديدة" eyebrow={showPicker ? "اختر الابن ثم جهة التواصل" : "اختر جهة من الإدارة"} onBack={onBack}
-      action={showPicker ? undefined : <Pressable onPress={() => { setShowQ((v) => !v); setTerm(""); }} accessibilityRole="button" accessibilityLabel="بحث في الجهات" hitSlop={6} style={({ pressed }) => [styles.searchBtn, pressed && { opacity: 0.7 }]}><Search size={22} color="#0F5145" /></Pressable>}>
+      action={showPicker ? undefined : <Pressable onPress={() => { setShowQ((v) => !v); setTerm(""); }} accessibilityRole="button" accessibilityLabel="بحث في الجهات" hitSlop={6} style={({ pressed }) => [styles.searchBtn, pressed && { opacity: 0.7 }]}><Search size={22} color={th.x.link} /></Pressable>}>
       {role === "guardian" ? (
         <DataState loading={kids.loading} error={kids.error} empty={!kids.data?.length} emptyTitle="لا يوجد أبناء موثّقون في هذه المدرسة" onRetry={kids.reload}>
           {showPicker ? (<>
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}><AppText weight="extrabold" color="#0F2A25" style={{ fontSize: 20, lineHeight: 28, flex: 1 }}>اختر الابن</AppText><View style={styles.step}><AppText weight="extrabold" color="#fff" style={{ fontSize: 16 }}>1</AppText></View></View>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}><AppText weight="extrabold" color={th.x.title} style={{ fontSize: 20, lineHeight: 28, flex: 1 }}>اختر الابن</AppText><View style={styles.step}><AppText weight="extrabold" color="#fff" style={{ fontSize: 16 }}>1</AppText></View></View>
           <View style={{ flexDirection: "row", gap: 12 }}>{(kids.data ?? []).map((k, i) => { const on = kid === k.student_id; const tint = KID_TINTS[i % KID_TINTS.length]!; return (
-            <Pressable key={k.student_id} onPress={() => { setKid(k.student_id); setTo(""); }} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={k.name} style={[styles.kidCard, on && { borderColor: "#0F5145", backgroundColor: "#FFFFFF" }]}>
+            <Pressable key={k.student_id} onPress={() => { setKid(k.student_id); setTo(""); }} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={k.name} style={[styles.kidCard, on && { borderColor: "#0F5145", backgroundColor: th.s.surface }]}>
               <View style={[styles.cAvatar, { width: 64, height: 64, borderRadius: 32, backgroundColor: tint.bg }]}><AppText weight="extrabold" color={tint.fg} style={{ fontSize: 24, lineHeight: 32 }}>{k.name.trim().charAt(0)}</AppText></View>
-              <AppText weight="extrabold" color="#0F2A25" style={{ fontSize: 16 }}>{k.name}</AppText>
-              {[k.grade, k.section].filter(Boolean).length ? <AppText color="#6B7F79" style={{ fontSize: 13, lineHeight: 19 }}>{[k.grade, k.section].filter(Boolean).join(" · ")}</AppText> : null}
+              <AppText weight="extrabold" color={th.x.title} style={{ fontSize: 16 }}>{k.name}</AppText>
+              {[k.grade, k.section].filter(Boolean).length ? <AppText color={th.x.subtitle} style={{ fontSize: 13, lineHeight: 19 }}>{[k.grade, k.section].filter(Boolean).join(" · ")}</AppText> : null}
               <View style={[styles.radio, on && styles.radioOn, { position: "absolute", top: 12, end: 12 }]}>{on ? <Check size={14} color="#fff" strokeWidth={3} /> : null}</View>
             </Pressable>); })}</View>
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}><AppText weight="extrabold" color="#0F2A25" style={{ fontSize: 20, lineHeight: 28, flex: 1 }}>اختر جهة التواصل</AppText><View style={styles.step}><AppText weight="extrabold" color="#fff" style={{ fontSize: 16 }}>2</AppText></View></View>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}><AppText weight="extrabold" color={th.x.title} style={{ fontSize: 20, lineHeight: 28, flex: 1 }}>اختر جهة التواصل</AppText><View style={styles.step}><AppText weight="extrabold" color="#fff" style={{ fontSize: 16 }}>2</AppText></View></View>
           </>) : null}
         </DataState>
       ) : null}
@@ -356,19 +360,19 @@ export const NewChat: React.FC<{ role: Role; onBack: () => void; onCreated: (id:
           {showPicker ? <SSearch value={term} onChange={setTerm} placeholder="ابحث عن معلم أو إداري" label="البحث عن جهة" /> : showQ ? <ScaledTextInput value={term} onChangeText={setTerm} placeholder="ابحث عن جهة…" placeholderTextColor="#8A9C96" accessibilityLabel="بحث في الجهات" style={styles.searchField} /> : null}
           {showPicker ? (
             <View style={{ gap: 10 }}>
-              {admins.length ? <AppText weight="bold" color="#6B7F79" style={{ fontSize: 13, lineHeight: 19 }}>الإدارة</AppText> : null}
+              {admins.length ? <AppText weight="bold" color={th.x.subtitle} style={{ fontSize: 13, lineHeight: 19 }}>الإدارة</AppText> : null}
               {admins.map((c, i) => contactRow(c, i, false))}
-              {teachers.length ? <AppText weight="bold" color="#6B7F79" style={{ fontSize: 13, lineHeight: 19 }}>{`معلمو ${kidFirst}`}</AppText> : null}
+              {teachers.length ? <AppText weight="bold" color={th.x.subtitle} style={{ fontSize: 13, lineHeight: 19 }}>{`معلمو ${kidFirst}`}</AppText> : null}
               {teachers.map((c, i) => contactRow(c, i, true))}
             </View>
           ) : (
             <>
-              <SSection title="جهات الإدارة" end={<AppText weight="bold" color="#6B7F79" style={{ fontSize: 13 }}>{`${all.length} جهات`}</AppText>} />
+              <SSection title="جهات الإدارة" end={<AppText weight="bold" color={th.x.subtitle} style={{ fontSize: 13 }}>{`${all.length} جهات`}</AppText>} />
               <Panel>
                 {all.map((c, i) => (
                   <Pressable key={c.user_id} onPress={() => setTo(c.user_id)} accessibilityRole="radio" accessibilityState={{ checked: to === c.user_id }} style={[styles.conv, i > 0 && styles.border, to === c.user_id && styles.rowOn]}>
                     <View style={[styles.cAvatar, { backgroundColor: CT[i % CT.length]!.bg }]}><AppText weight="extrabold" color={CT[i % CT.length]!.fg} style={styles.hInitial}>{(c.label ?? c.full_name).replace(/^أ\.\s*/, "").replace(/^ال/, "").trim().charAt(0)}</AppText></View>
-                    <View style={styles.flex}><AppText weight="extrabold" color="#0F2A25" style={{ fontSize: 16 }}>{c.label ?? c.full_name}</AppText>{c.label ? <AppText color="#6B7F79" style={{ fontSize: 14 }}>{c.full_name}</AppText> : null}</View>
+                    <View style={styles.flex}><AppText weight="extrabold" color={th.x.title} style={{ fontSize: 16 }}>{c.label ?? c.full_name}</AppText>{c.label ? <AppText color={th.x.subtitle} style={{ fontSize: 14 }}>{c.full_name}</AppText> : null}</View>
                     <View style={[styles.radio, to === c.user_id && styles.radioOn]}>{to === c.user_id ? <Check size={14} color="#fff" strokeWidth={3} /> : null}</View>
                   </Pressable>
                 ))}
@@ -403,6 +407,7 @@ const ROLE_AR: Record<string, string> = {
 /** محادثة المعلم الجديدة: مع ولي أمر طالب من تكليفه الساري، أو مع زميل في مدرسته — كما في المنصة. */
 type GuardianRow = { guardian_id: string; full_name: string; relationship: string | null; student_id: string; student: string; section: string | null };
 export const TeacherNewChat: React.FC<{ onBack: () => void; onCreated: (id: string) => void; previewPicked?: string[] }> = ({ onBack, onCreated, previewPicked }) => {
+  const th = useTheme(); const styles = use_styles(th);
   const { active } = useAuth();
   const school = active?.schoolId ?? "";
   const [mode, setMode] = useState<"family" | "staff">("family");
@@ -469,8 +474,8 @@ export const TeacherNewChat: React.FC<{ onBack: () => void; onCreated: (id: stri
       <View style={{ flexDirection: "row", gap: 12 }}>{([["family", "ولي أمر طالب", "تواصل مع أسرة الطالب", Users, "#FDEFD9", "#C46A0A"], ["staff", "زميل", "معلم أو إداري", Briefcase, "#E6EEFF", "#2F5BD3"]] as const).map(([k, l, h, I, bg, fg]) => { const on = mode === k; return (
         <Pressable key={k} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={l} onPress={() => { setMode(k); setTo(""); setPicked([]); setSec(""); setSearch(""); }} style={[styles.kidCard, on && { borderColor: "#0F5145" }]}>
           <View style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: bg, alignItems: "center", justifyContent: "center" }}><I size={24} color={fg} /></View>
-          <AppText weight="extrabold" color="#0F2A25" numberOfLines={1} style={{ fontSize: 15, lineHeight: 22 }}>{l}</AppText>
-          <AppText variant="caption" color="#6B7F79" align="center" numberOfLines={1}>{h}</AppText>
+          <AppText weight="extrabold" color={th.x.title} numberOfLines={1} style={{ fontSize: 15, lineHeight: 22 }}>{l}</AppText>
+          <AppText variant="caption" color={th.x.subtitle} align="center" numberOfLines={1}>{h}</AppText>
           {on ? <View style={[styles.gCheck, styles.gCheckOn, { position: "absolute", top: 12, end: 12 }]}><Check size={16} color="#FFFFFF" strokeWidth={3} /></View> : null}
         </Pressable>); })}</View>
       <SSearch value={search} onChange={setSearch} placeholder="ابحث بالاسم أو اسم الطالب" label="بحث بالاسم" />
@@ -480,11 +485,11 @@ export const TeacherNewChat: React.FC<{ onBack: () => void; onCreated: (id: stri
             <View style={styles.chipRow}>
               {["", ...sections].map((c) => { const on = sec === c; return (
                 <Pressable key={c || "all"} onPress={() => setSec(c)} accessibilityRole="button" accessibilityState={{ selected: on }} style={[styles.chip, on && styles.chipOn]}>
-                  <AppText weight="extrabold" color={on ? "#0F5145" : "#0F2A25"} style={{ fontSize: 14, lineHeight: 20 }}>{c || "الكل"}</AppText>
+                  <AppText weight="extrabold" color={on ? "#0F5145" : th.x.title} style={{ fontSize: 14, lineHeight: 20 }}>{c || "الكل"}</AppText>
                 </Pressable>); })}
             </View>
           ) : null}
-          <View style={styles.secHead}><View style={styles.secBar} /><AppText weight="extrabold" color="#0F2A25" style={{ fontSize: 17, lineHeight: 24 }}>أولياء الأمور</AppText></View>
+          <View style={styles.secHead}><View style={styles.secBar} /><AppText weight="extrabold" color={th.x.title} style={{ fontSize: 17, lineHeight: 24 }}>أولياء الأمور</AppText></View>
           <DataState loading={students.loading || guardians.loading} error={students.error || guardians.error} empty={!shownGuardians.length} emptyTitle="لا يوجد أولياء أمور موثّقون لطلابك" onRetry={guardians.reload}>
             <Panel>
               {shownGuardians.slice(0, 80).map((r, i) => {
@@ -493,7 +498,7 @@ export const TeacherNewChat: React.FC<{ onBack: () => void; onCreated: (id: stri
                 return (
                   <Pressable key={`${r.guardian_id}:${r.student_id}`} onPress={() => setPicked(on ? picked.filter((y) => y !== r.guardian_id) : [...picked, r.guardian_id])} accessibilityRole="checkbox" accessibilityState={{ checked: on }} style={[styles.conv, i > 0 && styles.border]}>
                     <View style={[styles.gAvatar, { backgroundColor: tint.bg }]}><AppText weight="extrabold" color={tint.fg} style={{ fontSize: 18, lineHeight: 26 }}>{r.full_name.trim().charAt(0)}</AppText></View>
-                    <View style={styles.flex}><AppText variant="bodyStrong">{r.full_name}</AppText><AppText variant="micro" color={COLORS.mutedForeground} numberOfLines={1}>{[`${r.relationship === "أم" ? "ولية أمر" : "ولي أمر"} ${r.student}`, r.section].filter(Boolean).join(" · ")}</AppText></View>
+                    <View style={styles.flex}><AppText variant="bodyStrong">{r.full_name}</AppText><AppText variant="micro" color={th.c.mutedForeground} numberOfLines={1}>{[`${r.relationship === "أم" ? "ولية أمر" : "ولي أمر"} ${r.student}`, r.section].filter(Boolean).join(" · ")}</AppText></View>
                     {check(on)}
                   </Pressable>
                 );
@@ -506,8 +511,8 @@ export const TeacherNewChat: React.FC<{ onBack: () => void; onCreated: (id: stri
               <View style={styles.chipRow}>
                 {pickedRows.map((r) => (
                   <Pressable key={r.guardian_id} onPress={() => setPicked(picked.filter((y) => y !== r.guardian_id))} accessibilityRole="button" accessibilityLabel={`إزالة ${r.full_name}`} style={styles.pickChip}>
-                    <AppText weight="bold" color="#0F5145" style={{ fontSize: 13, lineHeight: 19 }}>{r.full_name}</AppText>
-                    <X size={14} color="#0F5145" />
+                    <AppText weight="bold" color={th.x.link} style={{ fontSize: 13, lineHeight: 19 }}>{r.full_name}</AppText>
+                    <X size={14} color={th.x.link} />
                   </Pressable>
                 ))}
               </View>
@@ -520,18 +525,18 @@ export const TeacherNewChat: React.FC<{ onBack: () => void; onCreated: (id: stri
             <View style={styles.chipRow}>
               {([["school", "زملاء هذه المدرسة"], ...(xb.data?.me ? [["xbranch", "زميل في فرع آخر"]] : []), ...(csMe.data ? [["cs", "خدمة العملاء — أي مدرسة وأي شخص"]] : [])] as [string, string][]).map(([k, l]) => { const on = subMode === k; return (
                 <Pressable key={k} onPress={() => { setSub(k as "school" | "xbranch" | "cs"); setTo(""); }} accessibilityRole="button" accessibilityState={{ selected: on }} style={[styles.chip, on && styles.chipOn]}>
-                  <AppText weight="extrabold" color={on ? "#0F5145" : "#0F2A25"} style={{ fontSize: 13.5, lineHeight: 20 }}>{l}</AppText>
+                  <AppText weight="extrabold" color={on ? "#0F5145" : th.x.title} style={{ fontSize: 13.5, lineHeight: 20 }}>{l}</AppText>
                 </Pressable>); })}
             </View>
           ) : null}
-          {subMode === "cs" ? <AppText color="#6B7F79" style={{ fontSize: 12.5, lineHeight: 19 }}>ابحث بالاسم واختر الفرع والدور؛ يشمل الموظفين وأولياء الأمور في المدارس المصرح لك بها.</AppText> : subMode === "xbranch" ? <AppText color="#6B7F79" style={{ fontSize: 12.5, lineHeight: 19 }}>ابحث بالاسم واختر الفرع؛ يظهر بجوار كل اسم الدور والفرع. المراسلة لا تمنح وصولًا لبيانات الفرع الآخر.</AppText> : null}
+          {subMode === "cs" ? <AppText color={th.x.subtitle} style={{ fontSize: 12.5, lineHeight: 19 }}>ابحث بالاسم واختر الفرع والدور؛ يشمل الموظفين وأولياء الأمور في المدارس المصرح لك بها.</AppText> : subMode === "xbranch" ? <AppText color={th.x.subtitle} style={{ fontSize: 12.5, lineHeight: 19 }}>ابحث بالاسم واختر الفرع؛ يظهر بجوار كل اسم الدور والفرع. المراسلة لا تمنح وصولًا لبيانات الفرع الآخر.</AppText> : null}
           {subMode === "school" ? (
             <DataState loading={staff.loading} error={staff.error} empty={!shownStaff.length} emptyTitle="لا يوجد زملاء" onRetry={staff.reload}>
               <Panel>
                 {shownStaff.slice(0, 80).map((x, i) => (
                   <Pressable key={x.user_id} onPress={() => setTo(x.user_id)} accessibilityRole="radio" accessibilityState={{ checked: to === x.user_id }} style={[styles.conv, i > 0 && styles.border]}>
                     {check(to === x.user_id)}
-                    <View style={styles.flex}><AppText variant="bodyStrong">{x.full_name}</AppText><AppText variant="micro" color={COLORS.mutedForeground}>{[x.role && (ROLE_AR[x.role] ?? ""), x.department].filter(Boolean).join(" · ")}</AppText></View>
+                    <View style={styles.flex}><AppText variant="bodyStrong">{x.full_name}</AppText><AppText variant="micro" color={th.c.mutedForeground}>{[x.role && (ROLE_AR[x.role] ?? ""), x.department].filter(Boolean).join(" · ")}</AppText></View>
                   </Pressable>
                 ))}
               </Panel>
@@ -542,7 +547,7 @@ export const TeacherNewChat: React.FC<{ onBack: () => void; onCreated: (id: stri
                 {(wide.data ?? []).slice(0, 80).map((x, i) => (
                   <Pressable key={x.user_id} onPress={() => setTo(x.user_id)} accessibilityRole="radio" accessibilityState={{ checked: to === x.user_id }} style={[styles.conv, i > 0 && styles.border]}>
                     {check(to === x.user_id)}
-                    <View style={styles.flex}><AppText variant="bodyStrong">{x.full_name}</AppText><AppText variant="micro" color={COLORS.mutedForeground}>{[(x.roles ?? []).map((r) => ROLE_LABEL[r] ?? r).join("، "), x.school_name, x.dept_name].filter(Boolean).join(" · ")}</AppText></View>
+                    <View style={styles.flex}><AppText variant="bodyStrong">{x.full_name}</AppText><AppText variant="micro" color={th.c.mutedForeground}>{[(x.roles ?? []).map((r) => ROLE_LABEL[r] ?? r).join("، "), x.school_name, x.dept_name].filter(Boolean).join(" · ")}</AppText></View>
                   </Pressable>
                 ))}
               </Panel>
@@ -560,31 +565,31 @@ export { Pill };
 
 const GT = [{ bg: "#DDF1EB", fg: "#0F7A6A" }, { bg: "#EDE4FB", fg: "#7A3FD6" }, { bg: "#FDEFD9", fg: "#C46A0A" }, { bg: "#EDE4FB", fg: "#7A3FD6" }, { bg: "#FCE4EE", fg: "#C0306C" }];
 const CT = [{ bg: "#EDE4FB", fg: "#7A3FD6" }, { bg: "#E6EEFF", fg: "#2F5BD3" }, { bg: "#FDEFD9", fg: "#C46A0A" }, { bg: "#FCE4EE", fg: "#C0306C" }, { bg: "#DDF1EB", fg: "#0F7A6A" }, { bg: "#FAF1D2", fg: "#A67C00" }];
-const styles = StyleSheet.create({
+const mk_styles = (t: Theme) => StyleSheet.create({
   editBar: { flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: "#E3F2EC", borderRadius: 14, paddingHorizontal: 12, paddingVertical: 8 },
   quote: { borderStartWidth: 2, borderStartColor: "#7FB5A5", paddingStart: 8 },
   pinBox: { backgroundColor: "#EAF4F0", borderRadius: 14, padding: 10, gap: 6 },
-  step: { width: 36, height: 36, borderRadius: 18, backgroundColor: "#0F5145", alignItems: "center", justifyContent: "center" },
+  step: { width: 36, height: 36, borderRadius: 18, backgroundColor: t.s.primary, alignItems: "center", justifyContent: "center" },
   gCheck: { width: 26, height: 26, borderRadius: 13, borderWidth: 2, borderColor: "#C9D6D1", alignItems: "center", justifyContent: "center" },
-  gCheckOn: { backgroundColor: "#0F5145", borderColor: "#0F5145" },
+  gCheckOn: { backgroundColor: t.s.primary, borderColor: "#0F5145" },
   gAvatar: { width: 46, height: 46, borderRadius: 23, alignItems: "center", justifyContent: "center" },
   chipRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  chip: { height: 40, paddingHorizontal: 18, borderRadius: 20, backgroundColor: "#FFFFFF", borderWidth: 2, borderColor: "transparent", alignItems: "center", justifyContent: "center" },
+  chip: { height: 40, paddingHorizontal: 18, borderRadius: 20, backgroundColor: t.s.surface, borderWidth: 2, borderColor: "transparent", alignItems: "center", justifyContent: "center" },
   chipOn: { borderColor: "#0F5145" },
   secHead: { flexDirection: "row", alignItems: "center", gap: 10, marginTop: 4 },
   secBar: { width: 4, height: 20, borderRadius: 3, backgroundColor: "#176B5D" },
   pickChip: { flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: "#DFF0E8", borderRadius: 18, paddingHorizontal: 12, paddingVertical: 8 },
-  newComposer: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 16, paddingVertical: 10, backgroundColor: "#F3F9F6" },
-  newInput: { flex: 1, minHeight: 48, maxHeight: 120, borderWidth: 1.5, borderColor: "#DCE8E3", borderRadius: 26, backgroundColor: "#fff", paddingHorizontal: 18, paddingVertical: 10, fontFamily: FONTS.regular, fontSize: 15, textAlign: "right", color: COLORS.foreground },
+  newComposer: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 16, paddingVertical: 10, backgroundColor: t.s.canvas },
+  newInput: { flex: 1, minHeight: 48, maxHeight: 120, borderWidth: 1.5, borderColor: t.s.border, borderRadius: 26, backgroundColor: t.s.surface, paddingHorizontal: 18, paddingVertical: 10, fontFamily: FONTS.regular, fontSize: 15, textAlign: "right", color: t.c.foreground },
   newSend: { width: 52, height: 52, borderRadius: 26, backgroundColor: "#11524A", alignItems: "center", justifyContent: "center" },
-  kidCard: { flex: 1, alignItems: "center", gap: 8, paddingVertical: 20, borderRadius: 28, backgroundColor: "#fff", borderWidth: 1.5, borderColor: "transparent" },
+  kidCard: { flex: 1, alignItems: "center", gap: 8, paddingVertical: 20, borderRadius: 28, backgroundColor: t.s.surface, borderWidth: 1.5, borderColor: "transparent" },
   meta: { flexDirection: "row", alignItems: "center", gap: 6 },
   time: { fontSize: 12, lineHeight: 18 },
   cAvatar: { width: 54, height: 54, borderRadius: 27, alignItems: "center", justifyContent: "center" },
   rowOn: { backgroundColor: "#E9F5F0", borderRadius: 18 },
-  searchBtn: { width: 46, height: 46, borderRadius: 16, backgroundColor: "#E8F3EE", alignItems: "center", justifyContent: "center" },
-  searchField: { borderWidth: 1.5, borderColor: "#DCE8E3", borderRadius: 18, backgroundColor: "#fff", paddingHorizontal: 16, paddingVertical: 12, fontFamily: FONTS.regular, fontSize: 15, textAlign: "right", color: COLORS.foreground },
-  area: { minHeight: 90, borderWidth: 1.5, borderColor: "#DCE8E3", borderRadius: 24, backgroundColor: "#fff", padding: 16, fontFamily: FONTS.regular, fontSize: 15, textAlign: "right", textAlignVertical: "top", color: COLORS.foreground },
+  searchBtn: { width: 46, height: 46, borderRadius: 16, backgroundColor: t.s.mint, alignItems: "center", justifyContent: "center" },
+  searchField: { borderWidth: 1.5, borderColor: t.s.border, borderRadius: 18, backgroundColor: t.s.surface, paddingHorizontal: 16, paddingVertical: 12, fontFamily: FONTS.regular, fontSize: 15, textAlign: "right", color: t.c.foreground },
+  area: { minHeight: 90, borderWidth: 1.5, borderColor: t.s.border, borderRadius: 24, backgroundColor: t.s.surface, padding: 16, fontFamily: FONTS.regular, fontSize: 15, textAlign: "right", textAlignVertical: "top", color: t.c.foreground },
   hAvatar: { width: 46, height: 46, borderRadius: 23, alignItems: "center", justifyContent: "center" },
   hInitial: { fontSize: 20, lineHeight: 28 },
   tools: { flexDirection: "row", alignItems: "center", gap: SPACING.xs, flexWrap: "wrap" },
@@ -593,20 +598,21 @@ const styles = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", gap: SPACING.sm },
   plus: { width: 54, height: 54, borderRadius: 27, backgroundColor: "#11524A", alignItems: "center", justifyContent: "center" },
   conv: { flexDirection: "row", alignItems: "center", gap: SPACING.md, paddingVertical: SPACING.md, minHeight: 56 },
-  border: { borderTopWidth: 1, borderTopColor: COLORS.border },
-  pdot: { position: "absolute", bottom: 0, end: 0, width: 13, height: 13, borderRadius: 7, borderWidth: 2, borderColor: "#FFFFFF" },
-  avatar: { width: 42, height: 42, borderRadius: 21, backgroundColor: COLORS.primaryTint, alignItems: "center", justifyContent: "center" },
-  badge: { minWidth: 20, height: 20, borderRadius: 10, backgroundColor: COLORS.primary, alignItems: "center", justifyContent: "center", paddingHorizontal: 5 },
+  border: { borderTopWidth: 1, borderTopColor: t.c.border },
+  pdot: { position: "absolute", bottom: 0, end: 0, width: 13, height: 13, borderRadius: 7, borderWidth: 2, borderColor: t.s.surface },
+  avatar: { width: 42, height: 42, borderRadius: 21, backgroundColor: t.c.primaryTint, alignItems: "center", justifyContent: "center" },
+  badge: { minWidth: 20, height: 20, borderRadius: 10, backgroundColor: t.c.primary, alignItems: "center", justifyContent: "center", paddingHorizontal: 5 },
   bubble: { maxWidth: "82%", borderRadius: 26, paddingHorizontal: 16, paddingVertical: 10, gap: 4 },
   dayChip: { alignSelf: "center", backgroundColor: "#E3F2EC", borderRadius: 16, paddingHorizontal: SPACING.lg, paddingVertical: 6 },
   mine: { alignSelf: "flex-end", backgroundColor: "#11524A", borderBottomEndRadius: 24 },
-  theirs: { alignSelf: "flex-start", backgroundColor: COLORS.card, borderTopStartRadius: 24, shadowColor: "#0F172A", shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.05, shadowRadius: 8, elevation: 1 },
-  composerCard: { backgroundColor: COLORS.card, borderRadius: 40, padding: 8, gap: SPACING.xs, shadowColor: "#0F172A", shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.1, shadowRadius: 18, elevation: 8 },
+  theirs: { alignSelf: "flex-start", backgroundColor: t.c.card, borderTopStartRadius: 24, shadowColor: "#0F172A", shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.05, shadowRadius: 8, elevation: 1 },
+  composerCard: { backgroundColor: t.c.card, borderRadius: 40, padding: 8, gap: SPACING.xs, shadowColor: "#0F172A", shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.1, shadowRadius: 18, elevation: 8 },
   composer: { flexDirection: "row", alignItems: "center", gap: SPACING.sm },
-  input: { flex: 1, minHeight: 46, maxHeight: 140, borderWidth: 0, borderRadius: 26, backgroundColor: "transparent", paddingHorizontal: SPACING.lg, paddingVertical: SPACING.sm, fontFamily: FONTS.regular, fontSize: 15, textAlign: "right", color: COLORS.foreground },
+  input: { flex: 1, minHeight: 46, maxHeight: 140, borderWidth: 0, borderRadius: 26, backgroundColor: "transparent", paddingHorizontal: SPACING.lg, paddingVertical: SPACING.sm, fontFamily: FONTS.regular, fontSize: 15, textAlign: "right", color: t.c.foreground },
   radio: { width: 30, height: 30, borderRadius: 15, borderWidth: 2, borderColor: "#D3E0DB", alignItems: "center", justifyContent: "center" },
-  contactCard: { backgroundColor: "#FFFFFF", borderRadius: 24, paddingHorizontal: 14, paddingVertical: 12, borderWidth: 1.5, borderColor: "transparent" },
+  contactCard: { backgroundColor: t.s.surface, borderRadius: 24, paddingHorizontal: 14, paddingVertical: 12, borderWidth: 1.5, borderColor: "transparent" },
   contactOn: { borderColor: "#0F5145" },
-  startBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10, minHeight: 64, borderRadius: 32, backgroundColor: "#0F5145" },
+  startBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10, minHeight: 64, borderRadius: 32, backgroundColor: t.s.primary },
   radioOn: { borderColor: "#11524A", backgroundColor: "#11524A" },
 });
+const use_styles = (t: Theme) => React.useMemo(() => mk_styles(t), [t]);

@@ -17,6 +17,8 @@ import {
 import { AlertCircle, CheckCircle2, Info, type LucideIcon } from "../lib/icons";
 import { useReducedMotion } from "../hooks/useReducedMotion";
 import { pressScale } from "../lib/motion";
+import { useTheme } from "../theme/ThemeProvider";
+import type { ColorSet } from "../theme/palettes";
 import { useFontSet } from "../theme/fontSet";
 import { MAX_FONT_MULT, scaleText } from "../theme/uiScale";
 import { ScaledText, ScaledTextInput } from "./Scaled";
@@ -31,14 +33,15 @@ type AppTextProps = TextProps & {
   align?: TextStyle["textAlign"];
 };
 
-export const AppText: React.FC<AppTextProps> = ({ variant = "body", weight, color = COLORS.foreground, align, style, ...rest }) => {
+export const AppText: React.FC<AppTextProps> = ({ variant = "body", weight, color, align, style, ...rest }) => {
+  const th = useTheme();
   const t = TYPE[variant];
   const F = useFontSet();
   return (
     <Text
       maxFontSizeMultiplier={MAX_FONT_MULT}
       {...rest}
-      style={scaleText([{ fontFamily: F[weight ?? t.weight], fontSize: t.fontSize, lineHeight: t.lineHeight, color, textAlign: align, writingDirection: "rtl" }, style])}
+      style={scaleText([{ fontFamily: F[weight ?? t.weight], fontSize: t.fontSize, lineHeight: t.lineHeight, color: color ?? th.c.foreground, textAlign: align, writingDirection: "rtl" }, style])}
     />
   );
 };
@@ -59,15 +62,16 @@ interface ButtonProps {
   colors?: { primary?: string; primaryPressed?: string; primaryForeground?: string };
 }
 
-const BTN: Record<ButtonVariant, { bg: string; pressed: string; fg: string; border?: string }> = {
-  primary: { bg: COLORS.primary, pressed: COLORS.primaryPressed, fg: COLORS.primaryForeground },
-  secondary: { bg: COLORS.card, pressed: COLORS.muted, fg: COLORS.primary, border: COLORS.border },
-  ghost: { bg: "transparent", pressed: COLORS.primaryTint, fg: COLORS.primary },
-  destructive: { bg: COLORS.destructiveTint, pressed: "#F8DCDA", fg: COLORS.destructive },
-};
+const btnMap = (c: ColorSet): Record<ButtonVariant, { bg: string; pressed: string; fg: string; border?: string }> => ({
+  primary: { bg: c.primary, pressed: c.primaryPressed, fg: c.primaryForeground },
+  secondary: { bg: c.card, pressed: c.muted, fg: c.primary, border: c.border },
+  ghost: { bg: "transparent", pressed: c.primaryTint, fg: c.primary },
+  destructive: { bg: c.destructiveTint, pressed: "#F8DCDA", fg: c.destructive },
+});
 
 export const Button: React.FC<ButtonProps> = ({ title, onPress, variant = "primary", loading, disabled, icon: Icon, style, accessibilityHint, colors }) => {
-  const base = BTN[variant];
+  const th = useTheme();
+  const base = btnMap(th.c)[variant];
   const v = variant === "primary" && colors
     ? {
         ...base,
@@ -88,7 +92,7 @@ export const Button: React.FC<ButtonProps> = ({ title, onPress, variant = "prima
       accessibilityHint={accessibilityHint}
       accessibilityState={{ disabled: !!off, busy: !!loading }}
       hitSlop={TOUCH.hitSlop}
-      android_ripple={variant === "primary" ? { color: "rgba(255,255,255,0.18)" } : { color: COLORS.primaryTint }}
+      android_ripple={variant === "primary" ? { color: "rgba(255,255,255,0.18)" } : { color: th.c.primaryTint }}
       style={({ pressed }) => [
         styles.btn,
         { backgroundColor: pressed ? v.pressed : v.bg, borderColor: v.border ?? "transparent", borderWidth: v.border ? 1 : 0 },
@@ -132,16 +136,17 @@ interface FieldProps extends Omit<TextInputProps, "style"> {
 }
 
 export const TextField = forwardRef<TextInput, FieldProps>(({ label, hint, error, ltr, large, inputStyle, editable = true, onFocus, onBlur, colors, ...rest }, ref) => {
+  const th = useTheme();
   const [focused, setFocused] = useState(false);
   const F = useFontSet();
   const borderColor = error
-    ? colors?.destructive ?? COLORS.destructive
+    ? colors?.destructive ?? th.c.destructive
     : focused
-      ? colors?.primary ?? COLORS.primary
-      : colors?.border ?? COLORS.border;
+      ? colors?.primary ?? th.c.primary
+      : colors?.border ?? th.c.border;
   return (
     <View style={styles.field}>
-      <AppText variant="label" color={colors?.foreground ?? COLORS.foreground}>
+      <AppText variant="label" color={colors?.foreground ?? th.c.foreground}>
         {label}
       </AppText>
       <ScaledTextInput
@@ -162,19 +167,20 @@ export const TextField = forwardRef<TextInput, FieldProps>(({ label, hint, error
           styles.input,
           large && styles.inputLarge,
           { fontFamily: large ? F.bold : F.medium },
-          { borderColor, borderWidth: focused || error ? 1.5 : 1, backgroundColor: colors?.inputBackground ?? COLORS.inputBg, color: colors?.foreground ?? COLORS.foreground },
+          { borderColor, borderWidth: focused || error ? 1.5 : 1, backgroundColor: colors?.inputBackground ?? th.c.inputBg, color: colors?.foreground ?? th.c.foreground },
           !editable && styles.inputDisabled,
+          !editable && th.isDark ? { backgroundColor: th.c.muted, color: th.c.mutedForeground } : null,
           ltr ? styles.ltr : styles.rtl,
           inputStyle,
         ]}
         {...rest}
       />
       {error ? (
-        <AppText variant="caption" color={colors?.destructive ?? COLORS.destructive} accessibilityLiveRegion="polite">
+        <AppText variant="caption" color={colors?.destructive ?? th.c.destructive} accessibilityLiveRegion="polite">
           {error}
         </AppText>
       ) : hint ? (
-        <AppText variant="caption" color={colors?.mutedForeground ?? COLORS.mutedForeground}>
+        <AppText variant="caption" color={colors?.mutedForeground ?? th.c.mutedForeground}>
           {hint}
         </AppText>
       ) : null}
@@ -185,20 +191,24 @@ TextField.displayName = "TextField";
 
 /* ------------------------------------------------------------------ البطاقات والتنبيهات */
 
-export const Card: React.FC<{ children: React.ReactNode; style?: StyleProp<ViewStyle>; raised?: boolean }> = ({ children, style, raised }) => (
-  <View style={[styles.card, raised ? SHADOWS.raised : SHADOWS.card, style]}>{children}</View>
-);
-
-type NoticeTone = "info" | "error" | "success" | "warning";
-const TONE: Record<NoticeTone, { bg: string; fg: string; icon: LucideIcon }> = {
-  info: { bg: COLORS.primaryTint, fg: COLORS.secondaryForeground, icon: Info },
-  error: { bg: COLORS.destructiveTint, fg: "#9E1F1C", icon: AlertCircle },
-  success: { bg: COLORS.successTint, fg: "#17603A", icon: CheckCircle2 },
-  warning: { bg: COLORS.warningTint, fg: COLORS.warningForeground, icon: Info },
+export const Card: React.FC<{ children: React.ReactNode; style?: StyleProp<ViewStyle>; raised?: boolean }> = ({ children, style, raised }) => {
+  const th = useTheme();
+  return (
+  <View style={[styles.card, { backgroundColor: th.c.card, borderColor: th.c.border }, raised ? SHADOWS.raised : SHADOWS.card, style]}>{children}</View>
+  );
 };
 
+type NoticeTone = "info" | "error" | "success" | "warning";
+const toneMap = (c: ColorSet, dark: boolean): Record<NoticeTone, { bg: string; fg: string; icon: LucideIcon }> => ({
+  info: { bg: c.primaryTint, fg: c.secondaryForeground, icon: Info },
+  error: { bg: c.destructiveTint, fg: dark ? "#FDA4AF" : "#9E1F1C", icon: AlertCircle },
+  success: { bg: c.successTint, fg: dark ? "#86EFAC" : "#17603A", icon: CheckCircle2 },
+  warning: { bg: c.warningTint, fg: c.warningForeground, icon: Info },
+});
+
 export const Notice: React.FC<{ tone?: NoticeTone; title?: string; children: React.ReactNode; style?: StyleProp<ViewStyle> }> = ({ tone = "info", title, children, style }) => {
-  const t = TONE[tone];
+  const th = useTheme();
+  const t = toneMap(th.c, th.isDark)[tone];
   const Icon = t.icon;
   const spoken = typeof children === "string" ? children : null;
   // iOS لا يقرأ المناطق الحيّة؛ نعلن رسالة الخطأ صراحةً لقارئ الشاشة.
@@ -237,12 +247,13 @@ export interface SegmentOption<T extends string> {
 }
 
 export function Segmented<T extends string>({ options, value, onChange, label, colors }: { options: SegmentOption<T>[]; value: T; onChange: (v: T) => void; label: string; colors?: { primary?: string; primaryTint?: string; muted?: string; mutedForeground?: string; border?: string } }) {
+  const th = useTheme();
   return (
     <View
       style={[
         styles.segment,
         {
-          backgroundColor: colors?.muted ?? COLORS.muted,
+          backgroundColor: colors?.muted ?? th.c.muted,
           borderColor: colors?.border ?? "transparent",
           borderWidth: colors?.border ? 1 : 0,
         },
@@ -266,9 +277,9 @@ export function Segmented<T extends string>({ options, value, onChange, label, c
               on && colors?.primaryTint ? { backgroundColor: colors.primaryTint } : null,
             ]}
           >
-            <Icon size={22} color={on ? COLORS.primaryForeground : COLORS.mutedForeground} strokeWidth={on ? 2.2 : 1.8} />
+            <Icon size={22} color={on ? th.c.primaryForeground : th.c.mutedForeground} strokeWidth={on ? 2.2 : 1.8} />
             <ScaledText
-              style={[styles.segmentText, { color: on ? COLORS.primaryForeground : COLORS.foreground, fontFamily: on ? FONTS.bold : FONTS.medium }]}
+              style={[styles.segmentText, { color: on ? th.c.primaryForeground : th.c.foreground, fontFamily: on ? FONTS.bold : FONTS.medium }]}
             >
               {o.label}
             </ScaledText>
@@ -282,8 +293,9 @@ export function Segmented<T extends string>({ options, value, onChange, label, c
 /* ------------------------------------------------------------------ عناصر مساعدة */
 
 export const IconTile: React.FC<{ icon: LucideIcon; tone?: "primary" | "accent" | "muted"; size?: number }> = ({ icon: Icon, tone = "primary", size = 48 }) => {
-  const bg = tone === "primary" ? COLORS.primaryTint : tone === "accent" ? COLORS.secondary : COLORS.muted;
-  const fg = tone === "primary" ? COLORS.primary : tone === "accent" ? "#B45309" : COLORS.mutedForeground;
+  const th = useTheme();
+  const bg = tone === "primary" ? th.c.primaryTint : tone === "accent" ? th.c.secondary : th.c.muted;
+  const fg = tone === "primary" ? th.c.primary : tone === "accent" ? "#B45309" : th.c.mutedForeground;
   return (
     <View style={[styles.iconTile, { width: size, height: size, backgroundColor: bg }]}>
       <Icon size={Math.round(size * 0.5)} color={fg} strokeWidth={2} />
@@ -291,17 +303,21 @@ export const IconTile: React.FC<{ icon: LucideIcon; tone?: "primary" | "accent" 
   );
 };
 
-export const LinkButton: React.FC<{ title: string; onPress: () => void; disabled?: boolean; color?: string }> = ({ title, onPress, disabled, color = COLORS.primary }) => (
+export const LinkButton: React.FC<{ title: string; onPress: () => void; disabled?: boolean; color?: string }> = ({ title, onPress, disabled, color: color0 }) => {
+  const th = useTheme(); const color = color0 ?? th.c.primary;
+  return (
   <Pressable onPress={onPress} disabled={disabled} accessibilityRole="button" hitSlop={TOUCH.hitSlop} style={({ pressed }) => [styles.link, pressed && { opacity: 0.6 }]}>
-    <AppText variant="label" color={disabled ? COLORS.mutedForeground : color}>
+    <AppText variant="label" color={disabled ? th.c.mutedForeground : color}>
       {title}
     </AppText>
   </Pressable>
-);
+  );
+};
 
 /** شارة حالة بشكل كبسولة: نقطة ملونة ونص قصير */
 export const StatusPill: React.FC<{ label: string; tone?: "success" | "primary" | "muted"; style?: StyleProp<ViewStyle> }> = ({ label, tone = "success", style }) => {
-  const c = tone === "success" ? { bg: COLORS.successTint, fg: COLORS.success } : tone === "primary" ? { bg: COLORS.primaryTint, fg: COLORS.primary } : { bg: COLORS.muted, fg: COLORS.mutedForeground };
+  const th = useTheme();
+  const c = tone === "success" ? { bg: th.c.successTint, fg: th.c.success } : tone === "primary" ? { bg: th.c.primaryTint, fg: th.c.primary } : { bg: th.c.muted, fg: th.c.mutedForeground };
   return (
     <View style={[styles.pill, { backgroundColor: c.bg }, style]}>
       <View style={[styles.pillDot, { backgroundColor: c.fg }]} />
@@ -313,20 +329,23 @@ export const StatusPill: React.FC<{ label: string; tone?: "success" | "primary" 
 };
 
 /** عنوان قسم في الصفحة مع وصف اختياري */
-export const SectionHeader: React.FC<{ title: string; caption?: string; style?: StyleProp<ViewStyle> }> = ({ title, caption, style }) => (
+export const SectionHeader: React.FC<{ title: string; caption?: string; style?: StyleProp<ViewStyle> }> = ({ title, caption, style }) => {
+  const th = useTheme();
+  return (
   <View style={[styles.sectionHead, style]}>
     <AppText variant="headline" accessibilityRole="header">
       {title}
     </AppText>
     {caption ? (
-      <AppText variant="caption" color={COLORS.mutedForeground}>
+      <AppText variant="caption" color={th.c.mutedForeground}>
         {caption}
       </AppText>
     ) : null}
   </View>
-);
+  );
+};
 
-export const Divider: React.FC<{ style?: StyleProp<ViewStyle> }> = ({ style }) => <View style={[styles.divider, style]} />;
+export const Divider: React.FC<{ style?: StyleProp<ViewStyle> }> = ({ style }) => <View style={[styles.divider, { backgroundColor: useTheme().c.border }, style]} />;
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },

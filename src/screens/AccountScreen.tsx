@@ -1,7 +1,8 @@
 import React, { useState } from "react";
 import { Alert, Linking, Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { StatusBar } from "expo-status-bar";
+import { AppearanceRows } from "../components/guardian/GKit";
+import { useTheme, ThemedStatusBar } from "../theme/ThemeProvider";
 import { ArrowLeftRight, ChevronLeft, ExternalLink, LogOut, UserRound } from "../lib/icons";
 import { AppText, Button, Card, Divider, IconTile, Notice, SectionHeader, StatusPill } from "../components/ui";
 import { useAuth } from "../hooks/useAuth";
@@ -29,6 +30,7 @@ const Row: React.FC<{ icon: LucideIcon; title: string; subtitle?: string; onPres
 );
 
 export const AccountScreen: React.FC<{ onSwitch: () => void }> = ({ onSwitch }) => {
+  const th = useTheme();
   const insets = useSafeAreaInsets();
   const { session, fullName, active, contexts, signOut } = useAuth();
   const [confirmingSignOut, setConfirmingSignOut] = useState(false);
@@ -59,8 +61,8 @@ export const AccountScreen: React.FC<{ onSwitch: () => void }> = ({ onSwitch }) 
   }
 
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={[styles.content, { paddingTop: insets.top + SPACING.xl }]}>
-      <StatusBar style="dark" />
+    <ScrollView style={[styles.screen, { backgroundColor: th.c.background }]} contentContainerStyle={[styles.content, { paddingTop: insets.top + SPACING.xl }]}>
+      <ThemedStatusBar />
       <AppText variant="title">حسابي</AppText>
 
       <Card raised style={styles.profile}>
@@ -78,8 +80,10 @@ export const AccountScreen: React.FC<{ onSwitch: () => void }> = ({ onSwitch }) 
         </View>
       </Card>
 
+      <AppearanceRows />
+
       <SectionHeader title="الحساب والصفة" style={styles.listHead} />
-      <View style={styles.list}>
+      <View style={[styles.list, { backgroundColor: th.c.card, borderColor: th.c.border }]}>
         {active ? (
           <Row
             icon={ArrowLeftRight}

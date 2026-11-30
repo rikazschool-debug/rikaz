@@ -1,3 +1,5 @@
+import { tintPair } from "../../theme/palettes";
+import { useTheme, type Theme } from "../../theme/ThemeProvider";
 import React, { useState } from "react";
 import { Alert, Platform, Pressable, StyleSheet, View } from "react-native";
 import { LogoutButton, PrivacyRows, VersionLine } from "../../components/guardian/GKit";
@@ -19,35 +21,41 @@ import { SPACING } from "../../theme/tokens";
 
 const CHIPS = [{ bg: "#DDF1EB", fg: "#0F5145" }, { bg: "#E6EEFF", fg: "#2F5BD3" }, { bg: "#EDE4FB", fg: "#7A3FD6" }, { bg: "#DDF3E8", fg: "#17855E" }];
 const InfoRow: React.FC<{ icon: LucideIcon; label: string; value: string | null | undefined; ltr?: boolean; end?: React.ReactNode; i?: number; pending?: boolean }> = ({ icon: Icon, label, value, ltr, end, i = 0, pending }) => {
-  const c = CHIPS[i % CHIPS.length]!;
+  const t = useTheme(); const styles = use_styles(t);
+  const c0 = CHIPS[i % CHIPS.length]!; const c = tintPair(t.isDark, c0.bg, c0.fg);
   return (
     <View style={[styles.info, i > 0 && styles.infoLine]} accessible accessibilityLabel={`${label}: ${value || (pending ? "جارٍ التحميل" : "غير مسجل")}`}>
       <View style={[styles.infoWell, { backgroundColor: c.bg }]}><Icon size={22} color={c.fg} /></View>
       <View style={styles.flex}>
-        <AppText weight="extrabold" color="#0F2A25" style={{ fontSize: 16, lineHeight: 24 }}>{label}</AppText>
-        {value ? <AppText color="#6B7F79" style={[{ fontSize: 13.5, lineHeight: 20 }, ltr ? styles.ltr : undefined]} numberOfLines={2}>{value}</AppText> : null}
+        <AppText weight="extrabold" color={t.x.title} style={{ fontSize: 16, lineHeight: 24 }}>{label}</AppText>
+        {value ? <AppText color={t.x.subtitle} style={[{ fontSize: 13.5, lineHeight: 20 }, ltr ? styles.ltr : undefined]} numberOfLines={2}>{value}</AppText> : null}
       </View>
       {end}
-      {!value && pending ? <AppText color="#9AABA6" style={{ fontSize: 12.5, lineHeight: 18 }}>جارٍ التحميل…</AppText> : null}
+      {!value && pending ? <AppText color={t.s.muted} style={{ fontSize: 12.5, lineHeight: 18 }}>جارٍ التحميل…</AppText> : null}
       {!value && !pending ? <View style={styles.missing}><AppText weight="bold" color="#C46A0A" style={{ fontSize: 12.5, lineHeight: 18 }}>غير مسجل</AppText></View> : null}
     </View>
   );
 };
 
-const ActionRow: React.FC<{ icon: LucideIcon; title: string; subtitle?: string; onPress: () => void; web?: boolean; tone?: "mint" | "blue" }> = ({ icon: Icon, title, subtitle, onPress, web, tone = "mint" }) => (
+const ActionRow: React.FC<{ icon: LucideIcon; title: string; subtitle?: string; onPress: () => void; web?: boolean; tone?: "mint" | "blue" }> = ({ icon: Icon, title, subtitle, onPress, web, tone = "mint" }) =>{
+  const t = useTheme(); const styles = use_styles(t);
+  return (
   <Pressable onPress={onPress} accessibilityRole={web ? "link" : "button"} accessibilityLabel={subtitle ? `${title}، ${subtitle}` : title} accessibilityHint={web ? WEB_HINT : undefined}
-    style={({ pressed }) => [styles.action, pressed && { backgroundColor: S.mint }]}>
-    <View style={[styles.actionWell, tone === "blue" && { backgroundColor: S.blueWash }]}><Icon size={22} color={tone === "blue" ? "#1E3A8A" : S.primary} /></View>
+    style={({ pressed }) => [styles.action, pressed && { backgroundColor: t.s.mint }]}>
+    <View style={[styles.actionWell, tone === "blue" && { backgroundColor: t.s.blueWash }]}><Icon size={22} color={tone === "blue" ? "#1E3A8A" : t.s.primary} /></View>
     <View style={styles.flex}>
-      <AppText variant="bodyStrong" weight="bold" color={S.ink}>{title}</AppText>
-      {subtitle ? <AppText variant="caption" color={S.text2} numberOfLines={2}>{subtitle}</AppText> : null}
+      <AppText variant="bodyStrong" weight="bold" color={t.s.ink}>{title}</AppText>
+      {subtitle ? <AppText variant="caption" color={t.s.text2} numberOfLines={2}>{subtitle}</AppText> : null}
     </View>
-    {web ? <ExternalLink size={18} color={S.muted} /> : <ChevronLeft size={20} color={S.muted} />}
+    {web ? <ExternalLink size={18} color={t.s.muted} /> : <ChevronLeft size={20} color={t.s.muted} />}
   </Pressable>
-);
+  );
+};
 
 /** بطاقة الطالب الداكنة: الاسم والصف ثم نسبتا الحضور والمعدل عند توفرهما. */
-const HeroCard: React.FC<{ name: string; subtitle: string; attendancePct: number | null; gpa: number | null }> = ({ name, subtitle, attendancePct, gpa }) => (
+const HeroCard: React.FC<{ name: string; subtitle: string; attendancePct: number | null; gpa: number | null }> = ({ name, subtitle, attendancePct, gpa }) =>{
+  const t = useTheme(); const styles = use_styles(t);
+  return (
   <View style={styles.heroCard}>
     <View pointerEvents="none" style={styles.heroCircA} />
     <View pointerEvents="none" style={styles.heroCircB} />
@@ -56,7 +64,7 @@ const HeroCard: React.FC<{ name: string; subtitle: string; attendancePct: number
       <View style={styles.flex}>
         <AppText weight="extrabold" color="#FFFFFF" numberOfLines={2} style={{ fontSize: 22, lineHeight: 30 }}>{name}</AppText>
         <AppText color="#BFD8CF" numberOfLines={2} style={{ fontSize: 13, lineHeight: 19 }}>{subtitle}</AppText>
-        <View style={styles.heroBadge}><ShieldCheck size={14} color="#0F5145" /><AppText weight="bold" color="#0F5145" style={{ fontSize: 13, lineHeight: 18 }}>الطالب</AppText></View>
+        <View style={styles.heroBadge}><ShieldCheck size={14} color={t.x.link} /><AppText weight="bold" color={t.x.link} style={{ fontSize: 13, lineHeight: 18 }}>الطالب</AppText></View>
       </View>
     </View>
     {attendancePct !== null || gpa !== null ? (
@@ -78,10 +86,12 @@ const HeroCard: React.FC<{ name: string; subtitle: string; attendancePct: number
       </View>
     ) : null}
   </View>
-);
+  );
+};
 
 /** حسابي للطالب: الحقول نفسها في الملف الشخصي بالمنصة (قراءة فقط). */
 export const StudentAccount: React.FC<{ onSwitch: () => void; preview?: { profile: MyProfile | null; attendancePct: number | null; gpa: number | null; school?: string; subjects?: number } }> = ({ onSwitch, preview }) => {
+  const t = useTheme(); const styles = use_styles(t);
   const { fullName, active, contexts, signOut } = useAuth();
   const { profile: loadedProfile, failed } = useStudentProfile();
   const sid = useLoad(() => (preview || !active?.schoolId ? Promise.resolve(null) : fetchMyStudentId(active.schoolId)), [active?.schoolId, preview]);
@@ -157,33 +167,34 @@ export const StudentAccount: React.FC<{ onSwitch: () => void; preview?: { profil
   );
 };
 
-const styles = StyleSheet.create({
-  heroCard: { backgroundColor: "#0F5145", borderRadius: 28, padding: 20, gap: 18, overflow: "hidden", ...SHADOW.l2 },
+const mk_styles = (t: Theme) => StyleSheet.create({
+  heroCard: { backgroundColor: t.s.primary, borderRadius: 28, padding: 20, gap: 18, overflow: "hidden", ...SHADOW.l2 },
   heroCircA: { position: "absolute", bottom: -90, start: -50, width: 220, height: 220, borderRadius: 110, backgroundColor: "rgba(255,255,255,0.06)" },
   heroCircB: { position: "absolute", top: -70, end: -30, width: 180, height: 180, borderRadius: 90, backgroundColor: "rgba(255,255,255,0.05)" },
   heroTop: { flexDirection: "row", alignItems: "center", gap: 16 },
-  heroAvatar: { width: 92, height: 92, borderRadius: 46, backgroundColor: "#FFFFFF", borderWidth: 4, borderColor: "rgba(255,255,255,0.35)", alignItems: "center", justifyContent: "center" },
+  heroAvatar: { width: 92, height: 92, borderRadius: 46, backgroundColor: t.s.surface, borderWidth: 4, borderColor: "rgba(255,255,255,0.35)", alignItems: "center", justifyContent: "center" },
   heroInitial: { fontSize: 40, lineHeight: 52 },
-  heroBadge: { flexDirection: "row", alignItems: "center", gap: 6, alignSelf: "flex-start", backgroundColor: "#FFFFFF", borderRadius: 999, paddingHorizontal: 14, paddingVertical: 7, marginTop: 10 },
+  heroBadge: { flexDirection: "row", alignItems: "center", gap: 6, alignSelf: "flex-start", backgroundColor: t.s.surface, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 7, marginTop: 10 },
   heroStats: { flexDirection: "row", gap: 12 },
   heroStat: { flex: 1, gap: 4, backgroundColor: "rgba(255,255,255,0.10)", borderRadius: 20, padding: 14, borderWidth: 1, borderColor: "rgba(255,255,255,0.14)" },
   heroStatChip: { width: 40, height: 40, borderRadius: 20, backgroundColor: "rgba(255,255,255,0.14)", alignItems: "center", justifyContent: "center", marginBottom: 4 },
   flex: { flex: 1 },
   ltr: { writingDirection: "ltr", textAlign: "right" },
-  hero: { alignItems: "center", gap: SPACING.xs, backgroundColor: S.surface, borderRadius: R.card + 8, padding: SPACING.xl, overflow: "hidden", borderWidth: 1, borderColor: S.hairline, ...SHADOW.l1 },
-  heroGlow: { position: "absolute", bottom: -120, end: -60, width: 260, height: 260, borderRadius: 130, backgroundColor: S.mint },
-  photo: { width: 112, height: 112, borderRadius: 28, backgroundColor: S.primary, alignItems: "center", justifyContent: "center", marginBottom: SPACING.sm, ...SHADOW.l2 },
+  hero: { alignItems: "center", gap: SPACING.xs, backgroundColor: t.s.surface, borderRadius: R.card + 8, padding: SPACING.xl, overflow: "hidden", borderWidth: 1, borderColor: t.s.hairline, ...SHADOW.l1 },
+  heroGlow: { position: "absolute", bottom: -120, end: -60, width: 260, height: 260, borderRadius: 130, backgroundColor: t.s.mint },
+  photo: { width: 112, height: 112, borderRadius: 28, backgroundColor: t.s.primary, alignItems: "center", justifyContent: "center", marginBottom: SPACING.sm, ...SHADOW.l2 },
   initial: { fontSize: 52, lineHeight: 70 },
   chips: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: SPACING.sm, marginTop: SPACING.sm },
-  panel: { backgroundColor: S.surface, borderRadius: R.card + 8, paddingHorizontal: SPACING.lg, paddingVertical: SPACING.sm, borderWidth: 1, borderColor: S.hairline, ...SHADOW.l1 },
+  panel: { backgroundColor: t.s.surface, borderRadius: R.card + 8, paddingHorizontal: SPACING.lg, paddingVertical: SPACING.sm, borderWidth: 1, borderColor: t.s.hairline, ...SHADOW.l1 },
   info: { flexDirection: "row", alignItems: "center", gap: SPACING.md, paddingVertical: SPACING.md },
   infoWell: { width: 54, height: 54, borderRadius: 18, alignItems: "center", justifyContent: "center" },
-  infoLine: { borderTopWidth: 1, borderTopColor: "#E8F0EC" },
+  infoLine: { borderTopWidth: 1, borderTopColor: t.s.hairline },
   missing: { backgroundColor: "#FDEBD3", borderRadius: 999, paddingHorizontal: 12, paddingVertical: 3 },
   actions: { gap: SPACING.md },
-  action: { flexDirection: "row", alignItems: "center", gap: SPACING.md, backgroundColor: S.surface, borderRadius: R.card + 8, padding: SPACING.lg, minHeight: 80, borderWidth: 1, borderColor: S.hairline, ...SHADOW.l1 },
-  actionWell: { width: 56, height: 56, borderRadius: 28, backgroundColor: S.mint, alignItems: "center", justifyContent: "center" },
-  logout: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: SPACING.sm, minHeight: 64, borderRadius: R.chip, backgroundColor: S.dangerWash, borderWidth: 1, borderColor: S.dangerBorder },
-  confirm: { gap: SPACING.md, backgroundColor: S.dangerWash, borderRadius: 16, padding: SPACING.lg },
+  action: { flexDirection: "row", alignItems: "center", gap: SPACING.md, backgroundColor: t.s.surface, borderRadius: R.card + 8, padding: SPACING.lg, minHeight: 80, borderWidth: 1, borderColor: t.s.hairline, ...SHADOW.l1 },
+  actionWell: { width: 56, height: 56, borderRadius: 28, backgroundColor: t.s.mint, alignItems: "center", justifyContent: "center" },
+  logout: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: SPACING.sm, minHeight: 64, borderRadius: R.chip, backgroundColor: t.s.dangerWash, borderWidth: 1, borderColor: t.s.dangerBorder },
+  confirm: { gap: SPACING.md, backgroundColor: t.s.dangerWash, borderRadius: 16, padding: SPACING.lg },
   confirmRow: { flexDirection: "row", gap: SPACING.md },
 });
+const use_styles = (t: Theme) => React.useMemo(() => mk_styles(t), [t]);

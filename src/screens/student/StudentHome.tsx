@@ -1,3 +1,4 @@
+import { useTheme, type Theme } from "../../theme/ThemeProvider";
 import React, { useMemo } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
@@ -40,6 +41,7 @@ export const StudentHome: React.FC<{ onTab: (t: StudentTab) => void; onOpen: (s:
 
 /** عرض الصفحة الرئيسية للطالب (بيانات جاهزة)، ويُستعمل أيضًا للمعاينة. */
 export const StudentHomeView: React.FC<{ today: Slot[]; nowMin: number; loading?: boolean; error?: boolean; homeworkCount: number; schoolName?: string; dateLabel?: string; onTab: (t: StudentTab) => void; onOpen: (s: StudentSub) => void }> = ({ today, nowMin, loading, error, homeworkCount, schoolName, dateLabel, onTab, onOpen }) => {
+  const t = useTheme(); const st = use_st(t);
   const ov = { loading: !!loading, error: !!error };
   const active = { schoolName };
   const cur = currentOrNext(today, nowMin);
@@ -111,7 +113,7 @@ export const StudentHomeView: React.FC<{ today: Slot[]; nowMin: number; loading?
         </LinearGradient>
       </FadeIn>
 
-      <View style={st.secRow}><View style={st.secBar} /><AppText weight="extrabold" color="#0F2A25" style={st.secTitle}>وصول سريع</AppText></View>
+      <View style={st.secRow}><View style={st.secBar} /><AppText weight="extrabold" color={t.x.title} style={st.secTitle}>وصول سريع</AppText></View>
       <View style={st.grid}>
         <ServiceTile icon={ClipboardList} label="الواجبات" hint="المطلوبة والمسلّمة" bg="#FFEBD3" fg="#C2570C" badge={homeworkCount} onPress={() => onOpen("homework")} />
         <ServiceTile icon={Award} label="النتائج" hint="الدرجات والتقييم" bg="#EDE4FA" fg="#6B2FD0" onPress={() => onOpen("results")} />
@@ -119,10 +121,10 @@ export const StudentHomeView: React.FC<{ today: Slot[]; nowMin: number; loading?
       </View>
 
       <View style={st.secHead}>
-        <View style={st.secRow}><View style={st.secBar} /><AppText weight="extrabold" color="#0F2A25" style={st.secTitle}>حصص اليوم</AppText></View>
+        <View style={st.secRow}><View style={st.secBar} /><AppText weight="extrabold" color={t.x.title} style={st.secTitle}>حصص اليوم</AppText></View>
         <Pressable onPress={() => onTab("schedule")} accessibilityRole="button" accessibilityLabel="الجدول كامل" style={st.fullLink}>
-          <AppText weight="bold" color="#0F5145" style={st.fullText}>الجدول كامل</AppText>
-          <ChevronLeft size={16} color="#0F5145" />
+          <AppText weight="bold" color={t.x.link} style={st.fullText}>الجدول كامل</AppText>
+          <ChevronLeft size={16} color={t.x.link} />
         </Pressable>
       </View>
       {lessons.length ? (
@@ -132,13 +134,13 @@ export const StudentHomeView: React.FC<{ today: Slot[]; nowMin: number; loading?
           ))}
         </View>
       ) : (
-        <View style={st.empty}><AppText color="#6B7F79" align="center" style={st.fullText}>{ov.loading ? "جارٍ التحميل…" : ov.error ? "تعذر تحميل الجدول" : "لا توجد حصص منشورة لهذا اليوم"}</AppText></View>
+        <View style={st.empty}><AppText color={t.x.subtitle} align="center" style={st.fullText}>{ov.loading ? "جارٍ التحميل…" : ov.error ? "تعذر تحميل الجدول" : "لا توجد حصص منشورة لهذا اليوم"}</AppText></View>
       )}
     </SScreen>
   );
 };
 
-const st = StyleSheet.create({
+const mk_st = (t: Theme) => StyleSheet.create({
   flex: { flex: 1 },
   hero: { borderRadius: 26, padding: 16, gap: 8, overflow: "hidden", shadowColor: "#0F5145", shadowOpacity: 0.25, shadowRadius: 22, shadowOffset: { width: 0, height: 12 }, elevation: 8 },
   circA: { position: "absolute", end: -70, top: -60, width: 230, height: 230, borderRadius: 115, backgroundColor: "rgba(255,255,255,0.07)" },
@@ -167,5 +169,6 @@ const st = StyleSheet.create({
   fullText: { fontSize: 12, lineHeight: 18 },
   grid: { flexDirection: "row", gap: 10 },
   list: { gap: 10 },
-  empty: { backgroundColor: "#FFFFFF", borderRadius: 26, padding: 24, borderWidth: 1, borderColor: "#E6EFEA" },
+  empty: { backgroundColor: t.s.surface, borderRadius: 26, padding: 24, borderWidth: 1, borderColor: t.x.hairlineSoft },
 });
+const use_st = (t: Theme) => React.useMemo(() => mk_st(t), [t]);
