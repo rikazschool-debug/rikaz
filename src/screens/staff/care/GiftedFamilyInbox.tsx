@@ -25,7 +25,7 @@ export const GiftedFamilyInbox: React.FC<{ school: string }> = ({ school }) => {
     <>
       {ask.node}{node}
       <SSection title={tt("giftIn.6")} />
-      <AppText color={dk(th, "#6B7F79", "fg")} style={{ fontSize: 12, lineHeight: 19 }}>{tt("giftIn.7")}</AppText>
+      <AppText color={(th.isDark ? th.x.subtitle : "#6B7F79")} style={{ fontSize: 12, lineHeight: 19 }}>{tt("giftIn.7")}</AppText>
       <StaffList loading={q.loading} error={q.error} rows={q.data ?? []} emptyTitle={tt("giftIn.8")} onRetry={q.reload} render={(n: GtFamilyNote) => (
         <StaffRow key={n.id} icon={Inbox} tone={n.status === "pending" ? "amber" : n.status === "accepted" ? "mint" : "muted"}
           title={`${n.student} · ${n.by_role === "student" ? tt("giftIn.9") : tt("giftIn.10")} · ${n.kind === "evidence" ? tt("giftIn.11") : tt("giftIn.12")}`}

@@ -18,6 +18,7 @@ import { statementLines } from "../staff/finance/sfStatement";
 import { ReceiptLines } from "../staff/finance/StudentFinanceViews";
 import { Callout, Facts } from "../staff/finance/ui";
 import { t as tt } from "../../i18n";
+import { getLang, localeOf } from "../../i18n/core";
 
 import { useTheme, type Theme } from "../../theme/ThemeProvider";
 type Bal = { gross: number; discount: number; net: number; recorded: number; remaining: number; credit: number };
@@ -75,7 +76,7 @@ export const GuardianFamilyFinance: React.FC<{ studentId?: string; onBack: () =>
                 [tt("gFin.12"), money(sumOf(all, "recorded"))], [tt("gFin.13"), money(sumOf(all, "remaining"))], [tt("gFin.14"), money(prevRem)],
                 [tt("gFin.15"), money(sumOf(all, "remaining") + prevRem)], [tt("gFin.16"), money(sumOf(all, "credit") + prevCredit)], [tt("gFin.17"), money(overdue)],
               ]} />
-              <AppText color={G.muted} style={{ fontSize: 11.5, lineHeight: 18 }}>{tt("gFin.18", { v0: latest ? new Date(latest).toLocaleString("ar-SA-u-nu-latn", { timeZone: "Asia/Riyadh" }) : "—" })}</AppText>
+              <AppText color={G.muted} style={{ fontSize: 11.5, lineHeight: 18 }}>{tt("gFin.18", { v0: latest ? new Date(latest).toLocaleString(localeOf(getLang()), { timeZone: "Asia/Riyadh" }) : "—" })}</AppText>
               {kids.map((f) => {
                 const id = String(f.student["id"]); const os = live(f); const pr = prevSum(f, "remaining"); const placed = f.student["placed"] !== false;
                 return (

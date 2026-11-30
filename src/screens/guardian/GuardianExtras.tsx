@@ -16,23 +16,25 @@ import { SBadge, SChips, SSection, SWell } from "../../components/student/SKit";
 import { G as G0, GAvatar, GCta, GHeader, GKids, GPill, GSection, GTONE, GWell, type GTone } from "../../components/guardian/GSub";
 import { COLORS, SPACING } from "../../theme/tokens";
 import { t as tt } from "../../i18n";
+import { getLang, localeOf } from "../../i18n/core";
 import { lazy } from "../../i18n/wp7.lazy";
 
 import { useTheme, type Theme } from "../../theme/ThemeProvider";
 import { dk } from "../../theme/dk";
 import { ChevronPrev } from "../../i18n/rtl";
-const dmFmt = (() => { try { return new Intl.DateTimeFormat("ar-SA-u-ca-gregory-nu-latn", { timeZone: "Asia/Riyadh", day: "numeric", month: "long" }); } catch { return null; } })();
-const wdFmt = (() => { try { return new Intl.DateTimeFormat("ar-SA-u-ca-gregory-nu-latn", { timeZone: "Asia/Riyadh", weekday: "long", day: "numeric", month: "long" }); } catch { return null; } })();
-const dayMonth = (v: string) => { const d = new Date(v); return dmFmt && !Number.isNaN(d.getTime()) ? dmFmt.format(d) : schoolDate(v); };
-const weekDay = (v: string) => { const d = new Date(v.length === 10 ? `${v}T12:00:00+03:00` : v); return wdFmt && !Number.isNaN(d.getTime()) ? wdFmt.format(d) : schoolDate(v); };
+const lz = (o: Intl.DateTimeFormatOptions) => { let l = ""; let f: Intl.DateTimeFormat | null = null; return () => { const c = getLang(); if (c !== l) { l = c; try { f = new Intl.DateTimeFormat(localeOf(c, true), o); } catch { f = null; } } return f; }; };
+const dmFmt = lz({ timeZone: "Asia/Riyadh", day: "numeric", month: "long" });
+const wdFmt = lz({ timeZone: "Asia/Riyadh", weekday: "long", day: "numeric", month: "long" });
+const dayMonth = (v: string) => { const d = new Date(v); return dmFmt() && !Number.isNaN(d.getTime()) ? dmFmt()!.format(d) : schoolDate(v); };
+const weekDay = (v: string) => { const d = new Date(v.length === 10 ? `${v}T12:00:00+03:00` : v); return wdFmt() && !Number.isNaN(d.getTime()) ? wdFmt()!.format(d) : schoolDate(v); };
 const riyadhDay = (v: string) => { try { return new Date(v).toLocaleDateString("en-CA", { timeZone: "Asia/Riyadh" }); } catch { return v.slice(0, 10); } };
 const mer = (t: string) => { const h = Number.parseInt(t, 10); return `${h % 12 || 12}:${t.slice(3, 5)} ${h < 12 ? tt("gExtras.1") : tt("gExtras.2")}`; };
 const WK = lazy(() => ([tt("gExtras.3"), tt("gExtras.4"), tt("gExtras.5"), tt("gExtras.6"), tt("gExtras.7"), tt("gExtras.8"), tt("gExtras.9")]));
 const wk = (d: string) => WK[new Date(d + "T00:00:00Z").getUTCDay()] ?? "";
-const wdOnly = (() => { try { return new Intl.DateTimeFormat("ar-SA-u-ca-gregory-nu-latn", { timeZone: "Asia/Riyadh", weekday: "long" }); } catch { return null; } })();
-const hmFmt = (() => { try { return new Intl.DateTimeFormat("ar-SA-u-ca-gregory-nu-latn", { timeZone: "Asia/Riyadh", hour: "numeric", minute: "2-digit", hour12: true }); } catch { return null; } })();
-const hm = (v: string) => { const d = new Date(v); return hmFmt && !Number.isNaN(d.getTime()) ? hmFmt.format(d) : ""; };
-const wdDay = (v: string) => { const d = new Date(v.length === 10 ? `${v}T12:00:00+03:00` : v); return wdOnly && dmFmt && !Number.isNaN(d.getTime()) ? `${wdOnly.format(d)} ${dmFmt.format(d)}` : weekDay(v); };
+const wdOnly = lz({ timeZone: "Asia/Riyadh", weekday: "long" });
+const hmFmt = lz({ timeZone: "Asia/Riyadh", hour: "numeric", minute: "2-digit", hour12: true });
+const hm = (v: string) => { const d = new Date(v); return hmFmt() && !Number.isNaN(d.getTime()) ? hmFmt()!.format(d) : ""; };
+const wdDay = (v: string) => { const d = new Date(v.length === 10 ? `${v}T12:00:00+03:00` : v); return wdOnly() && dmFmt() && !Number.isNaN(d.getTime()) ? `${wdOnly()!.format(d)} ${dmFmt()!.format(d)}` : weekDay(v); };
 
 /* ---------- التعاميم ---------- */
 const isUnreadCirc = (c: Circular, me: string | null) => !!c.circular_recipients?.find((x) => x.user_id === me && !x.opened_at);
@@ -103,7 +105,7 @@ export const CircularDetail: React.FC<{ c: Circular; me: string | null; onBack?:
     <View style={{ gap: SPACING.md }}>
       {onBack ? (
         <View style={styles.row}>
-          <Pressable accessibilityRole="button" accessibilityLabel={tt("gExtras.19")} onPress={onBack} hitSlop={8}><ChevronPrev size={24} color={dk(th, "#0F2A25", "fg")} /></Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel={tt("gExtras.19")} onPress={onBack} hitSlop={8}><ChevronPrev size={24} color={(th.isDark ? th.x.title : "#0F2A25")} /></Pressable>
           <View style={styles.flex}>
             <AppText weight="extrabold" style={{ fontSize: 17, lineHeight: 24 }}>{c.title}</AppText>
             <AppText color={COLORS.mutedForeground} style={{ fontSize: 12, lineHeight: 18 }}>{dayMonth(c.published_at ?? c.created_at)}</AppText>
@@ -194,7 +196,7 @@ export const FamilyRequests: React.FC<{ kids: FamilyChild[]; onBack: () => void;
             </View>
             <AppText weight="bold" color={G.ink} style={styles.label}>{tt("gExtras.37")}</AppText>
             <TextField label="" value={body} onChangeText={setBody} multiline maxLength={4000}
-              colors={{ inputBackground: dk(th, "#FFFFFF", "bg"), border: dk(th, "#E7F0EB", "line"), foreground: G.ink, mutedForeground: G.faint }}
+              colors={{ inputBackground: (th.isDark ? th.s.surface : "#FFFFFF"), border: dk(th, "#E7F0EB", "line"), foreground: G.ink, mutedForeground: G.faint }}
               inputStyle={{ borderRadius: 20, minHeight: 120, textAlignVertical: "top", paddingTop: 16, fontSize: 14, lineHeight: 24 }} />
           </>
         ) : (
@@ -219,7 +221,7 @@ export const FamilyRequests: React.FC<{ kids: FamilyChild[]; onBack: () => void;
               </View>
             </View>
             <View style={styles.stats}>
-              {([["review", tt("gExtras.39"), dk(th, "#C2610C", "fg")], ["accepted", tt("gExtras.40"), dk(th, "#0F5145", "fg")], ["rejected", tt("gExtras.41"), dk(th, "#C93B33", "fg")]] as const).map(([st, label, color]) => (
+              {([["review", tt("gExtras.39"), dk(th, "#C2610C", "fg")], ["accepted", tt("gExtras.40"), (th.isDark ? th.x.link : "#0F5145")], ["rejected", tt("gExtras.41"), dk(th, "#C93B33", "fg")]] as const).map(([st, label, color]) => (
                 <View key={st} style={styles.stat}>
                   <AppText weight="extrabold" color={color} style={{ fontSize: 24, lineHeight: 32 }}>{String(counts[st])}</AppText>
                   <AppText weight="semibold" color={G.muted} style={{ fontSize: 12, lineHeight: 18 }}>{label}</AppText>
@@ -387,7 +389,7 @@ const VisitForm: React.FC<{ kids: FamilyChild[]; preview?: VisitPreview; onDone:
                 return (
                   <Pressable key={x.at} disabled={!x.free} accessibilityRole="button" accessibilityState={{ selected: on, disabled: !x.free }}
                     onPress={() => setTime(x.at)} style={[styles.slot, on && styles.dayOn, !x.free && styles.slotOff]}>
-                    <AppText weight="extrabold" color={on ? dk(th, "#FFFFFF", "fg") : dk(th, "#0F2A25", "fg")} style={[{ fontSize: 14 }, !x.free && { textDecorationLine: "line-through", color: dk(th, "#9AAAA5", "fg") }]}>{mer(String(x.at))}</AppText>
+                    <AppText weight="extrabold" color={on ? dk(th, "#FFFFFF", "fg") : (th.isDark ? th.x.title : "#0F2A25")} style={[{ fontSize: 14 }, !x.free && { textDecorationLine: "line-through", color: dk(th, "#9AAAA5", "fg") }]}>{mer(String(x.at))}</AppText>
                   </Pressable>
                 );
               })}
@@ -397,7 +399,7 @@ const VisitForm: React.FC<{ kids: FamilyChild[]; preview?: VisitPreview; onDone:
       </DataState>
       <AppText weight="bold" color={G.ink} style={styles.label}>{tt("gExtras.60")}</AppText>
       <TextField label="" value={details} onChangeText={setDetails}
-        colors={{ inputBackground: dk(th, "#FFFFFF", "bg"), border: dk(th, "#E7F0EB", "line"), foreground: G.ink, mutedForeground: G.faint }}
+        colors={{ inputBackground: (th.isDark ? th.s.surface : "#FFFFFF"), border: dk(th, "#E7F0EB", "line"), foreground: G.ink, mutedForeground: G.faint }}
         inputStyle={{ borderRadius: 18, fontSize: 14 }} />
       {err ? <Notice tone="error">{err}</Notice> : null}
       <View style={{ height: 8 }} />
@@ -525,33 +527,33 @@ const mk_styles = (th: Theme) => { const G = { primary: th.isDark ? th.x.link : 
   list: { gap: SPACING.md },
   card: { paddingVertical: SPACING.md, gap: SPACING.xs },
   note: { backgroundColor: COLORS.muted, borderRadius: 10, padding: SPACING.sm, marginTop: 4 },
-  group: { backgroundColor: dk(th, "#FFFFFF", "bg"), borderRadius: 24, overflow: "hidden" },
+  group: { backgroundColor: (th.isDark ? th.s.surface : "#FFFFFF"), borderRadius: 24, overflow: "hidden" },
   reqRow: { flexDirection: "row", alignItems: "center", gap: 12, padding: 14 },
   sep: { borderTopWidth: 1, borderTopColor: G.hairline },
   hero: { backgroundColor: dk(th, "#EDF6F1", "bg"), borderRadius: 24, padding: 16, gap: 14, borderWidth: 1, borderColor: dk(th, "#DEEDE5", "line") },
   heroRow: { flexDirection: "row", alignItems: "center", gap: 12 },
-  plus: { width: 58, height: 58, borderRadius: 20, backgroundColor: G.primary, alignItems: "center", justifyContent: "center", shadowColor: dk(th, "#0F5145", "fg"), shadowOpacity: 0.25, shadowRadius: 10, shadowOffset: { width: 0, height: 5 }, elevation: 3 },
+  plus: { width: 58, height: 58, borderRadius: 20, backgroundColor: G.primary, alignItems: "center", justifyContent: "center", shadowColor: (th.isDark ? th.x.link : "#0F5145"), shadowOpacity: 0.25, shadowRadius: 10, shadowOffset: { width: 0, height: 5 }, elevation: 3 },
   tiles: { flexDirection: "row", gap: 10 },
-  tile: { flex: 1, backgroundColor: dk(th, "#FFFFFF", "bg"), borderRadius: 18, paddingVertical: 14, paddingHorizontal: 4, alignItems: "center", gap: 8, minHeight: 108, justifyContent: "center" },
+  tile: { flex: 1, backgroundColor: (th.isDark ? th.s.surface : "#FFFFFF"), borderRadius: 18, paddingVertical: 14, paddingHorizontal: 4, alignItems: "center", gap: 8, minHeight: 108, justifyContent: "center" },
   stats: { flexDirection: "row", gap: 10 },
-  stat: { flex: 1, alignItems: "center", backgroundColor: dk(th, "#FFFFFF", "bg"), borderRadius: 20, paddingVertical: 14, gap: 2 },
+  stat: { flex: 1, alignItems: "center", backgroundColor: (th.isDark ? th.s.surface : "#FFFFFF"), borderRadius: 20, paddingVertical: 14, gap: 2 },
   kinds: { flexDirection: "row", gap: 10 },
-  kindChip: { flexDirection: "row", alignItems: "center", gap: 6, minHeight: 50, borderRadius: 25, borderWidth: 1.5, borderColor: "transparent", backgroundColor: dk(th, "#FFFFFF", "bg"), paddingHorizontal: 18, shadowColor: dk(th, "#0F5145", "fg"), shadowOpacity: 0.06, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 1 },
+  kindChip: { flexDirection: "row", alignItems: "center", gap: 6, minHeight: 50, borderRadius: 25, borderWidth: 1.5, borderColor: "transparent", backgroundColor: (th.isDark ? th.s.surface : "#FFFFFF"), paddingHorizontal: 18, shadowColor: (th.isDark ? th.x.link : "#0F5145"), shadowOpacity: 0.06, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 1 },
   kindChipOn: { borderColor: G.primary },
-  chip: { minHeight: 40, borderRadius: 20, paddingHorizontal: 16, alignItems: "center", justifyContent: "center", backgroundColor: dk(th, "#FFFFFF", "bg") },
+  chip: { minHeight: 40, borderRadius: 20, paddingHorizontal: 16, alignItems: "center", justifyContent: "center", backgroundColor: (th.isDark ? th.s.surface : "#FFFFFF") },
   chipOn: { backgroundColor: dk(th, "#E6F4EE", "bg"), borderWidth: 1.5, borderColor: G.primary },
   badgeRow: { flexDirection: "row", alignItems: "center", gap: 5, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5 },
-  visitCard: { backgroundColor: dk(th, "#FFFFFF", "bg"), borderRadius: 24, padding: 16, gap: 14 },
+  visitCard: { backgroundColor: (th.isDark ? th.s.surface : "#FFFFFF"), borderRadius: 24, padding: 16, gap: 14 },
   chipsRow: { flexDirection: "row", gap: 10 },
   infoChip: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, minHeight: 52, borderRadius: 16, backgroundColor: dk(th, "#F4F9F6", "bg") },
   teachers: { flexDirection: "row", gap: 8 },
-  teacherCard: { flex: 1, backgroundColor: dk(th, "#FFFFFF", "bg"), borderRadius: 20, borderWidth: 1.5, borderColor: "transparent", paddingVertical: 14, paddingHorizontal: 2, alignItems: "center", gap: 6 },
+  teacherCard: { flex: 1, backgroundColor: (th.isDark ? th.s.surface : "#FFFFFF"), borderRadius: 20, borderWidth: 1.5, borderColor: "transparent", paddingVertical: 14, paddingHorizontal: 2, alignItems: "center", gap: 6 },
   teacherOn: { borderColor: G.primary },
   days: { flexDirection: "row", gap: 8 },
-  dayBox: { flex: 1, minHeight: 72, borderRadius: 18, backgroundColor: dk(th, "#FFFFFF", "bg"), alignItems: "center", justifyContent: "center", gap: 2 },
+  dayBox: { flex: 1, minHeight: 72, borderRadius: 18, backgroundColor: (th.isDark ? th.s.surface : "#FFFFFF"), alignItems: "center", justifyContent: "center", gap: 2 },
   dayOn: { backgroundColor: G.primary },
   slotsWrap: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
-  slot: { width: "30%", flexGrow: 1, minHeight: 54, borderRadius: 16, backgroundColor: dk(th, "#FFFFFF", "bg"), alignItems: "center", justifyContent: "center" },
+  slot: { width: "30%", flexGrow: 1, minHeight: 54, borderRadius: 16, backgroundColor: (th.isDark ? th.s.surface : "#FFFFFF"), alignItems: "center", justifyContent: "center" },
   slotOff: { backgroundColor: dk(th, "#EDF2F0", "bg") },
   finHero: { backgroundColor: dk(th, "#EDF6F1", "bg"), borderRadius: 24, padding: 18, gap: 8, borderWidth: 1, borderColor: dk(th, "#DEEDE5", "line") },
   track: { height: 8, borderRadius: 4, backgroundColor: dk(th, "#E3EEE9", "bg"), overflow: "hidden", marginVertical: 6 },

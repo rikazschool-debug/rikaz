@@ -144,7 +144,7 @@ const CircularView: React.FC<{ c: Row; me: string | null | undefined; schoolMana
         </View>
       </SCard>
       {mine?.["ack_required_version"] && c["status"] === "published" ? (acked ? (
-        <SCard><View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}><CheckCircle2 size={18} color={dk(th, "#0F5145", "fg")} /><AppText weight="bold" color={dk(th, "#0F5145", "fg")} style={{ fontSize: 13.5 }}>{tt("circ.51", { v0: ltr(acked["version"]) })}</AppText></View></SCard>
+        <SCard><View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}><CheckCircle2 size={18} color={(th.isDark ? th.x.link : "#0F5145")} /><AppText weight="bold" color={(th.isDark ? th.x.link : "#0F5145")} style={{ fontSize: 13.5 }}>{tt("circ.51", { v0: ltr(acked["version"]) })}</AppText></View></SCard>
       ) : (
         <SCard>
           <View style={{ gap: 10 }}>

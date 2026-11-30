@@ -7,14 +7,15 @@ import { errorText } from "../../../hooks/useLoad";
 import { SCard } from "../../../components/student/SKit";
 import { T } from "../../../theme/teacher";
 import { t as tt } from "../../../i18n";
+import { getLang, localeOf } from "../../../i18n/core";
 
 import { useTheme, type Theme } from "../../../theme/ThemeProvider";
 import { dk } from "../../../theme/dk";
 import { useStartAlign } from "../../../i18n/rtl";
 /** تاريخ ووقت بتوقيت الرياض بأرقام لاتينية (نفس ar-SA-u-nu-latn المستعمل في hub.tsx). */
 /** تاريخ ووقت بتوقيت الرياض بأرقام لاتينية (نفس ar-SA-u-nu-latn المستعمل في hub.tsx). */
-export const dt = (s: string | null | undefined) => (s ? new Date(s).toLocaleString("ar-SA-u-nu-latn", { timeZone: "Asia/Riyadh", dateStyle: "medium", timeStyle: "short" }) : "—");
-export const dOnly = (s: string | null | undefined) => (s ? new Date(s).toLocaleDateString("ar-SA-u-nu-latn", { timeZone: "Asia/Riyadh" }) : "");
+export const dt = (s: string | null | undefined) => (s ? new Date(s).toLocaleString(localeOf(getLang()), { timeZone: "Asia/Riyadh", dateStyle: "medium", timeStyle: "short" }) : "—");
+export const dOnly = (s: string | null | undefined) => (s ? new Date(s).toLocaleDateString(localeOf(getLang()), { timeZone: "Asia/Riyadh" }) : "");
 /** عزل الأرقام داخل النص العربي. */
 /** عزل الأرقام داخل النص العربي. */
 export const ltr = (s: string | number | null | undefined) => `\u2066${s ?? ""}\u2069`;
@@ -34,7 +35,7 @@ export const Block: React.FC<{ title?: string; hint?: string; children: React.Re
   </SCard>
 ); };
 
-export const Hint: React.FC<{ children: React.ReactNode }> = ({ children }) => { const th = useTheme(); return <AppText color={dk(th, "#6B7F79", "fg")} style={{ fontSize: 12, lineHeight: 18 }}>{children}</AppText>; };
+export const Hint: React.FC<{ children: React.ReactNode }> = ({ children }) => { const th = useTheme(); return <AppText color={(th.isDark ? th.x.subtitle : "#6B7F79")} style={{ fontSize: 12, lineHeight: 18 }}>{children}</AppText>; };
 
 /** مفتاح تبديل (بديل مربع الاختيار): صف بنص ومربع علامة. */
 /** مفتاح تبديل (بديل مربع الاختيار): صف بنص ومربع علامة. */
@@ -95,7 +96,7 @@ export const MultiPick: React.FC<{ label: string; items: PickItem[]; value: stri
       <AppText variant="label">{label}</AppText>
       <Pressable accessibilityRole="button" accessibilityLabel={`${label}: ${summary}`} disabled={disabled} onPress={() => setOpen(true)} style={[st.field, disabled && { opacity: 0.5 }]}>
         <AppText weight="semibold" color={value.length ? T.ink : dk(th, "#8A9697", "fg")} style={{ flex: 1, fontSize: 14, textAlign: sa }} numberOfLines={1}>{summary}</AppText>
-        <ChevronDown size={18} color={dk(th, "#0F5145", "fg")} />
+        <ChevronDown size={18} color={(th.isDark ? th.x.link : "#0F5145")} />
       </Pressable>
       <Sheet visible={open} title={label} onClose={() => setOpen(false)} footer={!single ? (
         <View style={st.foot}>
@@ -132,7 +133,7 @@ const URL_RE = /(https?:\/\/[^\s<>"']+)/g;
 export const SafeText: React.FC<{ text: string }> = ({ text }) => { const th = useTheme(); const sa = useStartAlign(); const T = th.s; return (
   <AppText color={T.ink} style={{ fontSize: 13.5, lineHeight: 23, textAlign: sa }} selectable>
     {text.split(URL_RE).map((p, i) => (i % 2 === 1
-      ? <Text key={i} style={{ color: dk(th, "#0F5145", "fg"), textDecorationLine: "underline" }} onPress={() => void Linking.openURL(p)}>{`\u2066${p}\u2069`}</Text>
+      ? <Text key={i} style={{ color: (th.isDark ? th.x.link : "#0F5145"), textDecorationLine: "underline" }} onPress={() => void Linking.openURL(p)}>{`\u2066${p}\u2069`}</Text>
       : <Text key={i}>{p}</Text>))}
   </AppText>
 ); };
@@ -156,17 +157,17 @@ export const numField = (s: string) => s.replace(/[٠-٩]/g, (c) => String(tt("c
 
 const mk_st = (th: Theme) => { const T = th.s;  return StyleSheet.create({
   toggle: { flexDirection: "row", alignItems: "center", gap: 10, minHeight: 36 },
-  box: { width: 22, height: 22, borderRadius: 7, borderWidth: 1.5, borderColor: dk(th, "#B7C9C2", "line"), alignItems: "center", justifyContent: "center", backgroundColor: dk(th, "#FFFFFF", "bg") },
+  box: { width: 22, height: 22, borderRadius: 7, borderWidth: 1.5, borderColor: dk(th, "#B7C9C2", "line"), alignItems: "center", justifyContent: "center", backgroundColor: (th.isDark ? th.s.surface : "#FFFFFF") },
   boxOn: { backgroundColor: dk(th, "#0F5145", "bg"), borderColor: dk(th, "#0F5145", "line") },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   chip: { minHeight: 34, paddingHorizontal: 14, borderRadius: 999, backgroundColor: dk(th, "#EEF4F1", "bg"), alignItems: "center", justifyContent: "center" },
   chipOn: { backgroundColor: dk(th, "#0F5145", "bg") },
   backdrop: { flex: 1, backgroundColor: "rgba(15,42,37,0.45)", justifyContent: "flex-end" },
-  sheet: { backgroundColor: dk(th, "#FFFFFF", "bg"), borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingHorizontal: 18, paddingTop: 10, paddingBottom: 22, gap: 10, maxHeight: "86%" },
+  sheet: { backgroundColor: (th.isDark ? th.s.surface : "#FFFFFF"), borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingHorizontal: 18, paddingTop: 10, paddingBottom: 22, gap: 10, maxHeight: "86%" },
   grab: { alignSelf: "center", width: 44, height: 5, borderRadius: 3, backgroundColor: dk(th, "#D6E3DD", "bg") },
   sheetHead: { flexDirection: "row", alignItems: "center", gap: 8 },
   x: { width: 34, height: 34, borderRadius: 17, backgroundColor: dk(th, "#F1F5F9", "bg"), alignItems: "center", justifyContent: "center" },
-  field: { flexDirection: "row", alignItems: "center", gap: 8, minHeight: 44, borderRadius: 14, borderWidth: 1, borderColor: dk(th, "#E2E8F0", "line"), backgroundColor: dk(th, "#FFFFFF", "bg"), paddingHorizontal: 12 },
+  field: { flexDirection: "row", alignItems: "center", gap: 8, minHeight: 44, borderRadius: 14, borderWidth: 1, borderColor: dk(th, "#E2E8F0", "line"), backgroundColor: (th.isDark ? th.s.surface : "#FFFFFF"), paddingHorizontal: 12 },
   search: { gap: 4 },
   foot: { flexDirection: "row", flexWrap: "wrap", gap: 8, paddingTop: 6 },
   pickRow: { flexDirection: "row", alignItems: "center", gap: 10, minHeight: 46, paddingHorizontal: 8, paddingVertical: 6, borderRadius: 12 },
@@ -193,7 +194,7 @@ export const DeptPicker: React.FC<{ rows: DeptRow[] | null; loading?: boolean; v
               <View key={d.id}>
                 <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
                   <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: on }} accessibilityLabel={tt("ccommon.17", { name: d.name, branch })} onPress={() => toggle(d.id)} hitSlop={8}
-                    style={{ width: 22, height: 22, borderRadius: 6, borderWidth: 1.5, borderColor: on ? T.primary : T.border, backgroundColor: on ? T.primary : dk(th, "#fff", "bg"), alignItems: "center", justifyContent: "center" }}>
+                    style={{ width: 22, height: 22, borderRadius: 6, borderWidth: 1.5, borderColor: on ? T.primary : T.border, backgroundColor: on ? T.primary : (th.isDark ? th.s.surface : "#fff"), alignItems: "center", justifyContent: "center" }}>
                     {on ? <Check size={14} color={dk(th, "#fff", "fg")} /> : null}
                   </Pressable>
                   <Pressable onPress={() => setOpen(exp ? open.filter((x) => x !== d.id) : [...open, d.id])} style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: 6, minHeight: 32 }}>

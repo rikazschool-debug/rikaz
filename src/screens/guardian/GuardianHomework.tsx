@@ -15,7 +15,6 @@ import { SBadge, SCard, SChips, SHeader, SPillTabs, SScreen, SCircleButton, SWel
 import { GKidChips } from "../../components/guardian/GKit";
 import { subjectStyle } from "./GuardianEvaluation";
 import { SSection } from "../../components/student/SKit";
-import { MONTHS, DAY_NAMES } from "../../lib/studentData";
 import type { FamilyChild } from "../../api/student";
 import { BookOpen, CalendarDays, ClipboardCheck } from "../../lib/icons";
 import { t as tt } from "../../i18n";
@@ -23,11 +22,12 @@ import { lazy } from "../../i18n/wp7.lazy";
 
 import { useTheme, type Theme } from "../../theme/ThemeProvider";
 import { ChevronNext, useDirIcons } from "../../i18n/rtl";
+import { monthName, dayName } from "../../i18n/wp7.dates";
 const hwDate = (iso: string | null) => {
   if (!iso) return "";
   const d = new Date(iso); const now = new Date();
   const day = new Date(d.getTime() + 3 * 3600000); const today = new Date(now.getTime() + 3 * 3600000);
-  const dd = `${DAY_NAMES[day.getUTCDay()]} ${day.getUTCDate()} ${MONTHS[day.getUTCMonth()]}`;
+  const dd = `${dayName(day.getUTCDay())} ${day.getUTCDate()} ${monthName(day.getUTCMonth())}`;
   const tomorrow = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate() + 1));
   const isT = day.getUTCFullYear() === tomorrow.getUTCFullYear() && day.getUTCMonth() === tomorrow.getUTCMonth() && day.getUTCDate() === tomorrow.getUTCDate();
   return `${isT ? tt("gHw.1") : ""}${dd}`;

@@ -32,6 +32,7 @@ import { GV_DAYS, GV_EVENT, GV_REASONS, GV_SOURCE, GV_STATUS, addDays, awaitingT
 import { PersonPick, PickField, Sheet, Toggle } from "../events/shared";
 import { T } from "../../../theme/teacher";
 import { t as tt } from "../../../i18n";
+import { getLang, localeOf } from "../../../i18n/core";
 
 import { useTheme, type Theme } from "../../../theme/ThemeProvider";
 import { dk } from "../../../theme/dk";
@@ -294,7 +295,7 @@ export const Detail: React.FC<{ id: string; onClose: () => void; onChanged: () =
               <AppText weight="extrabold" color={T.ink} style={s.t}>{tt("fvisit.78")}</AppText>
               {v.events.map((e, i) => (
                 <View key={i} style={s.log}>
-                  <AppText color={T.text2} style={{ fontSize: 11.5, lineHeight: 17 }}>{new Date(e.at).toLocaleString("ar-SA-u-ca-gregory-nu-latn", { timeZone: "Asia/Riyadh", dateStyle: "short", timeStyle: "short" })}</AppText>
+                  <AppText color={T.text2} style={{ fontSize: 11.5, lineHeight: 17 }}>{new Date(e.at).toLocaleString(localeOf(getLang(), true), { timeZone: "Asia/Riyadh", dateStyle: "short", timeStyle: "short" })}</AppText>
                   <AppText weight="bold" color={T.ink} style={s.cap}>{`${GV_EVENT[e.action] ?? e.action}${e.by ? ` · ${e.by}` : ""}`}</AppText>
                   {typeof e.details["slot_date"] === "string" ? <AppText color={T.text2} style={s.cap}>{tt("fvisit.79", { v0: num(String(e.details["slot_date"])), v1: num(String(e.details["slot_time"] ?? "")) })}</AppText> : null}
                   {typeof e.details["reason"] === "string" ? <AppText color={T.text2} style={s.cap}>{tt("fvisit.80", { v0: String(e.details["reason"]) })}</AppText> : null}

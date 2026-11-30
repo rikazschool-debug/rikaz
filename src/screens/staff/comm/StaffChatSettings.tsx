@@ -103,7 +103,7 @@ const Replies: React.FC<{ org: string; d: CsAdmin; onSaved: () => void }> = ({ o
       {d.replies.map((r) => (
         <View key={r.id} style={{ gap: 4, paddingTop: 6, borderTopWidth: 1, borderTopColor: dk(th, "#EEF3F1", "line") }}>
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, alignItems: "center" }}>
-            <AppText weight="bold" style={{ fontSize: 14 }}>{r.title}</AppText><AppText color={dk(th, "#6B7F79", "fg")} style={{ fontSize: 12 }}>{`/${r.shortcut}`}</AppText>
+            <AppText weight="bold" style={{ fontSize: 14 }}>{r.title}</AppText><AppText color={(th.isDark ? th.x.subtitle : "#6B7F79")} style={{ fontSize: 12 }}>{`/${r.shortcut}`}</AppText>
             {!r.active ? <SBadge label={tt("chatSet.42")} tone="muted" /> : null}
           </View>
           <Hint>{r.roles.map(roleLabel).join(tt("chatSet.43"))}</Hint>

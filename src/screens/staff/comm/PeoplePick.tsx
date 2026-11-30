@@ -69,16 +69,16 @@ export const PeoplePick: React.FC<{ label: string; scope: PickScope; value: stri
   return (
     <View style={{ gap: 6 }}>
       <AppText variant="label">{label}</AppText>
-      <Pressable accessibilityRole="button" accessibilityLabel={`${label}: ${value.length ? tt("ppick.2", { length: value.length }) : tt("ppick.3")}`} onPress={() => setOpen(true)} style={{ flexDirection: "row", alignItems: "center", gap: 8, minHeight: 44, borderRadius: 14, borderWidth: 1, borderColor: dk(th, "#E2E8F0", "line"), backgroundColor: dk(th, "#FFFFFF", "bg"), paddingHorizontal: 12 }}>
+      <Pressable accessibilityRole="button" accessibilityLabel={`${label}: ${value.length ? tt("ppick.2", { length: value.length }) : tt("ppick.3")}`} onPress={() => setOpen(true)} style={{ flexDirection: "row", alignItems: "center", gap: 8, minHeight: 44, borderRadius: 14, borderWidth: 1, borderColor: dk(th, "#E2E8F0", "line"), backgroundColor: (th.isDark ? th.s.surface : "#FFFFFF"), paddingHorizontal: 12 }}>
         <AppText weight="semibold" color={value.length ? T.ink : dk(th, "#8A9697", "fg")} style={{ flex: 1, fontSize: 14, textAlign: sa }}>{value.length ? tt("ppick.2", { length: value.length }) : tt("ppick.4")}</AppText>
-        <ChevronDown size={18} color={dk(th, "#0F5145", "fg")} />
+        <ChevronDown size={18} color={(th.isDark ? th.x.link : "#0F5145")} />
       </Pressable>
       {selected.length ? (
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
           {selected.map(({ id, p }) => (
             <Pressable key={id} accessibilityRole="button" accessibilityLabel={tt("ppick.5", { v0: p?.full_name ?? "" })} onPress={() => onChange(value.filter((x) => x !== id))} style={{ flexDirection: "row", alignItems: "center", gap: 4, backgroundColor: dk(th, "#E6F3EE", "bg"), borderRadius: 999, paddingHorizontal: 10, minHeight: 30 }}>
-              <AppText color={dk(th, "#0F5145", "fg")} style={{ fontSize: 12, lineHeight: 18 }}>{p ? `${p.full_name}${p.school_name ? ` · ${p.school_name}` : ""}` : "…"}</AppText>
-              <X size={12} color={dk(th, "#0F5145", "fg")} />
+              <AppText color={(th.isDark ? th.x.link : "#0F5145")} style={{ fontSize: 12, lineHeight: 18 }}>{p ? `${p.full_name}${p.school_name ? ` · ${p.school_name}` : ""}` : "…"}</AppText>
+              <X size={12} color={(th.isDark ? th.x.link : "#0F5145")} />
             </Pressable>
           ))}
         </View>
@@ -93,7 +93,7 @@ export const PeoplePick: React.FC<{ label: string; scope: PickScope; value: stri
             const on = value.includes(p.user_id);
             return (
               <Pressable key={p.user_id} accessibilityRole={single ? "radio" : "checkbox"} accessibilityState={{ checked: on }} accessibilityLabel={p.full_name} onPress={() => toggle(p.user_id)} style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 46, paddingHorizontal: 8, paddingVertical: 6, borderRadius: 12, backgroundColor: on ? dk(th, "#EAF6F1", "bg") : undefined }}>
-                <View style={{ width: 22, height: 22, borderRadius: single ? 11 : 7, borderWidth: 1.5, borderColor: on ? dk(th, "#0F5145", "line") : dk(th, "#B7C9C2", "line"), backgroundColor: on ? dk(th, "#0F5145", "bg") : dk(th, "#FFFFFF", "bg"), alignItems: "center", justifyContent: "center" }}>{on ? <Check size={14} color={dk(th, "#FFFFFF", "fg")} /> : null}</View>
+                <View style={{ width: 22, height: 22, borderRadius: single ? 11 : 7, borderWidth: 1.5, borderColor: on ? dk(th, "#0F5145", "line") : dk(th, "#B7C9C2", "line"), backgroundColor: on ? dk(th, "#0F5145", "bg") : (th.isDark ? th.s.surface : "#FFFFFF"), alignItems: "center", justifyContent: "center" }}>{on ? <Check size={14} color={dk(th, "#FFFFFF", "fg")} /> : null}</View>
                 <View style={{ flex: 1 }}>
                   <AppText weight={on ? "bold" : "medium"} color={T.ink} style={{ fontSize: 13.5, lineHeight: 21, textAlign: sa }}>{p.full_name}</AppText>
                   <AppText color={T.text2} style={{ fontSize: 11.5, lineHeight: 17, textAlign: sa }}>{`${rolesLabel(p.roles ?? [])}${p.dept_name ? ` • ${p.dept_name}` : ""}${p.job_title ? ` • ${p.job_title}` : ""}${branches.length > 1 ? ` • ${p.school_name}` : ""}`}</AppText>

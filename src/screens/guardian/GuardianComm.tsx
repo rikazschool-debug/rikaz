@@ -37,7 +37,7 @@ function notifStyle(title: string, th: Theme): { icon: LucideIcon; bg: string; f
   if (/تأخر|تأخير/.test(title)) return { icon: Clock3, bg: dk(th, "#EEE8FB", "bg"), fg: dk(th, "#6A3DD0", "fg") };
   if (/رسوم|قسط|مالي|دفع/.test(title)) return { icon: Wallet, bg: dk(th, "#FCEFDD", "bg"), fg: dk(th, "#C9630E", "fg") };
   if (/حضور|غياب|انصراف/.test(title)) return { icon: CalendarCheck, bg: dk(th, "#DFF0EE", "bg"), fg: dk(th, "#157069", "fg") };
-  return { icon: Bell, bg: dk(th, "#E3F1EB", "bg"), fg: dk(th, "#0F5145", "fg") };
+  return { icon: Bell, bg: dk(th, "#E3F1EB", "bg"), fg: (th.isDark ? th.x.link : "#0F5145") };
 }
 
 type FeedItem =
@@ -79,7 +79,7 @@ export const GuardianComm: React.FC<{
       items.push({
         key: `c-${c.id}`, at: c.last_at ?? "", unread: c.unread ?? 0,
         title: c.title ?? tt("gComm.1"), body: c.last_body ?? tt("gComm.2"), conv: c,
-        tint: school ? { bg: dk(th, "#E3F1EB", "bg"), fg: dk(th, "#0F5145", "fg") } : LETTER_TINTS[i % LETTER_TINTS.length]!,
+        tint: school ? { bg: dk(th, "#E3F1EB", "bg"), fg: (th.isDark ? th.x.link : "#0F5145") } : LETTER_TINTS[i % LETTER_TINTS.length]!,
         icon: school ? Home : undefined,
       });
     });
@@ -167,13 +167,13 @@ export const GuardianComm: React.FC<{
 const mk_st = (th: Theme) => { const G = th.s;  return StyleSheet.create({
   flex: { flex: 1 },
   chips: { flexDirection: "row", gap: SPACING.sm },
-  chip: { flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: dk(th, "#FFFFFF", "bg"), borderRadius: 26, paddingVertical: 13, paddingHorizontal: 18, borderWidth: 2, borderColor: "transparent" },
+  chip: { flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: (th.isDark ? th.s.surface : "#FFFFFF"), borderRadius: 26, paddingVertical: 13, paddingHorizontal: 18, borderWidth: 2, borderColor: "transparent" },
   chipOn: { borderColor: G.primary },
   chipCount: { minWidth: 24, height: 24, borderRadius: 12, paddingHorizontal: 6, backgroundColor: G.primary, alignItems: "center", justifyContent: "center" },
   secRow: { flexDirection: "row", alignItems: "center", gap: 10, marginTop: 28, marginBottom: 6 },
   secBar: { width: 4, height: 22, borderRadius: 3, backgroundColor: dk(th, "#176B5D", "bg") },
   secTitle: { fontSize: 18, lineHeight: 26 },
-  card: { backgroundColor: dk(th, "#FFFFFF", "bg"), borderRadius: 28, paddingHorizontal: SPACING.lg, paddingTop: SPACING.xs, paddingBottom: 16, overflow: "hidden", shadowColor: dk(th, "#0F172A", "fg"), shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.06, shadowRadius: 14, elevation: 3 },
+  card: { backgroundColor: (th.isDark ? th.s.surface : "#FFFFFF"), borderRadius: 28, paddingHorizontal: SPACING.lg, paddingTop: SPACING.xs, paddingBottom: 16, overflow: "hidden", shadowColor: dk(th, "#0F172A", "fg"), shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.06, shadowRadius: 14, elevation: 3 },
   row: { flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 15 },
   sep: { borderTopWidth: 1, borderTopColor: dk(th, "#EAF1EE", "line") },
   avatar: { width: 46, height: 46, borderRadius: 23, alignItems: "center", justifyContent: "center" },

@@ -6,13 +6,14 @@ import { DataState } from "../../components/StudentKit";
 import { SScreen } from "../../components/student/SKit";
 import { fetchOverview, type FamilyChild } from "../../api/student";
 import { schoolWeek } from "../../lib/mask";
-import { DAY_NAMES, hm, lessonsOn, riyadhWeekday, type Slot } from "../../lib/studentData";
+import { hm, lessonsOn, riyadhWeekday, type Slot } from "../../lib/studentData";
 import { planDay, riyadhMinutes, type DayItem } from "../../lib/studentDay";
 import { StudentScope, useStudentQuery } from "../student/useStudentData";
 import { t as tt } from "../../i18n";
 
 import { useTheme, type Theme } from "../../theme/ThemeProvider";
 import { dk } from "../../theme/dk";
+import { dayName } from "../../i18n/wp7.dates";
 const clock = (t: string | null | undefined) => (t ? hm(t).replace(/^0/, "") : "");
 
 /** أيقونة ولون المادة في جدول ولي الأمر كما في التصميم. */
@@ -26,7 +27,7 @@ function gSubject(name: string, th: Theme): { icon: LucideIcon; bg: string; fg: 
   if (/إسلام|اسلام|دين|قرآن|قران/.test(n)) return { icon: Star, bg: dk(th, "#FCEFDD", "bg"), fg: dk(th, "#C9640F", "fg") };
   if (/اجتماع|تاريخ|جغراف/.test(n)) return { icon: MapPin, bg: dk(th, "#FCE6E4", "bg"), fg: dk(th, "#C73A32", "fg") };
   if (/حاسب|رقمي|تقنية/.test(n)) return { icon: Calculator, bg: dk(th, "#EAF1FA", "bg"), fg: dk(th, "#7890DF", "fg") };
-  return { icon: BookOpen, bg: dk(th, "#E9F4EF", "bg"), fg: dk(th, "#0F5145", "fg") };
+  return { icon: BookOpen, bg: dk(th, "#E9F4EF", "bg"), fg: (th.isDark ? th.x.link : "#0F5145") };
 }
 
 const first = (name: string | null) => (name ?? "").trim().split(/\s+/)[0] || tt("gSched.1");
@@ -89,8 +90,8 @@ export const GuardianScheduleView: React.FC<{
           const name = first(k.student);
           return (
             <Pressable key={k.student_id} onPress={() => onSelect(k.student_id)} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={k.student ?? ""} style={[st.kid, on && st.kidOn]}>
-              <View style={[st.kidAvatar, on && st.kidAvatarOn]}><AppText weight="extrabold" color={on ? dk(th, "#FFFFFF", "fg") : dk(th, "#0F5145", "fg")} style={st.kidInitial}>{name.charAt(0)}</AppText></View>
-              <AppText weight="bold" color={on ? dk(th, "#FFFFFF", "fg") : dk(th, "#0F2A25", "fg")} style={st.kidName}>{name}</AppText>
+              <View style={[st.kidAvatar, on && st.kidAvatarOn]}><AppText weight="extrabold" color={on ? dk(th, "#FFFFFF", "fg") : (th.isDark ? th.x.link : "#0F5145")} style={st.kidInitial}>{name.charAt(0)}</AppText></View>
+              <AppText weight="bold" color={on ? dk(th, "#FFFFFF", "fg") : (th.isDark ? th.x.title : "#0F2A25")} style={st.kidName}>{name}</AppText>
             </Pressable>
           );
         })}
@@ -100,16 +101,16 @@ export const GuardianScheduleView: React.FC<{
       {week.map((d, i) => {
         const on = i === day;
         return (
-          <Pressable key={d.label} onPress={() => onDay(i)} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={`${DAY_NAMES[i]}${i === today ? tt("gSched.4") : ""}`} style={[st.dayCard, on && st.dayOn]}>
-            <AppText weight={on ? "bold" : "medium"} color={on ? dk(th, "#FFFFFF", "fg") : dk(th, "#304D47", "fg")} align="center" style={st.dayLabel}>{DAY_NAMES[i]}</AppText>
-            <AppText weight="extrabold" color={on ? dk(th, "#FFFFFF", "fg") : dk(th, "#0F2A25", "fg")} align="center" style={st.dayNum}>{String(d.day)}</AppText>
+          <Pressable key={d.label} onPress={() => onDay(i)} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={`${dayName(i)}${i === today ? tt("gSched.4") : ""}`} style={[st.dayCard, on && st.dayOn]}>
+            <AppText weight={on ? "bold" : "medium"} color={on ? dk(th, "#FFFFFF", "fg") : dk(th, "#304D47", "fg")} align="center" style={st.dayLabel}>{dayName(i)}</AppText>
+            <AppText weight="extrabold" color={on ? dk(th, "#FFFFFF", "fg") : (th.isDark ? th.x.title : "#0F2A25")} align="center" style={st.dayNum}>{String(d.day)}</AppText>
           </Pressable>
         );
       })}
     </View>
     <View style={st.secRow}>
       <View style={st.secBar} />
-      <AppText weight="extrabold" color={dk(th, "#0F2A25", "fg")} style={st.secTitle}>{tt("gSched.5")}</AppText>
+      <AppText weight="extrabold" color={(th.isDark ? th.x.title : "#0F2A25")} style={st.secTitle}>{tt("gSched.5")}</AppText>
     </View>
     <DataState loading={loading} error={error} empty={!!empty} emptyTitle={tt("gSched.6")} emptyHint={tt("gSched.7")} onRetry={onRetry}>
       {items.length ? (
@@ -150,24 +151,24 @@ const GLessonCard: React.FC<{ slot: Slot; state: "done" | "now" | "next" | "none
       <View style={[st.well, { backgroundColor: g.bg }]}><Icon size={22} color={g.fg} strokeWidth={2} /></View>
       <View style={st.body}>
         <AppText weight="extrabold" color={dk(th, "#0E2F29", "fg")} numberOfLines={1} style={st.name}>{slot.subject}</AppText>
-        {sub ? <AppText color={dk(th, "#6B7F79", "fg")} numberOfLines={1} style={st.sub}>{sub}</AppText> : null}
+        {sub ? <AppText color={(th.isDark ? th.x.subtitle : "#6B7F79")} numberOfLines={1} style={st.sub}>{sub}</AppText> : null}
       </View>
       {done ? <Check size={22} color={dk(th, "#65C1A6", "fg")} strokeWidth={3} /> : null}
-      {now ? <View style={st.nowPill}><AppText weight="bold" color={dk(th, "#0F5145", "fg")} style={st.nowText}>{tt("gSched.15")}</AppText></View> : null}
+      {now ? <View style={st.nowPill}><AppText weight="bold" color={(th.isDark ? th.x.link : "#0F5145")} style={st.nowText}>{tt("gSched.15")}</AppText></View> : null}
     </View>
   );
 };
 
 const mk_st = (th: Theme) => {   return StyleSheet.create({
   kids: { flexDirection: "row", gap: 12 },
-  kid: { flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: dk(th, "#FFFFFF", "bg"), borderRadius: 26, paddingVertical: 8, paddingHorizontal: 9, paddingEnd: 18, shadowColor: dk(th, "#0F5145", "fg"), shadowOpacity: 0.07, shadowRadius: 10, shadowOffset: { width: 0, height: 3 }, elevation: 1 },
+  kid: { flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: (th.isDark ? th.s.surface : "#FFFFFF"), borderRadius: 26, paddingVertical: 8, paddingHorizontal: 9, paddingEnd: 18, shadowColor: (th.isDark ? th.x.link : "#0F5145"), shadowOpacity: 0.07, shadowRadius: 10, shadowOffset: { width: 0, height: 3 }, elevation: 1 },
   kidOn: { backgroundColor: dk(th, "#0F5145", "bg"), shadowOpacity: 0.25, shadowRadius: 14, shadowOffset: { width: 0, height: 8 }, elevation: 6 },
   kidAvatar: { width: 38, height: 38, borderRadius: 19, backgroundColor: dk(th, "#E4F2EC", "bg"), alignItems: "center", justifyContent: "center" },
   kidAvatarOn: { backgroundColor: dk(th, "#3F736A", "bg") },
   kidInitial: { fontSize: 14, lineHeight: 20 },
   kidName: { fontSize: 17, lineHeight: 24 },
   days: { flexDirection: "row", gap: 8 },
-  dayCard: { flex: 1, backgroundColor: dk(th, "#FFFFFF", "bg"), borderRadius: 20, minHeight: 69, alignItems: "center", justifyContent: "center", gap: 2, shadowColor: dk(th, "#0F5145", "fg"), shadowOpacity: 0.07, shadowRadius: 10, shadowOffset: { width: 0, height: 3 }, elevation: 1 },
+  dayCard: { flex: 1, backgroundColor: (th.isDark ? th.s.surface : "#FFFFFF"), borderRadius: 20, minHeight: 69, alignItems: "center", justifyContent: "center", gap: 2, shadowColor: (th.isDark ? th.x.link : "#0F5145"), shadowOpacity: 0.07, shadowRadius: 10, shadowOffset: { width: 0, height: 3 }, elevation: 1 },
   dayOn: { backgroundColor: dk(th, "#0F5145", "bg"), marginVertical: -7, shadowOpacity: 0.25, shadowRadius: 14, shadowOffset: { width: 0, height: 8 }, elevation: 6 },
   dayLabel: { fontSize: 11.5, lineHeight: 17 },
   dayNum: { fontSize: 20, lineHeight: 28 },
@@ -175,7 +176,7 @@ const mk_st = (th: Theme) => {   return StyleSheet.create({
   secBar: { width: 4, height: 22, borderRadius: 3, backgroundColor: dk(th, "#176B5D", "bg") },
   secTitle: { fontSize: 18, lineHeight: 26 },
   list: { gap: 12 },
-  card: { flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: dk(th, "#FFFFFF", "bg"), borderRadius: 24, borderWidth: 1, borderColor: dk(th, "#EDF4F0", "line"), paddingVertical: 13, paddingHorizontal: 14, minHeight: 76, shadowColor: dk(th, "#0F5145", "fg"), shadowOpacity: 0.05, shadowRadius: 10, shadowOffset: { width: 0, height: 3 }, elevation: 1 },
+  card: { flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: (th.isDark ? th.s.surface : "#FFFFFF"), borderRadius: 24, borderWidth: 1, borderColor: dk(th, "#EDF4F0", "line"), paddingVertical: 13, paddingHorizontal: 14, minHeight: 76, shadowColor: (th.isDark ? th.x.link : "#0F5145"), shadowOpacity: 0.05, shadowRadius: 10, shadowOffset: { width: 0, height: 3 }, elevation: 1 },
   cardNow: { borderWidth: 2, borderColor: dk(th, "#0E5044", "line") },
   times: { alignItems: "flex-start", gap: 2, minWidth: 44 },
   timeStart: { fontSize: 15, lineHeight: 21 },

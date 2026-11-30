@@ -97,7 +97,7 @@ export const LegacyTalent: React.FC<{ school: string; startOpen?: boolean }> = (
           {total > 25 ? (
             <StaffActions>
               <Button title={tt("legacy.35")} variant="secondary" disabled={!page} onPress={() => setPage(page - 1)} />
-              <AppText color={dk(th, "#0F5145", "fg")} weight="bold" style={{ fontSize: 13 }}>{ltr(`${page + 1} / ${Math.ceil(total / 25)}`)}</AppText>
+              <AppText color={(th.isDark ? th.x.link : "#0F5145")} weight="bold" style={{ fontSize: 13 }}>{ltr(`${page + 1} / ${Math.ceil(total / 25)}`)}</AppText>
               <Button title={tt("legacy.36")} variant="secondary" disabled={(page + 1) * 25 >= total} onPress={() => setPage(page + 1)} />
             </StaffActions>
           ) : null}
@@ -127,7 +127,7 @@ export const RecordDetail: React.FC<{ id: string; onBack: () => void; onChanged:
   return (
     <View style={{ gap: 10 }}>
       <Button title={tt("legacy.43")} variant="ghost" onPress={onBack} />
-      <AppText weight="extrabold" color={dk(th, "#0F2A25", "fg")} style={{ fontSize: 16, lineHeight: 24 }}>{r.title}</AppText>
+      <AppText weight="extrabold" color={(th.isDark ? th.x.title : "#0F2A25")} style={{ fontSize: 16, lineHeight: 24 }}>{r.title}</AppText>
       <Note>{`${EDU_LABELS[r.kind]} · ${r.person}`}</Note>
       {r.can_edit && r.status !== "closed" && onEdit ? <StaffActions><Button title={r.status === "draft" ? tt("legacy.44") : tt("legacy.45")} variant="secondary" onPress={() => onEdit(r)} /></StaffActions> : null}
       {!r.can_edit ? <Note>{tt("legacy.46")}</Note> : null}
@@ -143,7 +143,7 @@ export const RecordDetail: React.FC<{ id: string; onBack: () => void; onChanged:
             return (
               <Pressable key={i} accessibilityRole="checkbox" accessibilityLabel={tt("legacy.49", { v0: i + 1 })} accessibilityState={{ checked: on, disabled: !r.can_edit || busy }} disabled={!r.can_edit || busy} onPress={() => void follow(i, !on)}
                 style={{ flexDirection: "row", alignItems: "flex-start", gap: 12, minHeight: 48, paddingVertical: 6 }}>
-                <View style={{ width: 24, height: 24, borderRadius: 6, borderWidth: 2, borderColor: on ? dk(th, "#0F5145", "line") : dk(th, "#9DB8AF", "line"), backgroundColor: on ? dk(th, "#0F5145", "bg") : dk(th, "#FFFFFF", "bg"), alignItems: "center", justifyContent: "center", marginTop: 2, opacity: !r.can_edit ? 0.5 : 1 }}>
+                <View style={{ width: 24, height: 24, borderRadius: 6, borderWidth: 2, borderColor: on ? dk(th, "#0F5145", "line") : dk(th, "#9DB8AF", "line"), backgroundColor: on ? dk(th, "#0F5145", "bg") : (th.isDark ? th.s.surface : "#FFFFFF"), alignItems: "center", justifyContent: "center", marginTop: 2, opacity: !r.can_edit ? 0.5 : 1 }}>
                   {on ? <AppText color={dk(th, "#FFFFFF", "fg")} weight="bold" style={{ fontSize: 14, lineHeight: 18 }}>✓</AppText> : null}
                 </View>
                 <AppText style={{ flex: 1, fontSize: 14, lineHeight: 22 }}>{`${i + 1}. ${g}`}</AppText>
@@ -179,7 +179,7 @@ const Bars: React.FC<{ title: string; data: Record<string, number>; labels: Reco
       {!entries.length ? <Note>{tt("legacy.54")}</Note> : entries.map(([k, l, n]) => (
         <Pressable key={k} accessibilityRole="button" accessibilityLabel={`${l}: ${n}`} accessibilityState={{ selected: active === k }} onPress={() => onPick(active === k ? "" : k)} style={{ gap: 4, minHeight: 44, justifyContent: "center" }}>
           <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
-            <AppText weight={active === k ? "bold" : "regular"} color={active === k ? dk(th, "#0F5145", "fg") : dk(th, "#0F2A25", "fg")} style={{ fontSize: 13 }}>{l}</AppText>
+            <AppText weight={active === k ? "bold" : "regular"} color={active === k ? (th.isDark ? th.x.link : "#0F5145") : (th.isDark ? th.x.title : "#0F2A25")} style={{ fontSize: 13 }}>{l}</AppText>
             <AppText style={{ fontSize: 13 }}>{ltr(n)}</AppText>
           </View>
           <Bar ratio={n / max} label={l} />
@@ -213,7 +213,7 @@ const Dashboard: React.FC<{ s: EduStats; f: EduFilter; pick: (k: "category" | "s
             <View key={m.month} style={{ flex: 1, alignItems: "center", gap: 2, justifyContent: "flex-end" }}>
               <AppText style={{ fontSize: 10 }}>{m.n ? ltr(m.n) : ""}</AppText>
               <View style={{ width: "100%", height: (m.n / maxMonth) * 80 + 2, borderTopLeftRadius: 4, borderTopRightRadius: 4, backgroundColor: dk(th, "#0F5145", "bg") }} />
-              <AppText color={dk(th, "#6B7F79", "fg")} style={{ fontSize: 10 }}>{ltr(m.month.slice(5))}</AppText>
+              <AppText color={(th.isDark ? th.x.subtitle : "#6B7F79")} style={{ fontSize: 10 }}>{ltr(m.month.slice(5))}</AppText>
             </View>
           ))}
         </View>

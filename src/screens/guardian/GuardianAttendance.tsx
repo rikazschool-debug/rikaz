@@ -4,7 +4,7 @@ import { Check, Clock3, X } from "../../lib/icons";
 import { AppText } from "../../components/ui";
 import { DataState } from "../../components/StudentKit";
 import { fetchAttendance } from "../../api/student";
-import { ATT_LABEL, ATT_STATUSES, countBy, isWeekend, monthGrid, monthRange, MONTHS, shiftMonth } from "../../lib/studentData";
+import { ATT_LABEL, ATT_STATUSES, countBy, isWeekend, monthGrid, monthRange, shiftMonth } from "../../lib/studentData";
 import { useStudentQuery } from "../student/useStudentData";
 import { SPACING } from "../../theme/tokens";
 import { G } from "../../theme/guardian";
@@ -17,9 +17,10 @@ import { lazy } from "../../i18n/wp7.lazy";
 import { useTheme, ThemedStatusBar, type Theme } from "../../theme/ThemeProvider";
 import { dk } from "../../theme/dk";
 import { ChevronNext, ChevronPrev } from "../../i18n/rtl";
+import { monthName } from "../../i18n/wp7.dates";
 const WEEK = lazy(() => ([tt("gAtt.1"), tt("gAtt.2"), tt("gAtt.3"), tt("gAtt.4"), tt("gAtt.5"), tt("gAtt.6"), tt("gAtt.7")]));
 const DAYN = lazy(() => ([tt("gAtt.1"), tt("gAtt.2"), tt("gAtt.3"), tt("gAtt.4"), tt("gAtt.5"), tt("gAtt.6"), tt("gAtt.7")]));
-const dayLabel = (d: string) => { const dt = new Date(d + "T12:00:00Z"); return `${DAYN[dt.getUTCDay()]} ${dt.getUTCDate()} ${MONTHS[dt.getUTCMonth()]}`; };
+const dayLabel = (d: string) => { const dt = new Date(d + "T12:00:00Z"); return `${DAYN[dt.getUTCDay()]} ${dt.getUTCDate()} ${monthName(dt.getUTCMonth())}`; };
 const mk_TONE = (th: Theme): Record<string, { bg: string; fg: string; pill: "success" | "accent" | "primary" | "danger" | "muted" }> => { const G = th.s;  return {
   present: { bg: G.mint, fg: G.primary, pill: "success" },
   late: { bg: G.amberWash, fg: G.amberText, pill: "accent" },
@@ -45,14 +46,14 @@ export const GuardianAttendance: React.FC<{ onBack: () => void; childName?: stri
   return (
     <SScreen topInset>
       <ThemedStatusBar />
-      <SSubBar card title={tt("gAtt.8")} subtitle={childName ?? `${MONTHS[ym.m]} ${ym.y}`} onBack={onBack} />
+      <SSubBar card title={tt("gAtt.8")} subtitle={childName ?? `${monthName(ym.m)} ${ym.y}`} onBack={onBack} />
       {kids && kids.length > 1 && kid != null && onKid ? <GKidChips label={tt("gAtt.9")} value={kid} onChange={onKid} items={kids.map((k) => ({ key: k.student_id, label: k.student ?? "" }))} /> : null}
       {rows.length ? <View style={styles.tiles}>{([["present",tt("gAtt.10"),Check,G.mint,G.primary],["absent",tt("gAtt.11"),X,G.dangerWash,G.danger],["late",tt("gAtt.12"),Clock3,G.amberWash,G.amberText]] as const).map(([k,l,I,bg,fg])=>(
         <View key={k} style={styles.tile}><View style={[styles.tileIcon,{backgroundColor:bg}]}><I size={22} color={fg}/></View><AppText weight="extrabold" color={G.ink} style={{fontSize:28,lineHeight:36}}>{String((c[k]??0)+(k==="absent"?(c.in_school_absent??0):k==="present"?(c.late??0):0))}</AppText><AppText variant="caption" weight="semibold" color={G.text2}>{l}</AppText></View>))}</View> : null}
       <SCard style={[styles.panel, { borderRadius: 28 }]}>
         <View style={styles.monthRow}>
           <Pressable onPress={() => move(-1)} accessibilityRole="button" accessibilityLabel={tt("gAtt.13")} style={[styles.nav, { backgroundColor: dk(th, "#DFF0E8", "bg"), borderWidth: 0 }]}><ChevronPrev size={18} color={G.ink} /></Pressable>
-          <AppText variant="bodyStrong" weight="extrabold" accessibilityRole="header">{`${MONTHS[ym.m]} ${ym.y}`}</AppText>
+          <AppText variant="bodyStrong" weight="extrabold" accessibilityRole="header">{`${monthName(ym.m)} ${ym.y}`}</AppText>
           <Pressable onPress={() => move(1)} accessibilityRole="button" accessibilityLabel={tt("gAtt.14")} style={[styles.nav, { backgroundColor: dk(th, "#DFF0E8", "bg"), borderWidth: 0 }]}><ChevronNext size={18} color={G.ink} /></Pressable>
         </View>
         <DataState loading={q.loading} error={q.error} missing={q.missing} onRetry={q.reload}>
@@ -100,7 +101,7 @@ export const GuardianAttendance: React.FC<{ onBack: () => void; childName?: stri
 
 const mk_styles = (th: Theme) => { const G = th.s;  return StyleSheet.create({
   tiles: { flexDirection: "row", gap: 10 },
-  tile: { flex: 1, alignItems: "center", gap: 4, backgroundColor: dk(th, "#fff", "bg"), borderRadius: 24, paddingVertical: 16 },
+  tile: { flex: 1, alignItems: "center", gap: 4, backgroundColor: (th.isDark ? th.s.surface : "#fff"), borderRadius: 24, paddingVertical: 16 },
   tileIcon: { width: 44, height: 44, borderRadius: 14, alignItems: "center", justifyContent: "center" },
   logRow: { flexDirection: "row", alignItems: "center", gap: 12, padding: 14 },
   hero: { backgroundColor: dk(th, "#E9F5F0", "bg"), borderWidth: 1, borderColor: dk(th, "#D3EBE2", "line"), borderRadius: 28, padding: SPACING.xl, gap: SPACING.md },

@@ -42,6 +42,7 @@ import { lessonsOn, riyadhWeekday, hm, riyadhToday, schoolDate } from "../../lib
 import { TTile } from "../../components/teacher/TKit";
 import { t } from "../../i18n";
 import { t as tt } from "../../i18n";
+import { getLang, localeOf } from "../../i18n/core";
 import { lazy } from "../../i18n/wp7.lazy";
 
 import { useTheme, type Theme } from "../../theme/ThemeProvider";
@@ -146,8 +147,8 @@ export function GuardianShell({ onSwitch, initialTab, previewName, previewSchool
   const presentToday = (todayAtt.data ?? []).filter(Boolean).length;
   const notifs = useLoad(() => fetchNotifications().catch(() => []), []);
   const name = profile?.full_name || fullName || previewName || tt("gScr.41");
-  const wkday = new Date(`${riyadhToday()}T12:00:00+03:00`).toLocaleDateString("ar-SA-u-ca-gregory-nu-latn", { weekday: "long", timeZone: "Asia/Riyadh" });
-  const weekLabel = new Date(`${riyadhToday()}T12:00:00+03:00`).toLocaleDateString("ar-SA-u-ca-gregory-nu-latn", { day: "numeric", month: "long", timeZone: "Asia/Riyadh" });
+  const wkday = new Date(`${riyadhToday()}T12:00:00+03:00`).toLocaleDateString(localeOf(getLang(), true), { weekday: "long", timeZone: "Asia/Riyadh" });
+  const weekLabel = new Date(`${riyadhToday()}T12:00:00+03:00`).toLocaleDateString(localeOf(getLang(), true), { day: "numeric", month: "long", timeZone: "Asia/Riyadh" });
   const back = () => { setSub(null); setConv(null); };
 
   // الشاشات الفرعية داخل التطبيق
