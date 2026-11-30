@@ -12,7 +12,7 @@ import {
   supportGet, supportMessageHistory, supportReply, supportAction, uploadOpsFile, type Row,
 } from "../../../api/staff-ops";
 import { newKey, FactGrid, OpPanel } from "./shared";
-import { DEFAULT_SLA, SP_ACT, SP_PRIO, SP_STATUS, SP_TONE, spIsOverdue, spRoleLabel, topicName } from "./sp-shared";
+import { DEFAULT_SLA, SP_ACT, SP_PRIO, SP_STATUS, SP_TONE, spIsOverdue, spRoleLabel, subLabel, topicName } from "./sp-shared";
 import { SpManagePanel } from "./sp-manage";
 import { SpInternalPanel } from "./sp-internal";
 import { SpFollowersPanel } from "./sp-follow";
@@ -118,7 +118,7 @@ export function SpTicketDetail({ id, orgId, userId, onBack, can }: { id: string;
     [tr("wp2.mtDet.7"), `${t.requester_name ?? "—"} (${spRoleLabel(t.requester_role as string)})`],
     [tr("wp2.wa.66"), t.school_name as string],
     [tr("wp2.auTpl.24"), (t.category as string) ?? tr("wp2.spDet.13")],
-    ...(t.topic ? [[tr("wp2.spDet.14"), `${topicName(String(t.topic))} — ${t.subtopic}`] as [string, string]] : []),
+    ...(t.topic ? [[tr("wp2.spDet.14"), `${topicName(String(t.topic))} — ${subLabel(String(t.subtopic ?? ""))}`] as [string, string]] : []),
     [tr("wp2.spDet.15"), (t.contact_name as string) || "—"],
     [tr("wp2.spDet.16"), ltr((t.contact_phone as string) || "—")],
     [tr("wp2.spDet.17"), (t.assignee_name as string) ?? tr("wp2.spDet.18")],

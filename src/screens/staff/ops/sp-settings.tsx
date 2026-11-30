@@ -13,7 +13,7 @@ import {
   supportHoursSave, supportRouteDepartments, supportSaveCategory, supportSaveSettings, supportSettingsRow, type Row,
 } from "../../../api/staff-ops";
 import { OpCheck, OpPanel } from "./shared";
-import { DEFAULT_SLA, SP_DAYS, SP_PRIO } from "./sp-shared";
+import { DEFAULT_SLA, spDays, SP_PRIO } from "./sp-shared";
 import { t as tr, useLang } from "../../../i18n";
 import { useTheme, type Theme } from "../../../theme/ThemeProvider";
 
@@ -64,7 +64,7 @@ export function SpSupportSettings({ role, orgId }: { role: string; orgId: string
       <OpPanel title={tr("wp2.spSet.3")}>
         <AppText variant="label" color={th.s.ink}>{tr("wp2.spSet.29")}</AppText>
         <View style={st.days}>
-          {SP_DAYS.map((d, i) => <OpCheck key={d} label={d} checked={workDays.includes(i)} onChange={() => toggleDay(i)} />)}
+          {spDays().map((d, i) => <OpCheck key={d} label={d} checked={workDays.includes(i)} onChange={() => toggleDay(i)} />)}
         </View>
         <View style={st.two}>
           <View style={{ flex: 1 }}><TimeField showLabel label={tr("wp2.spSet.4")} value={String(form.work_start)} onChange={(v) => setForm({ ...form, work_start: v })} /></View>
@@ -145,7 +145,7 @@ function SpSupportHoursPanel({ orgId }: { orgId: string }) {
         <AppText variant="micro" color={th.s.text2}>{tr("wp2.spSet.32")}</AppText>
         {d.hours.length ? d.hours.map((r) => (
           <View key={String(r.id)} style={st.catRow} accessibilityLabel="hours-row">
-            <AppText color={th.s.ink} style={{ flex: 1, fontSize: 12.5 }}>{r.school}{r.department ? ` — ${r.department}` : tr("wp2.spSet.15")}: {(r.work_days as number[]).map((i) => SP_DAYS[i]).join(tr("wp2.wa.67"))} · {t5(r.work_start)}–{t5(r.work_end)}</AppText>
+            <AppText color={th.s.ink} style={{ flex: 1, fontSize: 12.5 }}>{r.school}{r.department ? ` — ${r.department}` : tr("wp2.spSet.15")}: {(r.work_days as number[]).map((i) => spDays()[i]).join(tr("wp2.wa.67"))} · {t5(r.work_start)}–{t5(r.work_end)}</AppText>
             <Button title={tr("wp2.wa.81")} variant="secondary" onPress={() => void (async () => {
               if (await ask.confirm(tr("wp2.spSet.16"))) await run(() => supportHoursDelete(String(r.id)).then(() => list.reload()), tr("wp2.spSet.17"));
             })()} />
@@ -160,7 +160,7 @@ function SpSupportHoursPanel({ orgId }: { orgId: string }) {
             })} />
         ) : null}
         <View style={st.days}>
-          {SP_DAYS.map((n, i) => <OpCheck key={n} label={n} checked={h.days.includes(i)} onChange={() => toggle(i)} />)}
+          {spDays().map((n, i) => <OpCheck key={n} label={n} checked={h.days.includes(i)} onChange={() => toggle(i)} />)}
         </View>
         <View style={st.two}>
           <View style={{ flex: 1 }}><TimeField showLabel label={tr("wp2.spSet.4")} value={h.start} onChange={(v) => setH({ ...h, start: v })} /></View>

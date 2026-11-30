@@ -13,7 +13,7 @@ import { mtAction, mtCandidates, mtFileCreate, mtFileRemove, mtGet, opsFileUrl, 
 import { FactGrid, OpCheck, OpEmpty, OpPanel } from "./shared";
 import { MtStatusPill } from "./mt-list";
 import { MtNeedPanel } from "./mt-need";
-import { BUS_STATUS, EVENT, KIND_LABEL, PRIORITY } from "./mt-shared";
+import { BUS_STATUS, EVENT, KIND_LABEL, placeLabel, PRIORITY } from "./mt-shared";
 import type { MtKind } from "../../../api/staff-ops";
 import { t as tr, useLang } from "../../../i18n";
 import { useTheme, type Theme } from "../../../theme/ThemeProvider";
@@ -74,7 +74,7 @@ export function MtRequestDetail({ id, onChanged }: { id: string; onChanged: () =
 
   const place: string = r.kind === "bus"
     ? `${r.bus?.code ?? ""}${r.bus?.plate ? ` — ${r.bus.plate}` : ""} (${BUS_STATUS[r.bus?.op_status] ?? "—"})`
-    : [r.building && tr("wp2.mtDet.3", { p0: r.building }), r.floor && tr("wp2.mtDet.4", { p0: r.floor }), r.place_type, r.place].filter(Boolean).join(" · ");
+    : [r.building && tr("wp2.mtDet.3", { p0: r.building }), r.floor && tr("wp2.mtDet.4", { p0: r.floor }), r.place_type ? placeLabel(String(r.place_type)) : r.place_type, r.place].filter(Boolean).join(" · ");
 
   const visitIso = () => {
     if (!visitD) return null;

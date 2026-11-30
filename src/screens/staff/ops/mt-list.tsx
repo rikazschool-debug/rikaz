@@ -13,7 +13,7 @@ import { mtList, type MtKind, type MtMe, type Row } from "../../../api/staff-ops
 import { useTheme } from "../../../theme/ThemeProvider";
 import { localeOf, useT } from "../../../i18n";
 import { Bus, Wrench, dd, dt, ltr, OpCheck, OpEmpty, OpMore } from "./shared";
-import { FOLLOW_LOGS, KIND_LABEL, MGR_LOGS, MT_PAGE, PRIORITY, STATUS, STATUS_TONE } from "./mt-shared";
+import { followLogs, KIND_LABEL, mgrLogs, MT_PAGE, PRIORITY, STATUS, STATUS_TONE } from "./mt-shared";
 
 /** شارة حالة الطلب. */
 export const MtStatusPill: React.FC<{ s: string }> = ({ s }) => <SBadge label={STATUS[s] ?? s} tone={STATUS_TONE[s] === "primary" ? "primary" : STATUS_TONE[s] === "amber" ? "amber" : STATUS_TONE[s] === "muted" ? "muted" : "mint"} />;
@@ -35,7 +35,7 @@ export function MtRequestList({ orgId, orgName, kind, me, open, onNew, preset }:
   const tr = useT();
   const th = useTheme();
   const followOnly = !me.owner && !(me.caps?.[kind].execute.length);
-  const LOGS = followOnly ? FOLLOW_LOGS : MGR_LOGS;
+  const LOGS = useMemo(() => (followOnly ? followLogs() : mgrLogs()), [followOnly]);
   const presetLog = LOGS.find((l) => l[2] && l[2] === preset?.["status"])?.[0];
   const [q, setQ] = useState("");
   const [status, setStatus] = useState(presetLog ? "" : (preset?.["status"] ?? ""));
