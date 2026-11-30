@@ -45,7 +45,7 @@ export const WelcomeScreen: React.FC<{ onSelect: (entry: AccountEntry) => void }
         <View style={[styles.hero, { height: heroHeight }]}>
           <Image source={STUDENT_PHOTO} style={styles.photo} resizeMode="cover" accessibilityIgnoresInvertColors accessible={false} />
           <LinearGradient
-            colors={["rgba(255,255,255,0)", "rgba(255,255,255,0.55)", "rgba(255,255,255,0.92)"]}
+            colors={th.isDark ? ["rgba(11,21,18,0.72)", "rgba(11,21,18,0.82)", "rgba(11,21,18,0.96)"] : ["rgba(255,255,255,0)", "rgba(255,255,255,0.55)", "rgba(255,255,255,0.92)"]}
             start={{ x: 0.15, y: 0.5 }}
             end={{ x: 1, y: 0.5 }}
             style={StyleSheet.absoluteFill}
@@ -153,7 +153,7 @@ const mk_styles = (th: Theme) => StyleSheet.create({
   heroText: { position: "absolute", top: 0, start: 0, width: "58%", paddingStart: SPACING.xl, alignItems: "flex-start", gap: SPACING.xxs },
   mark: { alignSelf: "center", alignItems: "center", gap: SPACING.sm, marginBottom: SPACING.lg },
   logoTile: { width: 74, height: 74, borderRadius: RADIUS.xl, backgroundColor: th.c.card, alignItems: "center", justifyContent: "center", ...SHADOWS.raised },
-  chip: { flexDirection: "row", alignItems: "center", gap: SPACING.xs, paddingHorizontal: SPACING.md, paddingVertical: SPACING.xxs + 1, borderRadius: RADIUS.full, backgroundColor: "rgba(255,255,255,0.92)", borderWidth: 1, borderColor: th.c.border },
+  chip: { flexDirection: "row", alignItems: "center", gap: SPACING.xs, paddingHorizontal: SPACING.md, paddingVertical: SPACING.xxs + 1, borderRadius: RADIUS.full, backgroundColor: th.isDark ? th.s.surface : "rgba(255,255,255,0.92)", borderWidth: 1, borderColor: th.c.border },
   chipDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: th.c.accent },
   greeting: { marginTop: SPACING.xs },
   name: { fontSize: 56, lineHeight: 76 },
