@@ -1,11 +1,12 @@
+import { tl, lazyObj } from "../i18n/lib";
 /**
  * تحويل رد خدمة الدخول إلى رسالة تُعرض للمستخدم.
  * الخادم يعيد رسائل عربية عامة مصممة للعرض (رقم غير مسجل، بوابة خاطئة، رمز غير صحيح، انتظار).
  * نعرضها كما هي بعد فحص أمان بسيط، ولا نعرض أي نص قد يحمل أرقامًا طويلة أو تفاصيل تقنية.
  */
-export const REQUEST_INVALID_SERVER = "بيانات الطلب غير صحيحة.";
-export const REQUEST_INVALID_USER = "تحقق من الرقم المدخل ثم حاول مرة أخرى.";
-export const ORIGIN_BLOCKED_USER = "الدخول متاح من تطبيق ركاز على الجوال فقط.";
+export const REQUEST_INVALID_SERVER = tl("بيانات الطلب غير صحيحة.");
+export const REQUEST_INVALID_USER = tl("تحقق من الرقم المدخل ثم حاول مرة أخرى.");
+export const ORIGIN_BLOCKED_USER = tl("الدخول متاح من تطبيق ركاز على الجوال فقط.");
 
 const ARABIC = /[\u0600-\u06FF]/;
 const LONG_DIGITS = /[0-9\u0660-\u0669\u06F0-\u06F9]{4,}/;

@@ -1,4 +1,5 @@
 import type { Role, SchoolPerms } from "../api/types";
+import { tl, lazyObj } from "../i18n/lib";
 
 /**
  * أقسام الحساب حسب دوره، مطابقة لقائمة منصة ركاز (src/lib/roles.ts NAV_BY_ROLE
@@ -23,54 +24,54 @@ export interface SectionDef {
   group: SectionGroup;
 }
 
-export const SECTION_GROUP_LABEL: Record<SectionGroup, string> = {
-  learning: "اليوم الدراسي",
-  communication: "التواصل والأخبار",
-  care: "المتابعة والرعاية",
-  school: "المدرسة والعمل",
-};
+export const SECTION_GROUP_LABEL = lazyObj<Record<SectionGroup, string>>(() => ({
+  learning: tl("اليوم الدراسي"),
+  communication: tl("التواصل والأخبار"),
+  care: tl("المتابعة والرعاية"),
+  school: tl("المدرسة والعمل"),
+}));
 
 export const SECTION_GROUP_ORDER: SectionGroup[] = ["learning", "communication", "care", "school"];
 
-export const SECTIONS: Record<SectionKey, SectionDef> = {
-  schedule: { label: "جدولي", path: "/app/schedule", icon: "CalendarDays", group: "learning" },
-  classrooms: { label: "الفصول الرقمية", path: "/app/classrooms", icon: "School", group: "learning" },
-  homework: { label: "مذكرة الواجبات", path: "/app/homework", icon: "ClipboardList", group: "learning" },
-  tests: { label: "الاختبارات", path: "/app/tests", icon: "ClipboardCheck", group: "learning" },
-  attendance: { label: "الحضور والمواظبة", path: "/app/attendance", icon: "ScanLine", group: "learning" },
-  station: { label: "المسح والبوابة والنداء", path: "/app/attendance-station", icon: "ScanLine", group: "learning" },
-  pickup: { label: "الخروج والاستئذان", path: "/app/pickup", icon: "DoorOpen", group: "learning" },
+export const SECTIONS = lazyObj<Record<SectionKey, SectionDef>>(() => ({
+  schedule: { label: tl("جدولي"), path: "/app/schedule", icon: "CalendarDays", group: "learning" },
+  classrooms: { label: tl("الفصول الرقمية"), path: "/app/classrooms", icon: "School", group: "learning" },
+  homework: { label: tl("مذكرة الواجبات"), path: "/app/homework", icon: "ClipboardList", group: "learning" },
+  tests: { label: tl("الاختبارات"), path: "/app/tests", icon: "ClipboardCheck", group: "learning" },
+  attendance: { label: tl("الحضور والمواظبة"), path: "/app/attendance", icon: "ScanLine", group: "learning" },
+  station: { label: tl("المسح والبوابة والنداء"), path: "/app/attendance-station", icon: "ScanLine", group: "learning" },
+  pickup: { label: tl("الخروج والاستئذان"), path: "/app/pickup", icon: "DoorOpen", group: "learning" },
 
-  communication: { label: "المحادثات", path: "/app/communication", icon: "MessagesSquare", group: "communication" },
-  comm_groups: { label: "المجموعات", path: "/app/communication?tab=groups", icon: "Users", group: "communication" },
-  comm_manage: { label: "إدارة المجموعات", path: "/app/communication?tab=manage", icon: "UserCog", group: "communication" },
-  circulars: { label: "التعاميم", path: "/app/circulars", icon: "Megaphone", group: "communication" },
-  notifications: { label: "الإشعارات", path: "/app/notifications", icon: "Bell", group: "communication" },
-  hub_notices: { label: "الإعلانات", path: "/app/hub?tab=notices", icon: "Megaphone", group: "communication" },
-  events: { label: "الأنشطة والفعاليات", path: "/app/events", icon: "PartyPopper", group: "communication" },
+  communication: { label: tl("المحادثات"), path: "/app/communication", icon: "MessagesSquare", group: "communication" },
+  comm_groups: { label: tl("المجموعات"), path: "/app/communication?tab=groups", icon: "Users", group: "communication" },
+  comm_manage: { label: tl("إدارة المجموعات"), path: "/app/communication?tab=manage", icon: "UserCog", group: "communication" },
+  circulars: { label: tl("التعاميم"), path: "/app/circulars", icon: "Megaphone", group: "communication" },
+  notifications: { label: tl("الإشعارات"), path: "/app/notifications", icon: "Bell", group: "communication" },
+  hub_notices: { label: tl("الإعلانات"), path: "/app/hub?tab=notices", icon: "Megaphone", group: "communication" },
+  events: { label: tl("الأنشطة والفعاليات"), path: "/app/events", icon: "PartyPopper", group: "communication" },
 
-  family_requests: { label: "طلبات ولي الأمر", path: "/app/family-requests", icon: "ClipboardList", group: "care" },
-  family_visits: { label: "الزيارات", path: "/app/family-visits", icon: "CalendarDays", group: "care" },
-  evaluation: { label: "نظام التقييم الشامل", path: "/app/evaluation", icon: "Award", group: "care" },
-  student_guidance: { label: "التوجيه الطلابي", path: "/app/student-guidance", icon: "HeartHandshake", group: "care" },
-  gifted_care: { label: "رعاية الموهوبين", path: "/app/gifted-care", icon: "Sparkles", group: "care" },
-  remedial_plans: { label: "الخطط العلاجية", path: "/app/remedial-plans", icon: "BookOpen", group: "care" },
-  health: { label: "الصحة المدرسية", path: "/app/health", icon: "HeartPulse", group: "care" },
-  visits: { label: "الزيارات الصفية", path: "/app/visits", icon: "ClipboardList", group: "care" },
-  supervision: { label: "الإشراف التربوي", path: "/app/supervision", icon: "ClipboardList", group: "care" },
+  family_requests: { label: tl("طلبات ولي الأمر"), path: "/app/family-requests", icon: "ClipboardList", group: "care" },
+  family_visits: { label: tl("الزيارات"), path: "/app/family-visits", icon: "CalendarDays", group: "care" },
+  evaluation: { label: tl("نظام التقييم الشامل"), path: "/app/evaluation", icon: "Award", group: "care" },
+  student_guidance: { label: tl("التوجيه الطلابي"), path: "/app/student-guidance", icon: "HeartHandshake", group: "care" },
+  gifted_care: { label: tl("رعاية الموهوبين"), path: "/app/gifted-care", icon: "Sparkles", group: "care" },
+  remedial_plans: { label: tl("الخطط العلاجية"), path: "/app/remedial-plans", icon: "BookOpen", group: "care" },
+  health: { label: tl("الصحة المدرسية"), path: "/app/health", icon: "HeartPulse", group: "care" },
+  visits: { label: tl("الزيارات الصفية"), path: "/app/visits", icon: "ClipboardList", group: "care" },
+  supervision: { label: tl("الإشراف التربوي"), path: "/app/supervision", icon: "ClipboardList", group: "care" },
 
-  academic: { label: "الفصول والشعب والهيكل الدراسي", path: "/app/academic", icon: "Network", group: "school" },
-  teachers: { label: "الكادر التعليمي", path: "/app/teachers", icon: "UsersRound", group: "school" },
-  courses: { label: "المقررات الدراسية وإسنادها", path: "/app/courses", icon: "BookOpen", group: "school" },
-  students: { label: "الطلاب", path: "/app/students", icon: "GraduationCap", group: "school" },
-  guardians: { label: "أولياء الأمور", path: "/app/guardians", icon: "Users", group: "school" },
-  admin: { label: "التكليفات والطلبات", path: "/app/admin", icon: "Briefcase", group: "school" },
-  duties: { label: "المناوبات", path: "/app/admin/duties", icon: "ShieldCheck", group: "school" },
-  meetings: { label: "الاجتماعات", path: "/app/admin/meetings", icon: "UsersRound", group: "school" },
-  collaboration: { label: "المجتمع المهني والمكتبة", path: "/app/collaboration", icon: "UsersRound", group: "school" },
-  reports: { label: "منشئ التقارير", path: "/app/reports", icon: "FileBarChart", group: "school" },
-  support: { label: "الدعم والمساعدة", path: "/app/support", icon: "LifeBuoy", group: "school" },
-};
+  academic: { label: tl("الفصول والشعب والهيكل الدراسي"), path: "/app/academic", icon: "Network", group: "school" },
+  teachers: { label: tl("الكادر التعليمي"), path: "/app/teachers", icon: "UsersRound", group: "school" },
+  courses: { label: tl("المقررات الدراسية وإسنادها"), path: "/app/courses", icon: "BookOpen", group: "school" },
+  students: { label: tl("الطلاب"), path: "/app/students", icon: "GraduationCap", group: "school" },
+  guardians: { label: tl("أولياء الأمور"), path: "/app/guardians", icon: "Users", group: "school" },
+  admin: { label: tl("التكليفات والطلبات"), path: "/app/admin", icon: "Briefcase", group: "school" },
+  duties: { label: tl("المناوبات"), path: "/app/admin/duties", icon: "ShieldCheck", group: "school" },
+  meetings: { label: tl("الاجتماعات"), path: "/app/admin/meetings", icon: "UsersRound", group: "school" },
+  collaboration: { label: tl("المجتمع المهني والمكتبة"), path: "/app/collaboration", icon: "UsersRound", group: "school" },
+  reports: { label: tl("منشئ التقارير"), path: "/app/reports", icon: "FileBarChart", group: "school" },
+  support: { label: tl("الدعم والمساعدة"), path: "/app/support", icon: "LifeBuoy", group: "school" },
+}));
 
 type MobileRole = Exclude<Role, "platform_admin" | "org_owner">;
 
@@ -164,8 +165,8 @@ export function sectionsFor(role: Role, perms: SchoolPerms | null | undefined): 
 
 /** اسم القسم كما يظهر لهذا الدور في المنصة */
 export function sectionLabel(key: SectionKey, role: Role): string {
-  if (key === "schedule") return role === "principal" || role === "vice_principal" ? "الجدول المدرسي" : "جدولي";
-  if (key === "teachers" && role === "principal") return "الكادر التعليمي والإداري";
+  if (key === "schedule") return role === "principal" || role === "vice_principal" ? tl("الجدول المدرسي") : tl("جدولي");
+  if (key === "teachers" && role === "principal") return tl("الكادر التعليمي والإداري");
   return SECTIONS[key].label;
 }
 

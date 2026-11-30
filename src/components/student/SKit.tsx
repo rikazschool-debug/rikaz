@@ -6,7 +6,8 @@ import { Pressable, RefreshControl, ScrollView, StyleSheet, TextInput, View, typ
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ThemedStatusBar } from "../../theme/ThemeProvider";
 import { LinearGradient } from "expo-linear-gradient";
-import { Bell, ChevronRight, GraduationCap, Search, UserRound, X, type LucideIcon } from "../../lib/icons";
+import { Bell, GraduationCap, Search, UserRound, X, type LucideIcon } from "../../lib/icons";
+import { ChevronPrev } from "../../i18n/rtl";
 import { AppText } from "../ui";
 import { AvatarIcon } from "../Avatar";
 import { useReducedMotion } from "../../hooks/useReducedMotion";
@@ -227,7 +228,7 @@ export const SSubBar: React.FC<{ title: string; subtitle?: string; onBack: () =>
   return (
     <View style={[s.topbar, card && s.topbarCard, { paddingTop: insets.top + SPACING.sm + extraTop, paddingHorizontal: 16 + extraX }]}>
       <Pressable onPress={onBack} accessibilityRole="button" accessibilityLabel={tr("common.back")} hitSlop={TOUCH.hitSlop} style={({ pressed }) => [s.bell, pressed && s.pressed]}>
-        <ChevronRight size={24} color={t.x.title} />
+        <ChevronPrev size={24} color={t.x.title} />
       </Pressable>
       <View style={s.topTitles}>
         <AppText weight="extrabold" color={t.x.title} numberOfLines={1} accessibilityRole="header" style={[s.subBarTitle, card && s.topTitleCard]}>{title}</AppText>

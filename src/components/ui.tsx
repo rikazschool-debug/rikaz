@@ -139,6 +139,7 @@ interface FieldProps extends Omit<TextInputProps, "style"> {
 }
 
 export const TextField = forwardRef<TextInput, FieldProps>(({ label, hint, error, ltr, large, inputStyle, editable = true, onFocus, onBlur, colors, ...rest }, ref) => {
+  const isRtlLang = useIsRTL();
   const th = useTheme();
   const [focused, setFocused] = useState(false);
   const F = useFontSet();
@@ -173,7 +174,7 @@ export const TextField = forwardRef<TextInput, FieldProps>(({ label, hint, error
           { borderColor, borderWidth: focused || error ? 1.5 : 1, backgroundColor: colors?.inputBackground ?? th.c.inputBg, color: colors?.foreground ?? th.c.foreground },
           !editable && styles.inputDisabled,
           !editable && th.isDark ? { backgroundColor: th.c.muted, color: th.c.mutedForeground } : null,
-          ltr ? styles.ltr : styles.rtl,
+          ltr || !isRtlLang ? styles.ltr : styles.rtl,
           inputStyle,
         ]}
         {...rest}

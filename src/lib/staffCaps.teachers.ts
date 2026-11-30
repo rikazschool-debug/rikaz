@@ -1,3 +1,4 @@
+import { tl, lazyObj } from "../i18n/lib";
 import type { Role, SchoolPerms } from "../api/types";
 
 /** صلاحيات الكادر التعليمي والإداري (ويب: teachers.tsx). مفاتيح: people_staff.view|edit، people_identity.view|edit. الخادم يعيد التحقق دائما. */
@@ -16,7 +17,7 @@ export const canEditIdentity = (p: SchoolPerms | null | undefined) => has(p, "pe
 /** المالك يدعو مباشرة، غيره يطلب الحساب (canManageUsers). */
 export const ownsAccounts = (role: Role) => role === "org_owner";
 /** حسب teachersLabel في الويب. */
-export const teachersLabel = (role: Role) => (role === "teacher" ? "الكادر التعليمي" : "الكادر التعليمي والإداري");
+export const teachersLabel = (role: Role) => (role === "teacher" ? tl("الكادر التعليمي") : tl("الكادر التعليمي والإداري"));
 
 /** ترتيب/عدّ فئات الدليل (staff-directory-model.ts). */
 const supportDepartments = new Set(["الخدمات المساندة", "خدمات مساندة", "الخدمات العامة", "خدمات عامة", "support", "support services"]);
@@ -32,4 +33,4 @@ export function staffCounts(rows: { kind: string; department: string | null; job
   for (const r of rows) c[staffCategory(r)] += 1;
   return c;
 }
-export const ACCOUNT_LABEL = { linked: "مرتبط", inactive: "موقوف", none: "لا يوجد حساب مرتبط" } as const;
+export const ACCOUNT_LABEL = lazyObj(() => ({ linked: tl("مرتبط"), inactive: tl("موقوف"), none: tl("لا يوجد حساب مرتبط") } as const));
