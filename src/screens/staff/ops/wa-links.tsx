@@ -8,131 +8,139 @@ import { useLoad } from "../../../hooks/useLoad";
 import {
   waBotChoices, waBotLink, waCodes, waLinkOperator, waLinkOperatorEmail, waLinkTeam, waLinkTeamName, type Row,
 } from "../../../api/staff-ops";
-import { T } from "../../../theme/teacher";
-import { OpEmpty, OpPanel, ltr } from "./shared";
+import { OpEmpty, OpPanel } from "./shared";
+import { t as tr, useLang } from "../../../i18n";
+import { useTheme, type Theme } from "../../../theme/ThemeProvider";
+import { fmtDate, fmtNumber, isolate } from "../../../i18n/core";
 
-const hint = (arr: { n: string; k: number }[] | null | undefined) => (arr ?? []).map((x) => `${x.n} (${x.k})`).join("، ");
+const ltr = (v: unknown) => isolate(typeof v === "number" ? fmtNumber(v) : String(v ?? ""));
+
+const hint = (arr: { n: string; k: number }[] | null | undefined) => (arr ?? []).map((x) => `${x.n} (${x.k})`).join(tr("wp2.wa.67"));
 
 export function WaLinks({ onBack }: { onBack: () => void }) {
+  const th = useTheme();
+  useLang();
+  const st = React.useMemo(() => mk_st(th), [th]);
+
   const ask = useStaffAsk();
   const d = useLoad(() => waCodes(), []);
   const [err, setErr] = useState("");
 
-  if (d.loading && !d.data) return <AppText color={T.text2} align="center" style={{ paddingVertical: 24 }}>جارٍ التحميل…</AppText>;
+  if (d.loading && !d.data) return <AppText color={th.s.text2} align="center" style={{ paddingVertical: 24 }}>{tr("wp2.wa.88")}</AppText>;
   if (d.error || !d.data) return (
     <View style={{ gap: 10 }}>
-      <Button variant="secondary" title="رجوع للمحادثات" onPress={onBack} />
-      <Notice tone="error">تعذّر تحميل الأكواد</Notice>
+      <Button variant="secondary" title={tr("wp2.wa.19")} onPress={onBack} />
+      <Notice tone="error">{tr("wp2.waLk.31")}</Notice>
     </View>
   );
   const data = d.data;
 
   const saveOp = async (c: Row) => {
-    const opts = ["— غير مربوط —", ...(data.staff as Row[]).map((s) => `${s.name} — ${s.school}`)];
+    const opts = [tr("wp2.mqSet.14"), ...(data.staff as Row[]).map((s) => `${s.name} — ${s.school}`)];
     const cur = c.user_id ? (data.staff as Row[]).find((s) => s.user_id === c.user_id) : null;
-    const pick = await ask.choose(`ربط الكود ${c.code}`, opts, c.is_bot ? "هذا كود البوت (WATI) وليس موظفًا." : undefined);
+    const pick = await ask.choose(tr("wp2.waLk.1", { p0: c.code }), opts, c.is_bot ? tr("wp2.waLk.2") : undefined);
     if (pick === null) return;
-    const target = pick === "— غير مربوط —" ? null : (data.staff as Row[]).find((s) => `${s.name} — ${s.school}` === pick)?.user_id ?? null;
+    const target = pick === tr("wp2.mqSet.14") ? null : (data.staff as Row[]).find((s) => `${s.name} — ${s.school}` === pick)?.user_id ?? null;
     if ((target ?? "") === (c.user_id ?? "")) return;
-    if (!target && !(await ask.confirm("إلغاء ربط هذا الكود؟", "ستعود محادثاته للمالك فقط."))) return;
+    if (!target && !(await ask.confirm(tr("wp2.waLk.3"), tr("wp2.waLk.4")))) return;
     try {
       await waLinkOperator(String(c.code), target ? String(target) : null);
       d.reload();
     } catch (e) {
-      setErr(e instanceof Error ? e.message : "تعذّر الحفظ");
+      setErr(e instanceof Error ? e.message : tr("wp2.wa.36"));
     }
     void cur;
   };
   const saveTeam = async (c: Row) => {
-    const opts = ["— غير مربوط —", "الإدارة المركزية", ...(data.schools as Row[]).map((s) => String(s.name))];
-    const pick = await ask.choose(`ربط الفريق ${c.wati_name ?? c.code}`, opts);
+    const opts = [tr("wp2.mqSet.14"), tr("wp2.auRul.54"), ...(data.schools as Row[]).map((s) => String(s.name))];
+    const pick = await ask.choose(tr("wp2.waLk.5", { p0: c.wati_name ?? c.code }), opts);
     if (pick === null) return;
-    const target = pick === "— غير مربوط —" ? null : pick === "الإدارة المركزية" ? String(data.org_id) : String((data.schools as Row[]).find((s) => s.name === pick)?.id ?? "") || null;
+    const target = pick === tr("wp2.mqSet.14") ? null : pick === tr("wp2.auRul.54") ? String(data.org_id) : String((data.schools as Row[]).find((s) => s.name === pick)?.id ?? "") || null;
     const curId = c.central ? String(data.org_id) : c.school_id ?? "";
     if ((target ?? "") === (curId ?? "")) return;
-    if (!target && !(await ask.confirm("إلغاء ربط هذا الكود؟", "ستعود محادثاته للمالك فقط."))) return;
+    if (!target && !(await ask.confirm(tr("wp2.waLk.3"), tr("wp2.waLk.4")))) return;
     try {
       await waLinkTeam(String(c.code), target, c.names?.[0]?.n ?? null);
       d.reload();
     } catch (e) {
-      setErr(e instanceof Error ? e.message : "تعذّر الحفظ");
+      setErr(e instanceof Error ? e.message : tr("wp2.wa.36"));
     }
   };
   const editOpEmail = async (c: Row) => {
-    const v = await ask.askText({ title: "بريد الموظف في WATI (للتحويل)", label: "البريد", required: true });
+    const v = await ask.askText({ title: tr("wp2.waLk.6"), label: tr("wp2.waLk.7"), required: true });
     if (!v) return;
     try {
       await waLinkOperatorEmail(String(c.code), v.trim());
       d.reload();
     } catch (e) {
-      setErr(e instanceof Error ? e.message : "تعذّر الحفظ");
+      setErr(e instanceof Error ? e.message : tr("wp2.wa.36"));
     }
   };
   const editTeamName = async (c: Row) => {
-    const v = await ask.askText({ title: "اسم الفريق كما في WATI (للتحويل)", label: "الاسم", required: true });
+    const v = await ask.askText({ title: tr("wp2.waLk.8"), label: tr("wp2.auRul.3"), required: true });
     if (!v) return;
     try {
       await waLinkTeamName(String(c.code), v.trim());
       d.reload();
     } catch (e) {
-      setErr(e instanceof Error ? e.message : "تعذّر الحفظ");
+      setErr(e instanceof Error ? e.message : tr("wp2.wa.36"));
     }
   };
 
   const Hint = ({ k, v }: { k: string; v: string }) => (
-    <AppText variant="micro" color={T.text2}><AppText variant="micro" color={T.ink}>{k}: </AppText>{v}</AppText>
+    <AppText variant="micro" color={th.s.text2}><AppText variant="micro" color={th.s.ink}>{k}: </AppText>{v}</AppText>
   );
 
   return (
     <View style={{ gap: 10 }}>
       <View style={st.head}>
         <View style={{ flex: 1, gap: 2 }}>
-          <AppText weight="bold" color={T.ink} style={{ fontSize: 15 }}>ربط موظفي وفرق واتساب</AppText>
-          <AppText color={T.text2} style={{ fontSize: 12, lineHeight: 17 }}>WATI لا يتيح أسماء موظفيه وفرقه عبر الواجهة، لذلك تظهر الأكواد مع أمثلة للتحقق. الإسناد نفسه يبقى من WATI.</AppText>
+          <AppText weight="bold" color={th.s.ink} style={{ fontSize: 15 }}>{tr("wp2.wa.8")}</AppText>
+          <AppText color={th.s.text2} style={{ fontSize: 12, lineHeight: 17 }}>{tr("wp2.waLk.32")}</AppText>
         </View>
-        <Button variant="secondary" title="رجوع" onPress={onBack} />
+        <Button variant="secondary" title={tr("wp2.wa.20")} onPress={onBack} />
       </View>
       {err ? <Notice tone="error">{err}</Notice> : null}
-      <OpPanel title="موظفو WATI ← حسابات ركاز">
-        {!(data.operators as Row[]).length ? <OpEmpty title="لا أكواد بعد — حدّث المزامنة من الويب" /> : (data.operators as Row[]).map((c) => (
+      <OpPanel title={tr("wp2.waLk.9")}>
+        {!(data.operators as Row[]).length ? <OpEmpty title={tr("wp2.waLk.10")} /> : (data.operators as Row[]).map((c) => (
           <View key={String(c.code)} style={st.card}>
             <View style={st.cardHead}>
               <View style={{ flex: 1 }}>
-                <AppText weight="semibold" color={T.ink} style={{ fontSize: 13.5 }}>{c.is_bot ? "البوت (WATI)" : c.wati_name ?? "اسم غير معروف في WATI"}</AppText>
-                <AppText variant="micro" color={T.text2}>{ltr(c.code)}</AppText>
+                <AppText weight="semibold" color={th.s.ink} style={{ fontSize: 13.5 }}>{c.is_bot ? tr("wp2.waLk.11") : c.wati_name ?? tr("wp2.waLk.12")}</AppText>
+                <AppText variant="micro" color={th.s.text2}>{ltr(c.code)}</AppText>
               </View>
-              <AppText variant="micro" color={T.text2}>{String(c.count)} محادثة</AppText>
+              <AppText variant="micro" color={th.s.text2}>{tr("wp2.extra.64", { p0: String(c.count) })}</AppText>
             </View>
-            {c.in_wati === false ? <AppText variant="micro" color={T.danger}>هذا الكود لم يعد موجودًا في حسابات WATI</AppText> : null}
-            {c.is_bot && c.user_id ? <AppText variant="micro" color={T.danger}>هذا كود البوت وليس موظفًا — يُفضّل إلغاء ربطه</AppText> : null}
-            {(c.samples ?? []).length ? <Hint k="أمثلة" v={(c.samples as string[]).join("، ")} /> : null}
-            {(c.owners ?? []).length ? <Hint k="مالك جهة الاتصال" v={hint(c.owners)} /> : null}
-            {(c.operators ?? []).length ? <Hint k="اسم المرسل في الردود" v={hint(c.operators)} /> : null}
-            <Button variant="secondary" title={c.user_id ? `مربوط: ${c.user_name} — تغيير` : "ربط بحساب موظف"} onPress={() => void saveOp(c)} />
+            {c.in_wati === false ? <AppText variant="micro" color={th.s.danger}>{tr("wp2.waLk.33")}</AppText> : null}
+            {c.is_bot && c.user_id ? <AppText variant="micro" color={th.s.danger}>{tr("wp2.waLk.34")}</AppText> : null}
+            {(c.samples ?? []).length ? <Hint k={tr("wp2.waLk.13")} v={(c.samples as string[]).join(tr("wp2.wa.67"))} /> : null}
+            {(c.owners ?? []).length ? <Hint k={tr("wp2.wa.65")} v={hint(c.owners)} /> : null}
+            {(c.operators ?? []).length ? <Hint k={tr("wp2.waLk.14")} v={hint(c.operators)} /> : null}
+            <Button variant="secondary" title={c.user_id ? tr("wp2.waLk.15", { p0: c.user_name }) : tr("wp2.waLk.16")} onPress={() => void saveOp(c)} />
             {c.user_id && !c.is_bot ? (
               <>
-                <AppText variant="micro" color={T.text2}>{c.email ? "بريد WATI مسجّل تلقائيًا — يمكن التحويل إليه" : "لا يوجد بريد في WATI لهذا الكود — لا يمكن التحويل إليه"}</AppText>
-                <Button variant="ghost" title="تعديل بريد WATI" onPress={() => void editOpEmail(c)} />
+                <AppText variant="micro" color={th.s.text2}>{c.email ? tr("wp2.waLk.17") : tr("wp2.waLk.18")}</AppText>
+                <Button variant="ghost" title={tr("wp2.waLk.19")} onPress={() => void editOpEmail(c)} />
               </>
             ) : null}
           </View>
         ))}
       </OpPanel>
-      <OpPanel title="فرق WATI ← الفروع">
-        {!(data.teams as Row[]).length ? <OpEmpty title="لا أكواد بعد" /> : (data.teams as Row[]).map((c) => (
+      <OpPanel title={tr("wp2.waLk.20")}>
+        {!(data.teams as Row[]).length ? <OpEmpty title={tr("wp2.waLk.21")} /> : (data.teams as Row[]).map((c) => (
           <View key={String(c.code)} style={st.card}>
             <View style={st.cardHead}>
               <View style={{ flex: 1 }}>
-                <AppText weight="semibold" color={T.ink} style={{ fontSize: 13.5 }}>{c.wati_name ?? c.handoff?.[0]?.n ?? c.names?.[0]?.n ?? "فريق بلا اسم"}</AppText>
-                <AppText variant="micro" color={T.text2}>{ltr(c.code)}</AppText>
+                <AppText weight="semibold" color={th.s.ink} style={{ fontSize: 13.5 }}>{c.wati_name ?? c.handoff?.[0]?.n ?? c.names?.[0]?.n ?? tr("wp2.waLk.22")}</AppText>
+                <AppText variant="micro" color={th.s.text2}>{ltr(c.code)}</AppText>
               </View>
-              <AppText variant="micro" color={T.text2}>{String(c.count)} محادثة</AppText>
+              <AppText variant="micro" color={th.s.text2}>{tr("wp2.extra.65", { p0: String(c.count) })}</AppText>
             </View>
-            {(c.handoff ?? []).length ? <Hint k="البوت حوّل إليه محادثات باسم" v={hint(c.handoff)} /> : null}
-            {(c.members ?? []).length ? <Hint k="أعضاؤه في WATI" v={(c.members as string[]).join("، ")} /> : null}
-            {(c.names ?? []).length ? <Hint k="اسم الفريق على جهات الاتصال" v={hint(c.names)} /> : null}
-            <Button variant="secondary" title={(c.central || c.school_id) ? `مربوط: ${c.school_name ?? "الإدارة المركزية"} — تغيير` : "ربط بفرع"} onPress={() => void saveTeam(c)} />
-            {(c.central || c.school_id) ? <Button variant="ghost" title="تعديل اسم الفريق في WATI" onPress={() => void editTeamName(c)} /> : null}
+            {(c.handoff ?? []).length ? <Hint k={tr("wp2.waLk.23")} v={hint(c.handoff)} /> : null}
+            {(c.members ?? []).length ? <Hint k={tr("wp2.waLk.24")} v={(c.members as string[]).join(tr("wp2.wa.67"))} /> : null}
+            {(c.names ?? []).length ? <Hint k={tr("wp2.waLk.25")} v={hint(c.names)} /> : null}
+            <Button variant="secondary" title={(c.central || c.school_id) ? tr("wp2.waLk.15", { p0: c.school_name ?? tr("wp2.auRul.54") }) : tr("wp2.waLk.26")} onPress={() => void saveTeam(c)} />
+            {(c.central || c.school_id) ? <Button variant="ghost" title={tr("wp2.waLk.27")} onPress={() => void editTeamName(c)} /> : null}
           </View>
         ))}
       </OpPanel>
@@ -143,38 +151,40 @@ export function WaLinks({ onBack }: { onBack: () => void }) {
 }
 
 /** خيارات فروع البوت ← فروع ركاز (إعلامي فقط؛ لا يمنح صلاحية). */
-function WaBotBranches() {
+function WaBotBranches() {  const th = useTheme(); useLang();
+  const st = React.useMemo(() => mk_st(th), [th]);
+
   const ask = useStaffAsk();
   const d = useLoad(() => waBotChoices(), []);
   const [err, setErr] = useState("");
   if (d.loading && !d.data) return null;
-  if (d.error || !d.data) return <Notice tone="error">تعذّر تحميل خيارات البوت</Notice>;
+  if (d.error || !d.data) return <Notice tone="error">{tr("wp2.waLk.35")}</Notice>;
   const data = d.data;
   const save = async (c: Row) => {
-    const opts = ["— غير مربوط —", ...(data.schools as Row[]).map((s) => String(s.name))];
-    const pick = await ask.choose(`ربط خيار «${c.title}»`, opts);
+    const opts = [tr("wp2.mqSet.14"), ...(data.schools as Row[]).map((s) => String(s.name))];
+    const pick = await ask.choose(tr("wp2.waLk.28", { p0: c.title }), opts);
     if (pick === null) return;
-    const target = pick === "— غير مربوط —" ? null : String((data.schools as Row[]).find((s) => s.name === pick)?.id ?? "") || null;
+    const target = pick === tr("wp2.mqSet.14") ? null : String((data.schools as Row[]).find((s) => s.name === pick)?.id ?? "") || null;
     if ((target ?? "") === (c.link?.school_id ?? "")) return;
     try {
       await waBotLink(c.id ?? null, String(c.title), target);
       d.reload();
     } catch (e) {
-      setErr(e instanceof Error ? e.message : "تعذّر الحفظ");
+      setErr(e instanceof Error ? e.message : tr("wp2.wa.36"));
     }
   };
   return (
-    <OpPanel title="خيارات فروع البوت ← فروع ركاز">
-      <AppText variant="micro" color={T.text2}>يظهر الفرع الذي اختاره العميل بجانب المحادثة للعلم فقط؛ لا يمنح أي موظف صلاحية، ويبقى الإسناد من WATI.</AppText>
+    <OpPanel title={tr("wp2.waLk.29")}>
+      <AppText variant="micro" color={th.s.text2}>{tr("wp2.waLk.36")}</AppText>
       {err ? <Notice tone="error">{err}</Notice> : null}
-      {!(data.choices as Row[]).length ? <OpEmpty title="لم يصل أي اختيار من قائمة البوت بعد" /> : (data.choices as Row[]).map((c) => (
+      {!(data.choices as Row[]).length ? <OpEmpty title={tr("wp2.waLk.30")} /> : (data.choices as Row[]).map((c) => (
         <View key={String(c.key)} style={st.card}>
           <View style={st.cardHead}>
-            <AppText weight="semibold" color={T.ink} style={{ flex: 1, fontSize: 13.5 }}>{String(c.title)}</AppText>
-            <AppText variant="micro" color={T.text2}>{String(c.count)} اختيار</AppText>
+            <AppText weight="semibold" color={th.s.ink} style={{ flex: 1, fontSize: 13.5 }}>{String(c.title)}</AppText>
+            <AppText variant="micro" color={th.s.text2}>{tr("wp2.extra.66", { p0: String(c.count) })}</AppText>
           </View>
-          {c.id ? <AppText variant="micro" color={T.text2}>{ltr(`id: ${c.id}`)}</AppText> : null}
-          <Button variant="secondary" title={c.link?.school_id ? `مربوط: ${c.link.school} — تغيير` : "ربط بفرع"} onPress={() => void save(c)} />
+          {c.id ? <AppText variant="micro" color={th.s.text2}>{ltr(`id: ${c.id}`)}</AppText> : null}
+          <Button variant="secondary" title={c.link?.school_id ? tr("wp2.waLk.15", { p0: c.link.school }) : tr("wp2.waLk.26")} onPress={() => void save(c)} />
         </View>
       ))}
       {ask.node}
@@ -182,8 +192,8 @@ function WaBotBranches() {
   );
 }
 
-const st = StyleSheet.create({
-  head: { flexDirection: "row", alignItems: "flex-start", gap: 10, backgroundColor: "#FFFFFF", borderRadius: 16, borderWidth: 1, borderColor: T.hairline, padding: 12 },
-  card: { borderWidth: 1, borderColor: T.hairline, borderRadius: 12, padding: 10, gap: 6 },
+const mk_st = (th: Theme) => StyleSheet.create({
+  head: { flexDirection: "row", alignItems: "flex-start", gap: 10, backgroundColor: th.s.surface, borderRadius: 16, borderWidth: 1, borderColor: th.s.hairline, padding: 12 },
+  card: { borderWidth: 1, borderColor: th.s.hairline, borderRadius: 12, padding: 10, gap: 6 },
   cardHead: { flexDirection: "row", alignItems: "flex-start", gap: 8 },
 });
