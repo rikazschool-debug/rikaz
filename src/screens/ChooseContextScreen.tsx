@@ -4,7 +4,9 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
 import { Check, ChevronRight, Plus, School } from "../lib/icons";
 import { AppText, Button, Notice } from "../components/ui";
-import { E, EntryScreen, GradButton } from "../components/entry/EntryKit";
+import { tintPair } from "../theme/palettes";
+import { useTheme } from "../theme/ThemeProvider";
+import { E as _E, mkE, useE, EntryScreen, GradButton } from "../components/entry/EntryKit";
 import { useAuth } from "../hooks/useAuth";
 import { AppContext } from "../api/types";
 import { ACCOUNT_KIND_LABEL, accountKind, contextLabel } from "../lib/contexts";
@@ -20,6 +22,7 @@ interface Group {
 
 /** اختيار المدرسة والصفة: يظهر بعد الدخول لمن لديه أكثر من دور، ومن الرئيسية للتبديل */
 export const ChooseContextScreen: React.FC<{ onClose?: () => void; onBack?: () => void }> = ({ onClose, onBack }) => {
+  const th = useTheme(); const E = useE(); const styles = useMemo(() => mk_styles(mkE(th)), [th]);
   const insets = useSafeAreaInsets();
   const { fullName, contexts, active, chooseContext, contextsLoading, contextsError, contextFailure, reloadContexts, signOut } = useAuth();
   const [pending, setPending] = useState<string | null>(null);
@@ -103,7 +106,7 @@ export const ChooseContextScreen: React.FC<{ onClose?: () => void; onBack?: () =
           ) : (
             contexts.map((c) => {
               const kind = accountKind(c.role);
-              const tone = TONES[kind];
+              const tone = tintPair(th.isDark, TONES[kind].bg, TONES[kind].fg);
               const on = c.key === selKey;
               const current = active?.key === c.key;
               const nm = nameOf(c);
@@ -123,8 +126,8 @@ export const ChooseContextScreen: React.FC<{ onClose?: () => void; onBack?: () =
                   <View style={styles.cardBody}>
                     <AppText weight="extrabold" color={E.ink} numberOfLines={1} style={styles.name}>{nm}</AppText>
                     <View style={styles.pills}>
-                      <View style={[styles.pill, { backgroundColor: kind === "staff" ? "#FFEBD3" : tone.bg }]}><AppText weight="bold" color={kind === "staff" ? "#C2570C" : tone.fg} style={styles.pillText}>{kind === "staff" ? contextLabel(c) : kind === "student" && c.title ? c.title : ACCOUNT_KIND_LABEL[kind]}</AppText></View>
-                      {current ? <View style={[styles.pill, { backgroundColor: "#EEF1F0" }]}><AppText weight="bold" color={E.text2} style={styles.pillText}>الحالي</AppText></View> : null}
+                      <View style={[styles.pill, { backgroundColor: kind === "staff" ? E.amberWash : tone.bg }]}><AppText weight="bold" color={kind === "staff" ? "#C2570C" : tone.fg} style={styles.pillText}>{kind === "staff" ? contextLabel(c) : kind === "student" && c.title ? c.title : ACCOUNT_KIND_LABEL[kind]}</AppText></View>
+                      {current ? <View style={[styles.pill, { backgroundColor: E.track }]}><AppText weight="bold" color={E.text2} style={styles.pillText}>الحالي</AppText></View> : null}
                     </View>
                     <View style={styles.schoolRow}>
                       <School size={16} color={E.text2} />
@@ -164,19 +167,19 @@ const TONES = {
   staff: { bg: "#EDE4FA", fg: "#6B2FD0" },
 } as const;
 
-const styles = StyleSheet.create({
+const mk_styles = (E: ReturnType<typeof mkE>) => StyleSheet.create({
   screen: { flex: 1 },
   content: { paddingHorizontal: 20, paddingTop: 16, gap: 13 },
   titleRow: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 48 },
-  backBtn: { width: 48, height: 48, borderRadius: 24, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: E.border },
+  backBtn: { width: 48, height: 48, borderRadius: 24, backgroundColor: E.card, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: E.border },
   title: { fontSize: 22, lineHeight: 32, flex: 1 },
   lead: { fontSize: 14, lineHeight: 26, marginTop: -2, maxWidth: 310 },
   secRow: { flexDirection: "row", alignItems: "center", gap: 10, marginTop: 8, marginBottom: 2 },
-  secBar: { width: 5, height: 22, borderRadius: 3, backgroundColor: "#176B5D" },
+  secBar: { width: 5, height: 22, borderRadius: 3, backgroundColor: E.gradA },
   secTitle: { fontSize: 19.5, lineHeight: 26 },
   stack: { gap: 12 },
-  card: { flexDirection: "row", alignItems: "center", gap: 14, backgroundColor: "#FFFFFF", borderRadius: 26, borderWidth: 1, borderColor: E.border, paddingVertical: 20, paddingHorizontal: 14, minHeight: 127, shadowColor: "#0F5145", shadowOpacity: 0.06, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 1 },
-  cardOn: { borderWidth: 2, borderColor: "#176B5D" },
+  card: { flexDirection: "row", alignItems: "center", gap: 14, backgroundColor: E.card, borderRadius: 26, borderWidth: 1, borderColor: E.border, paddingVertical: 20, paddingHorizontal: 14, minHeight: 127, shadowColor: "#0F5145", shadowOpacity: 0.06, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 1 },
+  cardOn: { borderWidth: 2, borderColor: E.gradA },
   avatar: { width: 54, height: 54, borderRadius: 18, alignItems: "center", justifyContent: "center" },
   avatarText: { fontSize: 24, lineHeight: 34 },
   cardBody: { flex: 1, gap: 8, alignItems: "flex-start" },
@@ -186,7 +189,7 @@ const styles = StyleSheet.create({
   pillText: { fontSize: 13.5, lineHeight: 18 },
   schoolRow: { flexDirection: "row", alignItems: "center", gap: 6 },
   school: { fontSize: 13, lineHeight: 18, flexShrink: 1 },
-  check: { width: 26, height: 26, borderRadius: 13, backgroundColor: "#176B5D", alignItems: "center", justifyContent: "center" },
+  check: { width: 26, height: 26, borderRadius: 13, backgroundColor: E.gradA, alignItems: "center", justifyContent: "center" },
   radio: { width: 26, height: 26, borderRadius: 13, borderWidth: 2, borderColor: "#CFE0D9" },
   addCard: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10, height: 64, borderRadius: 26, borderWidth: 2, borderStyle: "dashed", borderColor: "#D4E5DE", backgroundColor: "#F8FBFA" },
   addText: { fontSize: 15, lineHeight: 22 },

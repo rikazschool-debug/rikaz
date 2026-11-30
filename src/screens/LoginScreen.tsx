@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useRef, useState, useMemo } from "react";
 import { BackHandler, KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
@@ -6,7 +6,8 @@ import { Briefcase, CircleHelp, ExternalLink, GraduationCap, IdCard, Info, Lock,
 import { OtpCodeInput } from "../components/OtpCodeInput";
 import { FadeIn } from "../components/FadeIn";
 import { AppText, Button, Notice } from "../components/ui";
-import { E, EntryField, EntryScreen, GradButton, GradTile, HeroCard, RoleTabs } from "../components/entry/EntryKit";
+import { useTheme } from "../theme/ThemeProvider";
+import { E as _E, mkE, useE, EntryField, EntryScreen, GradButton, GradTile, HeroCard, RoleTabs } from "../components/entry/EntryKit";
 import { CONFIG } from "../config";
 import { digitsOnly, isValidNationalId, RESEND_SECONDS } from "../lib/identity";
 import { loginErrorMessage, requestIdCode, studentSignIn, verifyIdCode } from "../api/auth";
@@ -21,6 +22,7 @@ const TABS: { key: AccountEntry; labelKey: string; icon: typeof Users }[] = [
 ];
 
 export const LoginScreen: React.FC = () => {
+  const th = useTheme(); const E = useE(); const st = useMemo(() => mk_st(mkE(th)), [th]);
   const t = useT();
   const [entry, setEntry] = useState<AccountEntry>("guardian");
   const [otp, setOtp] = useState<{ nid: string; id: string; masked: string } | null>(null);
@@ -82,7 +84,7 @@ export const LoginScreen: React.FC = () => {
 };
 
 /** يبقى المسار الحقيقي معطلًا حتى قبول اختبارات الدخول؛ لا يستبدل حارس الإعداد. */
-const IdLoginUnavailable: React.FC = () => { const t = useT(); return (
+const IdLoginUnavailable: React.FC = () => { const th = useTheme(); const E = useE(); const st = useMemo(() => mk_st(mkE(th)), [th]); const t = useT(); return (
   <View style={st.gap}>
     <Notice tone="warning" title={t("login.unavailable")}>
       {t("login.unavailableMsg")}
@@ -94,6 +96,7 @@ const IdLoginUnavailable: React.FC = () => { const t = useT(); return (
 
 /** الخطوة الأولى لولي الأمر والكادر: رقم الهوية ثم إرسال الرمز. */
 const CodeStart: React.FC<{ portal: "guardian" | "staff"; onSent: (s: { nid: string; id: string; masked: string }) => void }> = ({ portal, onSent }) => {
+  const th = useTheme(); const E = useE(); const st = useMemo(() => mk_st(mkE(th)), [th]);
   const t = useT();
   const [nid, setNid] = useState("");
   const [busy, setBusy] = useState(false);
@@ -114,6 +117,7 @@ const CodeStart: React.FC<{ portal: "guardian" | "staff"; onSent: (s: { nid: str
 };
 
 const StudentForm: React.FC = () => {
+  const th = useTheme(); const E = useE(); const st = useMemo(() => mk_st(mkE(th)), [th]);
   const t = useT();
   const [nid, setNid] = useState("");
   const [no, setNo] = useState("");
@@ -139,6 +143,7 @@ const pad = (n: number) => String(n).padStart(2, "0");
 
 /** الخطوة الثانية: إدخال الرمز المرسل. */
 export const OtpStep: React.FC<{ initialCode?: string; initialLeft?: number; portal: "guardian" | "staff"; state: { nid: string; id: string; masked: string }; onBack: () => void; onResent: (id: string, masked: string) => void }> = ({ portal, state, onBack, onResent, initialCode = "", initialLeft = RESEND_SECONDS }) => {
+  const th = useTheme(); const E = useE(); const st = useMemo(() => mk_st(mkE(th)), [th]);
   const t = useT();
   const insets = useSafeAreaInsets();
   const [code, setCode] = useState(initialCode);
@@ -211,7 +216,7 @@ export const OtpStep: React.FC<{ initialCode?: string; initialLeft?: number; por
   );
 };
 
-const st = StyleSheet.create({
+const mk_st = (E: ReturnType<typeof mkE>) => StyleSheet.create({
   flex: { flex: 1 },
   content: { paddingHorizontal: 20, gap: 18, width: "100%", maxWidth: 560, alignSelf: "center", flexGrow: 1 },
   brandRow: { flexDirection: "row", alignItems: "center", gap: 14, marginBottom: 14 },
