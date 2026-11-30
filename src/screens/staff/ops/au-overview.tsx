@@ -100,7 +100,7 @@ export function AuOverviewPanel({ orgId }: { orgId: string }) {
         <View style={{ flex: 1 }}><DateField label={tr("wp2.auOv.14")} value={f.to || d.filters?.to || ""} onChange={(v) => setF({ ...f, to: v })} /></View>
       </View>
 
-      <Notice tone={killed ? "error" : "info"}>{tr("wp2.extra.10", { p0: eng.platform_kill ? tr("wp2.auOv.15") : eng.kill ? tr("wp2.auOv.16") : tr("wp2.auOv.17"), p1: dt(eng.last_tick), p2: eng.last_tick_ms != null ? ` (${msFmt(eng.last_tick_ms)})` : "", p3: sc.job, p4: sc.active ? tr("wp2.auOv.18") : tr("wp2.auOv.19"), p5: dt(sc.last_start), p6: dt(sc.next_expected), p7: sc.runs_24h ?? 0, p8: sc.failed_24h ?? 0 })}</Notice>
+      <Notice tone={killed ? "error" : "info"}>{tr("wp2.extra.10", { p0: eng.platform_kill ? tr("wp2.auOv.15") : eng.kill ? tr("wp2.auOv.16") : tr("wp2.auOv.17"), p1: dt(eng.last_tick), p2: eng.last_tick_ms != null ? ` (${isolate(msFmt(eng.last_tick_ms))})` : "", p3: sc.job, p4: sc.active ? tr("wp2.auOv.18") : tr("wp2.auOv.19"), p5: dt(sc.last_start), p6: dt(sc.next_expected), p7: sc.runs_24h ?? 0, p8: sc.failed_24h ?? 0 })}</Notice>
 
       <View style={st.kpis}>
         <Kpi l={tr("wp2.auOv.20")} v={ru.total ?? 0} hint={tr("wp2.auOv.21", { p0: ru.archived ?? 0 })} />
@@ -114,7 +114,7 @@ export function AuOverviewPanel({ orgId }: { orgId: string }) {
         <Kpi l={tr("wp2.auOv.32")} v={j.queued ?? 0} />
         <Kpi l={tr("wp2.auOv.33")} v={j.deferred ?? 0} />
         <Kpi l={tr("wp2.auOv.5")} v={j.cancelled ?? 0} hint={tr("wp2.auOv.34")} />
-        <Kpi l={tr("wp2.auOv.35")} v={`${msFmt(j.avg_exec_ms)} / ${msFmt(j.avg_wait_ms)}`} hint={tr("wp2.auOv.36")} />
+        <Kpi l={tr("wp2.auOv.35")} v={isolate(`${msFmt(j.avg_exec_ms)} / ${msFmt(j.avg_wait_ms)}`)} hint={tr("wp2.auOv.36")} />
       </View>
 
       <OpPanel title={tr("wp2.auOv.37")}>
