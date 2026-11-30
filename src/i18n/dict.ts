@@ -8,3 +8,8 @@ registerDict("ar", ar);
 registerDict("en", en);
 registerDict("ar", wp1Ar);
 registerDict("en", wp1En);
+
+import { wp10AR } from "./wp10.ar";
+import { wp10EN } from "./wp10.en";
+registerDict("ar", wp10AR);
+registerDict("en", wp10EN);
