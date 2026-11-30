@@ -156,7 +156,7 @@ const reqSent = (r: FamilyRequest) => (riyadhDay(r.created_at) === riyadhToday()
 
 export type FamPreview = { rows?: FamilyRequest[]; form?: boolean; kind?: string; body?: string };
 
-export const FamilyRequests: React.FC<{ kids: FamilyChild[]; onBack: () => void; preview?: FamPreview }> = ({ kids, onBack, preview }) => { const th = useTheme(); const G = { primary: th.isDark ? th.x.link : G0.primary, canvas: th.isDark ? th.s.canvas : G0.canvas, ink: th.isDark ? th.s.ink : G0.ink, muted: th.isDark ? th.s.text2 : G0.muted, faint: th.isDark ? th.s.muted : G0.faint, hairline: th.isDark ? th.s.hairline : G0.hairline, mintWell: th.isDark ? th.s.mint : G0.mintWell, bar: th.isDark ? "#2FBF8F" : G0.bar }; const COLORS = th.c; const styles = React.useMemo(() => mk_styles(th), [th]); 
+export const FamilyRequests: React.FC<{ kids: FamilyChild[]; onBack: () => void; preview?: FamPreview }> = ({ kids, onBack, preview }) => { const th = useTheme(); const G = { primary: th.isDark ? th.x.link : G0.primary, canvas: th.isDark ? th.s.canvas : G0.canvas, ink: th.isDark ? th.s.ink : G0.ink, muted: th.isDark ? th.s.text2 : G0.muted, faint: th.isDark ? th.s.muted : G0.faint, hairline: th.isDark ? th.s.hairline : G0.hairline, mintWell: th.isDark ? th.s.mint : G0.mintWell, bar: th.isDark ? th.x.link : G0.bar }; const COLORS = th.c; const styles = React.useMemo(() => mk_styles(th), [th]); 
   const { active } = useAuth();
   const q = useLoad(() => fetchFamilyRequests(active?.orgId ?? ""), [active?.orgId]);
   const [form, setForm] = useState(!!preview?.form);
@@ -270,7 +270,7 @@ const visitBadge = (v: Visit): { label: string; tone: GTone } =>
       ? { label: VISIT_STATUS[v.status] ?? v.status, tone: GTONE.danger }
       : { label: VISIT_STATUS[v.status] ?? v.status, tone: GTONE.amber };
 
-export const Visits: React.FC<{ kids: FamilyChild[]; onBack: () => void; preview?: VisitPreview }> = ({ kids, onBack, preview }) => { const th = useTheme(); const G = { primary: th.isDark ? th.x.link : G0.primary, canvas: th.isDark ? th.s.canvas : G0.canvas, ink: th.isDark ? th.s.ink : G0.ink, muted: th.isDark ? th.s.text2 : G0.muted, faint: th.isDark ? th.s.muted : G0.faint, hairline: th.isDark ? th.s.hairline : G0.hairline, mintWell: th.isDark ? th.s.mint : G0.mintWell, bar: th.isDark ? "#2FBF8F" : G0.bar }; const styles = React.useMemo(() => mk_styles(th), [th]); 
+export const Visits: React.FC<{ kids: FamilyChild[]; onBack: () => void; preview?: VisitPreview }> = ({ kids, onBack, preview }) => { const th = useTheme(); const G = { primary: th.isDark ? th.x.link : G0.primary, canvas: th.isDark ? th.s.canvas : G0.canvas, ink: th.isDark ? th.s.ink : G0.ink, muted: th.isDark ? th.s.text2 : G0.muted, faint: th.isDark ? th.s.muted : G0.faint, hairline: th.isDark ? th.s.hairline : G0.hairline, mintWell: th.isDark ? th.s.mint : G0.mintWell, bar: th.isDark ? th.x.link : G0.bar }; const styles = React.useMemo(() => mk_styles(th), [th]); 
   const { active } = useAuth();
   const q = useLoad(() => fetchVisits(active?.schoolId ?? ""), [active?.schoolId]);
   const [msg, setMsg] = useState<{ tone: "error" | "success"; text: string } | null>(null);
@@ -329,7 +329,7 @@ export const Visits: React.FC<{ kids: FamilyChild[]; onBack: () => void; preview
   );
 };
 
-const VisitForm: React.FC<{ kids: FamilyChild[]; preview?: VisitPreview; onDone: () => void }> = ({ kids, preview, onDone }) => { const th = useTheme(); const G = { primary: th.isDark ? th.x.link : G0.primary, canvas: th.isDark ? th.s.canvas : G0.canvas, ink: th.isDark ? th.s.ink : G0.ink, muted: th.isDark ? th.s.text2 : G0.muted, faint: th.isDark ? th.s.muted : G0.faint, hairline: th.isDark ? th.s.hairline : G0.hairline, mintWell: th.isDark ? th.s.mint : G0.mintWell, bar: th.isDark ? "#2FBF8F" : G0.bar }; const styles = React.useMemo(() => mk_styles(th), [th]); 
+const VisitForm: React.FC<{ kids: FamilyChild[]; preview?: VisitPreview; onDone: () => void }> = ({ kids, preview, onDone }) => { const th = useTheme(); const G = { primary: th.isDark ? th.x.link : G0.primary, canvas: th.isDark ? th.s.canvas : G0.canvas, ink: th.isDark ? th.s.ink : G0.ink, muted: th.isDark ? th.s.text2 : G0.muted, faint: th.isDark ? th.s.muted : G0.faint, hairline: th.isDark ? th.s.hairline : G0.hairline, mintWell: th.isDark ? th.s.mint : G0.mintWell, bar: th.isDark ? th.x.link : G0.bar }; const styles = React.useMemo(() => mk_styles(th), [th]); 
   const [kid] = useState(kids[0]?.student_id ?? "");
   const school = kids.find((k) => k.student_id === kid)?.school_id ?? "";
   const slots = useLoad(() => (school ? fetchSlots(school, riyadhToday(), daysAgo(-42)) : Promise.resolve([])), [school]);
@@ -419,7 +419,7 @@ const acadYear = () => {
 };
 const money = (n: number) => Number(n ?? 0).toLocaleString("en-US");
 
-export const ChildFinance: React.FC<{ studentId: string; name: string; onBack: () => void; kids?: { id: string; name: string }[]; onSwitch?: (id: string) => void }> = ({ studentId, name, onBack, kids, onSwitch }) => { const th = useTheme(); const G = { primary: th.isDark ? th.x.link : G0.primary, canvas: th.isDark ? th.s.canvas : G0.canvas, ink: th.isDark ? th.s.ink : G0.ink, muted: th.isDark ? th.s.text2 : G0.muted, faint: th.isDark ? th.s.muted : G0.faint, hairline: th.isDark ? th.s.hairline : G0.hairline, mintWell: th.isDark ? th.s.mint : G0.mintWell, bar: th.isDark ? "#2FBF8F" : G0.bar }; const COLORS = th.c; const styles = React.useMemo(() => mk_styles(th), [th]); 
+export const ChildFinance: React.FC<{ studentId: string; name: string; onBack: () => void; kids?: { id: string; name: string }[]; onSwitch?: (id: string) => void }> = ({ studentId, name, onBack, kids, onSwitch }) => { const th = useTheme(); const G = { primary: th.isDark ? th.x.link : G0.primary, canvas: th.isDark ? th.s.canvas : G0.canvas, ink: th.isDark ? th.s.ink : G0.ink, muted: th.isDark ? th.s.text2 : G0.muted, faint: th.isDark ? th.s.muted : G0.faint, hairline: th.isDark ? th.s.hairline : G0.hairline, mintWell: th.isDark ? th.s.mint : G0.mintWell, bar: th.isDark ? th.x.link : G0.bar }; const COLORS = th.c; const styles = React.useMemo(() => mk_styles(th), [th]); 
   const q = useLoad(() => fetchOverview(studentId), [studentId]);
   const f = q.data?.finance;
   const paid = (f?.payments ?? []).reduce((a, p) => a + Number(p.amount || 0), 0);
@@ -518,7 +518,7 @@ export const ChildFinance: React.FC<{ studentId: string; name: string; onBack: (
   );
 };
 
-const mk_styles = (th: Theme) => { const G = { primary: th.isDark ? th.x.link : G0.primary, canvas: th.isDark ? th.s.canvas : G0.canvas, ink: th.isDark ? th.s.ink : G0.ink, muted: th.isDark ? th.s.text2 : G0.muted, faint: th.isDark ? th.s.muted : G0.faint, hairline: th.isDark ? th.s.hairline : G0.hairline, mintWell: th.isDark ? th.s.mint : G0.mintWell, bar: th.isDark ? "#2FBF8F" : G0.bar }; const COLORS = th.c; return StyleSheet.create({
+const mk_styles = (th: Theme) => { const G = { primary: th.isDark ? th.x.link : G0.primary, canvas: th.isDark ? th.s.canvas : G0.canvas, ink: th.isDark ? th.s.ink : G0.ink, muted: th.isDark ? th.s.text2 : G0.muted, faint: th.isDark ? th.s.muted : G0.faint, hairline: th.isDark ? th.s.hairline : G0.hairline, mintWell: th.isDark ? th.s.mint : G0.mintWell, bar: th.isDark ? th.x.link : G0.bar }; const COLORS = th.c; return StyleSheet.create({
   screen: { flex: 1, backgroundColor: G.canvas },
   content: { paddingHorizontal: 16, paddingTop: 4, paddingBottom: 24, gap: 16 },
   label: { fontSize: 13, lineHeight: 19, marginBottom: -6 },

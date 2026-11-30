@@ -212,7 +212,7 @@ export function GuardianShell({ onSwitch, initialTab, previewName, previewSchool
         <SSection title={tt("gScr.66")}/><View style={styles.grid}>{(["schedule","classrooms","events","remedial"] as (keyof typeof SUB)[]).map((k)=>tile(k))}</View>
       </>:null}
       {tab==="account"?<GuardianAccount name={name} schoolName={active?.schoolName??""} schoolId={active?.schoolId} kids={here} profile={profile} kidsLoading={loading}/>:null}
-    </SScreen>)}</View><BottomBar items={TABS} value={tab} onChange={setTab} palette={BAR}/>
+    </SScreen>)}</View><BottomBar items={TABS} value={tab} onChange={setTab} palette={th.isDark ? undefined : BAR}/>
   </View></FontSetContext.Provider>;
 }
 
