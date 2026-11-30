@@ -15,12 +15,8 @@ import { DataState } from "../../../components/StudentKit";
 import { Hint, hm, ltr, ymd } from "./common";
 
 import { t as tr, fmtDate } from "../../../i18n";
-<<<<<<< HEAD
-import { lazy } from "../../../i18n/wp12lazy";
-=======
 import { tp } from "../../../i18n/plural";
-import { lazy } from "../../../i18n/lazy";
->>>>>>> d3ed487 (feat(i18n): plural keys, admin/collab harness cases [skip eas])
+import { lazy } from "../../../i18n/wp12lazy";
 import { usePal, type Pal } from "../../../theme/wp12Pal";
 type St = "present" | "absent" | "late" | "excused";
 const ST: Record<St, string> = lazy(() => ({ present: tr("wp12.adm.381"), absent: tr("wp12.adm.382"), late: tr("wp12.adm.65"), excused: tr("wp12.att.36") }));

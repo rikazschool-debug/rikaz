@@ -19,12 +19,8 @@ import { Hint, hm, StatusPill, ymd } from "./common";
 import { DataState } from "../../../components/StudentKit";
 
 import { t as tr } from "../../../i18n";
-<<<<<<< HEAD
-import { lazy } from "../../../i18n/wp12lazy";
-=======
 import { tp } from "../../../i18n/plural";
-import { lazy } from "../../../i18n/lazy";
->>>>>>> d3ed487 (feat(i18n): plural keys, admin/collab harness cases [skip eas])
+import { lazy } from "../../../i18n/wp12lazy";
 import { usePal } from "../../../theme/wp12Pal";
 export const TimelineSheet: React.FC<{ student: { id: string; name: string } | null; days?: number; onClose: () => void }> = ({ student, days = 30, onClose }) => (
   <Sheet visible={!!student} title={tr("wp12.att.100", { p0: student?.name ?? "" })} onClose={onClose} tall>{student ? <Timeline id={student.id} days={days} /> : null}</Sheet>
