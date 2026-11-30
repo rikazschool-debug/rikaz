@@ -10,7 +10,7 @@ import { lz } from "./model/edu";
 import React, { useEffect, useState } from "react";
 import { BackHandler } from "react-native";
 import { Award, BarChart3, ClipboardList, Send, Sparkles, Users } from "../../../lib/icons";
-import { SSearch, SSubPage } from "../../../components/student/SKit";
+import { SPillTabs, SSearch, SSubPage } from "../../../components/student/SKit";
 import { Notice } from "../../../components/ui";
 import { StaffActions, StaffBtn as Button, StaffList, StaffRow, useRunner, useStaffAsk, type StaffTone } from "../../../components/staff/StaffKit";
 import { useAuth } from "../../../hooks/useAuth";
@@ -25,7 +25,7 @@ import { FamilyGifted, FollowupForm, NomEvidenceForm, NominationWizard, Particip
 import { LegacyTalent } from "./LegacyTalent";
 import { GiftedFamilyInbox } from "./GiftedFamilyInbox";
 import { calendarItems } from "./model/gifted";
-import { CareTabs, FormBox, Kpi, KpiGrid, Note, Pick, Sub, viewOnly, fmtDay, ltr, openLink, useCareExport } from "./careKit";
+import { FormBox, Kpi, KpiGrid, Note, Pick, Sub, viewOnly, fmtDay, ltr, openLink, useCareExport } from "./careKit";
 
 type Tab = "board" | "nominations" | "students" | "plans" | "programs" | "works" | "reports";
 const TAB_DEFS: { key: Tab; label: string; coordOnly: boolean }[] = lz([
@@ -76,7 +76,7 @@ export const StaffGifted: React.FC<{ onBack: () => void }> = ({ onBack }) => {
         <>
           <Note>{tr("wp6.130")}</Note>
           {!m.coord ? <Note>{m.viewer ? tr("wp6.129", { p1: viewOnly() }) : tr("wp6.128")}</Note> : null}
-          {tabs.length > 1 && !sel ? <CareTabs label={tr("wp6.127")} value={cur ?? tabs[0]!.key} onChange={(k) => go(k)} items={tabs.map((t) => ({ key: t.key, label: t.label }))} /> : null}
+          {tabs.length > 1 && !sel ? <SPillTabs label={tr("wp6.127")} value={cur ?? tabs[0]!.key} onChange={(k) => go(k)} items={tabs.map((t) => ({ key: t.key, label: t.label }))} /> : null}
           {cur === "board" ? <Board school={school} go={go} /> : null}
           {cur === "nominations" ? <Nominations onForm={onForm} school={school} me={m} openId={sel?.tab === "nominations" ? sel.id : undefined} onSel={(id) => (id ? go("nominations", id) : setSel(null))} /> : null}
           {cur === "students" ? <><Students school={school} onForm={onForm} /><LegacyTalent school={school} /></> : null}

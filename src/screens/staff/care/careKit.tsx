@@ -5,7 +5,7 @@
 import React from "react";
 import { Linking, Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { Check as CheckIcon, type LucideIcon } from "../../../lib/icons";
-import { SCard, SWell, SPillTabs, SChips } from "../../../components/student/SKit";
+import { SCard, SWell } from "../../../components/student/SKit";
 import { AppText, TextField } from "../../../components/ui";
 import { useChoose } from "../../../components/ChoiceSheet";
 import { DateField } from "../../../components/DateField";
