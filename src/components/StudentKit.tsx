@@ -14,6 +14,8 @@ import { t, useT } from "../i18n";
 import { useTheme } from "../theme/ThemeProvider";
 import { ChevronPrev } from "../i18n/rtl";
 
+import { useTheme, type Theme } from "../theme/ThemeProvider";
+import { dk } from "../theme/dk";
 /** يفتح قسم الطالب في منصة ركاز حتى تُبنى صفحته داخل التطبيق. */
 export function openSection(key: SectionKey) {
   void Linking.openURL(`${CONFIG.platformUrl}${SECTIONS[key].path}`);
@@ -22,7 +24,7 @@ export function openSection(key: SectionKey) {
 export const WEB_HINT = "يفتح في منصة ركاز، وقد يُطلب منك الدخول هناك";
 
 /** عنوان الشاشة: سطر تعريفي ذهبي + عنوان كبير + زر اختياري. */
-export const ScreenTitle: React.FC<{ eyebrow?: string; title: string; action?: React.ReactNode }> = ({ eyebrow, title, action }) => (
+export const ScreenTitle: React.FC<{ eyebrow?: string; title: string; action?: React.ReactNode }> = ({ eyebrow, title, action }) => { const th = useTheme(); const COLORS = th.c; const styles = React.useMemo(() => mk_styles(th), [th]); return (
   <View style={styles.titleRow}>
     <View style={styles.flex}>
       {eyebrow ? (
@@ -35,17 +37,17 @@ export const ScreenTitle: React.FC<{ eyebrow?: string; title: string; action?: R
     </View>
     {action}
   </View>
-);
+); };
 
-export const IconButton: React.FC<{ icon: LucideIcon; label: string; onPress: () => void; dot?: boolean }> = ({ icon: Icon, label, onPress, dot }) => (
+export const IconButton: React.FC<{ icon: LucideIcon; label: string; onPress: () => void; dot?: boolean }> = ({ icon: Icon, label, onPress, dot }) => { const th = useTheme(); const COLORS = th.c; const styles = React.useMemo(() => mk_styles(th), [th]); return (
   <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} hitSlop={TOUCH.hitSlop} style={({ pressed }) => [styles.iconBtn, pressed && styles.pressed]}>
     <Icon size={20} color={COLORS.foreground} />
     {dot ? <View style={styles.dot} /> : null}
   </Pressable>
-);
+); };
 
 /** تبويبات مقسّمة داخل الشاشة. */
-export function SegmentTabs<T extends string>({ items, value, onChange, label }: { items: { key: T; label: string }[]; value: T; onChange: (v: T) => void; label: string }) {
+export function SegmentTabs<T extends string>({ items, value, onChange, label }: { items: { key: T; label: string }[]; value: T; onChange: (v: T) => void; label: string }) { const th = useTheme(); const COLORS = th.c; const styles = React.useMemo(() => mk_styles(th), [th]); 
   return (
     <View style={styles.tabs} accessibilityRole="tablist" accessibilityLabel={label}>
       {items.map((it) => {
@@ -62,17 +64,14 @@ export function SegmentTabs<T extends string>({ items, value, onChange, label }:
   );
 }
 
-export const IconTileBox: React.FC<{ icon: LucideIcon; size?: number; tone?: "primary" | "accent" }> = ({ icon: Icon, size = 44, tone = "primary" }) => {
-  const th = useTheme();
-  return (
-    <View style={[styles.tile, { backgroundColor: th.c.primaryTint, width: size, height: size, borderRadius: size * 0.3 }, tone === "accent" && { backgroundColor: th.c.warningTint }]}>
-      <Icon size={size * 0.5} color={tone === "accent" ? (th.isDark ? th.c.warning : "#B45309") : th.isDark ? th.x.link : th.c.primary} />
-    </View>
-  );
-};
+export const IconTileBox: React.FC<{ icon: LucideIcon; size?: number; tone?: "primary" | "accent" }> = ({ icon: Icon, size = 44, tone = "primary" }) => { const th = useTheme(); const COLORS = th.c; const styles = React.useMemo(() => mk_styles(th), [th]); return (
+  <View style={[styles.tile, { width: size, height: size, borderRadius: size * 0.3 }, tone === "accent" && { backgroundColor: COLORS.warningTint }]}>
+    <Icon size={size * 0.5} color={tone === "accent" ? dk(th, "#B45309", "fg") : COLORS.primary} />
+  </View>
+); };
 
 /** بطاقة مهمة سريعة (ثلاث في الصف). */
-export const QuickTile: React.FC<{ icon: LucideIcon; label: string; hint?: string; onPress: () => void; web?: boolean }> = ({ icon, label, hint, onPress, web }) => {
+export const QuickTile: React.FC<{ icon: LucideIcon; label: string; hint?: string; onPress: () => void; web?: boolean }> = ({ icon, label, hint, onPress, web }) => { const th = useTheme(); const COLORS = th.c; const styles = React.useMemo(() => mk_styles(th), [th]); 
   const reduced = useReducedMotion();
   return (
     <Pressable onPress={onPress} accessibilityRole={web ? "link" : "button"} accessibilityLabel={label} accessibilityHint={web ? WEB_HINT : undefined} style={({ pressed }) => [styles.quick, pressed && styles.pressedTile, { transform: [{ scale: pressScale(pressed, reduced) }] }]}>
@@ -84,7 +83,7 @@ export const QuickTile: React.FC<{ icon: LucideIcon; label: string; hint?: strin
 };
 
 /** صف قائمة بأيقونة وسهم. */
-export const ListRow: React.FC<{ icon: LucideIcon; title: string; subtitle?: string; onPress?: () => void; web?: boolean; first?: boolean }> = ({ icon, title, subtitle, onPress, web, first }) => (
+export const ListRow: React.FC<{ icon: LucideIcon; title: string; subtitle?: string; onPress?: () => void; web?: boolean; first?: boolean }> = ({ icon, title, subtitle, onPress, web, first }) => { const th = useTheme(); const COLORS = th.c; const styles = React.useMemo(() => mk_styles(th), [th]); return (
   <Pressable
     onPress={onPress}
     disabled={!onPress}
@@ -100,11 +99,11 @@ export const ListRow: React.FC<{ icon: LucideIcon; title: string; subtitle?: str
     </View>
     {onPress ? (web ? <ExternalLink size={16} color={COLORS.mutedForeground} /> : <ChevronLeft size={18} color={COLORS.mutedForeground} />) : null}
   </Pressable>
-);
+); };
 
-export const Panel: React.FC<{ children: React.ReactNode; style?: StyleProp<ViewStyle> }> = ({ children, style }) => { const th = useTheme(); return <View style={[styles.panel, { backgroundColor: th.c.card, borderColor: th.c.border }, style]}>{children}</View>; };
+export const Panel: React.FC<{ children: React.ReactNode; style?: StyleProp<ViewStyle> }> = ({ children, style }) => { const th = useTheme(); const styles = React.useMemo(() => mk_styles(th), [th]); return <View style={[styles.panel, style]}>{children}</View>; };
 
-export const SectionTitle: React.FC<{ title: string; caption?: string }> = ({ title, caption }) => (
+export const SectionTitle: React.FC<{ title: string; caption?: string }> = ({ title, caption }) => { const th = useTheme(); const COLORS = th.c; const styles = React.useMemo(() => mk_styles(th), [th]); return (
   <View style={styles.sectionTitle}>
     <View style={styles.sectionStart}>
       <View style={styles.sectionBar} />
@@ -112,10 +111,10 @@ export const SectionTitle: React.FC<{ title: string; caption?: string }> = ({ ti
     </View>
     {caption ? <AppText variant="micro" color={COLORS.mutedForeground}>{caption}</AppText> : null}
   </View>
-);
+); };
 
 /** بطاقة منصة ركاز على الويب. */
-export const WebCard: React.FC<{ title: string; subtitle: string; onPress: () => void }> = ({ title, subtitle, onPress }) => (
+export const WebCard: React.FC<{ title: string; subtitle: string; onPress: () => void }> = ({ title, subtitle, onPress }) => { const th = useTheme(); const COLORS = th.c; const styles = React.useMemo(() => mk_styles(th), [th]); return (
   <Pressable onPress={onPress} accessibilityRole="link" accessibilityLabel={title} accessibilityHint={WEB_HINT} style={({ pressed }) => [styles.web, pressed && { opacity: 0.9 }]}>
     <RikazLogo size={34} color={COLORS.primaryForeground} />
     <View style={styles.flex}>
@@ -124,14 +123,14 @@ export const WebCard: React.FC<{ title: string; subtitle: string; onPress: () =>
     </View>
     <ExternalLink size={18} color={COLORS.primaryForeground} />
   </Pressable>
-);
+); };
 
-export const studentStyles = StyleSheet.create({
+export const mk_studentStyles = (th: Theme) => {  const COLORS = th.c; return StyleSheet.create({
   screen: { flex: 1, backgroundColor: COLORS.background },
   content: { paddingHorizontal: SPACING.xl, gap: SPACING.lg, width: "100%", maxWidth: 600, alignSelf: "center" },
-});
+}); };
 
-const styles = StyleSheet.create({
+const mk_styles = (th: Theme) => {  const COLORS = th.c; return StyleSheet.create({
   flex: { flex: 1 },
   titleRow: { flexDirection: "row", alignItems: "center", gap: SPACING.md },
   eyebrow: { flexDirection: "row", alignItems: "center", gap: SPACING.sm },
@@ -153,10 +152,10 @@ const styles = StyleSheet.create({
   sectionBar: { width: 4, height: 22, borderRadius: 2, backgroundColor: COLORS.primary },
   sectionTitle: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: SPACING.xs },
   web: { flexDirection: "row", alignItems: "center", gap: SPACING.md, backgroundColor: COLORS.primary, borderRadius: 18, padding: SPACING.lg, ...SHADOWS.raised },
-});
+}); };
 
 /** حالات التحميل/الخطأ/الفراغ الموحدة لشاشات بيانات الطالب. */
-export const DataState: React.FC<{ loading?: boolean; error?: boolean; missing?: boolean; empty?: boolean; emptyTitle?: string; emptyHint?: string; onRetry?: () => void; children?: React.ReactNode }> = ({ loading, error, missing, empty, emptyTitle, emptyHint, onRetry, children }) => {
+export const DataState: React.FC<{ loading?: boolean; error?: boolean; missing?: boolean; empty?: boolean; emptyTitle?: string; emptyHint?: string; onRetry?: () => void; children?: React.ReactNode }> = ({ loading, error, missing, empty, emptyTitle, emptyHint, onRetry, children }) => { const th = useTheme(); const COLORS = th.c; const stateStyles = React.useMemo(() => mk_stateStyles(th), [th]); 
   const t = useT();
   const th = useTheme();
   if (loading) {
@@ -192,7 +191,7 @@ export const BackHeader: React.FC<{ title: string; eyebrow?: string; onBack: () 
 );
 
 /** شارة حالة صغيرة. */
-export const Pill: React.FC<{ label: string; tone?: "primary" | "accent" | "danger" | "muted" | "success" }> = ({ label, tone = "muted" }) => {
+export const Pill: React.FC<{ label: string; tone?: "primary" | "accent" | "danger" | "muted" | "success" }> = ({ label, tone = "muted" }) => { const th = useTheme(); const PILL = React.useMemo(() => mk_PILL(th), [th]); const stateStyles = React.useMemo(() => mk_stateStyles(th), [th]); 
   const t = PILL[tone];
   return (
     <View style={[stateStyles.pill, { backgroundColor: t.bg }]}>
@@ -200,25 +199,25 @@ export const Pill: React.FC<{ label: string; tone?: "primary" | "accent" | "dang
     </View>
   );
 };
-const PILL = {
+const mk_PILL = (th: Theme) => {  const COLORS = th.c; return {
   primary: { bg: COLORS.primaryTint, fg: COLORS.primary },
-  accent: { bg: COLORS.warningTint, fg: "#B45309" },
+  accent: { bg: COLORS.warningTint, fg: dk(th, "#B45309", "fg") },
   danger: { bg: COLORS.destructiveTint, fg: COLORS.destructive },
   success: { bg: COLORS.successTint, fg: COLORS.success },
   muted: { bg: COLORS.muted, fg: COLORS.mutedForeground },
-};
+}; };
 
-const stateStyles = StyleSheet.create({
+const mk_stateStyles = (th: Theme) => {  const COLORS = th.c; return StyleSheet.create({
   box: { paddingVertical: SPACING.xl, gap: SPACING.sm, alignItems: "center" },
   retry: { marginTop: SPACING.sm, backgroundColor: COLORS.primary, borderRadius: 12, paddingHorizontal: SPACING.lg, minHeight: 44, justifyContent: "center" },
   pill: { borderRadius: 999, paddingHorizontal: SPACING.sm + 2, paddingVertical: 2, alignSelf: "flex-start" },
-});
+}); };
 
 /** شاشة فرعية بالرأس الأبيض الثابت نفسه لكل الأدوار (التنفيذ في TInner). */
 export { SubScreen } from "./teacher/TInner";
 
 /** اختيار من شرائح أفقية (الأبناء، الفئات…). */
-export function Chips<T extends string>({ items, value, onChange, label }: { items: { key: T; label: string }[]; value: T; onChange: (v: T) => void; label: string }) {
+export function Chips<T extends string>({ items, value, onChange, label }: { items: { key: T; label: string }[]; value: T; onChange: (v: T) => void; label: string }) { const th = useTheme(); const COLORS = th.c; const chipStyles = React.useMemo(() => mk_chipStyles(th), [th]); 
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={chipStyles.row} accessibilityRole="tablist" accessibilityLabel={label}>
       {items.map((it) => {
@@ -232,8 +231,8 @@ export function Chips<T extends string>({ items, value, onChange, label }: { ite
     </ScrollView>
   );
 }
-const chipStyles = StyleSheet.create({
+const mk_chipStyles = (th: Theme) => {  const COLORS = th.c; return StyleSheet.create({
   row: { gap: SPACING.sm, paddingVertical: 2 },
   chip: { minHeight: 40, justifyContent: "center", borderWidth: 1, borderColor: COLORS.border, backgroundColor: COLORS.card, borderRadius: 999, paddingHorizontal: SPACING.md },
   on: { backgroundColor: COLORS.primary, borderColor: COLORS.primary },
-});
+}); };

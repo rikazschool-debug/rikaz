@@ -4,6 +4,12 @@
  * المفتاح: comm_groups (عرض فقط للقراءة والمراسلة؛ الإنشاء والإدارة في «إدارة المجموعات»).
  * الفرق: لا حضور لحظي ولا اشتراك realtime؛ التحديث بالسحب.
  */
+/**
+ * المجموعات الإدارية (تبويب «المجموعات» في صفحة التواصل بالويب).
+ * مصدر الويب: communication.tsx (Conversations مع tab="groups").
+ * المفتاح: comm_groups (عرض فقط للقراءة والمراسلة؛ الإنشاء والإدارة في «إدارة المجموعات»).
+ * الفرق: لا حضور لحظي ولا اشتراك realtime؛ التحديث بالسحب.
+ */
 import React, { useMemo, useState } from "react";
 import { View } from "react-native";
 import { Archive, BellOff, UsersRound } from "../../../lib/icons";
@@ -19,6 +25,7 @@ import { isAdminGroup } from "./caps";
 import { Hint, ltr } from "./common";
 import { schoolTime } from "../../../lib/studentData";
 import type { Conversation } from "../../../api/family";
+import { t as tt } from "../../../i18n";
 
 export const StaffGroups: React.FC<{ onBack: () => void }> = ({ onBack }) => {
   const { active } = useAuth();
@@ -41,26 +48,26 @@ export const StaffGroups: React.FC<{ onBack: () => void }> = ({ onBack }) => {
     return true;
   }), [convs.data, box, unread, term, hits.data]);
   const current = open ? (convs.data ?? []).find((c) => c["id"] === open) : undefined;
-  if (current) return <Thread conv={current as unknown as Conversation} onBack={() => { setOpen(null); convs.reload(); }} eyebrow={GROUP_TYPE_LABEL[current["group_type"]] ?? "مجموعة"} />;
+  if (current) return <Thread conv={current as unknown as Conversation} onBack={() => { setOpen(null); convs.reload(); }} eyebrow={GROUP_TYPE_LABEL[current["group_type"]] ?? tt("groups.1")} />;
   return (
-    <SSubPage title="المجموعات" subtitle="المجموعات الإدارية المصرّح لك بها. مجموعات الفصول داخل الفصول الافتراضية." onBack={onBack} refreshing={convs.loading} onRefresh={convs.reload}>
-      <SSearch value={q} onChange={setQ} placeholder="بحث في المجموعات والرسائل" label="بحث في المجموعات" />
-      <SChips label="الصندوق" value={box} onChange={(v) => setBox(v as "active" | "archive")} items={[{ key: "active", label: "المجموعات" }, { key: "archive", label: "الأرشيف" }]} />
+    <SSubPage title={tt("groups.2")} subtitle={tt("groups.3")} onBack={onBack} refreshing={convs.loading} onRefresh={convs.reload}>
+      <SSearch value={q} onChange={setQ} placeholder={tt("groups.4")} label={tt("groups.5")} />
+      <SChips label={tt("groups.6")} value={box} onChange={(v) => setBox(v as "active" | "archive")} items={[{ key: "active", label: tt("groups.2") }, { key: "archive", label: tt("groups.7") }]} />
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-        <SChips label="غير المقروء" value={unread ? "1" : ""} onChange={(v) => setUnread(v === "1")} items={[{ key: "", label: "كل الرسائل" }, { key: "1", label: "غير المقروء" }]} />
-        <SChips label="المدارس" value={all ? "1" : ""} onChange={(v) => setAll(v === "1")} items={[{ key: "", label: "هذه المدرسة" }, { key: "1", label: "كل مدارسي" }]} />
+        <SChips label={tt("groups.8")} value={unread ? "1" : ""} onChange={(v) => setUnread(v === "1")} items={[{ key: "", label: tt("groups.9") }, { key: "1", label: tt("groups.8") }]} />
+        <SChips label={tt("groups.10")} value={all ? "1" : ""} onChange={(v) => setAll(v === "1")} items={[{ key: "", label: tt("groups.11") }, { key: "1", label: tt("groups.12") }]} />
       </View>
-      {rows.length > 0 ? <Hint>{`${ltr(rows.length)} مجموعة`}</Hint> : null}
-      <StaffList loading={convs.loading} error={convs.error} rows={rows} emptyTitle={box === "archive" ? "الأرشيف فارغ" : "لا توجد مجموعات"} onRetry={convs.reload} render={(c: Row) => {
+      {rows.length > 0 ? <Hint>{tt("groups.13", { v0: ltr(rows.length) })}</Hint> : null}
+      <StaffList loading={convs.loading} error={convs.error} rows={rows} emptyTitle={box === "archive" ? tt("groups.14") : tt("groups.15")} onRetry={convs.reload} render={(c: Row) => {
         const archived = c["archived"] || c["status"] === "archived";
         const chips: { label: string; tone?: StaffTone }[] = [];
-        if (c["unread"] > 0) chips.push({ label: `${c["unread"]} غير مقروءة`, tone: "mint" });
-        if (c["muted"]) chips.push({ label: "مكتومة", tone: "muted" });
-        if (archived) chips.push({ label: "مؤرشفة", tone: "muted" });
-        return <StaffRow key={c["id"]} icon={archived ? Archive : c["muted"] ? BellOff : UsersRound} title={c["title"] ?? "مجموعة"} chips={chips} onPress={() => setOpen(c["id"])}
-          lines={[`${GROUP_TYPE_LABEL[c["group_type"]] ?? "مجموعة"}${all && c["school_name"] ? ` • ${c["school_name"]}` : ""}${c["last_at"] ? ` • ${schoolTime(c["last_at"])}` : ""}`, c["last_body"] ?? "لا رسائل بعد"]} />;
+        if (c["unread"] > 0) chips.push({ label: tt("groups.16", { v0: c["unread"] }), tone: "mint" });
+        if (c["muted"]) chips.push({ label: tt("groups.17"), tone: "muted" });
+        if (archived) chips.push({ label: tt("groups.18"), tone: "muted" });
+        return <StaffRow key={c["id"]} icon={archived ? Archive : c["muted"] ? BellOff : UsersRound} title={c["title"] ?? tt("groups.1")} chips={chips} onPress={() => setOpen(c["id"])}
+          lines={[`${GROUP_TYPE_LABEL[c["group_type"]] ?? tt("groups.1")}${all && c["school_name"] ? ` • ${c["school_name"]}` : ""}${c["last_at"] ? ` • ${schoolTime(c["last_at"])}` : ""}`, c["last_body"] ?? tt("groups.19")]} />;
       }} />
-      {(hits.data ?? []).length > 0 && term.length >= 2 ? <Hint>{`رسائل مطابقة: ${ltr(hits.data!.length)}`}</Hint> : null}
+      {(hits.data ?? []).length > 0 && term.length >= 2 ? <Hint>{tt("groups.20", { v0: ltr(hits.data!.length) })}</Hint> : null}
     </SSubPage>
   );
 };
