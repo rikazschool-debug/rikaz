@@ -3,6 +3,7 @@
  * mode «course»: المعلم اختياري. mode «assign»: المعلم إلزامي، ومع صلاحية الاعتماد يُعتمد التكليف مباشرة (decide_assignment).
  * مفاتيح: course_setup.create (إنشاء المقرر)، course_assignments.assign، course_assignments.approve.
  */
+import { useTheme, type Theme } from "../../../theme/ThemeProvider";
 import React, { useMemo, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { AppText, Notice, TextField } from "../../../components/ui";
@@ -13,8 +14,10 @@ import { createAssignmentReturningId, createCourse, decideAssignment, fetchMulti
 import { riyadhToday } from "../../../lib/studentData";
 import { FormSheet, PickField, SelectChip, ToggleRow } from "./AKit";
 import { formatAcademicYear } from "./academicData";
+import { t as tr } from "../../../i18n";
 
 export const MultiAssign: React.FC<{ visible: boolean; onClose: () => void; school: string; mode: "course" | "assign"; canCreateCourses: boolean; canApprove: boolean; canAssign: boolean; onDone: () => void }> = ({ visible, onClose, school, mode, canCreateCourses, canApprove, canAssign, onDone }) => {
+  const th = useTheme(); const st = useMemo(() => mk_st(th), [th]); 
   const isCourse = mode === "course";
   const data = useLoad(() => (visible ? fetchMultiAssign(school, canAssign) : Promise.resolve(null)), [school, visible, canAssign]);
   const [teacher, setTeacher] = useState(""), [subject, setSubject] = useState(""), [year, setYear] = useState("");
@@ -42,9 +45,9 @@ export const MultiAssign: React.FC<{ visible: boolean; onClose: () => void; scho
 
   const save = async () => {
     setFails([]);
-    if ((!teacher && !isCourse) || !subject || !yearId) return setMsg({ tone: "error", t: isCourse ? "اختر المقرر والسنة" : "اختر المعلم والمقرر والسنة" });
-    if (!picked.size) return setMsg({ tone: "error", t: "اختر شعبة واحدة على الأقل" });
-    if (end && end < start) return setMsg({ tone: "error", t: "نهاية السريان قبل بدايته" });
+    if ((!teacher && !isCourse) || !subject || !yearId) return setMsg({ tone: "error", t: isCourse ? tr("w11.50") : tr("w11.51") });
+    if (!picked.size) return setMsg({ tone: "error", t: tr("w11.52") });
+    if (end && end < start) return setMsg({ tone: "error", t: tr("w11.53") });
     await run(async () => {
       let ok = 0, made = 0, approved = 0; const bad: string[] = [];
       for (const sec of picked) {
@@ -52,50 +55,50 @@ export const MultiAssign: React.FC<{ visible: boolean; onClose: () => void; scho
         try {
           let cid = courseOf(sec)?.["id"] as string | undefined;
           if (!cid) {
-            if (!canCreateCourses) throw new Error("هذا المقرر غير مُنشأ لهذه الشعبة؛ تطلب إنشاءه من الإدارة");
+            if (!canCreateCourses) throw new Error(tr("w11.54"));
             cid = await createCourse(school, yearId, subject, sec, Number(periods) || null); made++;
           }
           if (!teacher) { ok++; continue; }
-          if (takenBy(sec)) throw new Error(`مكلف بها ${takenBy(sec)}`);
+          if (takenBy(sec)) throw new Error(tr("w11.55", { p0: (takenBy(sec)) ?? "" }));
           const aid = await createAssignmentReturningId(school, cid, teacher, start, end || null);
           ok++;
           if (canApprove && approveNow) {
-            try { await decideAssignment(aid, true); approved++; } catch (e) { throw new Error(`أُرسل التكليف لكن تعذر اعتماده: ${errorText(e)}`); }
+            try { await decideAssignment(aid, true); approved++; } catch (e) { throw new Error(tr("w11.56", { p0: errorText(e) })); }
           }
         } catch (e) { bad.push(`${name}: ${errorText(e)}`); }
       }
       setFails(bad); onDone(); data.reload();
       if (bad.length && !ok) throw new Error(bad.join("\n"));
       if (!bad.length) { setPicked(new Set()); onClose(); }
-      return [made ? `أُنشئ ${made} مقرر` : "", teacher ? (approved ? `اعتُمد ${approved} تكليف — يظهر المعلم الآن في الفصل الرقمي لكل شعبة` : `أُرسل ${ok} تكليف للاعتماد — يظهر المعلم في الفصل الرقمي لكل شعبة بعد الاعتماد`) : ""].filter(Boolean).join(" · ") || "تم";
-    }, "تم");
+      return [made ? tr("w11.57", { made }) : "", teacher ? (approved ? tr("w11.58", { approved }) : tr("w11.59", { ok })) : ""].filter(Boolean).join(" · ") || tr("w11.60");
+    }, tr("w11.60"));
   };
-  const label = !teacher ? `إنشاء ${picked.size || ""} مقرر` : canApprove && approveNow ? `حفظ واعتماد ${picked.size || ""} تكليف` : `إرسال ${picked.size || ""} تكليف`;
+  const label = !teacher ? tr("w11.61", { p0: picked.size || "" }) : canApprove && approveNow ? tr("w11.62", { p0: picked.size || "" }) : tr("w11.63", { p0: picked.size || "" });
   return (
-    <FormSheet visible={visible} title={isCourse ? "إضافة مقرر لعدة شعب" : "تكليف معلم بعدة شعب"} onClose={() => !busy && onClose()}>
-      <AppText color="#6B7F79" style={{ fontSize: 12, lineHeight: 18 }}>{isCourse ? "اختر السنة والمقرر ثم الشعب، ويُنشأ مقرر لكل شعبة. اختر المعلم الآن ليُكلَّف بها كلها ويظهر في الفصل الرقمي لكل شعبة، أو اتركه وكلّفه لاحقًا." : "اختر المعلم والمقرر ثم كل الشعب التي يدرّسها. يُنشأ تكليف مستقل لكل شعبة، وبعد الاعتماد يظهر المعلم في الفصل الرقمي لكل شعبة."}</AppText>
-      {data.loading && !d ? <AppText color="#6B7F79">جارٍ التحميل…</AppText> : data.error ? <Notice tone="error">تعذّر تحميل البيانات</Notice> : null}
-      <PickField label={isCourse ? "المعلم (اختياري)" : "المعلم"} required={!isCourse} clearable={isCourse} disabled={!canAssign} value={teacher} placeholder={isCourse ? "— بدون تكليف الآن —" : "— اختر المعلم —"}
+    <FormSheet visible={visible} title={isCourse ? tr("w11.64") : tr("w11.65")} onClose={() => !busy && onClose()}>
+      <AppText color={th.x.subtitle} style={{ fontSize: 12, lineHeight: 18 }}>{isCourse ? tr("w11.66") : tr("w11.67")}</AppText>
+      {data.loading && !d ? <AppText color={th.x.subtitle}>{tr("w11.68")}</AppText> : data.error ? <Notice tone="error">{tr("w11.69")}</Notice> : null}
+      <PickField label={isCourse ? tr("w11.70") : tr("w11.71")} required={!isCourse} clearable={isCourse} disabled={!canAssign} value={teacher} placeholder={isCourse ? tr("w11.72") : tr("w11.73")}
         options={(d?.teachers ?? []).map((t) => ({ value: String(t["id"]), label: String(t["full_name"]) }))} onChange={(v) => { setTeacher(v); setPicked(new Set()); }} />
-      <PickField label="المقرر" required value={subject} placeholder="— اختر المقرر —" options={(d?.subjects ?? []).map((t) => ({ value: String(t["id"]), label: String(t["name"]) }))} onChange={(v) => { setSubject(v); setPicked(new Set()); }} />
-      <PickField label="السنة الدراسية" value={yearId} options={(d?.years ?? []).map((t) => ({ value: String(t["id"]), label: `${formatAcademicYear(t["name"])}${t["is_current"] ? " (الحالية)" : ""}` }))} onChange={(v) => { setYear(v); setPicked(new Set()); }} />
-      <TextField label={`الحصص الأسبوعية${isCourse ? "" : " (للمقررات الجديدة)"}`} value={periods} onChangeText={(x) => setPeriods(x.replace(/[^\d]/g, ""))} keyboardType="number-pad" ltr />
+      <PickField label={tr("w11.74")} required value={subject} placeholder={tr("w11.75")} options={(d?.subjects ?? []).map((t) => ({ value: String(t["id"]), label: String(t["name"]) }))} onChange={(v) => { setSubject(v); setPicked(new Set()); }} />
+      <PickField label={tr("w11.76")} value={yearId} options={(d?.years ?? []).map((t) => ({ value: String(t["id"]), label: `${formatAcademicYear(t["name"])}${t["is_current"] ? tr("w11.77") : ""}` }))} onChange={(v) => { setYear(v); setPicked(new Set()); }} />
+      <TextField label={tr("w11.78", { p0: isCourse ? "" : tr("w11.79") })} value={periods} onChangeText={(x) => setPeriods(x.replace(/[^\d]/g, ""))} keyboardType="number-pad" ltr />
       {teacher ? (
         <>
-          <DateField label="بداية السريان *" value={start} onChange={setStart} />
-          <DateField label="نهاية السريان" value={end} onChange={setEnd} min={start} />
-          {canApprove ? <ToggleRow label="اعتماد التكليف مباشرة (يظهر المعلم في الفصل الرقمي فورًا)" value={approveNow} onChange={setApproveNow} /> : null}
+          <DateField label={tr("w11.80")} value={start} onChange={setStart} />
+          <DateField label={tr("w11.81")} value={end} onChange={setEnd} min={start} />
+          {canApprove ? <ToggleRow label={tr("w11.82")} value={approveNow} onChange={setApproveNow} /> : null}
         </>
       ) : null}
-      <View style={st.secHead}><AppText weight="bold" color="#0F2A25" style={{ fontSize: 13.5 }}>الشعب *</AppText><AppText color="#6B7F79" style={{ fontSize: 12 }}>المختار: {picked.size}</AppText></View>
-      {!subject ? <AppText color="#6B7F79" style={{ fontSize: 12.5 }}>اختر المقرر أولًا لعرض الشعب.</AppText> : !groups.length ? <AppText color="#6B7F79" style={{ fontSize: 12.5 }}>لا توجد شعب في هذه السنة.</AppText> : groups.map((g) => (
+      <View style={st.secHead}><AppText weight="bold" color={th.x.title} style={{ fontSize: 13.5 }}>{tr("w11.83")}</AppText><AppText color={th.x.subtitle} style={{ fontSize: 12 }}>{tr("w11.84")} {picked.size}</AppText></View>
+      {!subject ? <AppText color={th.x.subtitle} style={{ fontSize: 12.5 }}>{tr("w11.85")}</AppText> : !groups.length ? <AppText color={th.x.subtitle} style={{ fontSize: 12.5 }}>{tr("w11.86")}</AppText> : groups.map((g) => (
         <View key={g.label} style={st.group}>
-          <AppText weight="bold" color="#0F2A25" style={{ fontSize: 13 }}>{g.label}</AppText>
+          <AppText weight="bold" color={th.x.title} style={{ fontSize: 13 }}>{g.label}</AppText>
           <View style={st.wrap}>
             {g.items.map((s) => {
               const exists = !!courseOf(s["id"]);
-              const by = teacher ? takenBy(s["id"]) : isCourse && exists ? "المقرر موجود" : undefined;
-              return <SelectChip key={s["id"]} label={`شعبة ${s["name"]}${by ? ` — ${by}` : ""}`} on={picked.has(s["id"])} disabled={!!by} onPress={() => toggle(s["id"])} />;
+              const by = teacher ? takenBy(s["id"]) : isCourse && exists ? tr("w11.87") : undefined;
+              return <SelectChip key={s["id"]} label={tr("w11.88", { p0: s["name"], p1: by ? ` — ${by}` : "" })} on={picked.has(s["id"])} disabled={!!by} onPress={() => toggle(s["id"])} />;
             })}
           </View>
         </View>
@@ -103,15 +106,15 @@ export const MultiAssign: React.FC<{ visible: boolean; onClose: () => void; scho
       {fails.length ? <Notice tone="error">{fails.join("\n")}</Notice> : null}
       {node}
       <StaffActions>
-        <StaffBtn title={busy ? "جارٍ الحفظ…" : label} disabled={busy} onPress={() => void save()} />
-        <StaffBtn title="إغلاق" variant="secondary" disabled={busy} onPress={onClose} />
+        <StaffBtn title={busy ? tr("w11.16") : label} disabled={busy} onPress={() => void save()} />
+        <StaffBtn title={tr("w11.3")} variant="secondary" disabled={busy} onPress={onClose} />
       </StaffActions>
     </FormSheet>
   );
 };
 
-const st = StyleSheet.create({
+const mk_st = (th: Theme) => StyleSheet.create({
   secHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  group: { borderRadius: 14, borderWidth: 1, borderColor: "#E3EEE9", padding: 10, gap: 8 },
+  group: { borderRadius: 14, borderWidth: 1, borderColor: th.s.hairline, padding: 10, gap: 8 },
   wrap: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
 });

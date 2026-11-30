@@ -4,10 +4,12 @@
 import React, { useState } from "react";
 import { UserCheck } from "../../../lib/icons";
 import { StaffList, StaffRow } from "../../../components/staff/StaffKit";
-import { AT_STATUS, attTeam, LTR, leaveTeam, riyadhToday, tm, mins } from "../../../api/staff-hr-b";
+import { attTeam, LTR, leaveTeam, riyadhToday } from "../../../api/staff-hr-b";
+import { AT_STATUS, tm, mins } from "./labels";
 import { Block, HrPage, Hint, toneOf, useLoad } from "./kit";
 import { LeaveSheet, leaveRowCard } from "./Leave";
 import { PermQueue } from "./Perm";
+import { t as tr } from "../../../i18n";
 
 const Body: React.FC<{ org: string }> = ({ org }) => {
   const q = useLoad(() => leaveTeam(org), [org]);
@@ -18,25 +20,25 @@ const Body: React.FC<{ org: string }> = ({ org }) => {
   const rest = rows.filter((x) => x.status !== "pending_manager");
   return (
     <>
-      <Block title="حضور فريقي اليوم">
-        <StaffList loading={att.loading} error={!!att.error} rows={att.data} emptyTitle="لا يوجد موظفون في فريقك" onRetry={att.reload} render={(r) => (
+      <Block title={tr("w11.1156")}>
+        <StaffList loading={att.loading} error={!!att.error} rows={att.data} emptyTitle={tr("w11.1157")} onRetry={att.reload} render={(r) => (
           <StaffRow key={r.employee} icon={UserCheck} tone="mint" title={r.employee} chips={[{ label: AT_STATUS[r.status] ?? r.status, tone: toneOf(r.status) }]}
-            lines={[`${tm(r.first_in)} ← ${tm(r.last_out)}`, r.late_min ? `تأخر ${mins(r.late_min)}` : null, r.early_min ? `خروج مبكر ${mins(r.early_min)}` : null]} />
+            lines={[`${tm(r.first_in)} ← ${tm(r.last_out)}`, r.late_min ? tr("w11.1158", { p0: mins(r.late_min) }) : null, r.early_min ? tr("w11.1159", { p0: mins(r.early_min) }) : null]} />
         )} />
       </Block>
-      <Block title="استئذانات فريقي"><PermQueue org={org} team /></Block>
-      <Block title={`بانتظار قرارك (${LTR(waiting.length)})`}>
-        <StaffList loading={q.loading} error={!!q.error} rows={waiting} emptyTitle="لا شيء بانتظارك" onRetry={q.reload} render={(r) => leaveRowCard(r, () => setOpen(r.id))} />
+      <Block title={tr("w11.1160")}><PermQueue org={org} team /></Block>
+      <Block title={tr("w11.1161", { p0: LTR(waiting.length) })}>
+        <StaffList loading={q.loading} error={!!q.error} rows={waiting} emptyTitle={tr("w11.1162")} onRetry={q.reload} render={(r) => leaveRowCard(r, () => setOpen(r.id))} />
       </Block>
-      {rest.length ? <Block title="سابقة">{rest.map((r) => leaveRowCard(r, () => setOpen(r.id)))}</Block> : null}
-      {!q.loading && !rows.length ? <Hint>تظهر هنا طلبات الإجازة لمن أنت مديرهم المباشر.</Hint> : null}
+      {rest.length ? <Block title={tr("w11.1163")}>{rest.map((r) => leaveRowCard(r, () => setOpen(r.id)))}</Block> : null}
+      {!q.loading && !rows.length ? <Hint>{tr("w11.1164")}</Hint> : null}
       {open ? <LeaveSheet id={open} onClose={() => setOpen(null)} onDone={q.reload} /> : null}
     </>
   );
 };
 
 export const TeamLeave: React.FC<{ onBack: () => void }> = ({ onBack }) => (
-  <HrPage<boolean> title="طلبات فريقي" subtitle="أنت المدير المباشر لهؤلاء. موافقتك تحيل الطلب إلى الموارد البشرية للاعتماد النهائي." onBack={onBack} load={async () => true} allowed={() => true}>
+  <HrPage<boolean> title={tr("w11.1165")} subtitle={tr("w11.1166")} onBack={onBack} load={async () => true} allowed={() => true}>
     {(_c, _r, org) => <Body org={org} />}
   </HrPage>
 );
