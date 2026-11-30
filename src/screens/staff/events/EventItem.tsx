@@ -22,7 +22,9 @@ import { AppsList, AppDetail } from "./EventApps";
 import { ItemFiles } from "./EventFiles";
 import { LogList } from "./EventLog";
 import { FormEditor, TplUpdate } from "./EventForms";
-import { T } from "../../../theme/teacher";
+import { useTheme } from "../../../theme/ThemeProvider";
+import { useT } from "../../../i18n";
+import { dk } from "../../../theme/dk";
 
 type Draft = {
   title: string; description: string; category: string; location: string; mode: string; trainer: string; audience: string;
@@ -44,6 +46,8 @@ const fromItem = (i: EvtItem): Draft => ({
 
 /** إنشاء / تعديل. onDone تستلم معرّف العنصر. */
 export const ItemForm: React.FC<{ kind: Kind; school: string; item?: EvtItem; onDone: (id: string) => void; onClose: () => void }> = ({ kind, school, item, onDone, onClose }) => {
+  const tr = useT();
+  const th = useTheme();
   const [d, setD] = useState<Draft>(item ? fromItem(item) : emptyDraft(kind));
   const set = (p: Partial<Draft>) => setD((x) => ({ ...x, ...p }));
   const eff = useLoad(() => (item ? Promise.resolve(null) : evtTplEffective(school, kind)), [school, kind, item?.id]);
@@ -54,11 +58,11 @@ export const ItemForm: React.FC<{ kind: Kind; school: string; item?: EvtItem; on
   const xFields = item ? item.extra_fields ?? [] : eff.data?.body.fields ?? [];
   const core = item ? item.core_labels ?? {} : eff.data?.body.core ?? {};
   const L = (id: string, def: string) => core[id]?.label || def;
-  const H = (id: string) => (core[id]?.help ? <AppText color={T.text2} style={{ fontSize: 12 }}>{core[id]!.help}</AppText> : null);
+  const H = (id: string) => (core[id]?.help ? <AppText color={th.s.text2} style={{ fontSize: 12 }}>{core[id]!.help}</AppText> : null);
   const updS = (i: number, p: Partial<Session>) => set({ sessions: d.sessions.map((s, j) => (j === i ? { ...s, ...p } : s)) });
   const newId = React.useRef("");
   const save = () => run(async () => {
-    if (!d.title.trim()) throw new Error("أدخل الاسم");
+    if (!d.title.trim()) throw new Error(tr("ei.enterName"));
     try {
       const out = await evtSave({
         id: item?.id ?? null, rev: item?.rev ?? null, kind, school_id: school, title: d.title, description: d.description, category: d.category, location: d.location,
@@ -73,64 +77,64 @@ export const ItemForm: React.FC<{ kind: Kind; school: string; item?: EvtItem; on
       if (/نُشر تعديل جديد على نموذج/.test(errorText(e))) { setChanged(true); eff.reload(); }
       throw e;
     }
-  }, item ? "حُفظت التعديلات" : "حُفظت مسودة", () => onDone(newId.current));
+  }, item ? tr("ei.editsSaved") : tr("efo.draftSaved"), () => onDone(newId.current));
   return (
     <View style={{ gap: 12 }}>
-      <AppText weight="extrabold" color={T.ink} style={{ fontSize: 16 }}>{item ? `تعديل ${KIND[kind]}` : `${KIND[kind]} جديدة`}</AppText>
-      {changed ? <Notice tone="warning">نُشر تعديل جديد على نموذج هذا القسم أثناء التعبئة. حُدّثت الحقول الإضافية؛ راجعها ثم احفظ مرة أخرى.</Notice> : null}
-      <Group title="١. البيانات الأساسية">
-        <TextField label={L("title", "الاسم")} value={d.title} maxLength={150} onChangeText={(v) => set({ title: v })} />{H("title")}
-        <TextField label={L("description", "الوصف")} value={d.description} multiline maxLength={4000} onChangeText={(v) => set({ description: v })} />{H("description")}
-        <TextField label="التصنيف" value={d.category} maxLength={80} hint={kind === "course" ? "مثال: مهارات رقمية" : "مثال: ثقافية"} onChangeText={(v) => set({ category: v })} />
-        <PickField label="طريقة الحضور" value={d.mode} options={Object.keys(MODE)} fmt={(v) => MODE[v] ?? v} onChange={(v) => set({ mode: v })} />
-        <TextField label={L("location", "المكان أو الرابط")} value={d.location} maxLength={200} onChangeText={(v) => set({ location: v })} />{H("location")}
-        {kind === "course" ? <TextField label={L("trainer", "المدرب (اختياري)")} value={d.trainer} maxLength={120} onChangeText={(v) => set({ trainer: v })} /> : null}
+      <AppText weight="extrabold" color={th.s.ink} style={{ fontSize: 16 }}>{item ? tr("ei.editKind", { kind: KIND[kind] }) : tr("ei.newKind", { kind: KIND[kind] })}</AppText>
+      {changed ? <Notice tone="warning">{tr("ei.tplChanged")}</Notice> : null}
+      <Group title={tr("ei.step1")}>
+        <TextField label={L("title", tr("ei.name"))} value={d.title} maxLength={150} onChangeText={(v) => set({ title: v })} />{H("title")}
+        <TextField label={L("description", tr("efo.desc"))} value={d.description} multiline maxLength={4000} onChangeText={(v) => set({ description: v })} />{H("description")}
+        <TextField label={tr("eva.col.category")} value={d.category} maxLength={80} hint={kind === "course" ? tr("ei.hintCourse") : tr("ei.hintGeneral")} onChangeText={(v) => set({ category: v })} />
+        <PickField label={tr("ei.mode")} value={d.mode} options={Object.keys(MODE)} fmt={(v) => MODE[v] ?? v} onChange={(v) => set({ mode: v })} />
+        <TextField label={L("location", tr("ei.location"))} value={d.location} maxLength={200} onChangeText={(v) => set({ location: v })} />{H("location")}
+        {kind === "course" ? <TextField label={L("trainer", tr("ei.trainer"))} value={d.trainer} maxLength={120} onChangeText={(v) => set({ trainer: v })} /> : null}
       </Group>
-      <Group title={`٢. ${L("sessions", "المواعيد")}`}>
+      <Group title={tr("ei.step2", { v: L("sessions", tr("ei.sessions")) })}>
         {H("sessions")}
         {d.sessions.map((s, i) => (
           <View key={i} style={{ gap: 8 }}>
-            <TextField label={`عنوان الجلسة ${i + 1}`} value={s.title ?? ""} onChangeText={(v) => updS(i, { title: v })} />
-            <DateTimeField label={`بداية الجلسة ${i + 1}`} value={s.starts_at} onChange={(v) => updS(i, { starts_at: v })} />
-            <DateTimeField label={`نهاية الجلسة ${i + 1}`} value={s.ends_at ?? ""} optional onChange={(v) => updS(i, { ends_at: v || null })} />
-            {d.sessions.length > 1 ? <StaffActions><StaffBtn title="حذف الجلسة" variant="ghost" onPress={() => set({ sessions: d.sessions.filter((_, j) => j !== i) })} /></StaffActions> : null}
+            <TextField label={tr("ei.sessionTitle", { n: i + 1 })} value={s.title ?? ""} onChangeText={(v) => updS(i, { title: v })} />
+            <DateTimeField label={tr("ei.sessionStart", { n: i + 1 })} value={s.starts_at} onChange={(v) => updS(i, { starts_at: v })} />
+            <DateTimeField label={tr("ei.sessionEnd", { n: i + 1 })} value={s.ends_at ?? ""} optional onChange={(v) => updS(i, { ends_at: v || null })} />
+            {d.sessions.length > 1 ? <StaffActions><StaffBtn title={tr("ei.deleteSession")} variant="ghost" onPress={() => set({ sessions: d.sessions.filter((_, j) => j !== i) })} /></StaffActions> : null}
           </View>
         ))}
-        <StaffActions><StaffBtn title="+ إضافة جلسة" variant="secondary" onPress={() => set({ sessions: [...d.sessions, { title: null, starts_at: "", ends_at: null, location: null }] })} /></StaffActions>
+        <StaffActions><StaffBtn title={tr("ei.addSession")} variant="secondary" onPress={() => set({ sessions: [...d.sessions, { title: null, starts_at: "", ends_at: null, location: null }] })} /></StaffActions>
       </Group>
       {kind === "course" ? (
-        <Group title="٣. التسجيل">
-          <PickField label="الفئة المستهدفة" value={d.audience} options={Object.keys(AUDIENCE)} fmt={(v) => AUDIENCE[v] ?? v} onChange={(v) => set({ audience: v })} />
-          <TextField label={L("capacity", "السعة (المقاعد)")} value={d.capacity} keyboardType="number-pad" ltr onChangeText={(v) => set({ capacity: v.replace(/\D/g, "") })} />
-          <DateTimeField label="بداية التسجيل" value={d.reg_opens} optional onChange={(v) => set({ reg_opens: v })} />
-          <DateTimeField label="نهاية التسجيل" value={d.reg_closes} optional onChange={(v) => set({ reg_closes: v })} />
-          <TextField label={L("conditions", "الشروط")} value={d.conditions} multiline maxLength={4000} onChangeText={(v) => set({ conditions: v })} />
+        <Group title={tr("ei.step3reg")}>
+          <PickField label={tr("ei.audience")} value={d.audience} options={Object.keys(AUDIENCE)} fmt={(v) => AUDIENCE[v] ?? v} onChange={(v) => set({ audience: v })} />
+          <TextField label={L("capacity", tr("ei.capacity"))} value={d.capacity} keyboardType="number-pad" ltr onChangeText={(v) => set({ capacity: v.replace(/\D/g, "") })} />
+          <DateTimeField label={tr("ei.regOpens")} value={d.reg_opens} optional onChange={(v) => set({ reg_opens: v })} />
+          <DateTimeField label={tr("ei.regCloses")} value={d.reg_closes} optional onChange={(v) => set({ reg_closes: v })} />
+          <TextField label={L("conditions", tr("ei.conditions"))} value={d.conditions} multiline maxLength={4000} onChangeText={(v) => set({ conditions: v })} />
         </Group>
       ) : (
-        <Group title={`٣. الجمهور${kind === "trip" ? " والموافقات" : ""}`}>
-          <Toggle label="كل طلاب المدرسة" value={!!d.target.all} onChange={(v) => set({ target: v ? { all: true } : { sections: [] } })} />
+        <Group title={tr("ei.step3aud", { v: kind === "trip" ? tr("ei.andConsents") : "" })}>
+          <Toggle label={tr("ei.allStudents")} value={!!d.target.all} onChange={(v) => set({ target: v ? { all: true } : { sections: [] } })} />
           {!d.target.all ? (
             sections.loading ? <DataState loading /> : (
               <View style={{ gap: 4 }}>{(sections.data ?? []).map((s) => <Toggle key={s.id} label={s.name} value={d.target.sections?.includes(s.id) ?? false} onChange={(on) => set({ target: { sections: on ? [...(d.target.sections ?? []), s.id] : (d.target.sections ?? []).filter((x) => x !== s.id) } })} />)}</View>
             )
           ) : null}
-          <TextField label="السعة (اختياري)" value={d.capacity} keyboardType="number-pad" ltr onChangeText={(v) => set({ capacity: v.replace(/\D/g, "") })} />
+          <TextField label={tr("ei.capacityOpt")} value={d.capacity} keyboardType="number-pad" ltr onChangeText={(v) => set({ capacity: v.replace(/\D/g, "") })} />
           {kind === "trip" ? (
             <>
-              <Toggle label="تتطلب موافقة ولي الأمر" value={d.consent_required} onChange={(v) => set({ consent_required: v })} />
-              {d.consent_required ? <DateTimeField label="آخر موعد للرد" value={d.consent_deadline} optional onChange={(v) => set({ consent_deadline: v })} /> : null}
-              <Toggle label="بيانات تواصل للطوارئ" value={d.need_emergency} onChange={(v) => set({ need_emergency: v })} />
-              <Toggle label="إقرار طبي" value={d.need_medical} onChange={(v) => set({ need_medical: v })} />
+              <Toggle label={tr("ei.consentRequired")} value={d.consent_required} onChange={(v) => set({ consent_required: v })} />
+              {d.consent_required ? <DateTimeField label={tr("ei.replyDeadline")} value={d.consent_deadline} optional onChange={(v) => set({ consent_deadline: v })} /> : null}
+              <Toggle label={tr("ei.emergency")} value={d.need_emergency} onChange={(v) => set({ need_emergency: v })} />
+              <Toggle label={tr("ei.medical")} value={d.need_medical} onChange={(v) => set({ need_medical: v })} />
             </>
           ) : null}
-          <TextField label={L("conditions", "التعليمات والشروط")} value={d.conditions} multiline maxLength={4000} onChangeText={(v) => set({ conditions: v })} />
+          <TextField label={L("conditions", tr("ei.instructions"))} value={d.conditions} multiline maxLength={4000} onChangeText={(v) => set({ conditions: v })} />
         </Group>
       )}
-      {xFields.some((f) => f.kind !== "section") ? <Group title="٤. بيانات إضافية"><FormFields fields={xFields} cat="internal" value={extra} onChange={setExtra} /></Group> : null}
+      {xFields.some((f) => f.kind !== "section") ? <Group title={tr("ei.step4")}><FormFields fields={xFields} cat="internal" value={extra} onChange={setExtra} /></Group> : null}
       {node}
       <StaffActions>
-        <StaffBtn title={busy ? "جارٍ الحفظ…" : item ? "حفظ التعديلات" : "حفظ مسودة"} disabled={busy || (!item && !eff.data)} onPress={() => void save()} />
-        <StaffBtn title="إلغاء" variant="secondary" onPress={onClose} />
+        <StaffBtn title={busy ? tr("ei.saving") : item ? tr("ei.saveEdits") : tr("efo.saveDraft")} disabled={busy || (!item && !eff.data)} onPress={() => void save()} />
+        <StaffBtn title={tr("fam.cancel")} variant="secondary" onPress={onClose} />
       </StaffActions>
     </View>
   );
@@ -138,6 +142,8 @@ export const ItemForm: React.FC<{ kind: Kind; school: string; item?: EvtItem; on
 
 /* ---------------- المشاركون والحضور ---------------- */
 export const PeopleTab: React.FC<{ item: EvtItem }> = ({ item }) => {
+  const tr = useT();
+  const th = useTheme();
   const q = useLoad(() => evtRoster(item.id), [item.id, item.rev]);
   const [sid, setSid] = useState("");
   const [marks, setMarks] = useState<Record<string, string>>({});
@@ -146,25 +152,25 @@ export const PeopleTab: React.FC<{ item: EvtItem }> = ({ item }) => {
   useEffect(() => { if (r?.sessions.length && !sid) setSid(r.sessions[0]!.id); }, [r, sid]);
   useEffect(() => { if (r) setMarks(Object.fromEntries(r.marks.map((x) => [`${x.session_id}|${x.app_id ?? x.student_id}`, x.status]))); }, [r]);
   if (!r) return q.error ? <DataState error onRetry={q.reload} /> : <DataState loading />;
-  const head = ["المشارك", "الفئة", "المصدر", item.kind === "course" ? "الرقم المرجعي" : "الشعبة", ...r.sessions.map((s, i) => s.title || `الجلسة ${i + 1}`)];
+  const head = [tr("eva.col.participant"), tr("eva.col.category"), tr("eva.col.source"), item.kind === "course" ? tr("eva.col.ref") : tr("ei.colSection"), ...r.sessions.map((s, i) => s.title || tr("ei.sessionN", { n: i + 1 }))];
   const rows = r.people.map((p) => [p.name, CATEGORY[p.category] ?? p.category, SOURCE[p.source] ?? p.source, p.extra ?? "", ...r.sessions.map((s) => ATT[marks[`${s.id}|${p.app_id ?? p.student_id}`] ?? ""] ?? "—")]);
   return (
     <View style={{ gap: 10 }}>
-      {r.sessions.length > 0 ? <PickField label="الجلسة" value={sid} options={r.sessions.map((s) => s.id)} fmt={(v) => { const i = r.sessions.findIndex((s) => s.id === v); const s = r.sessions[i]!; return `${s.title || `الجلسة ${i + 1}`} — ${fmtDT(s.starts_at)}`; }} onChange={setSid} /> : null}
-      <AppText color={T.text2} style={{ fontSize: 12.5 }}>{`${num(String(r.people.length))} مشارك${item.kind === "trip" && item.consent_required ? " (الموافَق عليهم فقط)" : ""}`}</AppText>
-      {item.caps["export"] ? <ExportBtn title={`كشف المشاركين — ${item.title}`} head={head} rows={rows} disabled={!r.people.length} /> : null}
+      {r.sessions.length > 0 ? <PickField label={tr("ei.session")} value={sid} options={r.sessions.map((s) => s.id)} fmt={(v) => { const i = r.sessions.findIndex((s) => s.id === v); const s = r.sessions[i]!; return tr("ei.sessionLine", { t: s.title || tr("ei.sessionN", { n: i + 1 }), a: fmtDT(s.starts_at) }); }} onChange={setSid} /> : null}
+      <AppText color={th.s.text2} style={{ fontSize: 12.5 }}>{tr("ei.peopleCount", { n: num(String(r.people.length)), v: item.kind === "trip" && item.consent_required ? tr("ei.approvedOnly") : "" })}</AppText>
+      {item.caps["export"] ? <ExportBtn title={tr("ei.rosterTitle", { title: item.title })} head={head} rows={rows} disabled={!r.people.length} /> : null}
       {node}
-      {!r.people.length ? <DataState empty emptyTitle="لا يوجد مشاركون بعد" emptyHint={item.kind === "course" ? "يظهر هنا المقبولون فقط." : "يظهر هنا الطلاب المستهدفون (والموافَق عليهم عند اشتراط الموافقة)."} /> : r.people.map((p) => {
+      {!r.people.length ? <DataState empty emptyTitle={tr("ei.noPeople")} emptyHint={item.kind === "course" ? tr("ei.hintCourse") : tr("ei.hintOther")} /> : r.people.map((p) => {
         const k = p.app_id ?? p.student_id!; const cur = marks[`${sid}|${k}`] ?? "";
         return (
           <SCard key={k}>
-            <AppText weight="bold" color={T.ink} style={{ fontSize: 14 }}>{p.name}</AppText>
-            <AppText color={T.text2} style={{ fontSize: 12 }}>{`${CATEGORY[p.category] ?? ""} · ${SOURCE[p.source] ?? ""}${p.extra ? ` · ${p.extra}` : ""}`}</AppText>
+            <AppText weight="bold" color={th.s.ink} style={{ fontSize: 14 }}>{p.name}</AppText>
+            <AppText color={th.s.text2} style={{ fontSize: 12 }}>{`${CATEGORY[p.category] ?? ""} · ${SOURCE[p.source] ?? ""}${p.extra ? ` · ${p.extra}` : ""}`}</AppText>
             {r.can_mark && sid ? (
               <StaffActions>{(["present", "late", "absent", "excused"] as const).map((s) => (
-                <StaffBtn key={s} title={ATT[s]!} variant={cur === s ? "primary" : "secondary"} onPress={() => void run(() => evtMark(sid, p.app_id, p.student_id, cur === s ? null : s), "تم", () => q.reload())} />
+                <StaffBtn key={s} title={ATT[s]!} variant={cur === s ? "primary" : "secondary"} onPress={() => void run(() => evtMark(sid, p.app_id, p.student_id, cur === s ? null : s), tr("eva.done"), () => q.reload())} />
               ))}</StaffActions>
-            ) : <AppText color={T.ink} style={{ fontSize: 12.5 }}>{ATT[cur] ?? "—"}</AppText>}
+            ) : <AppText color={th.s.ink} style={{ fontSize: 12.5 }}>{ATT[cur] ?? "—"}</AppText>}
           </SCard>
         );
       })}
@@ -174,29 +180,31 @@ export const PeopleTab: React.FC<{ item: EvtItem }> = ({ item }) => {
 
 /* ---------------- موافقات الرحلة ---------------- */
 export const ConsentsTab: React.FC<{ item: EvtItem }> = ({ item }) => {
+  const tr = useT();
+  const th = useTheme();
   const q = useLoad(() => evtConsents(item.id), [item.id]);
   const [f, setF] = useState("");
   useEffect(() => { const t = setInterval(q.reload, 20000); return () => clearInterval(t); }, [q.reload]);
   if (!q.data) return q.error ? <DataState error onRetry={q.reload} /> : <DataState loading />;
   const all = q.data; const n = (d: string | null) => all.filter((x) => x.decision === d).length;
   const rows = all.filter((x) => !f || (f === "none" ? !x.decision : x.decision === f));
-  const dec = (d: string | null) => (d === "approved" ? "موافق" : d === "declined" ? "رافض" : "لم يرد");
+  const dec = (d: string | null) => (d === "approved" ? tr("fam.approved") : d === "declined" ? tr("ei.declined") : tr("ei.decNone"));
   return (
     <View style={{ gap: 10 }}>
-      <SChips label="تصفية" items={[{ key: "", label: `الكل (${num(String(all.length))})` }, { key: "approved", label: `موافق (${num(String(n("approved")))})` }, { key: "declined", label: `رافض (${num(String(n("declined")))})` }, { key: "none", label: `لم يرد (${num(String(n(null)))})` }]} value={f} onChange={(v: string) => setF(v)} />
-      {item.caps["export"] ? <ExportBtn title={`موافقات الرحلة — ${item.title}`} head={["الطالب", "الشعبة", "الرد", "ولي الأمر", "وقت الرد", "طوارئ", "جوال الطوارئ", "إقرار طبي", "ملاحظات صحية"]}
-        rows={rows.map((x) => [x.student, x.section ?? "", dec(x.decision), x.by ?? "", x.at ? fmtDT(x.at) : "", x.emergency_name ?? "", x.emergency_phone ?? "", x.medical_ack ? "نعم" : "", x.medical_note ?? ""])} disabled={!rows.length} /> : null}
-      {item.consent_deadline ? <AppText color={T.text2} style={{ fontSize: 12 }}>{`آخر موعد للرد: ${fmtDT(item.consent_deadline)}`}</AppText> : null}
-      {!rows.length ? <DataState empty emptyTitle="لا توجد سجلات" /> : rows.map((x) => (
+      <SChips label={tr("ei.filter")} items={[{ key: "", label: tr("ei.chipAll", { n: num(String(all.length)) }) }, { key: "approved", label: tr("ei.chipApproved", { n: num(String(n("approved"))) }) }, { key: "declined", label: tr("ei.chipDeclined", { n: num(String(n("declined"))) }) }, { key: "none", label: tr("ei.chipNone", { n: num(String(n(null))) }) }]} value={f} onChange={(v: string) => setF(v)} />
+      {item.caps["export"] ? <ExportBtn title={tr("ei.consentsTitle", { title: item.title })} head={[tr("fam.student"), tr("ei.colSection"), tr("ei.reply"), tr("ei.guardian"), tr("ei.replyAt"), tr("ei.emg"), tr("fam.emgPhone"), tr("ei.medical"), tr("ei.medNotes")]}
+        rows={rows.map((x) => [x.student, x.section ?? "", dec(x.decision), x.by ?? "", x.at ? fmtDT(x.at) : "", x.emergency_name ?? "", x.emergency_phone ?? "", x.medical_ack ? tr("ei.yes") : "", x.medical_note ?? ""])} disabled={!rows.length} /> : null}
+      {item.consent_deadline ? <AppText color={th.s.text2} style={{ fontSize: 12 }}>{tr("ei.replyDeadlineLine", { at: fmtDT(item.consent_deadline) })}</AppText> : null}
+      {!rows.length ? <DataState empty emptyTitle={tr("ei.noRecords")} /> : rows.map((x) => (
         <SCard key={x.student_id}>
           <View style={{ flexDirection: "row", gap: 8, alignItems: "center" }}>
-            <AppText weight="bold" color={T.ink} style={{ flex: 1, fontSize: 14 }}>{x.student}</AppText>
+            <AppText weight="bold" color={th.s.ink} style={{ flex: 1, fontSize: 14 }}>{x.student}</AppText>
             <SBadge label={dec(x.decision)} tone={x.decision === "approved" ? "mint" : x.decision === "declined" ? "danger" : "muted"} />
           </View>
-          {x.section ? <AppText color={T.text2} style={{ fontSize: 12 }}>{x.section}</AppText> : null}
-          {x.decision ? <AppText color={T.text2} style={{ fontSize: 12 }}>{`${x.by ?? ""} · ${fmtDT(x.at)}`}</AppText> : null}
-          {x.emergency_name ? <AppText color={T.ink} style={{ fontSize: 12 }}>{`طوارئ: ${x.emergency_name} ${x.emergency_phone ? num(x.emergency_phone) : ""}`}</AppText> : null}
-          {x.medical_note ? <AppText color={T.ink} style={{ fontSize: 12 }}>{`صحي: ${x.medical_note}`}</AppText> : null}
+          {x.section ? <AppText color={th.s.text2} style={{ fontSize: 12 }}>{x.section}</AppText> : null}
+          {x.decision ? <AppText color={th.s.text2} style={{ fontSize: 12 }}>{`${x.by ?? ""} · ${fmtDT(x.at)}`}</AppText> : null}
+          {x.emergency_name ? <AppText color={th.s.ink} style={{ fontSize: 12 }}>{tr("ei.emgLine", { name: x.emergency_name, phone: x.emergency_phone ? num(x.emergency_phone) : "" })}</AppText> : null}
+          {x.medical_note ? <AppText color={th.s.ink} style={{ fontSize: 12 }}>{tr("ei.medLine", { note: x.medical_note })}</AppText> : null}
         </SCard>
       ))}
     </View>
@@ -205,6 +213,8 @@ export const ConsentsTab: React.FC<{ item: EvtItem }> = ({ item }) => {
 
 /* ---------------- التفويض ---------------- */
 export const StaffTab: React.FC<{ item: EvtItem; onChanged: () => void }> = ({ item, onChanged }) => {
+  const tr = useT();
+  const th = useTheme();
   const [pick, setPick] = useState<string[]>([]);
   const [names, setNames] = useState<Record<string, string>>({});
   const [caps, setCaps] = useState<string[]>(["apps"]);
@@ -212,19 +222,19 @@ export const StaffTab: React.FC<{ item: EvtItem; onChanged: () => void }> = ({ i
   const ask = useStaffAsk();
   return (
     <View style={{ gap: 12 }}>
-      <AppText color={T.text2} style={{ fontSize: 12.5, lineHeight: 19 }}>فوّض موظفًا من كادر المدرسة لإدارة هذه الدورة فقط. يتحقق الخادم من التفويض في كل إجراء؛ سحبه يسري فورًا حتى لو كانت صفحته مفتوحة.</AppText>
+      <AppText color={th.s.text2} style={{ fontSize: 12.5, lineHeight: 19 }}>{tr("ei.delegateNote")}</AppText>
       {node}
       {item.staff?.length ? item.staff.map((s) => (
         <SCard key={s.user_id}>
-          <AppText weight="bold" color={T.ink} style={{ fontSize: 14 }}>{s.name}</AppText>
-          <AppText color={T.text2} style={{ fontSize: 12, lineHeight: 18 }}>{s.caps.map((c) => STAFF_CAPS[c]).join("، ")}</AppText>
-          <StaffActions><StaffBtn title="سحب التفويض" variant="ghost" disabled={busy} onPress={async () => { if (await ask.confirm("سحب التفويض", `سحب تفويض ${s.name}؟`, "سحب")) await run(() => evtStaffSet(item.id, s.user_id, []), "تم", onChanged); }} /></StaffActions>
+          <AppText weight="bold" color={th.s.ink} style={{ fontSize: 14 }}>{s.name}</AppText>
+          <AppText color={th.s.text2} style={{ fontSize: 12, lineHeight: 18 }}>{s.caps.map((c) => STAFF_CAPS[c]).join(tr("efo.listSep"))}</AppText>
+          <StaffActions><StaffBtn title={tr("ei.revoke")} variant="ghost" disabled={busy} onPress={async () => { if (await ask.confirm(tr("ei.revoke"), tr("ei.revokeMsg", { name: s.name }), tr("ei.revokeBtn"))) await run(() => evtStaffSet(item.id, s.user_id, []), tr("eva.done"), onChanged); }} /></StaffActions>
         </SCard>
-      )) : <DataState empty emptyTitle="لا يوجد موظفون مفوضون" />}
-      <Group title="تفويض موظف">
-        <PersonPick purpose="evt_staff" school={item.school_id} value={pick} onChange={setPick} single label="الموظف" names={names} onNames={setNames} />
+      )) : <DataState empty emptyTitle={tr("ei.noStaff")} />}
+      <Group title={tr("ei.delegateTitle")}>
+        <PersonPick purpose="evt_staff" school={item.school_id} value={pick} onChange={setPick} single label={tr("ei.staffMember")} names={names} onNames={setNames} />
         {Object.entries(STAFF_CAPS).map(([k, l]) => <Toggle key={k} label={l} value={caps.includes(k)} onChange={(on) => setCaps(on ? [...caps, k] : caps.filter((x) => x !== k))} />)}
-        <StaffActions><StaffBtn title="حفظ التفويض" disabled={!pick.length || !caps.length || busy} onPress={() => void run(() => evtStaffSet(item.id, pick[0]!, caps), "تم", () => { setPick([]); onChanged(); })} /></StaffActions>
+        <StaffActions><StaffBtn title={tr("ei.saveDelegation")} disabled={!pick.length || !caps.length || busy} onPress={() => void run(() => evtStaffSet(item.id, pick[0]!, caps), tr("eva.done"), () => { setPick([]); onChanged(); })} /></StaffActions>
       </Group>
       {ask.node}
     </View>
@@ -233,15 +243,17 @@ export const StaffTab: React.FC<{ item: EvtItem; onChanged: () => void }> = ({ i
 
 /** حالة التسجيل مع ما ينقص لقبول الطلبات عبر الرابط. */
 export const RegChecklist: React.FC<{ it: EvtItem }> = ({ it }) => {
+  const tr = useT();
+  const th = useTheme();
   const now = Date.now();
   const steps: [boolean, string][] = [
-    [it.status === "published", "نشر الدورة"], [it.form_version > 0, "نموذج طلبات التسجيل مرتبط"], [it.reg_open, "فتح التسجيل"],
-    [!it.reg_opens || new Date(it.reg_opens).getTime() <= now, "بدأت فترة التسجيل"], [!it.reg_closes || new Date(it.reg_closes).getTime() > now, "لم تنتهِ فترة التسجيل"], [it.link_active, "رابط التسجيل مفعّل"],
+    [it.status === "published", tr("ei.publishCourse")], [it.form_version > 0, tr("ei.formLinked")], [it.reg_open, tr("ei.regOpen")],
+    [!it.reg_opens || new Date(it.reg_opens).getTime() <= now, tr("ei.regStarted")], [!it.reg_closes || new Date(it.reg_closes).getTime() > now, tr("ei.regNotEnded")], [it.link_active, tr("ei.linkActive")],
   ];
   return (
     <SCard>
-      <AppText weight="bold" color={T.ink} style={{ fontSize: 13.5 }}>{`حالة التسجيل: ${REG_STATE[it.reg_state] ?? it.reg_state}`}</AppText>
-      {steps.map(([ok, l]) => <AppText key={l} color={ok ? "#0F7B5F" : T.text2} style={{ fontSize: 12.5 }}>{`${ok ? "✓" : "○"} ${l}`}</AppText>)}
+      <AppText weight="bold" color={th.s.ink} style={{ fontSize: 13.5 }}>{tr("ei.regState", { v: REG_STATE[it.reg_state] ?? it.reg_state })}</AppText>
+      {steps.map(([ok, l]) => <AppText key={l} color={ok ? dk(th, "#0F7B5F", "fg") : th.s.text2} style={{ fontSize: 12.5 }}>{`${ok ? "✓" : "○"} ${l}`}</AppText>)}
     </SCard>
   );
 };
@@ -249,6 +261,8 @@ export const RegChecklist: React.FC<{ it: EvtItem }> = ({ it }) => {
 /* ---------------- التفاصيل ---------------- */
 export type ITab = "details" | "apps" | "people" | "consents" | "form" | "settings" | "log";
 export const ItemDetail: React.FC<{ id: string; app?: string | null; initialTab?: ITab; onChanged: () => void; onClose: () => void }> = ({ id, app: initialApp, initialTab, onChanged, onClose }) => {
+  const tr = useT();
+  const th = useTheme();
   const q = useLoad(() => evtGet(id), [id]);
   const [tab, setTab] = useState<ITab>(initialApp ? "apps" : (initialTab ?? "details"));
   const [statusF, setStatusF] = useState("");
@@ -261,31 +275,31 @@ export const ItemDetail: React.FC<{ id: string; app?: string | null; initialTab?
   const tabs = useMemo(() => {
     if (!it) return [] as [ITab, string][];
     const c = it.caps;
-    return [["details", "التفاصيل"],
-      ...(it.kind === "course" && c["apps"] ? [["apps", `الطلبات (${num(String(it.apps.total))})`] as [ITab, string]] : []),
-      ...(c["attend"] || c["apps"] || c["export"] ? [["people", it.kind === "course" ? `المقبولون والحضور (${num(String(it.apps.accepted))})` : "المشاركون والحضور"] as [ITab, string]] : []),
-      ...(it.kind === "trip" && c["consents"] ? [["consents", "موافقات أولياء الأمور"] as [ITab, string]] : []),
-      ...(it.kind === "course" ? [["form", "إعدادات النموذج"] as [ITab, string]] : []),
-      ...(it.kind === "course" && it.staff ? [["settings", "الإعدادات والتفويض"] as [ITab, string]] : []),
-      ["log", "سجل التغييرات"]] as [ITab, string][];
-  }, [it]);
+    return [["details", tr("ei.tabDetails")],
+      ...(it.kind === "course" && c["apps"] ? [["apps", tr("ei.tabApps", { n: num(String(it.apps.total)) })] as [ITab, string]] : []),
+      ...(c["attend"] || c["apps"] || c["export"] ? [["people", it.kind === "course" ? tr("ei.tabPeopleCourse", { n: num(String(it.apps.accepted)) }) : tr("ei.tabPeople")] as [ITab, string]] : []),
+      ...(it.kind === "trip" && c["consents"] ? [["consents", tr("ei.tabConsents")] as [ITab, string]] : []),
+      ...(it.kind === "course" ? [["form", tr("ei.tabForm")] as [ITab, string]] : []),
+      ...(it.kind === "course" && it.staff ? [["settings", tr("ei.tabSettings")] as [ITab, string]] : []),
+      ["log", tr("ei.tabLog")]] as [ITab, string][];
+  }, [it, tr]);
   if (!it) return q.error ? <DataState error onRetry={q.reload} /> : <DataState loading />;
   const c = it.caps;
   const url = it.token ? `${CONFIG.platformUrl}/join/${it.token}` : null;
-  const act = (action: string, ok = "تم", reason?: string) => run(() => evtSetStatus(id, it.rev, action, reason ?? null), ok, refresh);
-  const lnk = (a: string) => run(() => evtLink(id, it.rev, a), "تم", refresh);
+  const act = (action: string, ok = tr("eva.done"), reason?: string) => run(() => evtSetStatus(id, it.rev, action, reason ?? null), ok, refresh);
+  const lnk = (a: string) => run(() => evtLink(id, it.rev, a), tr("eva.done"), refresh);
   const [stLabel, stTone] = ITEM_STATUS[it.status] ?? [it.status, "muted" as const];
   const manage = !!(c["edit"] || c["publish"] || c["link"]);
   return (
     <View style={{ gap: 12 }}>
       <SCard>
-        <AppText color={T.text2} style={{ fontSize: 12 }}>{`${KIND[it.kind]} · ${it.school}${it.category ? ` · ${it.category}` : ""}`}</AppText>
-        <AppText weight="extrabold" color={T.ink} style={{ fontSize: 17, lineHeight: 26 }}>{it.title}</AppText>
+        <AppText color={th.s.text2} style={{ fontSize: 12 }}>{`${KIND[it.kind]} · ${it.school}${it.category ? ` · ${it.category}` : ""}`}</AppText>
+        <AppText weight="extrabold" color={th.s.ink} style={{ fontSize: 17, lineHeight: 26 }}>{it.title}</AppText>
         <View style={{ flexDirection: "row", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
           <SBadge label={stLabel} tone={stTone} />
-          {it.kind === "course" && it.status === "published" ? <AppText color="#0F5145" style={{ fontSize: 12 }}>{REG_STATE[it.reg_state] ?? ""}</AppText> : null}
+          {it.kind === "course" && it.status === "published" ? <AppText color={th.s.primary} style={{ fontSize: 12 }}>{REG_STATE[it.reg_state] ?? ""}</AppText> : null}
         </View>
-        <StaffActions><StaffBtn title="رجوع للقائمة" variant="ghost" onPress={onClose} /></StaffActions>
+        <StaffActions><StaffBtn title={tr("ei.back")} variant="ghost" onPress={onClose} /></StaffActions>
       </SCard>
       {it.kind === "course" ? (
         <SCard>
@@ -294,58 +308,58 @@ export const ItemDetail: React.FC<{ id: string; app?: string | null; initialTab?
               <StaffBtn key={s} variant="secondary" title={`${APP_STATUS[s]![0]}: ${num(String(it.apps[s]))}`} onPress={() => { setStatusF(s); setApp(null); setTab(s === "accepted" ? "people" : "apps"); }} />
             ))}
           </View>
-          {it.capacity ? <AppText color={T.ink} style={{ fontSize: 12.5 }}>{`المقاعد: ${num(String(it.apps.accepted))} / ${num(String(it.capacity))}`}</AppText> : null}
+          {it.capacity ? <AppText color={th.s.ink} style={{ fontSize: 12.5 }}>{tr("ei.seatsLine", { a: num(String(it.apps.accepted)), c: num(String(it.capacity)) })}</AppText> : null}
         </SCard>
       ) : null}
-      <SChips label="التبويبات" items={tabs.map(([k, l]) => ({ key: k, label: l }))} value={tab} onChange={(v: ITab) => { setTab(v); if (v !== "apps") setApp(null); }} />
+      <SChips label={tr("ei.tabs")} items={tabs.map(([k, l]) => ({ key: k, label: l }))} value={tab} onChange={(v: ITab) => { setTab(v); if (v !== "apps") setApp(null); }} />
       {node}
       {tab === "details" ? (editing ? (
         <ItemForm kind={it.kind} school={it.school_id} item={it} onClose={() => setEditing(false)} onDone={() => { setEditing(false); refresh(); }} />
       ) : (
         <View style={{ gap: 12 }}>
-          {!manage ? <Notice tone="info">عرض فقط — ليست لديك صلاحية إدارة هذا العنصر.</Notice> : null}
+          {!manage ? <Notice tone="info">{tr("ei.viewOnlyItem")}</Notice> : null}
           <StaffActions>
-            {c["edit"] && ["draft", "published"].includes(it.status) ? <StaffBtn title="تعديل" variant="secondary" onPress={() => setEditing(true)} /> : null}
-            {c["publish"] && it.status === "draft" ? <StaffBtn title="نشر" disabled={busy} onPress={async () => { if (await ask.confirm("نشر", it.kind === "course" ? "نشر الدورة؟ (التسجيل يُفتح بخطوة منفصلة)" : "نشر الفعالية وإشعار أولياء الأمور والطلاب المستهدفين؟", "نشر")) await act("publish"); }} /> : null}
-            {c["publish"] && it.kind === "course" && it.status === "published" ? (it.reg_open ? <StaffBtn title="إغلاق التسجيل" variant="secondary" disabled={busy} onPress={() => void act("close_reg")} /> : <StaffBtn title="فتح التسجيل" disabled={busy} onPress={() => void act("open_reg")} />) : null}
-            {c["publish"] && it.status === "published" ? <StaffBtn title="إكمال" variant="secondary" disabled={busy} onPress={async () => { if (await ask.confirm("إكمال", "تأكيد إكمال الفعالية؟ لن يمكن تعديلها بعد ذلك.", "إكمال")) await act("complete"); }} /> : null}
-            {c["publish"] && ["draft", "published"].includes(it.status) ? <StaffBtn title="إلغاء" variant="ghost" disabled={busy} onPress={async () => { const r = await ask.askText({ title: "إلغاء الفعالية", label: "سبب الإلغاء (يظهر للمتقدمين وأولياء الأمور)", required: true, confirm: "إلغاء الفعالية" }); if (r) await act("cancel", "تم", r); }} /> : null}
-            {c["publish"] && ["completed", "cancelled"].includes(it.status) ? <StaffBtn title="أرشفة" variant="secondary" disabled={busy} onPress={() => void act("archive")} /> : null}
+            {c["edit"] && ["draft", "published"].includes(it.status) ? <StaffBtn title={tr("efo.edit")} variant="secondary" onPress={() => setEditing(true)} /> : null}
+            {c["publish"] && it.status === "draft" ? <StaffBtn title={tr("efo.publishBtn")} disabled={busy} onPress={async () => { if (await ask.confirm(tr("efo.publishBtn"), it.kind === "course" ? tr("ei.publishCourseMsg") : tr("ei.publishEventMsg"), tr("efo.publishBtn"))) await act("publish"); }} /> : null}
+            {c["publish"] && it.kind === "course" && it.status === "published" ? (it.reg_open ? <StaffBtn title={tr("ei.closeReg")} variant="secondary" disabled={busy} onPress={() => void act("close_reg")} /> : <StaffBtn title={tr("ei.openReg")} disabled={busy} onPress={() => void act("open_reg")} />) : null}
+            {c["publish"] && it.status === "published" ? <StaffBtn title={tr("ei.complete")} variant="secondary" disabled={busy} onPress={async () => { if (await ask.confirm(tr("ei.complete"), tr("ei.completeMsg"), tr("ei.complete"))) await act("complete"); }} /> : null}
+            {c["publish"] && ["draft", "published"].includes(it.status) ? <StaffBtn title={tr("fam.cancel")} variant="ghost" disabled={busy} onPress={async () => { const r = await ask.askText({ title: tr("ei.cancelEvent"), label: tr("ei.cancelReasonLabel"), required: true, confirm: tr("ei.cancelEvent") }); if (r) await act("cancel", tr("eva.done"), r); }} /> : null}
+            {c["publish"] && ["completed", "cancelled"].includes(it.status) ? <StaffBtn title={tr("ei.archive")} variant="secondary" disabled={busy} onPress={() => void act("archive")} /> : null}
           </StaffActions>
           <ItemFiles item={it.id} canEdit={!!c["edit"] && !["cancelled", "archived"].includes(it.status)} />
-          {it.status === "cancelled" ? <Notice tone="error">{`سبب الإلغاء: ${it.cancel_reason ?? ""}`}</Notice> : null}
-          {it.kind === "course" && it.status === "published" && it.form_version === 0 ? <Notice tone="warning">انشر نموذج التسجيل من تبويب «إعدادات النموذج» قبل فتح التسجيل.</Notice> : null}
+          {it.status === "cancelled" ? <Notice tone="error">{tr("ei.cancelReasonLine", { r: it.cancel_reason ?? "" })}</Notice> : null}
+          {it.kind === "course" && it.status === "published" && it.form_version === 0 ? <Notice tone="warning">{tr("ei.publishFormFirst")}</Notice> : null}
           {it.kind === "course" ? <RegChecklist it={it} /> : null}
           {it.kind === "course" && url && (c["link"] || c["publish"]) ? (
             <SCard>
-              <AppText weight="bold" color={T.ink} style={{ fontSize: 13.5 }}>{`رابط التسجيل (${it.link_active ? "مفعّل" : "موقوف"})`}</AppText>
-              <AppText color={T.text2} selectable style={{ fontSize: 12, textAlign: "left", writingDirection: "ltr" }}>{url}</AppText>
+              <AppText weight="bold" color={th.s.ink} style={{ fontSize: 13.5 }}>{tr("ei.regLink", { v: it.link_active ? tr("ei.active") : tr("ei.inactive") })}</AppText>
+              <AppText color={th.s.text2} selectable style={{ fontSize: 12, textAlign: "left", writingDirection: "ltr" }}>{url}</AppText>
               <StaffActions>
-                <StaffBtn title="مشاركة / نسخ" variant="secondary" onPress={() => void Share.share({ message: url })} />
-                <StaffBtn title="معاينة" variant="secondary" onPress={() => void Linking.openURL(url)} />
-                {c["link"] ? (it.link_active ? <StaffBtn title="إيقاف الرابط" variant="secondary" disabled={busy} onPress={() => void lnk("disable")} /> : <StaffBtn title="تفعيل الرابط" variant="secondary" disabled={busy} onPress={() => void lnk("enable")} />) : null}
-                {c["link"] ? <StaffBtn title="تجديد" variant="ghost" disabled={busy} onPress={async () => { if (await ask.confirm("تجديد الرابط", "تجديد الرابط يوقف الرابط القديم نهائيًا. متابعة؟", "تجديد")) await lnk("renew"); }} /> : null}
+                <StaffBtn title={tr("ei.share")} variant="secondary" onPress={() => void Share.share({ message: url })} />
+                <StaffBtn title={tr("efo.preview")} variant="secondary" onPress={() => void Linking.openURL(url)} />
+                {c["link"] ? (it.link_active ? <StaffBtn title={tr("ei.disableLink")} variant="secondary" disabled={busy} onPress={() => void lnk("disable")} /> : <StaffBtn title={tr("ei.enableLink")} variant="secondary" disabled={busy} onPress={() => void lnk("enable")} />) : null}
+                {c["link"] ? <StaffBtn title={tr("ei.renew")} variant="ghost" disabled={busy} onPress={async () => { if (await ask.confirm(tr("ei.renewTitle"), tr("ei.renewMsg"), tr("ei.renew"))) await lnk("renew"); }} /> : null}
               </StaffActions>
-              {it.audience === "internal" ? <AppText color={T.text2} style={{ fontSize: 12 }}>الدورة لطلاب المدارس فقط: الرابط يعرض التفاصيل ويطلب الدخول بحساب ركاز للتسجيل.</AppText> : null}
+              {it.audience === "internal" ? <AppText color={th.s.text2} style={{ fontSize: 12 }}>{tr("ei.internalNote")}</AppText> : null}
             </SCard>
           ) : null}
           <SCard>
-            <Kv k="طريقة الحضور" v={MODE[it.mode] ?? it.mode} /><Kv k="المكان" v={it.location} />
-            {it.kind === "course" ? (<><Kv k="الفئة" v={AUDIENCE[it.audience]} /><Kv k="المدرب" v={it.trainer} /><Kv k="بداية التسجيل" v={fmtDT(it.reg_opens)} /><Kv k="نهاية التسجيل" v={fmtDT(it.reg_closes)} /></>)
-              : (<><Kv k="الجمهور" v={it.target?.all ? "كل طلاب المدرسة" : `${num(String(it.target?.sections?.length ?? 0))} شعبة`} /><Kv k="عدد الطلاب المستهدفين" v={num(String(it.targets ?? 0))} /></>)}
-            <Kv k="السعة" v={it.capacity ? num(String(it.capacity)) : "غير محددة"} />
-            {it.kind === "trip" ? (<><Kv k="موافقة ولي الأمر" v={it.consent_required ? `مطلوبة حتى ${fmtDT(it.consent_deadline)}` : "غير مطلوبة"} /><Kv k="الطوارئ / الإقرار الطبي" v={`${it.need_emergency ? "بيانات طوارئ" : "—"} · ${it.need_medical ? "إقرار طبي" : "—"}`} /></>) : null}
-            <Kv k="أنشأها" v={`${it.created_by} · ${fmtD(it.created_at)}`} />
+            <Kv k={tr("ei.mode")} v={MODE[it.mode] ?? it.mode} /><Kv k={tr("ei.kvLocation")} v={it.location} />
+            {it.kind === "course" ? (<><Kv k={tr("eva.col.category")} v={AUDIENCE[it.audience]} /><Kv k={tr("ei.kvTrainer")} v={it.trainer} /><Kv k={tr("ei.regOpens")} v={fmtDT(it.reg_opens)} /><Kv k={tr("ei.regCloses")} v={fmtDT(it.reg_closes)} /></>)
+              : (<><Kv k={tr("ei.kvAudience")} v={it.target?.all ? tr("ei.allStudents") : tr("ei.sectionsCount", { n: num(String(it.target?.sections?.length ?? 0)) })} /><Kv k={tr("ei.targetsCount")} v={num(String(it.targets ?? 0))} /></>)}
+            <Kv k={tr("ei.kvCapacity")} v={it.capacity ? num(String(it.capacity)) : tr("ei.unlimited")} />
+            {it.kind === "trip" ? (<><Kv k={tr("ei.consentKv")} v={it.consent_required ? tr("ei.consentUntil", { at: fmtDT(it.consent_deadline) }) : tr("ei.notRequired")} /><Kv k={tr("ei.emgMedKv")} v={`${it.need_emergency ? tr("ei.emgData") : "—"} · ${it.need_medical ? tr("ei.medical") : "—"}`} /></>) : null}
+            <Kv k={tr("ei.createdBy")} v={`${it.created_by} · ${fmtD(it.created_at)}`} />
           </SCard>
           {it.extra_fields?.some((f) => f.kind !== "section") ? (
-            <SCard><AppText weight="bold" color={T.ink} style={{ fontSize: 13.5 }}>بيانات إضافية</AppText>
+            <SCard><AppText weight="bold" color={th.s.ink} style={{ fontSize: 13.5 }}>{tr("ei.extraTitle")}</AppText>
               {it.extra_fields.filter((f) => f.kind !== "section").map((f) => <Kv key={f.id} k={f.label} v={answerText(f, it.extra?.[f.id])} />)}</SCard>
           ) : null}
           <TplUpdate item={it} which="item" onDone={refresh} />
-          {it.description ? <AppText color={T.ink} style={{ fontSize: 13.5, lineHeight: 22 }}>{it.description}</AppText> : null}
-          {it.conditions ? <Notice tone="info">{`الشروط والتعليمات: ${it.conditions}`}</Notice> : null}
-          <SCard><AppText weight="bold" color={T.ink} style={{ fontSize: 13.5 }}>المواعيد</AppText>
-            {it.session_list.length ? it.session_list.map((s, i) => <AppText key={s.id ?? i} color={T.ink} style={{ fontSize: 12.5, lineHeight: 19 }}>{`${s.title ? `${s.title}: ` : ""}${fmtDT(s.starts_at)}${s.ends_at ? ` ← ${fmtDT(s.ends_at)}` : ""}`}</AppText>) : <AppText color={T.text2} style={{ fontSize: 12.5 }}>لا توجد مواعيد.</AppText>}
+          {it.description ? <AppText color={th.s.ink} style={{ fontSize: 13.5, lineHeight: 22 }}>{it.description}</AppText> : null}
+          {it.conditions ? <Notice tone="info">{tr("ei.conditionsLine", { v: it.conditions })}</Notice> : null}
+          <SCard><AppText weight="bold" color={th.s.ink} style={{ fontSize: 13.5 }}>{tr("ei.sessions")}</AppText>
+            {it.session_list.length ? it.session_list.map((s, i) => <AppText key={s.id ?? i} color={th.s.ink} style={{ fontSize: 12.5, lineHeight: 19 }}>{`${s.title ? `${s.title}: ` : ""}${fmtDT(s.starts_at)}${s.ends_at ? ` ← ${fmtDT(s.ends_at)}` : ""}`}</AppText>) : <AppText color={th.s.text2} style={{ fontSize: 12.5 }}>{tr("ei.noSessions")}</AppText>}
           </SCard>
         </View>
       )) : null}
