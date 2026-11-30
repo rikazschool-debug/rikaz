@@ -6,17 +6,20 @@ import { StaffBtn as Button } from "../../../components/staff/StaffKit";
 import { useChoose } from "../../../components/ChoiceSheet";
 import { useLoad } from "../../../hooks/useLoad";
 import { orgSchools, supportSummary } from "../../../api/staff-ops";
-import { T } from "../../../theme/teacher";
+import { useTheme } from "../../../theme/ThemeProvider";
+import { useT } from "../../../i18n";
 import type { SupportTab } from "./sp-shared";
 
 const CARDS: [string, string, SupportTab, string][] = [
-  ["open", "المفتوحة", "manage", "open"], ["unassigned", "بلا مسؤول", "manage", "unassigned"], ["waiting", "بانتظار رد", "manage", "waiting"],
-  ["overdue", "المتأخرة", "manage", "overdue"], ["resolved", "المحلولة", "manage", "done"], ["mine_assigned", "المسندة إليّ", "assigned", "open"],
+  ["open", "sp.sum.open", "manage", "open"], ["unassigned", "sp.sum.unassigned", "manage", "unassigned"], ["waiting", "sp.sum.waiting", "manage", "waiting"],
+  ["overdue", "sp.sum.overdue", "manage", "overdue"], ["resolved", "sp.sum.resolved", "manage", "done"], ["mine_assigned", "sp.sum.mine", "assigned", "open"],
 ];
 
 export function SpSupportSummary({ role, orgId, schoolId, onPick }: {
   role: string; orgId: string | null; schoolId: string | null; onPick: (tab: SupportTab, st?: string) => void;
 }) {
+  const tr = useT();
+  const th = useTheme();
   const owner = role === "org_owner";
   const [school, setSchool] = useState("");
   const scopeSchool = owner ? school || null : schoolId;
@@ -28,18 +31,18 @@ export function SpSupportSummary({ role, orgId, schoolId, onPick }: {
   return (
     <View style={{ gap: 10 }}>
       {owner ? (
-        <Button variant="secondary" title={school ? String((branches.data ?? []).find((s) => s.id === school)?.name ?? "—") : "كل مدارس المجموعة"}
-          onPress={() => choose("المدرسة", ["كل مدارس المجموعة", ...(branches.data ?? []).map((s) => String(s.name))], (l) => {
+        <Button variant="secondary" title={school ? String((branches.data ?? []).find((s) => s.id === school)?.name ?? "—") : tr("sp.sum.allSchools")}
+          onPress={() => choose(tr("sp.sum.school"), [tr("sp.sum.allSchools"), ...(branches.data ?? []).map((s) => String(s.name))], (l) => {
             const s = (branches.data ?? []).find((x) => x.name === l);
             setSchool(s ? String(s.id) : "");
           })} />
       ) : null}
-      {q.error ? <Notice tone="error">تعذّر تحميل الملخص</Notice> : null}
-      {q.loading && !d ? <AppText color={T.text2} align="center">جارٍ التحميل…</AppText> : null}
+      {q.error ? <Notice tone="error">{tr("sp.sum.err")}</Notice> : null}
+      {q.loading && !d ? <AppText color={th.s.text2} align="center">{tr("common.loading")}</AppText> : null}
       {d ? (
         <View style={st.grid}>
           {CARDS.map(([k, l, tab, stt]) => (
-            <Button key={k} variant="secondary" title={`${d[k] ?? 0} — ${l}`} onPress={() => onPick(tab, stt)} />
+            <Button key={k} variant="secondary" title={`${d[k] ?? 0} — ${tr(l)}`} onPress={() => onPick(tab, stt)} />
           ))}
         </View>
       ) : null}
