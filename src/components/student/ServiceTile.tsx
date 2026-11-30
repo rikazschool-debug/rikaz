@@ -1,6 +1,7 @@
 import { tintPair } from "../../theme/palettes";
 import { useTheme, type Theme } from "../../theme/ThemeProvider";
 import React from "react";
+import { t as t0 } from "../../i18n";
 import { Pressable, StyleSheet, View } from "react-native";
 import type { LucideIcon } from "../../lib/icons";
 import { AppText } from "../ui";
@@ -13,7 +14,7 @@ export const ServiceTile: React.FC<{ icon: LucideIcon; label: string; hint: stri
   const reduced = useReducedMotion();
   const th0 = useTheme(); const tp = tintPair(th0.isDark, bg, fg);
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`${label}، ${hint}${badge ? `، ${badge}` : ""}`}
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`${label}${t0("common.sep")} ${hint}${badge ? `${t0("common.sep")} ${badge}` : ""}`}
       style={({ pressed }) => [st.tile, compact && st.tileC, { transform: [{ scale: pressScale(pressed, reduced) }] }]}>
       <View style={[st.well, compact && st.wellC, { backgroundColor: tp.bg }]}>
         <Icon size={26} color={tp.fg} strokeWidth={2} />

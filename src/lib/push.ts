@@ -8,6 +8,7 @@ import { Linking } from "react-native";
 import { registerPushToken, unregisterPushToken } from "../api/push";
 import { CONFIG } from "../config";
 import { isExpoPushToken, notificationTarget } from "./pushRules";
+import { t as tg } from "../i18n/pure";
 
 const TOKEN_KEY = "rikaz.pushToken";
 const CHANNEL_ID = "default";
@@ -26,7 +27,7 @@ function ensureHandler() {
 async function ensureChannel() {
   if (Platform.OS !== "android") return;
   await Notifications.setNotificationChannelAsync(CHANNEL_ID, {
-    name: "الإشعارات",
+    name: tg("common.notifications"),
     importance: Notifications.AndroidImportance.HIGH,
     vibrationPattern: [0, 250, 250, 250],
     lightColor: "#006560",

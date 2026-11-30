@@ -1,3 +1,5 @@
+import { lazyList, lazyRecord } from "../i18n/lazy";
+import { t as tg } from "../i18n/pure";
 /** قواعد عرض بيانات الطالب، منقولة من المنصة كما هي (بلا React) لتبقى الأرقام والتسميات متطابقة. */
 
 export type Slot = { day: number; period: string; sort: number; start: string | null; end: string | null; subject: string; teacher: string | null; room?: string | null };
@@ -13,16 +15,11 @@ export type ResultRow = {
 };
 
 export const ATT_STATUSES = ["present", "late", "excused", "absent", "in_school_absent", "pending_review"] as const;
-export const ATT_LABEL: Record<string, string> = {
-  present: "حاضر", late: "متأخر", excused: "غائب بعذر", absent: "غائب",
-  in_school_absent: "دخل المدرسة ولم يحضر الفصل", pending_review: "بانتظار تحقق المدرسة",
-};
-export const SUB_STATUS: Record<string, string> = {
-  none: "لم يسلّم", draft: "مسودة (لم ترسل)", submitted: "مسلّم", returned: "أعيد للاستكمال", resubmitted: "أعيد تسليمه", paper: "تسليم ورقي موثق",
-};
-export const ENTRY_STATUS: Record<string, string> = { missing: "لم تُرصد", score: "درجة", absent: "غائب", exempt: "معفى" };
-export const DAY_NAMES = ["الأحد", "الإثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
-export const MONTHS = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];
+export const ATT_LABEL: Record<string, string> = lazyRecord("att", ["present", "late", "excused", "absent", "in_school_absent", "pending_review"]);
+export const SUB_STATUS: Record<string, string> = lazyRecord("subStatus", ["none", "draft", "submitted", "returned", "resubmitted", "paper"]);
+export const ENTRY_STATUS: Record<string, string> = lazyRecord("entryStatus", ["missing", "score", "absent", "exempt"]);
+export const DAY_NAMES = lazyList((i) => `day.${i}`, 7);
+export const MONTHS = lazyList((i) => `month.${i + 1}`, 12);
 
 export const iso = (y: number, m: number, d: number) => `${y}-${String(m + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
 /** الجمعة والسبت عطلة؛ اليوم غير المرصود يبقى «لم يُرصد» ولا يُحسب غيابًا. */
@@ -56,7 +53,7 @@ export function scheduleDays(rows: Slot[]): number[] {
 }
 
 export type HwGroup = "due" | "late" | "returned" | "done" | "all";
-export const HW_GROUP_LABEL: Record<HwGroup, string> = { due: "المطلوب", late: "فات موعده", returned: "معاد", done: "المسلّم", all: "الكل" };
+export const HW_GROUP_LABEL: Record<HwGroup, string> = lazyRecord("hwGroup", ["due", "late", "returned", "done", "all"]);
 const pending = (r: HomeworkRow) => ["none", "draft"].includes(r.sub_status) && !r.removed && r.status !== "archived";
 /** نفس تقسيم المنصة: المطلوب/المتأخر حسب الموعد الفعلي (بعد التمديد). */
 export function groupHomework(rows: HomeworkRow[], now: number): Record<HwGroup, HomeworkRow[]> {

@@ -84,7 +84,7 @@ export const ListRow: React.FC<{ icon: LucideIcon; title: string; subtitle?: str
     onPress={onPress}
     disabled={!onPress}
     accessibilityRole={web ? "link" : "button"}
-    accessibilityLabel={subtitle ? `${title}، ${subtitle}` : title}
+    accessibilityLabel={subtitle ? `${title}${t("common.sep")} ${subtitle}` : title}
     accessibilityHint={web ? WEB_HINT : undefined}
     style={({ pressed }) => [styles.row, !first && styles.rowBorder, pressed && styles.pressed]}
   >

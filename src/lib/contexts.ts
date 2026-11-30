@@ -1,4 +1,6 @@
 import { AppContext, MembershipRow, Role, ROLE_LABELS, SchoolRow } from "../api/types";
+import { lazyList, lazyRecord } from "../i18n/lazy";
+import { t as tg } from "../i18n/pure";
 
 /**
  * يعرض الجوال العضويات المسموحة فقط، دون تصنيع صفات من صلاحية مالك المنصة.
@@ -20,7 +22,7 @@ export function buildContexts(
         orgId: m.org_id,
         orgName: m.organizations?.name ?? "",
         schoolId: m.school_id,
-        schoolName: m.schools?.name ?? (m.school_id ? "" : "الإدارة المركزية"),
+        schoolName: m.schools?.name ?? (m.school_id ? "" : tg("ops.centralShort")),
         departmentId: m.department_id,
         title: titles[m.id],
       });
@@ -62,11 +64,7 @@ export type AccountKind = "staff" | "guardian" | "student";
 export function accountKind(role: Role): AccountKind {
   return role === "guardian" ? "guardian" : role === "student" ? "student" : "staff";
 }
-export const ACCOUNT_KIND_LABEL: Record<AccountKind, string> = {
-  staff: "الكادر التعليمي",
-  guardian: "ولي الأمر",
-  student: "حساب الطالب",
-};
+export const ACCOUNT_KIND_LABEL: Record<AccountKind, string> = lazyRecord("accountKind", ["staff", "guardian", "student"]);
 
 export function contextLabel(c: AppContext): string {
   return c.title ?? ROLE_LABELS[c.role];

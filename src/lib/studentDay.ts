@@ -2,6 +2,7 @@
 import type { HomeworkRow, Slot } from "./studentData";
 import { localeOf, translate } from "../i18n/core";
 import "../i18n/dict";
+import { t as tg } from "../i18n/pure";
 
 /** "07:15:00" → 435 دقيقة؛ القيمة الفارغة أو غير الصالحة → null */
 export function toMinutes(t: string | null | undefined): number | null {
@@ -81,11 +82,11 @@ export function dueInDays(due: string, now: number): number {
 
 export function dueLabel(due: string, now: number): { label: string; tone: "accent" | "muted" | "danger" } {
   const d = dueInDays(due, now);
-  if (new Date(due).getTime() < now) return { label: "فات موعده", tone: "danger" };
-  if (d <= 0) return { label: "اليوم", tone: "accent" };
-  if (d === 1) return { label: "غدًا", tone: "accent" };
-  if (d === 2) return { label: "بعد يومين", tone: "muted" };
-  return { label: d <= 10 ? `بعد ${d} أيام` : `بعد ${d} يومًا`, tone: "muted" };
+  if (new Date(due).getTime() < now) return { label: tg("due.overdue"), tone: "danger" };
+  if (d <= 0) return { label: tg("common.today"), tone: "accent" };
+  if (d === 1) return { label: tg("due.tomorrow"), tone: "accent" };
+  if (d === 2) return { label: tg("due.in2"), tone: "muted" };
+  return { label: tg(d <= 10 ? "due.inFew" : "due.inMany", { n: d }), tone: "muted" };
 }
 
 /** واجبات واختبارات لم تُسلّم بعد، الأقرب موعدًا أولًا. */
@@ -113,8 +114,8 @@ export function shortWhen(at: string, now: number = Date.now()): string {
 
 /** عدد الخدمات بصيغة عربية صحيحة. */
 export function servicesLabel(n: number): string {
-  if (n === 1) return "خدمة واحدة";
-  if (n === 2) return "خدمتان";
-  return n <= 10 ? `${n} خدمات` : `${n} خدمة`;
+  if (n === 1) return tg("svc.one");
+  if (n === 2) return tg("svc.two");
+  return tg(n <= 10 ? "svc.few" : "svc.many", { n });
 }
 
