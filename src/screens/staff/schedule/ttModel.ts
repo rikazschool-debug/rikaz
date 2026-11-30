@@ -1,3 +1,5 @@
+import { tr } from "../../../i18n/tr";
+import { lazy } from "../../../i18n/lazyobj";
 /** Shared types + pure rule helpers for the timetable engine (browser worker, preview and tests).
  *  The server (_tt_slot_problem / tt_validate) is the authority; these mirror it so previews match. */
 
@@ -17,8 +19,8 @@ export type TTInput = {
   unavailability: TTUnav[]; busy: TTBusy[]; slots: TTSlot[];
 };
 
-export const DAYS_AR = ["الأحد", "الإثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
-export const UNAV_KIND: Record<TTUnav["kind"], string> = { day: "يوم كامل", period: "حصة محددة", first: "أول حصة", last: "آخر حصة", last2: "آخر حصتين" };
+export const DAYS_AR = lazy(() => ([tr("wp5.ttModel.1"), tr("wp5.ttModel.2"), tr("wp5.ttModel.3"), tr("wp5.ttModel.4"), tr("wp5.ttModel.5"), tr("wp5.ttModel.6"), tr("wp5.ttModel.7")]));
+export const UNAV_KIND: Record<TTUnav["kind"], string> = lazy(() => ({ day: tr("wp5.ttModel.8"), period: tr("wp5.ttModel.9"), first: tr("wp5.ttModel.10"), last: tr("wp5.ttModel.11"), last2: tr("wp5.ttModel.12") }));
 
 export class Model {
   readonly days: number[];
@@ -47,7 +49,7 @@ export class Model {
       if (hard !== u.hard) continue;
       const hit = u.kind === "day" || (u.kind === "period" && u.period_id === period) || (u.kind === "first" && n > 0 && les[0] === period)
         || (u.kind === "last" && n > 0 && les[n - 1] === period) || (u.kind === "last2" && n > 0 && (les[n - 1] === period || (n > 1 && les[n - 2] === period)));
-      if (hit) return (u.kind === "day" ? `لا يدرّس يوم ${DAYS_AR[day]}` : UNAV_KIND[u.kind] === "حصة محددة" ? "غير متاح في هذه الحصة" : `لا يدرّس ${UNAV_KIND[u.kind]}`) + (u.reason ? ` (${u.reason})` : "");
+      if (hit) return (u.kind === "day" ? tr("wp5.ttModel.13", { v0: DAYS_AR[day] }) : UNAV_KIND[u.kind] === "حصة محددة" ? tr("wp5.ttModel.14") : tr("wp5.ttModel.15", { v0: UNAV_KIND[u.kind] })) + (u.reason ? ` (${u.reason})` : "");
     }
     return null;
   }
@@ -74,30 +76,30 @@ export function verify(input: TTInput, slots: TTSlot[]): string[] {
     const push = () => { const l = byDay.get(s.day); l ? l.push(s) : byDay.set(s.day, [s]); };
     const c = m.course.get(s.course_id), t = m.teacher.get(s.teacher_id), p = m.period.get(s.period_id);
     const w = p ? m.label(s.day, s.period_id) : "?";
-    if (!c) return void out.push(`مقرر غير معروف (${w})`);
-    if (!p || p.kind !== "lesson") return void out.push(`ليست حصة تعليمية (${w})`);
-    if (!m.days.includes(s.day) || !(m.dayLessons.get(s.day) ?? []).includes(s.period_id)) out.push(`${p.name} لا تُعقد يوم ${DAYS_AR[s.day]}`);
-    if (!t || t.status !== "active") out.push(`معلم غير نشط (${w})`);
-    if (c.teacher_id !== s.teacher_id) out.push(`${c.subject} — ${c.section}: المعلم ليس المكلف الساري (${w})`);
+    if (!c) return void out.push(tr("wp5.ttModel.16", { w }));
+    if (!p || p.kind !== "lesson") return void out.push(tr("wp5.ttModel.17", { w }));
+    if (!m.days.includes(s.day) || !(m.dayLessons.get(s.day) ?? []).includes(s.period_id)) out.push(tr("wp5.ttModel.18", { name: p.name, v1: DAYS_AR[s.day] }));
+    if (!t || t.status !== "active") out.push(tr("wp5.ttModel.19", { w }));
+    if (c.teacher_id !== s.teacher_id) out.push(tr("wp5.ttModel.20", { subject: c.subject, section: c.section, w }));
     const hit = m.unavHit(s.teacher_id, s.day, s.period_id, true);
     if (hit) out.push(`${t?.name}: ${hit} (${w})`);
-    if (m.busyHit(s.teacher_id, s.day, s.period_id)) out.push(`${t?.name}: حصة في فرع آخر (${w})`);
-    if (c.room_kind && (!s.room_id || rooms.get(s.room_id)?.kind !== c.room_kind)) out.push(`${c.subject} — ${c.section}: يتطلب قاعة «${c.room_kind}» (${w})`);
+    if (m.busyHit(s.teacher_id, s.day, s.period_id)) out.push(tr("wp5.ttModel.21", { name: (t?.name) ?? "", w }));
+    if (c.room_kind && (!s.room_id || rooms.get(s.room_id)?.kind !== c.room_kind)) out.push(tr("wp5.ttModel.22", { subject: c.subject, section: c.section, room_kind: c.room_kind, w }));
     const prev = byDay.get(s.day) ?? [];
     for (const o of prev) {
       if (!m.overlaps(o.period_id, s.period_id)) continue;
       const oc = m.course.get(o.course_id);
-      if (o.teacher_id === s.teacher_id) out.push(`تعارض المعلم ${t?.name} (${w})`);
-      if (oc && oc.section_id === c.section_id) out.push(`تعارض الشعبة ${c.section} (${w})`);
-      if (s.room_id && o.room_id === s.room_id) out.push(`تعارض القاعة (${w})`);
+      if (o.teacher_id === s.teacher_id) out.push(tr("wp5.ttModel.23", { name: (t?.name) ?? "", w }));
+      if (oc && oc.section_id === c.section_id) out.push(tr("wp5.ttModel.24", { section: c.section, w }));
+      if (s.room_id && o.room_id === s.room_id) out.push(tr("wp5.ttModel.25", { w }));
     }
     push();
   });
   const by = <K,>(f: (s: TTSlot) => K) => { const r = new Map<K, number>(); for (const s of slots) r.set(f(s), (r.get(f(s)) ?? 0) + 1); return r; };
-  for (const [cid, n] of by((s) => s.course_id)) { const c = m.course.get(cid); if (c && n > c.weekly) out.push(`${c.subject} — ${c.section}: ${n} حصة أكثر من المطلوب ${c.weekly}`); }
-  for (const [k, n] of by((s) => `${s.course_id}|${s.day}`)) { const [cid, d] = k.split("|"); const c = m.course.get(cid!); if (c?.daily_max != null && n > c.daily_max) out.push(`${c.subject} — ${c.section}: ${n} حصة يوم ${DAYS_AR[Number(d)]} (الحد ${c.daily_max})`); }
-  for (const [tid, n] of by((s) => s.teacher_id)) { const t = m.teacher.get(tid); if (t?.weekly_max != null && n > t.weekly_max) out.push(`${t.name}: ${n} حصة تتجاوز النصاب ${t.weekly_max}`); }
-  for (const [k, n] of by((s) => `${s.teacher_id}|${s.day}`)) { const [tid, d] = k.split("|"); const t = m.teacher.get(tid!); if (t?.daily_max != null && n > t.daily_max) out.push(`${t.name}: ${n} حصة يوم ${DAYS_AR[Number(d)]} (الحد ${t.daily_max})`); }
+  for (const [cid, n] of by((s) => s.course_id)) { const c = m.course.get(cid); if (c && n > c.weekly) out.push(tr("wp5.ttModel.26", { subject: c.subject, section: c.section, n, weekly: c.weekly })); }
+  for (const [k, n] of by((s) => `${s.course_id}|${s.day}`)) { const [cid, d] = k.split("|"); const c = m.course.get(cid!); if (c?.daily_max != null && n > c.daily_max) out.push(tr("wp5.ttModel.27", { subject: c.subject, section: c.section, n, v3: DAYS_AR[Number(d)], daily_max: c.daily_max })); }
+  for (const [tid, n] of by((s) => s.teacher_id)) { const t = m.teacher.get(tid); if (t?.weekly_max != null && n > t.weekly_max) out.push(tr("wp5.ttModel.28", { name: t.name, n, weekly_max: t.weekly_max })); }
+  for (const [k, n] of by((s) => `${s.teacher_id}|${s.day}`)) { const [tid, d] = k.split("|"); const t = m.teacher.get(tid!); if (t?.daily_max != null && n > t.daily_max) out.push(tr("wp5.ttModel.29", { name: t.name, n, v2: DAYS_AR[Number(d)], daily_max: t.daily_max })); }
   return [...new Set(out)];
 }
 
@@ -118,39 +120,39 @@ export function readiness(input: TTInput, mode: "fill" | "redistribute"): ReadyI
   const m = new Model(input);
   const out: ReadyIssue[] = [];
   const lessons = m.input.periods.filter((p) => p.kind === "lesson");
-  if (!lessons.length) out.push({ level: "block", text: "لا توجد حصص تعليمية في اليوم الدراسي" });
+  if (!lessons.length) out.push({ level: "block", text: tr("wp5.ttModel.30") });
   const kept = input.slots.filter((s) => mode === "fill" || s.pinned);
   const keptBad = verify(input, kept);
-  for (const k of keptBad) out.push({ level: "block", text: `حصة ${mode === "fill" ? "موجودة" : "مثبتة"} مخالفة: ${k}` });
+  for (const k of keptBad) out.push({ level: "block", text: tr("wp5.ttModel.33", { v0: mode === "fill" ? tr("wp5.ttModel.31") : tr("wp5.ttModel.32"), k }) });
   const weekSlots = m.days.reduce((a, d) => a + (m.dayLessons.get(d)?.length ?? 0), 0);
   const need = new Map<string, number>();
   for (const c of input.courses) {
-    if (!c.teacher_id) { out.push({ level: "warn", text: `${c.subject} — ${c.section}: لا يوجد تكليف معتمد ساري؛ لن يُوزَّع` }); continue; }
-    if (c.teacher_count > 1) out.push({ level: "warn", text: `${c.subject} — ${c.section}: أكثر من معلم مكلف؛ يُستخدم ${m.teacher.get(c.teacher_id)?.name}` });
-    if (c.needs_double && c.weekly < 2) out.push({ level: "warn", text: `${c.subject} — ${c.section}: الحصة المزدوجة تتطلب حصتين أسبوعيًا على الأقل` });
+    if (!c.teacher_id) { out.push({ level: "warn", text: tr("wp5.ttModel.34", { subject: c.subject, section: c.section }) }); continue; }
+    if (c.teacher_count > 1) out.push({ level: "warn", text: tr("wp5.ttModel.35", { subject: c.subject, section: c.section, name: (m.teacher.get(c.teacher_id)?.name) ?? "" }) });
+    if (c.needs_double && c.weekly < 2) out.push({ level: "warn", text: tr("wp5.ttModel.36", { subject: c.subject, section: c.section }) });
     need.set(c.teacher_id, (need.get(c.teacher_id) ?? 0) + c.weekly);
     if (c.room_kind) {
       const rs = input.rooms.filter((r) => r.kind === c.room_kind);
-      if (!rs.length) out.push({ level: "block", text: `${c.subject} — ${c.section}: لا توجد قاعة من نوع «${c.room_kind}»` });
+      if (!rs.length) out.push({ level: "block", text: tr("wp5.ttModel.37", { subject: c.subject, section: c.section, room_kind: c.room_kind }) });
     }
   }
   for (const [tid, n] of need) {
     const t = m.teacher.get(tid);
     if (!t) continue;
-    if (t.weekly_max == null || t.daily_max == null) { out.push({ level: "block", text: `${t.name}: النصاب الأسبوعي أو اليومي غير محدد` }); continue; }
-    if (n > t.weekly_max) out.push({ level: "block", text: `${t.name}: حصص مقرراته ${n} تتجاوز نصابه ${t.weekly_max}` });
+    if (t.weekly_max == null || t.daily_max == null) { out.push({ level: "block", text: tr("wp5.ttModel.38", { name: t.name }) }); continue; }
+    if (n > t.weekly_max) out.push({ level: "block", text: tr("wp5.ttModel.39", { name: t.name, n, weekly_max: t.weekly_max }) });
     let free = 0;
     for (const d of m.days) {
       const ok = (m.dayLessons.get(d) ?? []).filter((p) => !m.unavHit(tid, d, p, true) && !m.busyHit(tid, d, p)).length;
       free += Math.min(ok, t.daily_max);
     }
-    if (n > free) out.push({ level: "block", text: `${t.name}: يحتاج ${n} حصة والمتاح له حسب التوافر والحد اليومي ${free} فقط` });
+    if (n > free) out.push({ level: "block", text: tr("wp5.ttModel.40", { name: t.name, n, free }) });
   }
   const bySec = new Map<string, { name: string; n: number }>();
   for (const c of input.courses) if (c.teacher_id) { const x = bySec.get(c.section_id) ?? { name: c.section, n: 0 }; x.n += c.weekly; bySec.set(c.section_id, x); }
-  for (const [, x] of bySec) if (x.n > weekSlots) out.push({ level: "block", text: `شعبة ${x.name}: تحتاج ${x.n} حصة وأسبوعها ${weekSlots} حصة فقط` });
+  for (const [, x] of bySec) if (x.n > weekSlots) out.push({ level: "block", text: tr("wp5.ttModel.41", { name: x.name, n: x.n, weekSlots }) });
   const byKind = new Map<string, number>();
   for (const c of input.courses) if (c.teacher_id && c.room_kind) byKind.set(c.room_kind, (byKind.get(c.room_kind) ?? 0) + c.weekly);
-  for (const [k, n] of byKind) { const r = input.rooms.filter((x) => x.kind === k).length; if (r && n > r * weekSlots) out.push({ level: "block", text: `قاعات «${k}»: مطلوب ${n} حصة والسعة ${r * weekSlots}` }); }
+  for (const [k, n] of byKind) { const r = input.rooms.filter((x) => x.kind === k).length; if (r && n > r * weekSlots) out.push({ level: "block", text: tr("wp5.ttModel.42", { k, n, v2: r * weekSlots }) }); }
   return out;
 }

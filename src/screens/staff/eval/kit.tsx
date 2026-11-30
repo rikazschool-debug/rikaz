@@ -8,6 +8,8 @@ import { AppText } from "../../../components/ui";
 import { T } from "../../../theme/teacher";
 import type { FormItem } from "../../../api/staff-eval";
 
+import { tr } from "../../../i18n/tr";
+import { lazy } from "../../../i18n/lazyobj";
 /** عزل الأرقام والتواريخ داخل نص عربي. */
 export const ltr = (s: string | number | null | undefined) => `\u2066${s ?? ""}\u2069`;
 export const fmt = (n: unknown) => (n == null ? "—" : Number(n).toFixed(2));
@@ -17,7 +19,7 @@ export const thisMonth = () => new Date(Date.now() + 3 * 3600e3).toISOString().s
 export const todayRiyadh = () => new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10);
 const tone = (p: number | null) => (p == null ? T.muted : p >= 80 ? "#16A34A" : p >= 60 ? T.primary : T.amber);
 
-export const STAR_LABELS = ["ضعيف جدًا", "ضعيف", "متوسط", "جيد", "ممتاز"];
+export const STAR_LABELS = lazy(() => ([tr("wp5.eval-kit.1"), tr("wp5.eval-kit.2"), tr("wp5.eval-kit.3"), tr("wp5.eval-kit.4"), tr("wp5.eval-kit.5")]));
 
 /** مجموع موزون للبنود المجابة 1-5 (يطابق public._ev_score). */
 export function scoreOf(items: FormItem[], answers: Record<string, number | "na">) {
@@ -37,7 +39,7 @@ export const StarPicker: React.FC<{ value: number | "na" | undefined; onChange: 
             <Star size={28} color={s <= cur ? "#F59E0B" : "#CBD5E1"} fill={s <= cur ? "#F59E0B" : "transparent"} />
           </Pressable>
         ))}
-        <AppText color={T.text2} style={{ fontSize: 12.5, marginStart: 6 }}>{cur ? STAR_LABELS[cur - 1] : value === "na" ? (naLabel ?? "غير منطبق") : "لم يُقيَّم"}</AppText>
+        <AppText color={T.text2} style={{ fontSize: 12.5, marginStart: 6 }}>{cur ? STAR_LABELS[cur - 1] : value === "na" ? (naLabel ?? tr("wp5.eval-kit.6")) : tr("wp5.eval-kit.7")}</AppText>
       </View>
       {naLabel ? (
         <Pressable disabled={disabled} accessibilityRole="button" accessibilityState={{ selected: value === "na" }} onPress={() => onChange(value === "na" ? undefined : "na")} style={[st.na, value === "na" && st.naOn]}>

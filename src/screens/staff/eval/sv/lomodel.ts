@@ -1,13 +1,15 @@
+import { tr } from "../../../../i18n/tr";
+import { lazy } from "../../../../i18n/lazyobj";
 // نسخ حرفي من src/components/supervision/lo-model.ts (الويب).
 // Stage 5 «نواتج التعلم» — client model. The server (sv5_*) decides scope, checks every row and computes all numbers;
 // this file only maps spreadsheet columns, labels values and keeps «لا توجد بيانات» / «صفر» / «لم يُقس» distinct.
 export type LoView = "measures" | "compare" | "mastery" | "actions";
-export const LO_VIEWS: Record<LoView, string> = { measures: "المقاييس والنتائج", compare: "المقارنة بين قياسين", mastery: "مستويات الإتقان", actions: "إجراءات التحسين" };
-export const LO_KIND: Record<string, string> = { school: "اختبار مدرسي", diagnostic: "تشخيصي", formative: "تكويني", final: "ختامي", nafes: "نافس", qudrat: "القدرات", tahsili: "التحصيلي" };
+export const LO_VIEWS: Record<LoView, string> = lazy(() => ({ measures: tr("wp5.lomodel.1"), compare: tr("wp5.lomodel.2"), mastery: tr("wp5.lomodel.3"), actions: tr("wp5.lomodel.4") }));
+export const LO_KIND: Record<string, string> = lazy(() => ({ school: tr("wp5.lomodel.5"), diagnostic: tr("wp5.lomodel.6"), formative: tr("wp5.lomodel.7"), final: tr("wp5.lomodel.8"), nafes: tr("wp5.lomodel.9"), qudrat: tr("wp5.lomodel.10"), tahsili: tr("wp5.lomodel.11") }));
 export const STANDARD_KINDS = ["nafes", "qudrat", "tahsili"];
-export const ORIGIN: Record<string, string> = { system: "اختبار في ركاز (الدرجات المنشورة)", external: "نتائج مدخلة/مستوردة من ملف موثق" };
-export const ACTION: Record<string, string> = { insert: "سيُضاف", replace: "سيُستبدل (يُحفظ السابق في السجل)", keep: "موجود مسبقًا — يبقى كما هو", skip: "بلا نتيجة — يبقى «لم يُقس»", reject: "مرفوض" };
-export const RES_STATUS: Record<string, string> = { present: "حاضر", absent: "غائب", exempt: "معفى", missing: "لا نتيجة" };
+export const ORIGIN: Record<string, string> = lazy(() => ({ system: tr("wp5.lomodel.12"), external: tr("wp5.lomodel.13") }));
+export const ACTION: Record<string, string> = lazy(() => ({ insert: tr("wp5.lomodel.14"), replace: tr("wp5.lomodel.15"), keep: tr("wp5.lomodel.16"), skip: tr("wp5.lomodel.17"), reject: tr("wp5.lomodel.18") }));
+export const RES_STATUS: Record<string, string> = lazy(() => ({ present: tr("wp5.lomodel.19"), absent: tr("wp5.lomodel.20"), exempt: tr("wp5.lomodel.21"), missing: tr("wp5.lomodel.22") }));
 
 export type Counts = { targeted: number; present: number; absent: number; exempt: number; missing: number };
 export type Measure = { id: string; school_id: string; school: string; origin: "system" | "external"; kind: string; homework_id: string | null; title: string; source_note: string; measured_on: string;
@@ -33,7 +35,7 @@ export type Preview = { fp: string; rows: PreviewRow[]; summary: { total: number
 
 /** Column roles. Names are only a check: a student is matched by national ID and/or C-Smart number. */
 export type Field = "skip" | "national_id" | "csmart_no" | "name" | "score" | "status" | `item:${string}`;
-export const FIELD_LABEL: Record<string, string> = { skip: "تجاهل العمود", national_id: "رقم الهوية", csmart_no: "رقم سي سمارت", name: "الاسم (للتحقق فقط)", score: "الدرجة", status: "الحالة (حاضر/غائب/معفى)" };
+export const FIELD_LABEL: Record<string, string> = lazy(() => ({ skip: tr("wp5.lomodel.23"), national_id: tr("wp5.lomodel.24"), csmart_no: tr("wp5.lomodel.25"), name: tr("wp5.lomodel.26"), score: tr("wp5.lomodel.27"), status: tr("wp5.lomodel.28") }));
 const norm = (s: string) => s.replace(/[\s_\-ـ]/g, "").replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").toLowerCase();
 export function guessField(header: string, itemCodes: string[]): Field {
   const h = norm(String(header ?? "")); if (!h) return "skip";
@@ -62,14 +64,14 @@ export function buildRows(data: unknown[][], headerIdx: number, map: Field[]): I
 /** A column map is usable only with an identity column and a score or status column, each used once. */
 export function mapProblems(map: Field[]): string[] {
   const p: string[] = []; const used = map.filter((f) => f !== "skip");
-  if (!used.includes("national_id") && !used.includes("csmart_no")) p.push("حدد عمود رقم الهوية أو رقم سي سمارت؛ لا يُطابق الطالب بالاسم وحده");
-  if (!used.includes("score") && !used.includes("status")) p.push("حدد عمود الدرجة أو الحالة");
-  if (new Set(used).size !== used.length) p.push("عمود واحد لكل حقل");
+  if (!used.includes("national_id") && !used.includes("csmart_no")) p.push(tr("wp5.lomodel.31"));
+  if (!used.includes("score") && !used.includes("status")) p.push(tr("wp5.lomodel.32"));
+  if (new Set(used).size !== used.length) p.push(tr("wp5.lomodel.33"));
   return p;
 }
 /** «لم يُقس» when nobody was measured, never a zero mean. */
-export const meanText = (a: Pick<Analysis, "present" | "mean" | "mean_pct" | "scale_max">) => (a.present === 0 || a.mean === null ? "لم يُقس" : `${a.mean} من ${a.scale_max} (${a.mean_pct}٪)`);
+export const meanText = (a: Pick<Analysis, "present" | "mean" | "mean_pct" | "scale_max">) => (a.present === 0 || a.mean === null ? tr("wp5.lomodel.34") : tr("wp5.lomodel.35", { mean: a.mean, scale_max: a.scale_max, mean_pct: (a.mean_pct) ?? "" }));
 /** Count cell: «لا توجد بيانات» when nothing is targeted, a real 0 otherwise. */
-export const countText = (n: number, targeted: number) => (targeted === 0 ? "لا توجد بيانات" : String(n));
-export const pctChangeText = (c: Compare) => (!c.comparable ? "غير قابل للمقارنة" : c.pct_change === null ? "لا يُحسب (المتوسط الأول صفر)" : `${c.pct_change > 0 ? "+" : ""}${c.pct_change}٪`);
-export const TEMPLATE_HEAD = ["رقم الهوية", "رقم سي سمارت", "الاسم", "الدرجة", "الحالة"];
+export const countText = (n: number, targeted: number) => (targeted === 0 ? tr("wp5.lomodel.36") : String(n));
+export const pctChangeText = (c: Compare) => (!c.comparable ? tr("wp5.lomodel.37") : c.pct_change === null ? tr("wp5.lomodel.38") : `${c.pct_change > 0 ? "+" : ""}${c.pct_change}٪`);
+export const TEMPLATE_HEAD = lazy(() => ([tr("wp5.lomodel.24"), tr("wp5.lomodel.25"), tr("wp5.lomodel.39"), tr("wp5.lomodel.27"), tr("wp5.lomodel.40")]));

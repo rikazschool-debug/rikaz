@@ -19,6 +19,7 @@ import { MultiPick, Pager, TagRow, Toggle, ltr } from "./kit";
 import { PersonCardSheet } from "./PersonCardSheet";
 import { GuardianLinksSheet, LinkAddSheet, PlaceSheet, StudentEditSheet } from "./StudentSheets";
 
+import { tr } from "../../../i18n/tr";
 export const StaffStudents: React.FC<{ onBack: () => void }> = ({ onBack }) => {
   const { perms, active } = useAuth();
   const acc = usePeopleAccess("students");
@@ -74,31 +75,31 @@ export const StaffStudents: React.FC<{ onBack: () => void }> = ({ onBack }) => {
   };
   const isSel = (id: string) => selAll || sel.has(id);
   const toggle = (id: string) => { if (selAll) { setSelAll(false); setSel(new Set(rows.map((r) => r["id"]).filter((x) => x !== id))); return; } setSel((x) => { const n = new Set(x); if (n.has(id)) n.delete(id); else n.add(id); return n; }); };
-  const subtitle = useMemo(() => "ملف الطالب، ربط ولي الأمر، والتسكين في الشعبة. لا يلزم أن يكون للطالب حساب دخول.", []);
+  const subtitle = useMemo(() => tr("wp5.StaffStudents.1"), []);
 
-  if (acc.loading) return <SSubPage title="الطلاب والتسكين" subtitle={subtitle} onBack={onBack}><StaffList loading error={false} rows={[]} emptyTitle="" onRetry={() => undefined} render={() => null} /></SSubPage>;
-  if (!active || !acc.allowed) return <SSubPage title="الطلاب والتسكين" onBack={onBack}><Notice tone="warning">لا تملك صلاحية الاطلاع على هذا القسم.</Notice></SSubPage>;
+  if (acc.loading) return <SSubPage title={tr("wp5.StaffStudents.2")} subtitle={subtitle} onBack={onBack}><StaffList loading error={false} rows={[]} emptyTitle="" onRetry={() => undefined} render={() => null} /></SSubPage>;
+  if (!active || !acc.allowed) return <SSubPage title={tr("wp5.StaffStudents.2")} onBack={onBack}><Notice tone="warning">{tr("wp5.StaffStudents.3")}</Notice></SSubPage>;
   if (matching) return <ContractMatch school={school} onClose={() => setMatching(false)} onDone={refresh} />;
   return (
-    <SSubPage title="الطلاب والتسكين" subtitle={subtitle} onBack={onBack} refreshing={list.loading} onRefresh={refresh}>
+    <SSubPage title={tr("wp5.StaffStudents.2")} subtitle={subtitle} onBack={onBack} refreshing={list.loading} onRefresh={refresh}>
       {node}
-      {!w ? <Notice tone="info">عرض فقط. التعديل والحذف وربط أولياء الأمور لمن يملك صلاحية «تعديل بيانات الأسرة».</Notice> : null}
-      <SSection title={`الطلاب (${total.data ?? "…"})`} end={ctCan.data === true ? <StaffBtn title="مطابقة العقود" variant="secondary" onPress={() => setMatching(true)} /> : undefined} />
-      <SSearch value={input} onChange={(v) => { setInput(v); reset(); }} placeholder="اسم الطالب أو رقم هويته" label="بحث في الطلاب" />
+      {!w ? <Notice tone="info">{tr("wp5.StaffStudents.4")}</Notice> : null}
+      <SSection title={tr("wp5.StaffStudents.5", { v0: total.data ?? "…" })} end={ctCan.data === true ? <StaffBtn title={tr("wp5.StaffStudents.6")} variant="secondary" onPress={() => setMatching(true)} /> : undefined} />
+      <SSearch value={input} onChange={(v) => { setInput(v); reset(); }} placeholder={tr("wp5.StaffStudents.7")} label={tr("wp5.StaffStudents.8")} />
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-        <MultiPick label="المرحلة" options={stages.data ?? []} value={f.stage} onChange={(v) => setFilter("stage", v)} />
-        <MultiPick label="الصف" options={grades.data ?? []} value={f.grade} onChange={(v) => setFilter("grade", v)} />
-        <MultiPick label="الشعبة" options={sections.data ?? []} value={f.section} onChange={(v) => setFilter("section", v)} />
-        <MultiPick label="نوع العقد" options={contracts.data?.length ? contracts.data : [{ value: "__none", label: "لا يوجد" }]} value={f.contract} onChange={(v) => setFilter("contract", v)} />
-        {showTags ? <MultiPick label="الوسوم" options={tools.kindTags.map((t) => ({ value: t.id, label: t.name + (t.active ? "" : " (معطل)") }))} value={tagF} onChange={(v) => { setTagF(v); reset(); }} empty="لا توجد وسوم بعد — أضفها من قسم «الوسوم»" /> : null}
+        <MultiPick label={tr("wp5.StaffStudents.9")} options={stages.data ?? []} value={f.stage} onChange={(v) => setFilter("stage", v)} />
+        <MultiPick label={tr("wp5.StaffStudents.10")} options={grades.data ?? []} value={f.grade} onChange={(v) => setFilter("grade", v)} />
+        <MultiPick label={tr("wp5.StaffStudents.11")} options={sections.data ?? []} value={f.section} onChange={(v) => setFilter("section", v)} />
+        <MultiPick label={tr("wp5.StaffStudents.12")} options={contracts.data?.length ? contracts.data : [{ value: "__none", label: tr("wp5.StaffStudents.13") }]} value={f.contract} onChange={(v) => setFilter("contract", v)} />
+        {showTags ? <MultiPick label={tr("wp5.StaffStudents.14")} options={tools.kindTags.map((t) => ({ value: t.id, label: t.name + (t.active ? "" : tr("wp5.StaffStudents.15")) }))} value={tagF} onChange={(v) => { setTagF(v); reset(); }} empty={tr("wp5.StaffStudents.16")} /> : null}
       </View>
-      {filtering ? <StaffActions><StaffBtn title="مسح الفلاتر" variant="ghost" onPress={() => { setInput(""); setF(emptyFilters); setTagF([]); reset(); }} /></StaffActions> : null}
+      {filtering ? <StaffActions><StaffBtn title={tr("wp5.StaffStudents.17")} variant="ghost" onPress={() => { setInput(""); setF(emptyFilters); setTagF([]); reset(); }} /></StaffActions> : null}
       {canSelect && (sel.size > 0 || selAll) && caps ? (
         <BulkBar kind="student" school={school} caps={caps} tags={tools.kindTags} canPlace={placeCan.data === true} count={sel.size} all={selAll} total={count} pageCount={rows.length}
           names={(id) => names.current.get(id)} onPage={() => { setSelAll(false); setSel((x) => new Set([...x, ...rows.map((r) => r["id"])])); }} onAll={() => setSelAll(true)}
           onClear={() => { setSel(new Set()); setSelAll(false); }} resolveIds={resolveIds} onDone={() => { reset(); refresh(); }} />
       ) : null}
-      <StaffList loading={list.loading || (tagF.length > 0 && tagIds.loading)} error={list.error} rows={rows} emptyTitle={filtering || (total.data ?? 0) > 0 ? "لا نتائج مطابقة" : "لا توجد سجلات"} onRetry={list.reload} render={(r) => {
+      <StaffList loading={list.loading || (tagF.length > 0 && tagIds.loading)} error={list.error} rows={rows} emptyTitle={filtering || (total.data ?? 0) > 0 ? tr("wp5.StaffStudents.18") : tr("wp5.StaffStudents.19")} onRetry={list.reload} render={(r) => {
         const e = (r["enrollments"] as Row[] | undefined)?.find((x) => x["status"] === "active");
         const kids = (r["student_guardians"] as Row[] | undefined)?.length ?? 0;
         const miss = studentReadiness(r);
@@ -107,20 +108,20 @@ export const StaffStudents: React.FC<{ onBack: () => void }> = ({ onBack }) => {
           <StaffRow key={r["id"]} icon={GraduationCap} tone="blue" title={r["display_name"] || r["full_name"]} onPress={showTags ? () => setOpenId(r["id"]) : undefined}
             lines={[
               r["display_name"] && r["display_name"] !== r["full_name"] ? r["full_name"] : null,
-              `الهوية: ${ltr(r["national_id"])} · C\u2011Smart ${ltr(r["csmart_no"])}`,
-              e ? `${e["sections"]?.grades?.name} / شعبة ${e["sections"]?.name}` : "غير مسكّن",
-              miss.length ? `ينقص: ${miss.join("، ")}` : "جاهز للدخول",
-              noContract ? "لا يوجد عقد" : `العقد: ${r["contract_year"] ?? "—"} · ${[r["contract_status"], r["contract_type"]].filter(Boolean).join(" · ") || "—"}`,
+              tr("wp5.StaffStudents.29", { v0: ltr(r["national_id"]), v1: ltr(r["csmart_no"]) }),
+              e ? tr("wp5.StaffStudents.30", { name: e["sections"]?.grades?.name, name2: e["sections"]?.name }) : tr("wp5.StaffStudents.31"),
+              miss.length ? tr("wp5.StaffStudents.33", { v0: miss.join(tr("wp5.StaffStudents.32")) }) : tr("wp5.StaffStudents.34"),
+              noContract ? tr("wp5.StaffStudents.35") : tr("wp5.StaffStudents.36", { v0: r["contract_year"] ?? "—", v1: [r["contract_status"], r["contract_type"]].filter(Boolean).join(" · ") || "—" }),
             ]}
-            chips={[{ label: `أولياء الأمور: ${kids}`, tone: kids ? "mint" : "danger" }, { label: studentPresence(r["status"]), tone: "muted" }, ...(miss.length ? [] : [{ label: "جاهز", tone: "mint" as const }])]}>
+            chips={[{ label: tr("wp5.StaffStudents.37", { kids }), tone: kids ? "mint" : "danger" }, { label: studentPresence(r["status"]), tone: "muted" }, ...(miss.length ? [] : [{ label: tr("wp5.StaffStudents.38"), tone: "mint" as const }])]}>
             {showTags ? <TagRow tags={tools.rowTags[r["id"]] ?? []} /> : null}
-            {canSelect ? <Toggle label="تحديد" on={isSel(r["id"])} onChange={() => toggle(r["id"])} /> : null}
+            {canSelect ? <Toggle label={tr("wp5.StaffStudents.20")} on={isSel(r["id"])} onChange={() => toggle(r["id"])} /> : null}
             <StaffActions>
-              <StaffBtn title="ولي الأمر والحساب" variant="secondary" onPress={() => setViewing(r)} />
-              {placeCan.data ? <StaffBtn title="تسكين" variant="secondary" onPress={() => setPlacing(r)} /> : null}
-              {w ? <StaffBtn title="أولياء الأمر المرتبطون" variant="secondary" onPress={() => setLinking(r)} /> : null}
-              {w ? <StaffBtn title="تعديل" variant="secondary" onPress={() => setEditing(r)} /> : null}
-              {w ? <StaffBtn title="حذف" variant="ghost" disabled={busy} onPress={async () => { if (await ask.confirm("تأكيد الحذف؟", "لن يُحذف السجل إن كان مرتبطًا بسجلات أخرى.", "حذف")) await run(() => deleteRecord("students", r["id"]), "تم الحذف", refresh); }} /> : null}
+              <StaffBtn title={tr("wp5.StaffStudents.21")} variant="secondary" onPress={() => setViewing(r)} />
+              {placeCan.data ? <StaffBtn title={tr("wp5.StaffStudents.22")} variant="secondary" onPress={() => setPlacing(r)} /> : null}
+              {w ? <StaffBtn title={tr("wp5.StaffStudents.23")} variant="secondary" onPress={() => setLinking(r)} /> : null}
+              {w ? <StaffBtn title={tr("wp5.StaffStudents.24")} variant="secondary" onPress={() => setEditing(r)} /> : null}
+              {w ? <StaffBtn title={tr("wp5.StaffStudents.25")} variant="ghost" disabled={busy} onPress={async () => { if (await ask.confirm(tr("wp5.StaffStudents.26"), tr("wp5.StaffStudents.27"), tr("wp5.StaffStudents.25"))) await run(() => deleteRecord("students", r["id"]), tr("wp5.StaffStudents.28"), refresh); }} /> : null}
             </StaffActions>
           </StaffRow>
         );

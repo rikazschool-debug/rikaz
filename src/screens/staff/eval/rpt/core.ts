@@ -1,6 +1,7 @@
 // منشئ التقارير: دوال مشتركة. مصدر الويب: src/components/reports/core.ts + src/lib/report-builder.ts (القراءة عبر الجداول وRPC نفسها؛ الخادم/RLS هو الحكم).
 import { supabase } from "../../../../api/client";
 
+import { tr } from "../../../../i18n/tr";
 export type Cell = string | number | null | undefined;
 export type ReportTable = { headers: string[]; rows: Cell[][] };
 export type Row = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -14,13 +15,13 @@ export function groupCount<T>(rows: T[], labels: string[], key: (r: T) => string
   const m = new Map<string, { k: string[]; n: number }>();
   for (const r of rows) { const k = key(r).map((x) => x || "—"); const id = k.join("\u0001"); const cur = m.get(id); if (cur) cur.n++; else m.set(id, { k, n: 1 }); }
   const out = [...m.values()].sort((a, b) => a.k.join(" ").localeCompare(b.k.join(" "), "ar"));
-  const total: Cell[] = ["الإجمالي", ...labels.slice(1).map(() => ""), rows.length];
-  return { headers: [...labels, "العدد"], rows: [...out.map((x) => [...x.k, x.n]), ...(out.length ? [total] : [])] };
+  const total: Cell[] = [tr("wp5.rpt-core.1"), ...labels.slice(1).map(() => ""), rows.length];
+  return { headers: [...labels, tr("wp5.rpt-core.2")], rows: [...out.map((x) => [...x.k, x.n]), ...(out.length ? [total] : [])] };
 }
 export function periodBounds(from: string, to: string): { from: string | null; to: string | null; error?: string } {
   const ok = (d: string) => /^\d{4}-\d{2}-\d{2}$/.test(d);
   const f = from && ok(from) ? from : null; const t = to && ok(to) ? to : null;
-  if (f && t && f > t) return { from: f, to: t, error: "تاريخ البداية بعد تاريخ النهاية" };
+  if (f && t && f > t) return { from: f, to: t, error: tr("wp5.rpt-core.3") };
   return { from: f, to: t };
 }
 export function overlaps(start: string | null | undefined, end: string | null | undefined, from: string | null, to: string | null) {
@@ -28,7 +29,7 @@ export function overlaps(start: string | null | undefined, end: string | null | 
   if (from && end && end.slice(0, 10) < from) return false;
   return true;
 }
-export const periodLabel = (from: string | null, to: string | null) => (!from && !to ? "كل الفترات" : `الفترة: ${from ?? "البداية"} إلى ${to ?? "اليوم"}`);
+export const periodLabel = (from: string | null, to: string | null) => (!from && !to ? tr("wp5.rpt-core.4") : tr("wp5.rpt-core.7", { v0: from ?? tr("wp5.rpt-core.5"), v1: to ?? tr("wp5.rpt-core.6") }));
 
 export const d10 = (v: unknown) => (typeof v === "string" ? v.slice(0, 10) : "");
 export const rday = (v: unknown) => {

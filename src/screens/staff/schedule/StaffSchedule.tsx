@@ -8,7 +8,9 @@ import { SubsTab } from "./Subs";
 import { SettingsTab } from "./Settings";
 import { TimetableTab } from "./Timetable";
 
-const LABEL: Record<ScheduleTab, string> = { timetable: "الجدول", subs: "البدلاء", settings: "الإعدادات" };
+import { tr } from "../../../i18n/tr";
+import { lazy } from "../../../i18n/lazyobj";
+const LABEL: Record<ScheduleTab, string> = lazy(() => ({ timetable: tr("wp5.StaffSchedule.1"), subs: tr("wp5.StaffSchedule.2"), settings: tr("wp5.StaffSchedule.3") }));
 
 /**
  * الجدول المدرسي (للكادر الإداري) = schedule.tsx + substitutions.tsx + school-day.tsx في الويب (الأخيران يحوّلان إلى تبويبي «البدلاء» و«الإعدادات»).
@@ -27,7 +29,7 @@ export const StaffSchedule: React.FC<{ onBack: () => void; initialTab?: Schedule
   const cur = tabs.includes(tab) ? tab : "timetable";
   return (
     <SSubPage title={scheduleTitle(role, cap.perms)} onBack={onBack}>
-      {tabs.length > 1 ? <SPillTabs items={tabs.map((k) => ({ key: k, label: LABEL[k] }))} value={cur} onChange={setTab} label="أقسام الجدول" /> : null}
+      {tabs.length > 1 ? <SPillTabs items={tabs.map((k) => ({ key: k, label: LABEL[k] }))} value={cur} onChange={setTab} label={tr("wp5.StaffSchedule.4")} /> : null}
       <View style={{ gap: 12 }}>
         {cur === "subs" ? <SubsTab school={school} /> : cur === "settings" ? <SettingsTab school={school} role={role} perms={cap.perms} /> : (
           <TimetableTab school={school} role={role} userId={session?.user.id ?? ""} departmentId={active?.departmentId ?? null} perms={cap.perms} />

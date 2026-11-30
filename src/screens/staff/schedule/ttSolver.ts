@@ -5,6 +5,7 @@
  *  Soft preferences only rank positions. Kept slots (all in "fill", pinned in "redistribute") never move. */
 import { DAYS_AR, Model, hasDouble, type TTCourse, type TTInput, type TTSlot } from "./ttModel";
 
+import { tr } from "../../../i18n/tr";
 export type Weights = { spread: number; dayPrefs: number; soft: number; gaps: number; balance: number };
 export type SolveOptions = { mode: "fill" | "redistribute"; timeLimitMs?: number; seed?: number; weights?: Partial<Weights>; onProgress?: (p: { placed: number; total: number; nodes: number }) => void };
 const DEF_W: Weights = { spread: 6, dayPrefs: 3, soft: 8, gaps: 2, balance: 1 };
@@ -61,10 +62,10 @@ export function solve(input: TTInput, opt: SolveOptions): SolveResult {
   const units: Unit[] = [];
   const skipped = new Map<string, string>();
   for (const c of input.courses) {
-    if (!c.teacher_id) { skipped.set(c.id, "لا يوجد تكليف معتمد ساري"); continue; }
+    if (!c.teacher_id) { skipped.set(c.id, tr("wp5.ttSolver.1")); continue; }
     const t = m.teacher.get(c.teacher_id);
-    if (!t || t.status !== "active") { skipped.set(c.id, "المعلم غير نشط"); continue; }
-    if (t.weekly_max == null || t.daily_max == null) { skipped.set(c.id, "نصاب المعلم غير محدد"); continue; }
+    if (!t || t.status !== "active") { skipped.set(c.id, tr("wp5.ttSolver.2")); continue; }
+    if (t.weekly_max == null || t.daily_max == null) { skipped.set(c.id, tr("wp5.ttSolver.3")); continue; }
     let left = c.weekly - (cnt.get(`cw|${c.id}`) ?? 0);
     if (c.needs_double && left >= 2 && !hasDouble(m, kept, c.id)) { units.push({ course: c, teacher: t.id, size: 2 }); left -= 2; }
     // fill with one lesson missing and no double yet: that lesson must sit next to a kept lesson of the same course
@@ -145,9 +146,9 @@ export function solve(input: TTInput, opt: SolveOptions): SolveResult {
   const needT = new Map<string, number>();
   units.forEach((u, i) => {
     const tc = t(u), before = (needT.get(u.teacher) ?? 0) + (cnt.get(`tw|${u.teacher}`) ?? 0);
-    if (before + u.size > tc.weekly_max!) dead.set(i, "يتجاوز النصاب الأسبوعي للمعلم");
+    if (before + u.size > tc.weekly_max!) dead.set(i, tr("wp5.ttSolver.4"));
     else needT.set(u.teacher, (needT.get(u.teacher) ?? 0) + u.size);
-    if (!statics[i]!.length) dead.set(i, "لا يوجد موضع يحقق القيود الإلزامية (التوافر أو القاعة أو الحصص المثبتة)");
+    if (!statics[i]!.length) dead.set(i, tr("wp5.ttSolver.5"));
   });
 
   // ---- search ----
@@ -183,7 +184,7 @@ export function solve(input: TTInput, opt: SolveOptions): SolveResult {
       for (const j of b) cost += 100 + 20 * (ejected.get(j) ?? 0) + units[j]!.size * 10;
       if (cost < bestCost) { bestCost = cost; chosen = p; chosenB = b; }
     }
-    if (!chosen) { dead.set(i, "لا يوجد موضع يحقق القيود الإلزامية مع الحصص المثبتة والحدود اليومية"); continue; }
+    if (!chosen) { dead.set(i, tr("wp5.ttSolver.6")); continue; }
     for (const j of chosenB!) {
       const pj = pos[j]!;
       tabu.set(`${j}|${pj.day}|${pj.periods[0]}|${pj.room}`, iter + 12 + Math.floor(rand() * 8));
@@ -208,7 +209,7 @@ export function solve(input: TTInput, opt: SolveOptions): SolveResult {
   const perCourse = input.courses.map((c) => {
     const n = nC.get(c.id) ?? 0;
     const noDouble = c.needs_double && c.weekly >= 2 && n >= c.weekly && !hasDouble(m, final, c.id);
-    const reason = noDouble ? "لا توجد حصتان متتاليتان؛ استخدم «إعادة التوزيع» أو انقل حصة يدويًا" : n >= c.weekly ? undefined : skipped.get(c.id) ?? deadBy.get(c.id) ?? (timedOut ? "انتهى وقت البحث قبل توزيعه" : "تعذر توزيعه مع بقية الحصص ضمن حدود البحث");
+    const reason = noDouble ? tr("wp5.ttSolver.7") : n >= c.weekly ? undefined : skipped.get(c.id) ?? deadBy.get(c.id) ?? (timedOut ? tr("wp5.ttSolver.8") : tr("wp5.ttSolver.9"));
     return { course_id: c.id, subject: c.subject, section: c.section, required: c.weekly, placed: n, ...(reason ? { reason } : {}) };
   });
   const teacherLoads = input.teachers.filter((x) => taught.has(x.id)).map((x) => ({
@@ -219,18 +220,18 @@ export function solve(input: TTInput, opt: SolveOptions): SolveResult {
     const c = m.course.get(s.course_id)!, tc = m.teacher.get(s.teacher_id)!;
     const h = m.unavHit(s.teacher_id, s.day, s.period_id, false);
     if (h) softMisses.push(`${tc.name}: ${h} — ${c.subject} ${c.section} (${m.label(s.day, s.period_id)})`);
-    if (c.day_prefs?.length && !c.day_prefs.includes(s.day)) softMisses.push(`${c.subject} — ${c.section}: يوم ${DAYS_AR[s.day]} ليس من الأيام المفضلة`);
+    if (c.day_prefs?.length && !c.day_prefs.includes(s.day)) softMisses.push(tr("wp5.ttSolver.10", { subject: c.subject, section: c.section, v2: DAYS_AR[s.day] }));
   }
   for (const c of input.courses) {
     if (c.daily_max != null) continue;
-    for (const d of m.days) { const n = nCD.get(`${c.id}|${d}`) ?? 0; if (n > 1) softMisses.push(`${c.subject} — ${c.section}: ${n} حصص يوم ${DAYS_AR[d]} (توزيع غير متوازن)`); }
+    for (const d of m.days) { const n = nCD.get(`${c.id}|${d}`) ?? 0; if (n > 1) softMisses.push(tr("wp5.ttSolver.11", { subject: c.subject, section: c.section, n, v3: DAYS_AR[d] })); }
   }
   const complete = perCourse.every((p) => p.placed >= p.required && !p.reason);
-  const proven = dead.size > 0 && [...dead.values()].some((r) => r.startsWith("لا يوجد موضع") || r.startsWith("يتجاوز"));
+  const proven = dead.size > 0 && [...dead.values()].some((r) => r.startsWith(tr("wp5.ttSolver.12")) || r.startsWith(tr("wp5.ttSolver.13")));
   const status: SolveResult["status"] = complete ? "done" : proven ? (out.length ? "partial" : "infeasible") : timedOut ? "timeout" : "partial";
-  const note = status === "done" ? "اكتمل التوزيع وفق كل القيود الإلزامية."
-    : status === "timeout" ? "انتهى وقت البحث؛ هذا لا يعني استحالة الحل. يمكن إعادة التوليد."
-    : proven ? "بعض الحصص لا موضع لها وفق القيود الإلزامية؛ الأسباب أدناه. النتيجة جزئية ولا تخالف أي قيد إلزامي."
-    : "تعذر إكمال التوزيع ضمن حدود البحث؛ النتيجة جزئية ولا تخالف أي قيد إلزامي.";
+  const note = status === "done" ? tr("wp5.ttSolver.14")
+    : status === "timeout" ? tr("wp5.ttSolver.15")
+    : proven ? tr("wp5.ttSolver.16")
+    : tr("wp5.ttSolver.17");
   return { status, slots: out, kept, perCourse, teacherLoads, softMisses: [...new Set(softMisses)], nodes: iter, ms: Date.now() - t0, note };
 }

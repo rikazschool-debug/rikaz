@@ -7,6 +7,7 @@ import { StaffActions, StaffBtn } from "../../../components/staff/StaffKit";
 import { T } from "../../../theme/teacher";
 import { TAG_COLORS, type Opt, type Tag } from "../../../api/staff-students";
 
+import { tr } from "../../../i18n/tr";
 /** عزل الأرقام داخل النص العربي (LTR). */
 export const ltr = (v: unknown) => `\u2066${v ?? "—"}\u2069`;
 
@@ -14,7 +15,7 @@ export const ltr = (v: unknown) => `\u2066${v ?? "—"}\u2069`;
 export const Sheet: React.FC<{ visible: boolean; title: string; subtitle?: string; onClose: () => void; children: React.ReactNode; tall?: boolean }> = ({ visible, title, subtitle, onClose, children, tall }) => (
   <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
     <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1 }}>
-      <Pressable style={st.backdrop} onPress={onClose} accessibilityLabel="إغلاق">
+      <Pressable style={st.backdrop} onPress={onClose} accessibilityLabel={tr("wp5.students-kit.1")}>
         <Pressable style={[st.sheet, tall && { height: "92%" }]} onPress={() => undefined}>
           <View style={st.grab} />
           <View style={st.head}>
@@ -22,7 +23,7 @@ export const Sheet: React.FC<{ visible: boolean; title: string; subtitle?: strin
               <AppText weight="extrabold" color={T.ink} style={{ fontSize: 16, lineHeight: 24 }}>{title}</AppText>
               {subtitle ? <AppText color={T.text2} style={{ fontSize: 12.5, lineHeight: 19 }}>{subtitle}</AppText> : null}
             </View>
-            <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="إغلاق" hitSlop={10} style={st.x}><X size={18} color="#4E6760" /></Pressable>
+            <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel={tr("wp5.students-kit.1")} hitSlop={10} style={st.x}><X size={18} color="#4E6760" /></Pressable>
           </View>
           <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 12, paddingBottom: 8 }}>{children}</ScrollView>
         </Pressable>
@@ -45,9 +46,9 @@ export const Pager: React.FC<{ page: number; count: number; size: number; onPage
   if (pages <= 1) return null;
   return (
     <View style={st.pager}>
-      <StaffBtn title="السابق" variant="secondary" disabled={page === 0} onPress={() => onPage(page - 1)} />
-      <AppText weight="bold" color={T.text2} style={{ fontSize: 12.5 }}>{`صفحة ${page + 1} من ${pages}`}</AppText>
-      <StaffBtn title="التالي" variant="secondary" disabled={page >= pages - 1} onPress={() => onPage(page + 1)} />
+      <StaffBtn title={tr("wp5.students-kit.2")} variant="secondary" disabled={page === 0} onPress={() => onPage(page - 1)} />
+      <AppText weight="bold" color={T.text2} style={{ fontSize: 12.5 }}>{tr("wp5.students-kit.3", { v0: page + 1, pages })}</AppText>
+      <StaffBtn title={tr("wp5.students-kit.4")} variant="secondary" disabled={page >= pages - 1} onPress={() => onPage(page + 1)} />
     </View>
   );
 };
@@ -55,7 +56,7 @@ export const Pager: React.FC<{ page: number; count: number; size: number; onPage
 const HEX = Object.fromEntries(TAG_COLORS.map((c) => [c.key, c.hex]));
 /** شريحة وسم بلون نقطة الوسم. */
 export const TagChip: React.FC<{ tag: Pick<Tag, "name" | "color">; onRemove?: () => void }> = ({ tag, onRemove }) => (
-  <Pressable disabled={!onRemove} onPress={onRemove} accessibilityRole={onRemove ? "button" : undefined} accessibilityLabel={onRemove ? `إزالة الوسم ${tag.name}` : tag.name} style={st.tag}>
+  <Pressable disabled={!onRemove} onPress={onRemove} accessibilityRole={onRemove ? "button" : undefined} accessibilityLabel={onRemove ? tr("wp5.students-kit.5", { name: tag.name }) : tag.name} style={st.tag}>
     <View style={[st.dot, { backgroundColor: HEX[tag.color] ?? "#64748B" }]} />
     <AppText weight="semibold" color={T.ink} style={{ fontSize: 12 }}>{tag.name}</AppText>
     {onRemove ? <X size={12} color="#6B7F79" /> : null}
@@ -69,16 +70,16 @@ export const MultiPick: React.FC<{ label: string; options: Opt[]; value: string[
   const names = value.map((v) => options.find((o) => o.value === v)?.label ?? v);
   return (
     <>
-      <Pressable accessibilityRole="button" accessibilityLabel={`${label}: ${names.join("، ") || "الكل"}`} onPress={() => setOpen(true)} style={[st.pick, value.length > 0 && st.pickOn]}>
-        <AppText weight="semibold" color={value.length ? "#0F5145" : "#4E6760"} numberOfLines={1} style={{ fontSize: 12.5 }}>{value.length ? `${label}: ${names.length > 1 ? `${names.length} محددة` : names[0]}` : `${label}: الكل`}</AppText>
+      <Pressable accessibilityRole="button" accessibilityLabel={`${label}: ${names.join(tr("wp5.students-kit.9")) || tr("wp5.students-kit.10")}`} onPress={() => setOpen(true)} style={[st.pick, value.length > 0 && st.pickOn]}>
+        <AppText weight="semibold" color={value.length ? "#0F5145" : "#4E6760"} numberOfLines={1} style={{ fontSize: 12.5 }}>{value.length ? tr("wp5.students-kit.7", { label, v1: names.length > 1 ? tr("wp5.students-kit.6", { length: names.length }) : names[0] }) : tr("wp5.students-kit.8", { label })}</AppText>
       </Pressable>
       <Sheet visible={open} title={label} onClose={() => setOpen(false)}>
-        {options.length === 0 ? <AppText color={T.text2} style={{ fontSize: 13 }}>{empty ?? "لا توجد خيارات."}</AppText> : options.map((o) => (
+        {options.length === 0 ? <AppText color={T.text2} style={{ fontSize: 13 }}>{empty ?? tr("wp5.students-kit.11")}</AppText> : options.map((o) => (
           <Toggle key={o.value} label={o.label} on={value.includes(o.value)} onChange={(on) => onChange(on ? [...value, o.value] : value.filter((x) => x !== o.value))} />
         ))}
         <StaffActions>
-          <StaffBtn title="تم" onPress={() => setOpen(false)} />
-          {value.length ? <StaffBtn title="مسح" variant="secondary" onPress={() => onChange([])} /> : null}
+          <StaffBtn title={tr("wp5.students-kit.12")} onPress={() => setOpen(false)} />
+          {value.length ? <StaffBtn title={tr("wp5.students-kit.13")} variant="secondary" onPress={() => onChange([])} /> : null}
         </StaffActions>
       </Sheet>
     </>

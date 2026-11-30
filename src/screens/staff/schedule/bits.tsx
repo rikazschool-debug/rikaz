@@ -6,6 +6,7 @@ import { T } from "../../../theme/teacher";
 import { StaffBtn, StaffActions } from "../../../components/staff/StaffKit";
 import { DAY_NAMES, slotLabel, type Row } from "../../../api/staff-schedule";
 
+import { tr } from "../../../i18n/tr";
 export const LTR = (s: string | number) => `\u2066${s}\u2069`;
 export const hm = (t: unknown) => String(t ?? "").slice(0, 5);
 export const timeRange = (p: Row) => `${hm(p["start_time"])}–${hm(p["end_time"])}`;
@@ -18,7 +19,7 @@ export const Title: React.FC<{ children: React.ReactNode }> = ({ children }) => 
 export const FormSheet: React.FC<{ open: boolean; title: string; onClose: () => void; children: React.ReactNode }> = ({ open, title, onClose, children }) => (
   <Modal visible={open} transparent animationType="slide" onRequestClose={onClose}>
     <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={st.fill}>
-      <Pressable style={st.backdrop} onPress={onClose} accessibilityLabel="إغلاق">
+      <Pressable style={st.backdrop} onPress={onClose} accessibilityLabel={tr("wp5.schedule-bits.1")}>
         <Pressable style={st.sheet} onPress={() => undefined}>
           <View style={st.grab} />
           <AppText weight="extrabold" color={T.ink} style={{ fontSize: 16, lineHeight: 24 }}>{title}</AppText>
@@ -38,7 +39,7 @@ export const SlotCard: React.FC<{ s: Row; show: ("teacher" | "section")[]; sub?:
       {problem ? <AppText weight="bold" color={T.danger} style={st.slotL}>⚠ {problem}</AppText> : null}
       {show.includes("section") ? <AppText color={T.text2} style={st.slotL}>{l.section}</AppText> : null}
       {show.includes("teacher") ? <AppText color={T.text2} style={[st.slotL, sub ? { textDecorationLine: "line-through", opacity: 0.6 } : null]}>{l.teacher}</AppText> : null}
-      {sub ? <AppText weight="bold" color={T.primary} style={st.slotL}>بديل: {sub["teachers"]?.full_name ?? s["_names"]?.get(sub["substitute_teacher_id"]) ?? "معلم بديل"}</AppText> : null}
+      {sub ? <AppText weight="bold" color={T.primary} style={st.slotL}>{tr("wp5.schedule-bits.2")}{sub["teachers"]?.full_name ?? s["_names"]?.get(sub["substitute_teacher_id"]) ?? tr("wp5.schedule-bits.3")}</AppText> : null}
       {l.room ? <AppText color="#6B7F79" style={st.slotL}>{l.room}</AppText> : null}
       {children}
     </View>
@@ -63,7 +64,7 @@ export const DayGrid: React.FC<{ days: number[]; periods: Row[]; day: number; on
             <AppText color="#6B7F79" style={{ fontSize: 11.5, lineHeight: 17 }}>{LTR(timeRange(p))}</AppText>
           </View>
           <View style={{ flex: 1, gap: 6 }}>
-            {p["kind"] === "break" ? <AppText color="#6B7F79" style={{ fontSize: 12.5, lineHeight: 19 }}>استراحة</AppText> : cell(day, p)}
+            {p["kind"] === "break" ? <AppText color="#6B7F79" style={{ fontSize: 12.5, lineHeight: 19 }}>{tr("wp5.schedule-bits.4")}</AppText> : cell(day, p)}
           </View>
         </View>
       </SCard>
