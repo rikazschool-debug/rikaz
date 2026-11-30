@@ -12,7 +12,6 @@ import {
   PRIORITY, TASK_STATUS, fetchTask, isLead, taskAck, taskBlocked, taskComment, taskComplete, taskProgress, taskReview,
 } from "../../../api/staff-admin";
 import { AdminFilesPanel, Timeline } from "./kit";
-import { T } from "../../../theme/teacher";
 
 import { t as tr } from "../../../i18n";
 import { fmtTs } from "./kit";

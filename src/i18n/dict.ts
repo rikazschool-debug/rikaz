@@ -67,3 +67,7 @@ registerDict("en", wp3en);
 registerDict("ar", wpxAr);
 registerDict("en", wpxEn);
 import { r1102ar } from "./r1102.ar"; import { r1102en } from "./r1102.en"; registerDict("ar", r1102ar); registerDict("en", r1102en); // R11 WS2 (Conversations/ChatMedia/comm-common)
+import { r1104Ar } from "./r1104.ar";
+import { r1104En } from "./r1104.en";
+registerDict("ar", r1104Ar);
+registerDict("en", r1104En);

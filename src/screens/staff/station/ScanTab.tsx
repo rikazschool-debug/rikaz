@@ -8,7 +8,6 @@ import { AppText, Notice, TextField } from "../../../components/ui";
 import { clock as hm, StaffBtn } from "../../../components/staff/StaffKit";
 import { checkinStudent, scanAttendance, searchStudents, serverNow, type ScanResult, type SearchStudent } from "../../../api/staff-station";
 import { errorText } from "../../../hooks/useLoad";
-import { T } from "../../../theme/teacher";
 import { t as tr, localeOf } from "../../../i18n";
 import { useTheme, type Theme } from "../../../theme/ThemeProvider";
 import { dk } from "../../../theme/dk";
@@ -156,7 +155,7 @@ export const ScanTab: React.FC<{ schoolId: string; schoolName: string }> = ({ sc
         <View style={st.headRow}>
           <AppText color={th.s.text2} style={st.line}>{tr("wp10.ScanTab.15")}{count}⁩</AppText>
           <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: sound }} onPress={() => setSound((s) => !s)} style={st.soundRow} hitSlop={8}>
-            <View style={[st.checkbox, sound && st.checkboxOn]}>{sound ? <Check size={14} color="#FFFFFF" /> : null}</View>
+            <View style={[st.checkbox, sound && st.checkboxOn]}>{sound ? <Check size={14} color={th.s.onPrimary} /> : null}</View>
             <AppText color={th.s.text2} style={st.line}>{tr("wp10.ScanTab.16")}</AppText>
           </Pressable>
         </View>
