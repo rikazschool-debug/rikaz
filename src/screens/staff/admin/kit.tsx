@@ -12,7 +12,6 @@ import {
   removeAdminFile, uploadAdminFile, rolesLabel, PERSON_ROLE,
   type AdminFile, type Person, type PickPurpose,
 } from "../../../api/staff-admin";
-import { T } from "../../../theme/teacher";
 
 import { t as tr, fmtDate } from "../../../i18n";
 import { lazy } from "../../../i18n/wp12lazy";

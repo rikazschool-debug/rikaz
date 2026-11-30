@@ -24,7 +24,6 @@ import { StaffRequestDetail } from "./RequestDetail";
 import { StaffDuties } from "./StaffDuties";
 import { StaffMeetings } from "./StaffMeetings";
 import { TeacherCalendar } from "../../teacher/TeacherCalendar";
-import { T } from "../../../theme/teacher";
 
 import { t as tr } from "../../../i18n";
 import { usePal, type Pal } from "../../../theme/wp12Pal";

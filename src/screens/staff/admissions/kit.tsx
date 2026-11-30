@@ -5,7 +5,6 @@ import { AppText } from "../../../components/ui";
 import { useChoose } from "../../../components/ChoiceSheet";
 import { ChevronDown } from "../../../lib/icons";
 import { SBadge } from "../../../components/student/SKit";
-import { T } from "../../../theme/teacher";
 
 import { t as tr, localeOf } from "../../../i18n";
 import { usePal, type Pal } from "../../../theme/wp12Pal";
