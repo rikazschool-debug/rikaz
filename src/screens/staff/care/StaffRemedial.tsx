@@ -20,7 +20,7 @@ import {
   type EduKind, type EduRecord, type EduStats, type GoalDetail, type PlanData, type PlanFilter, type PlanTab, type Share, type TGoal,
 } from "./model/edu";
 import { EvidenceAdd } from "./EvidenceAdd";
-import { DateField, Fld, FormBox, Kpi, KpiGrid, Note, Pick, PickList, Sheet, Sub, Toggle, VIEW_ONLY, fmtDateTime, ltr, openLink, useCareExport } from "./careKit";
+import { DateField, Fld, FormBox, Kpi, KpiGrid, Note, Pick, PickList, Sheet, Sub, Toggle, viewOnly, fmtDateTime, ltr, openLink, useCareExport } from "./careKit";
 
 type Kind = "student_plan" | "teacher_plan";
 type Opt = { id: string; name: string; stage_id?: string; grade_id?: string; section_id?: string };
@@ -86,7 +86,7 @@ const PlanBoard: React.FC<{ school: string; kind: Kind; open: (id: string) => vo
       ) : null}
       {s?.by_outcome && Object.keys(s.by_outcome).length ? <Note>{Object.entries(s.by_outcome).map(([k, n]) => `${OUTCOMES[k] ?? k}: ${ltr(n)}`).join(" · ")}</Note> : null}
       <SPillTabs label="تبويبات الخطط" value={f.tab} onChange={(k) => set({ tab: k as PlanTab })} items={tabs.map(([key, label]) => ({ key, label }))} />
-      {list.data?.can_create ? <Button title={kind === "teacher_plan" ? "إنشاء خطة تحسين لمعلم" : "إنشاء خطة علاجية"} onPress={create} /> : list.data ? <Note>{VIEW_ONLY}</Note> : null}
+      {list.data?.can_create ? <Button title={kind === "teacher_plan" ? "إنشاء خطة تحسين لمعلم" : "إنشاء خطة علاجية"} onPress={create} /> : list.data ? <Note>{viewOnly()}</Note> : null}
       <SSearch value={f.q} onChange={(v) => set({ q: v })} placeholder={kind === "teacher_plan" ? "اسم المعلم أو عنوان الخطة" : "اسم الطالب أو المقرر أو عنوان الخطة"} label="بحث في الخطط" />
       <Button title={filtersOn ? "التصفية (مفعّلة)" : "التصفية"} variant="secondary" onPress={() => setFilt(true)} />
       <StaffList loading={list.loading} error={list.error} rows={list.data?.rows} emptyTitle={filtersOn || f.q ? "لا توجد خطط مطابقة" : "لا توجد خطط بعد"} onRetry={list.reload} render={(r) => {

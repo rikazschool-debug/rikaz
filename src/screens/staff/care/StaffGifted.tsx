@@ -23,7 +23,7 @@ import { FamilyGifted, FollowupForm, NomEvidenceForm, NominationWizard, Particip
 import { LegacyTalent } from "./LegacyTalent";
 import { GiftedFamilyInbox } from "./GiftedFamilyInbox";
 import { calendarItems } from "./model/gifted";
-import { FormBox, Kpi, KpiGrid, Note, Pick, Sub, VIEW_ONLY, fmtDay, ltr, openLink, useCareExport } from "./careKit";
+import { FormBox, Kpi, KpiGrid, Note, Pick, Sub, viewOnly, fmtDay, ltr, openLink, useCareExport } from "./careKit";
 
 type Tab = "board" | "nominations" | "students" | "plans" | "programs" | "works" | "reports";
 const TAB_DEFS: { key: Tab; label: string; coordOnly: boolean }[] = [
@@ -73,7 +73,7 @@ export const StaffGifted: React.FC<{ onBack: () => void }> = ({ onBack }) => {
       ) : (
         <>
           <Note>الترشيح المدرسي منفصل عن نتائج المقاييس الرسمية والتأهيل للبرامج الخارجية.</Note>
-          {!m.coord ? <Note>{m.viewer ? `${VIEW_ONLY}: الاطلاع دون قرارات أو تعديل.` : "يمكنك ترشيح طلابك ومتابعة قرارات الترشيح."}</Note> : null}
+          {!m.coord ? <Note>{m.viewer ? `${viewOnly()}: الاطلاع دون قرارات أو تعديل.` : "يمكنك ترشيح طلابك ومتابعة قرارات الترشيح."}</Note> : null}
           {tabs.length > 1 && !sel ? <SPillTabs label="أقسام رعاية الموهوبين" value={cur ?? tabs[0]!.key} onChange={(k) => go(k)} items={tabs.map((t) => ({ key: t.key, label: t.label }))} /> : null}
           {cur === "board" ? <Board school={school} go={go} /> : null}
           {cur === "nominations" ? <Nominations onForm={onForm} school={school} me={m} openId={sel?.tab === "nominations" ? sel.id : undefined} onSel={(id) => (id ? go("nominations", id) : setSel(null))} /> : null}

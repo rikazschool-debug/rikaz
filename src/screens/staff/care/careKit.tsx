@@ -127,7 +127,7 @@ export const fmtDateTime = (iso: string) => { try { return new Date(iso).toLocal
 export const fmtDay = (iso: string) => { try { return new Date(iso).toLocaleDateString("ar-SA-u-ca-gregory-nu-latn", { dateStyle: "medium", timeZone: "Asia/Riyadh" }); } catch { return iso; } };
 
 /** حالة «عرض فقط» الموحدة. */
-export const VIEW_ONLY = "عرض فقط";
+export const viewOnly = (): string => tt("ccommon.1");
 
 const mk_st = (th: Theme) => { const T = th.s;  return StyleSheet.create({
   pick: { minHeight: 48, borderRadius: 14, borderWidth: 1, borderColor: dk(th, "#E2E8F0", "line"), backgroundColor: dk(th, "#FFFFFF", "bg"), flexDirection: "row", alignItems: "center", paddingHorizontal: 14, gap: 8 },

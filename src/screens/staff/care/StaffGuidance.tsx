@@ -18,7 +18,7 @@ import { EDU_CATEGORIES, EDU_PRIORITY, type EduRecord } from "./model/edu";
 import { REF_CONTEXT, REF_EVENT, REF_FREQUENCY, REF_STATUS, refActions, refIssues, type RefPlan } from "./model/guidance";
 import { CaseAttach } from "./EvidenceAdd";
 import { CASE_OUTCOME, CASE_SOURCE, CASE_STATUS, CASE_TRACK, DOC_TYPE, PROGRAM_DOMAIN, PROGRAM_KIND, PROGRAM_STATUS, PROGRESS, SESSION_MODE, SESSION_STATUS, caseIssues, countLabel, followIssues, programIssues, schoolYear, sessionIssues, type CaseGoal, type CasePlan, type Program } from "./model/guidanceCase";
-import { DateField, Fld, FormBox, Kpi, KpiGrid, Note, Pick, Sheet, Sub, Toggle, VIEW_ONLY, fmtDateTime, ltr, openLink, useCareExport } from "./careKit";
+import { DateField, Fld, FormBox, Kpi, KpiGrid, Note, Pick, Sheet, Sub, Toggle, viewOnly, fmtDateTime, ltr, openLink, useCareExport } from "./careKit";
 
 type Me = { counselor: boolean; can_refer: boolean; can_export: boolean; stats: boolean; stats_export: boolean };
 type Tab = "board" | "referrals" | "cases" | "sessions" | "plans" | "programs" | "reports";
@@ -63,7 +63,7 @@ export const StaffGuidance: React.FC<{ onBack: () => void }> = ({ onBack }) => {
       ) : (
         <>
           <Note>السجلات سرية؛ يظهر لكل مستخدم ما تسمح به صلاحيته فقط، ويُتحقق من ذلك في الخادم.</Note>
-          {!m.counselor && !m.can_refer ? <Note>{VIEW_ONLY}: الخطة السنوية والتقرير الإحصائي دون أسماء أو حالات.</Note> : null}
+          {!m.counselor && !m.can_refer ? <Note>{viewOnly()}: الخطة السنوية والتقرير الإحصائي دون أسماء أو حالات.</Note> : null}
           {tabs.length > 1 ? <SPillTabs label="أقسام التوجيه" value={cur ?? tabs[0]!.key} onChange={(k) => { setRefStatus(undefined); setTab(k); }} items={tabs.map((t) => ({ key: t.key, label: t.label }))} /> : null}
           {cur === "board" ? <Board school={school} go={(t, o) => { setRefStatus(o?.status); if (o?.id) setView(t === "cases" ? { t: "case", id: o.id } : { t: "ref", id: o.id }); else setTab(t); }} /> : null}
           {cur === "referrals" ? <Referrals key={refStatus ?? ""} school={school} counselor={m.counselor} canRefer={m.can_refer} initial={refStatus} open={(id) => setView({ t: "ref", id })} create={() => setView({ t: "refnew" })} /> : null}
@@ -508,7 +508,7 @@ const CaseSessions: React.FC<{ r: CaseRow; refresh: () => void }> = ({ r, refres
           <Button title={v.status === "planned" ? "حجز الموعد" : "حفظ الجلسة"} disabled={busy || issues.length > 0 || !timeOk(v.start_time)} onPress={() => void save()} />
           <Note>الجلسات الجماعية تُنشأ من تبويب «الجلسات» لأنها تجمع أكثر من حالة.</Note>
         </FormBox>
-      ) : <Note>{r.status === "draft" ? "اعتمد الحالة أولًا لتسجيل الجلسات." : r.status === "closed" ? "الحالة مغلقة؛ أعد فتحها لإضافة جلسة." : VIEW_ONLY}</Note>}
+      ) : <Note>{r.status === "draft" ? "اعتمد الحالة أولًا لتسجيل الجلسات." : r.status === "closed" ? "الحالة مغلقة؛ أعد فتحها لإضافة جلسة." : viewOnly()}</Note>}
       {!ss.length ? <Note>لا توجد جلسات أو مواعيد بعد.</Note> : [...ss].reverse().map((s) => (
         <StaffRow key={s.id} icon={CalendarCheck} tone={s.status === "done" ? "mint" : s.status === "planned" ? "blue" : "muted"} title={s.mode === "group" ? `جلسة جماعية: ${s.topic}` : s.activity}
           lines={[`${SESSION_MODE[s.mode]} · ${ltr(s.session_date)}${s.start_time ? ` · ${ltr(s.start_time.slice(0, 5))}` : ""}${s.place ? ` · ${s.place}` : ""}${s.goal_index !== null ? ` · الهدف ${ltr(s.goal_index + 1)}` : ""} · ${s.actor_name}`, s.mode === "group" ? `النشاط: ${s.activity}` : null, s.status === "done" && s.achieved ? `استجابة الطالب: ${s.achieved}` : null, s.status === "done" && s.note ? `ملاحظات سرية: ${s.note}` : null, s.status === "done" && s.next_step ? `الخطوة التالية: ${s.next_step}` : null, s.reason ? `السبب: ${s.reason}` : null]} chips={[SessionChip(s.status)]}>
@@ -693,7 +693,7 @@ const Programs: React.FC<{ canExport: boolean; school: string; edit: (r?: Progra
       <StaffActions><Button title="العام السابق" variant="secondary" onPress={() => shift(-1)} /><Button title="العام التالي" variant="secondary" onPress={() => shift(1)} /></StaffActions>
       <Note>العام الدراسي {ltr(yr.from.slice(0, 4))}/{ltr(yr.to.slice(0, 4))}</Note>
       <Pick label="حالة البرنامج" value={st} options={PROGRAM_STATUS} onChange={setSt} empty="كل الحالات" />
-      {d.can_edit ? <Button title="برنامج جديد" onPress={() => edit()} /> : <Note>{VIEW_ONLY}؛ يُعد الموجّه الطلابي البرامج ويحدّث تنفيذها.</Note>}
+      {d.can_edit ? <Button title="برنامج جديد" onPress={() => edit()} /> : <Note>{viewOnly()}؛ يُعد الموجّه الطلابي البرامج ويحدّث تنفيذها.</Note>}
       {!rows.length ? <Note>لا توجد برامج في هذا العام.</Note> : months.map((m) => (
         <View key={m} style={{ gap: 10 }}>
           <SSection title={MONTH(m)} />
