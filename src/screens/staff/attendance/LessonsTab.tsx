@@ -9,7 +9,6 @@ import { StaffActions, StaffBtn, StaffList, StaffRow, useRunner, useStaffAsk } f
 import { approveLa, dayEvent, fetchEditDays, fetchLaDetail, fetchSchoolDay, openException, saveEditDays, saveLa, type SchoolLesson } from "../../../api/staff-attendance";
 import { useLoad } from "../../../hooks/useLoad";
 import { riyadhToday } from "../../../lib/studentData";
-import { T } from "../../../theme/teacher";
 import { Sheet } from "../students/kit";
 import { DataState } from "../../../components/StudentKit";
 import { Hint, hm, ltr, ymd } from "./common";
@@ -19,7 +18,7 @@ import { tp } from "../../../i18n/plural";
 import { lazy } from "../../../i18n/wp12lazy";
 import { usePal, type Pal } from "../../../theme/wp12Pal";
 type St = "present" | "absent" | "late" | "excused";
-const ST: Record<St, string> = lazy(() => ({ present: tr("wp12.adm.381"), absent: tr("wp12.adm.382"), late: tr("wp12.adm.65"), excused: tr("wp12.att.36") }));
+const ST: Record<St, string> = lazy(() => ({ present: tr("wp12.adm.381"), absent: tr("wp12.adm.382"), late: tr("r1107.late"), excused: tr("wp12.att.36") }));
 const ACT: Record<string, string> = lazy(() => ({ open: tr("wp12.att.50"), approve: tr("wp12.att.51"), correct: tr("wp12.att.52"), exception: tr("wp12.att.53"), late_arrival: tr("wp12.att.54"), left_early: tr("wp12.att.55"), report: tr("wp12.att.56") }));
 const stLabel = (s: SchoolLesson["status"]) => (s === "approved" ? tr("wp12.att.57") : s === "draft" ? tr("wp12.adm.225") : tr("wp12.att.58"));
 const stTone = (s: SchoolLesson["status"]) => (s === "approved" ? "mint" : s === "draft" ? "amber" : "muted") as "mint" | "amber" | "muted";

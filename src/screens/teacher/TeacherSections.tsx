@@ -74,24 +74,24 @@ export const TodayLessons: React.FC<{ onBack?: () => void; embedded?: boolean; o
       <View style={styles.hero}>
         <View pointerEvents="none" style={styles.heroC1} /><View pointerEvents="none" style={styles.heroC2} />
         <View style={styles.heroTop}>
-          <View style={styles.heroTitle}><View style={styles.heroIcon}><CalendarCheck size={18} color={th.isDark ? th.x.link : th.s.primary} /></View><AppText weight="extrabold" color={dk(th, "#0F2A25", "fg")} style={{ fontSize: 20, lineHeight: 28 }}>{tr("wp10.TeacherSections.10")}</AppText></View>
-          <View style={styles.dateChip}><AppText weight="extrabold" color="#FFFFFF" style={{ fontSize: 14, lineHeight: 20 }}>{`${displayDays()[riyadhWeekday(new Date())] ?? ""} ${ty}/${tm}/${td}`}</AppText></View>
+          <View style={styles.heroTitle}><View style={styles.heroIcon}><CalendarCheck size={18} color={th.isDark ? th.x.link : th.s.primary} /></View><AppText weight="extrabold" color={th.x.title} style={{ fontSize: 20, lineHeight: 28 }}>{tr("wp10.TeacherSections.10")}</AppText></View>
+          <View style={styles.dateChip}><AppText weight="extrabold" color={th.s.onPrimary} style={{ fontSize: 14, lineHeight: 20 }}>{`${displayDays()[riyadhWeekday(new Date())] ?? ""} ${ty}/${tm}/${td}`}</AppText></View>
         </View>
         <View style={styles.heroMid}>
           <View style={styles.heroCount}>
-            <AppText weight="extrabold" color={dk(th, "#0F2A25", "fg")} style={{ fontSize: 26, lineHeight: 32 }}>{done}</AppText>
-            <AppText color={dk(th, "#6B7F79", "fg")} style={{ fontSize: 14, lineHeight: 32 }}>{tr("wp10.TeacherSections.11")}</AppText>
-            <AppText weight="extrabold" color={dk(th, "#0F2A25", "fg")} style={{ fontSize: 26, lineHeight: 32 }}>{list.length}</AppText>
-            <AppText color={dk(th, "#6B7F79", "fg")} style={{ fontSize: 14, lineHeight: 32 }}>{tr("wp10.TeacherSections.12")}</AppText>
+            <AppText weight="extrabold" color={th.x.title} style={{ fontSize: 26, lineHeight: 32 }}>{done}</AppText>
+            <AppText color={th.x.subtitle} style={{ fontSize: 14, lineHeight: 32 }}>{tr("wp10.TeacherSections.11")}</AppText>
+            <AppText weight="extrabold" color={th.x.title} style={{ fontSize: 26, lineHeight: 32 }}>{list.length}</AppText>
+            <AppText color={th.x.subtitle} style={{ fontSize: 14, lineHeight: 32 }}>{tr("wp10.TeacherSections.12")}</AppText>
           </View>
           <AppText weight="extrabold" color={th.isDark ? th.x.link : th.s.primary} style={{ fontSize: 14, lineHeight: 20 }}>{tr("wp10.TeacherSections.13", { p0: Math.round(ratio * 100) })}</AppText>
         </View>
         <View style={styles.hTrack}><View style={[styles.hFill, { width: `${Math.max(ratio, 0.04) * 100}%` }]} /></View>
       </View>
-      <View style={styles.secRow}><View style={styles.secBar} /><AppText weight="extrabold" color={dk(th, "#0F2A25", "fg")} style={{ fontSize: 17, lineHeight: 24 }}>{tr("wp10.TeacherSections.14")}</AppText></View>
+      <View style={styles.secRow}><View style={styles.secBar} /><AppText weight="extrabold" color={th.x.title} style={{ fontSize: 17, lineHeight: 24 }}>{tr("wp10.TeacherSections.14")}</AppText></View>
       <View style={{ gap: 12 }}>
         {list.map((l, i) => {
-          const st2 = l.status === "approved" ? { t: tr("wp10.TeacherSections.15"), bg: dk(th, "#E3F2EC", "bg"), fg: th.isDark ? th.x.link : th.s.primary } : l.status === "draft" ? { t: tr("wp10.TeacherSections.16"), bg: dk(th, "#FFEBD3", "bg"), fg: th.s.amberText } : { t: tr("wp10.TeacherSections.17"), bg: dk(th, "#EEF1F0", "bg"), fg: dk(th, "#6B7F79", "fg") };
+          const st2 = l.status === "approved" ? { t: tr("wp10.TeacherSections.15"), bg: dk(th, "#E3F2EC", "bg"), fg: th.isDark ? th.x.link : th.s.primary } : l.status === "draft" ? { t: tr("wp10.TeacherSections.16"), bg: dk(th, "#FFEBD3", "bg"), fg: th.s.amberText } : { t: tr("wp10.TeacherSections.17"), bg: dk(th, "#EEF1F0", "bg"), fg: th.x.subtitle };
           const mins = l.end ? Math.max(0, Math.round((Date.parse(`1970-01-01T${l.end}`) - Date.parse(`1970-01-01T${l.start}`)) / 60000)) : 0;
           const foot = l.status === "approved"
             ? (l.present != null ? tr("wp10.TeacherSections.18", { p0: l.present, p1: l.absent, p2: l.late }) : [l.absent ? tr("wp10.TeacherSections.19", { p0: l.absent }) : "", l.late ? tr("wp10.TeacherSections.20", { p0: l.late }) : ""].filter(Boolean).join(" · ") || tr("wp10.TeacherSections.21"))
@@ -100,18 +100,18 @@ export const TodayLessons: React.FC<{ onBack?: () => void; embedded?: boolean; o
           return (
             <View key={l.slot_id + (l.kind ?? "")} style={styles.lcard}>
               <View style={styles.lrow}>
-                <View style={styles.pcol}><View style={styles.pdot}><AppText weight="extrabold" color="#FFFFFF" style={{ fontSize: 18, lineHeight: 26 }}>{PERIOD_NUM_f()[l.period] ?? i + 1}</AppText></View><AppText color={dk(th, "#6B7F79", "fg")} style={{ fontSize: 11, lineHeight: 16 }}>{hmShort(l.start)}</AppText></View>
+                <View style={styles.pcol}><View style={styles.pdot}><AppText weight="extrabold" color={th.s.onPrimary} style={{ fontSize: 18, lineHeight: 26 }}>{PERIOD_NUM_f()[l.period] ?? i + 1}</AppText></View><AppText color={th.x.subtitle} style={{ fontSize: 11, lineHeight: 16 }}>{hmShort(l.start)}</AppText></View>
                 <View style={styles.sicon}>{l.subject.includes("رياض") ? <Calculator size={22} color={th.isDark ? th.x.link : th.s.primary} /> : <BookOpen size={22} color={th.isDark ? th.x.link : th.s.primary} />}</View>
                 <View style={styles.flex}>
-                  <AppText weight="extrabold" color={dk(th, "#0F2A25", "fg")} numberOfLines={1} style={{ fontSize: 17, lineHeight: 24 }}>{l.kind === "daily" ? tr("wp10.TeacherSections.4") : l.subject}</AppText>
-                  <AppText color={dk(th, "#6B7F79", "fg")} numberOfLines={1} style={{ fontSize: 13, lineHeight: 19 }}>{[l.section, l.room ? tr("wp10.TeacherSections.26", { p0: l.room }) : null, l.substitute ? tr("wp10.TeacherSections.27") : null].filter(Boolean).join(" · ")}</AppText>
+                  <AppText weight="extrabold" color={th.x.title} numberOfLines={1} style={{ fontSize: 17, lineHeight: 24 }}>{l.kind === "daily" ? tr("wp10.TeacherSections.4") : l.subject}</AppText>
+                  <AppText color={th.x.subtitle} numberOfLines={1} style={{ fontSize: 13, lineHeight: 19 }}>{[l.section, l.room ? tr("wp10.TeacherSections.26", { p0: l.room }) : null, l.substitute ? tr("wp10.TeacherSections.27") : null].filter(Boolean).join(" · ")}</AppText>
                 </View>
                 <View style={[styles.badge, { backgroundColor: st2.bg }]}><AppText weight="bold" color={st2.fg} style={{ fontSize: 12, lineHeight: 18 }}>{st2.t}</AppText></View>
               </View>
               <View style={styles.lfoot}>
-                <AppText color={dk(th, "#6B7F79", "fg")} style={[styles.flex, { fontSize: 13, lineHeight: 19 }]}>{foot}</AppText>
+                <AppText color={th.x.subtitle} style={[styles.flex, { fontSize: 13, lineHeight: 19 }]}>{foot}</AppText>
                 <Pressable onPress={() => onOpen(l)} accessibilityRole="button" style={[styles.lbtn, l.status === "approved" ? styles.lbtnSoft : null]}>
-                  <AppText weight="extrabold" color={l.status === "approved" ? th.s.primary : "#FFFFFF"} style={{ fontSize: 14, lineHeight: 20 }}>{l.status === "approved" ? tr("wp10.TeacherSections.28") : l.status === "draft" ? tr("wp10.TeacherSections.29") : tr("wp10.TeacherSections.30")}</AppText>
+                  <AppText weight="extrabold" color={l.status === "approved" ? (th.isDark ? th.x.link : th.s.primary) : th.s.onPrimary} style={{ fontSize: 14, lineHeight: 20 }}>{l.status === "approved" ? tr("wp10.TeacherSections.28") : l.status === "draft" ? tr("wp10.TeacherSections.29") : tr("wp10.TeacherSections.30")}</AppText>
                 </Pressable>
               </View>
             </View>
@@ -164,24 +164,24 @@ export const LessonAttendance: React.FC<{ lesson: Lesson; onBack: () => void }> 
   const approveFooter = d && d.can_edit && !approved ? (
     <View style={[styles.footerBar, { paddingBottom: insets.bottom + 12 }]}>
       <Pressable onPress={() => void run(true)} disabled={busy} accessibilityRole="button" accessibilityLabel={tr("wp10.TeacherSections.38")} style={({ pressed }) => [styles.footerBtn, pressed && { opacity: 0.88 }]}>
-        <Check size={20} color="#FFFFFF" /><AppText weight="extrabold" color="#FFFFFF" style={{ fontSize: 16, lineHeight: 22 }}>{tr("wp10.TeacherSections.38")}</AppText>
+        <Check size={20} color={th.s.onPrimary} /><AppText weight="extrabold" color={th.s.onPrimary} style={{ fontSize: 16, lineHeight: 22 }}>{tr("wp10.TeacherSections.38")}</AppText>
       </Pressable>
     </View>
   ) : null;
   return (
     <SubScreen title={lesson.kind === "daily" ? tr("wp10.TeacherSections.4") : tr("wp10.TeacherSections.39")} eyebrow={eyebrow} onBack={onBack} refreshing={q.loading} onRefresh={q.reload} footer={approveFooter}
-      action={<Pressable onPress={q.reload} accessibilityRole="button" accessibilityLabel={tr("wp10.TeacherSections.40")} style={({ pressed }) => [styles.menuBtn, pressed && { backgroundColor: dk(th, "#DCEFE7", "bg") }]}><MoreVertical size={20} color={dk(th, "#0F2A25", "fg")} /></Pressable>}>
+      action={<Pressable onPress={q.reload} accessibilityRole="button" accessibilityLabel={tr("wp10.TeacherSections.40")} style={({ pressed }) => [styles.menuBtn, pressed && { backgroundColor: dk(th, "#DCEFE7", "bg") }]}><MoreVertical size={20} color={th.x.title} /></Pressable>}>
       {openErr ? <Notice tone="error">{openErr}</Notice> : null}
       <DataState loading={!openErr && (!id || q.loading) && !d} error={q.error} empty={!!d && !d.marks.length} emptyTitle={tr("wp10.TeacherSections.41")} onRetry={q.reload}>
         {d ? (
           <>
             <View style={styles.statRow}>
               {([["present", tr("wp10.TeacherSections.42"), Check, dk(th, "#E3F2EC", "bg"), th.s.primary], ["absent", tr("wp10.TeacherSections.43"), X, dk(th, "#FCE4E6", "bg"), dk(th, "#C0283A", "fg")], ["late", tr("wp10.TeacherSections.44"), Clock3, dk(th, "#FFEBD3", "bg"), th.s.amberText]] as const).map(([k, label, Ic, bg, fg]) => (
-                <View key={k} style={styles.statTile}><View style={[styles.statIcon, { backgroundColor: bg }]}><Ic size={20} color={fg} /></View><AppText weight="extrabold" color={dk(th, "#0F2A25", "fg")} style={{ fontSize: 26, lineHeight: 34 }}>{counts[k]}</AppText><AppText color={dk(th, "#6B7F79", "fg")} style={{ fontSize: 13, lineHeight: 19 }}>{label}</AppText></View>
+                <View key={k} style={styles.statTile}><View style={[styles.statIcon, { backgroundColor: bg }]}><Ic size={20} color={fg} /></View><AppText weight="extrabold" color={th.x.title} style={{ fontSize: 26, lineHeight: 34 }}>{counts[k]}</AppText><AppText color={th.x.subtitle} style={{ fontSize: 13, lineHeight: 19 }}>{label}</AppText></View>
               ))}
             </View>
             {approved ? <Notice tone="success">{tr("wp10.TeacherSections.45")}</Notice> : null}
-            <View style={styles.secRow}><View style={styles.secBar} /><AppText weight="extrabold" color={dk(th, "#0F2A25", "fg")} style={{ fontSize: 17, lineHeight: 24 }}>{tr("wp10.TeacherSections.46", { p0: d.marks.length })}</AppText></View>
+            <View style={styles.secRow}><View style={styles.secBar} /><AppText weight="extrabold" color={th.x.title} style={{ fontSize: 17, lineHeight: 24 }}>{tr("wp10.TeacherSections.46", { p0: d.marks.length })}</AppText></View>
             <View style={styles.panel}>
               {(showAll ? d.marks : d.marks.slice(0, 9)).map((m, i) => {
                 const s2 = marks[m.student_id] ?? m.status;
@@ -191,14 +191,14 @@ export const LessonAttendance: React.FC<{ lesson: Lesson; onBack: () => void }> 
                   <View key={m.student_id} style={i > 0 && styles.sborder}>
                   <View style={styles.srow}>
                     <View style={[styles.av, { backgroundColor: tint.bg }]}><AppText weight="extrabold" color={tint.fg} style={{ fontSize: 18, lineHeight: 26 }}>{m.name.trim().charAt(0)}</AppText></View>
-                    <AppText weight="extrabold" color={dk(th, "#0F2A25", "fg")} numberOfLines={1} style={[styles.flex, { fontSize: 16, lineHeight: 22 }]}>{m.name}</AppText>
+                    <AppText weight="extrabold" color={th.x.title} numberOfLines={1} style={[styles.flex, { fontSize: 16, lineHeight: 22 }]}>{m.name}</AppText>
                     <View style={styles.segs}>
                       {([["present", tr("wp10.TeacherSections.42"), "#E3F2EC", "#0F5145", "#0F5145"], ["absent", tr("wp10.TeacherSections.43"), "#FCE4E6", "#C0283A", "#C0283A"], ["late", tr("wp10.TeacherSections.44"), "#FFEBD3", "#B45309", "#B45309"]] as const).map(([k, label, bg, fg, bd]) => {
                         const on = s2 === k;
                         return (
                           <Pressable key={k} disabled={!d.can_edit || busy} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={`${m.name}: ${label}`}
-                            onPress={() => setMarks((x) => ({ ...x, [m.student_id]: k }))} style={[styles.seg, on && { backgroundColor: bg, borderColor: bd }]}>
-                            <AppText weight={on ? "extrabold" : "medium"} color={on ? fg : dk(th, "#8A9B96", "fg")} style={{ fontSize: 13, lineHeight: 18 }}>{label}</AppText>
+                            onPress={() => setMarks((x) => ({ ...x, [m.student_id]: k }))} style={[styles.seg, on && { backgroundColor: dk(th, bg, "bg"), borderColor: dk(th, bd, "line") }]}>
+                            <AppText weight={on ? "extrabold" : "medium"} color={on ? dk(th, fg, "fg") : dk(th, "#8A9B96", "fg")} style={{ fontSize: 13, lineHeight: 18 }}>{label}</AppText>
                           </Pressable>
                         );
                       })}
@@ -215,7 +215,7 @@ export const LessonAttendance: React.FC<{ lesson: Lesson; onBack: () => void }> 
                 </Pressable>
               ) : null}
             </View>
-            <View style={styles.secRow}><View style={styles.secBar} /><AppText weight="extrabold" color={dk(th, "#0F2A25", "fg")} style={{ fontSize: 17, lineHeight: 24 }}>{tr("wp10.TeacherSections.48")}</AppText></View>
+            <View style={styles.secRow}><View style={styles.secBar} /><AppText weight="extrabold" color={th.x.title} style={{ fontSize: 17, lineHeight: 24 }}>{tr("wp10.TeacherSections.48")}</AppText></View>
             <View style={styles.notesCard}>
               <ScaledTextInput multiline value={lessonNote} onChangeText={setLessonNote} placeholder={tr("wp10.TeacherSections.49")} placeholderTextColor={dk(th, "#8A9B96", "fg")} accessibilityLabel={tr("wp10.TeacherSections.48")} style={styles.notesInput} />
             </View>
@@ -301,39 +301,39 @@ export const TeacherHomework: React.FC<{ onBack: () => void }> = ({ onBack }) =>
         contentContainerStyle={[styles.hwContent, { paddingTop: insets.top + 12 }]}>
       <View style={styles.hwHead}>
         <View style={styles.flex}>
-          <AppText weight="extrabold" color={dk(th, "#0F2A25", "fg")} numberOfLines={1} style={{ fontSize: 24, lineHeight: 32 }}>{tr("wp10.TeacherSections.58")}</AppText>
-          <AppText color={dk(th, "#6B7F79", "fg")} numberOfLines={1} style={{ fontSize: 13, lineHeight: 19 }}>{tr("wp10.TeacherSections.59")}</AppText>
+          <AppText weight="extrabold" color={th.x.title} numberOfLines={1} style={{ fontSize: 24, lineHeight: 32 }}>{tr("wp10.TeacherSections.58")}</AppText>
+          <AppText color={th.x.subtitle} numberOfLines={1} style={{ fontSize: 13, lineHeight: 19 }}>{tr("wp10.TeacherSections.59")}</AppText>
         </View>
-        <Pressable onPress={() => { setNote(null); setCreating("homework"); }} accessibilityRole="button" accessibilityLabel={tr("wp10.TeacherSections.60")} style={({ pressed }) => [styles.addBtn, pressed && { opacity: 0.88 }]}><Plus size={24} color="#FFFFFF" /></Pressable>
+        <Pressable onPress={() => { setNote(null); setCreating("homework"); }} accessibilityRole="button" accessibilityLabel={tr("wp10.TeacherSections.60")} style={({ pressed }) => [styles.addBtn, pressed && { opacity: 0.88 }]}><Plus size={24} color={th.s.onPrimary} /></Pressable>
       </View>
       <View style={styles.statRow}>
         {([[nOpen, tr("wp10.TeacherSections.61"), "#0F5145"], [nWait, tr("wp10.TeacherSections.62"), "#B45309"], [nDone, tr("wp10.TeacherSections.63"), "#2F55C8"]] as const).map(([n, l, c]) => (
-          <View key={l} style={[styles.statTile, { paddingVertical: 14 }]}><AppText weight="extrabold" color={c} style={{ fontSize: 32, lineHeight: 40 }}>{n}</AppText><AppText color={dk(th, "#6B7F79", "fg")} style={{ fontSize: 12, lineHeight: 18 }}>{l}</AppText></View>
+          <View key={l} style={[styles.statTile, { paddingVertical: 14 }]}><AppText weight="extrabold" color={dk(th, c, "fg")} style={{ fontSize: 32, lineHeight: 40 }}>{n}</AppText><AppText color={th.x.subtitle} style={{ fontSize: 12, lineHeight: 18 }}>{l}</AppText></View>
         ))}
       </View>
       <View style={styles.newRow}>
-        <Pressable onPress={() => { setNote(null); setCreating("homework"); }} accessibilityRole="button" style={[styles.newBtn, { backgroundColor: th.s.primary }]}><Plus size={20} color="#FFFFFF" /><AppText weight="extrabold" color="#FFFFFF" style={{ fontSize: 16, lineHeight: 22 }}>{tr("wp10.TeacherSections.64")}</AppText></Pressable>
-        <Pressable onPress={() => { setNote(null); setCreating("test"); }} accessibilityRole="button" style={[styles.newBtn, { backgroundColor: th.s.surface }]}><Plus size={20} color={dk(th, "#0F2A25", "fg")} /><AppText weight="extrabold" color={dk(th, "#0F2A25", "fg")} style={{ fontSize: 16, lineHeight: 22 }}>{tr("wp10.TeacherSections.65")}</AppText></Pressable>
+        <Pressable onPress={() => { setNote(null); setCreating("homework"); }} accessibilityRole="button" style={[styles.newBtn, { backgroundColor: th.s.primary }]}><Plus size={20} color={th.s.onPrimary} /><AppText weight="extrabold" color={th.s.onPrimary} style={{ fontSize: 16, lineHeight: 22 }}>{tr("wp10.TeacherSections.64")}</AppText></Pressable>
+        <Pressable onPress={() => { setNote(null); setCreating("test"); }} accessibilityRole="button" style={[styles.newBtn, { backgroundColor: th.s.surface }]}><Plus size={20} color={th.x.title} /><AppText weight="extrabold" color={th.x.title} style={{ fontSize: 16, lineHeight: 22 }}>{tr("wp10.TeacherSections.65")}</AppText></Pressable>
       </View>
       <View style={styles.pills}>
         {([["all", tr("wp10.TeacherSections.66")], ["homework", tr("wp10.TeacherSections.67")], ["test", tr("wp10.TeacherSections.68")]] as const).map(([k, l]) => (
-          <Pressable key={k} onPress={() => setFilter(k)} accessibilityRole="button" accessibilityState={{ selected: filter === k }} style={[styles.pill, filter === k && styles.pillOn]}><AppText weight="extrabold" color={filter === k ? th.s.primary : dk(th, "#0F2A25", "fg")} style={{ fontSize: 15, lineHeight: 22 }}>{l}</AppText></Pressable>
+          <Pressable key={k} onPress={() => setFilter(k)} accessibilityRole="button" accessibilityState={{ selected: filter === k }} style={[styles.pill, filter === k && styles.pillOn]}><AppText weight="extrabold" color={filter === k ? (th.isDark ? th.x.link : th.s.primary) : th.x.title} style={{ fontSize: 15, lineHeight: 22 }}>{l}</AppText></Pressable>
         ))}
       </View>
       {note ? <Notice tone="success">{note}</Notice> : null}
       <View style={{ gap: 10 }}>
         <SelectField label={tr("wp10.TeacherSections.69")} value={rcourse || null} onChange={setRcourse} placeholder={tr("wp10.TeacherSections.70")}
           options={(courses.data ?? []).map((c) => ({ value: c.id, label: `${c.subjects?.name ?? ""} — ${c.sections?.name ?? ""}` }))} />
-        {rcourse ? <ReportBar key={rcourse} course={rcourse} kinds={["homework", "submissions", "pending", "results"]} /> : <AppText color={dk(th, "#6B7F79", "fg")} style={{ fontSize: 12, lineHeight: 18 }}>{tr("wp10.TeacherSections.71")}</AppText>}
+        {rcourse ? <ReportBar key={rcourse} course={rcourse} kinds={["homework", "submissions", "pending", "results"]} /> : <AppText color={th.x.subtitle} style={{ fontSize: 12, lineHeight: 18 }}>{tr("wp10.TeacherSections.71")}</AppText>}
       </View>
-      <View style={styles.secRow}><View style={styles.secBar} /><AppText weight="extrabold" color={dk(th, "#0F2A25", "fg")} style={{ fontSize: 17, lineHeight: 24 }}>{tr("wp10.TeacherSections.72")}</AppText></View>
+      <View style={styles.secRow}><View style={styles.secBar} /><AppText weight="extrabold" color={th.x.title} style={{ fontSize: 17, lineHeight: 24 }}>{tr("wp10.TeacherSections.72")}</AppText></View>
       <DataState loading={loading && !all.length} error={err} empty={!rows.length} emptyTitle={tr("wp10.TeacherSections.73")} onRetry={reload}>
         <View style={{ gap: 12 }}>
           {sorted.map((h) => {
             const t = h.targets ?? 0; const sub = h.submitted ?? 0; const ratio = t ? sub / t : 0;
             const fullGraded = t > 0 && sub >= t && !(h.to_grade ?? 0);
             const doneState = h.status === "closed" || (h.status === "published" && fullGraded);
-            const badge = (h.to_grade ?? 0) > 0 ? { t: tr("wp10.TeacherSections.62"), bg: dk(th, "#FFEBD3", "bg"), fg: th.s.amberText } : doneState ? { t: tr("wp10.TeacherSections.74"), bg: dk(th, "#EEF1F0", "bg"), fg: dk(th, "#6B7F79", "fg") } : h.status === "published" ? { t: tr("wp10.TeacherSections.75"), bg: dk(th, "#E3F2EC", "bg"), fg: th.isDark ? th.x.link : th.s.primary } : h.status === "scheduled" ? { t: tr("wp10.TeacherSections.76"), bg: dk(th, "#E4ECFD", "bg"), fg: dk(th, "#2F55C8", "fg") } : { t: HW_STATUS[h.status] ?? h.status, bg: dk(th, "#EEF1F0", "bg"), fg: dk(th, "#6B7F79", "fg") };
+            const badge = (h.to_grade ?? 0) > 0 ? { t: tr("wp10.TeacherSections.62"), bg: dk(th, "#FFEBD3", "bg"), fg: th.s.amberText } : doneState ? { t: tr("wp10.TeacherSections.74"), bg: dk(th, "#EEF1F0", "bg"), fg: th.x.subtitle } : h.status === "published" ? { t: tr("wp10.TeacherSections.75"), bg: dk(th, "#E3F2EC", "bg"), fg: th.isDark ? th.x.link : th.s.primary } : h.status === "scheduled" ? { t: tr("wp10.TeacherSections.76"), bg: dk(th, "#E4ECFD", "bg"), fg: dk(th, "#2F55C8", "fg") } : { t: HW_STATUS[h.status] ?? h.status, bg: dk(th, "#EEF1F0", "bg"), fg: th.x.subtitle };
             const pastDue = h.due_at ? h.due_at.slice(0, 10) < riyadhToday() : false;
             const isTest = h.k === "test";
             const due = h.due_at ? (isTest ? dueLabel(h.due_at) : pastDue ? tr("wp10.TeacherSections.77", { p0: dayMonth(h.due_at.slice(0, 10)) }) : tr("wp10.TeacherSections.78", { p0: dueLabel(h.due_at) })) : null;
@@ -342,13 +342,13 @@ export const TeacherHomework: React.FC<{ onBack: () => void }> = ({ onBack }) =>
                 <View style={styles.lrow}>
                   <View style={[styles.sicon, { backgroundColor: isTest ? dk(th, "#EFE7FD", "bg") : dk(th, "#FFEBD3", "bg"), width: 48, height: 48, borderRadius: 16 }]}>{isTest ? <FileText size={22} color={dk(th, "#6D3FD1", "fg")} /> : <ClipboardList size={22} color={th.s.amberText} />}</View>
                   <View style={styles.flex}>
-                    <AppText weight="extrabold" color={dk(th, "#0F2A25", "fg")} numberOfLines={2} style={{ fontSize: 17, lineHeight: 24 }}>{h.title}</AppText>
-                    <AppText color={dk(th, "#6B7F79", "fg")} numberOfLines={2} style={{ fontSize: 13, lineHeight: 19 }}>{[h.section ? tr("wp10.TeacherSections.36", { p0: h.section }) : null, due].filter(Boolean).join(" · ")}</AppText>
+                    <AppText weight="extrabold" color={th.x.title} numberOfLines={2} style={{ fontSize: 17, lineHeight: 24 }}>{h.title}</AppText>
+                    <AppText color={th.x.subtitle} numberOfLines={2} style={{ fontSize: 13, lineHeight: 19 }}>{[h.section ? tr("wp10.TeacherSections.36", { p0: h.section }) : null, due].filter(Boolean).join(" · ")}</AppText>
                   </View>
                   <View style={[styles.badge, { backgroundColor: badge.bg }]}><AppText weight="bold" color={badge.fg} style={{ fontSize: 12, lineHeight: 18 }}>{badge.t}</AppText></View>
                 </View>
                 <View style={styles.heroMid}>
-                  <AppText color={dk(th, "#6B7F79", "fg")} style={{ fontSize: 14, lineHeight: 20 }}>{h.status === "scheduled" || !t ? tr("wp10.TeacherSections.79") : tr("wp10.TeacherSections.80", { p0: sub, p1: t, p2: doneState ? tr("wp10.TeacherSections.81") : tr("wp10.TeacherSections.82") })}</AppText>
+                  <AppText color={th.x.subtitle} style={{ fontSize: 14, lineHeight: 20 }}>{h.status === "scheduled" || !t ? tr("wp10.TeacherSections.79") : tr("wp10.TeacherSections.80", { p0: sub, p1: t, p2: doneState ? tr("wp10.TeacherSections.81") : tr("wp10.TeacherSections.82") })}</AppText>
                   <AppText weight="extrabold" color={th.isDark ? th.x.link : th.s.primary} style={{ fontSize: 13, lineHeight: 18 }}>{`${Math.round(ratio * 100)}%`}</AppText>
                 </View>
                 <View style={styles.hTrack}><View style={[styles.hFill, { width: `${Math.max(ratio, 0.03) * 100}%` }]} /></View>
@@ -380,16 +380,16 @@ export const TeacherTasks: React.FC<{ onBack: () => void }> = ({ onBack }) => {
       <View style={[styles.hero, { marginTop: 12 }]}>
         <View style={styles.statRow}>
           {([[all.length, tr("wp10.TeacherSections.85"), "#0F5145"], [nDo, tr("wp10.TeacherSections.86"), "#2F55C8"], [nLate, tr("wp10.TeacherSections.87"), "#C0283A"]] as const).map(([n, l, c]) => (
-            <View key={l} style={[styles.statTile, { paddingVertical: 18, backgroundColor: dk(th, "#F5FAF8", "bg") }]}><AppText weight="extrabold" color={c} style={{ fontSize: 30, lineHeight: 38 }}>{n}</AppText><AppText color={dk(th, "#6B7F79", "fg")} style={{ fontSize: 12, lineHeight: 18 }}>{l}</AppText></View>
+            <View key={l} style={[styles.statTile, { paddingVertical: 18, backgroundColor: dk(th, "#F5FAF8", "bg") }]}><AppText weight="extrabold" color={dk(th, c, "fg")} style={{ fontSize: 30, lineHeight: 38 }}>{n}</AppText><AppText color={th.x.subtitle} style={{ fontSize: 12, lineHeight: 18 }}>{l}</AppText></View>
           ))}
         </View>
       </View>
       <View style={styles.pills}>
         {([["all", tr("wp10.TeacherSections.66")], ["task", tr("wp10.TeacherSections.88")], ["committee", tr("wp10.TeacherSections.89")], ["late", tr("wp10.TeacherSections.90")]] as const).map(([k, l]) => (
-          <Pressable key={l} onPress={() => setF(k)} accessibilityRole="button" accessibilityState={{ selected: f === k }} style={[styles.pill, { paddingHorizontal: 16 }, f === k && styles.pillOn]}><AppText weight="extrabold" color={f === k ? th.s.primary : dk(th, "#0F2A25", "fg")} style={{ fontSize: 15, lineHeight: 22 }}>{l}</AppText></Pressable>
+          <Pressable key={l} onPress={() => setF(k)} accessibilityRole="button" accessibilityState={{ selected: f === k }} style={[styles.pill, { paddingHorizontal: 16 }, f === k && styles.pillOn]}><AppText weight="extrabold" color={f === k ? (th.isDark ? th.x.link : th.s.primary) : th.x.title} style={{ fontSize: 15, lineHeight: 22 }}>{l}</AppText></Pressable>
         ))}
       </View>
-      <View style={styles.secRow}><View style={styles.secBar} /><AppText weight="extrabold" color={dk(th, "#0F2A25", "fg")} style={{ fontSize: 17, lineHeight: 24 }}>{tr("wp10.TeacherSections.91")}</AppText></View>
+      <View style={styles.secRow}><View style={styles.secBar} /><AppText weight="extrabold" color={th.x.title} style={{ fontSize: 17, lineHeight: 24 }}>{tr("wp10.TeacherSections.91")}</AppText></View>
       <DataState loading={q.loading} error={q.error} empty={!rows.length} emptyTitle={tr("wp10.TeacherSections.92")} onRetry={q.reload}>
         <View style={{ gap: 12 }}>
           {rows.map((t) => {
@@ -401,13 +401,13 @@ export const TeacherTasks: React.FC<{ onBack: () => void }> = ({ onBack }) => {
                 <View style={styles.lrow}>
                   <View style={[styles.sicon, { width: 52, height: 52, borderRadius: 18, backgroundColor: l2 ? dk(th, "#FCE4E6", "bg") : t.status === "done" ? dk(th, "#E3F2EC", "bg") : t.status === "new" ? dk(th, "#FFEBD3", "bg") : isCommittee(t) ? dk(th, "#EFE7FD", "bg") : dk(th, "#FFEBD3", "bg") }]}>{l2 ? <FileText size={24} color={dk(th, "#C0283A", "fg")} /> : t.status === "done" ? <ShieldCheck size={24} color={th.isDark ? th.x.link : th.s.primary} /> : t.status === "new" ? <Flag size={24} color={th.s.amberText} /> : isCommittee(t) ? <Users size={24} color={dk(th, "#6D3FD1", "fg")} /> : <ClipboardList size={24} color={th.s.amberText} />}</View>
                   <View style={styles.flex}>
-                    <AppText weight="extrabold" color={dk(th, "#0F2A25", "fg")} numberOfLines={2} style={{ fontSize: 17, lineHeight: 24 }}>{t.title}</AppText>
-                    <AppText color={dk(th, "#6B7F79", "fg")} numberOfLines={1} style={{ fontSize: 13, lineHeight: 19 }}>{t.assigner_name ? `${isCommittee(t) ? tr("wp10.TeacherSections.99") : tr("wp10.TeacherSections.100")} · ${t.assigner_name}` : tr("wp10.TeacherSections.100")}</AppText>
+                    <AppText weight="extrabold" color={th.x.title} numberOfLines={2} style={{ fontSize: 17, lineHeight: 24 }}>{t.title}</AppText>
+                    <AppText color={th.x.subtitle} numberOfLines={1} style={{ fontSize: 13, lineHeight: 19 }}>{t.assigner_name ? `${isCommittee(t) ? tr("wp10.TeacherSections.99") : tr("wp10.TeacherSections.100")} · ${t.assigner_name}` : tr("wp10.TeacherSections.100")}</AppText>
                   </View>
                   <View style={[styles.badge, { backgroundColor: badge.bg }]}><AppText weight="bold" color={badge.fg} style={{ fontSize: 12, lineHeight: 18 }}>{badge.t}</AppText></View>
                 </View>
                 <View style={styles.heroMid}>
-                  <View style={styles.whenRow}><AppText color={dk(th, "#6B7F79", "fg")} style={{ fontSize: 14, lineHeight: 20 }}>{when}</AppText><Clock3 size={15} color={dk(th, "#6B7F79", "fg")} /></View>
+                  <View style={styles.whenRow}><AppText color={th.x.subtitle} style={{ fontSize: 14, lineHeight: 20 }}>{when}</AppText><Clock3 size={15} color={th.x.subtitle} /></View>
                   <AppText weight="extrabold" color={th.isDark ? th.x.link : th.s.primary} style={{ fontSize: 13, lineHeight: 18 }}>{`${pr}%`}</AppText>
                 </View>
                 <View style={styles.hTrack}><View style={[styles.hFill, { width: `${Math.max(pr, 3)}%`, backgroundColor: l2 ? dk(th, "#E5483D", "bg") : th.s.primary }]} /></View>
@@ -446,15 +446,15 @@ export const TeacherDuties: React.FC<{ onBack: () => void }> = ({ onBack }) => {
   }
   const chip = (d: Duty) => documented(d)
     ? { t: tr("wp10.TeacherSections.101"), bg: dk(th, "#E3F2EC", "bg"), fg: th.isDark ? th.x.link : th.s.primary }
-    : { t: tr("wp10.TeacherSections.102"), bg: dk(th, "#EEF1F0", "bg"), fg: dk(th, "#6B7F79", "fg") };
+    : { t: tr("wp10.TeacherSections.102"), bg: dk(th, "#EEF1F0", "bg"), fg: th.x.subtitle };
   return (
     <SubScreen title={tr("wp10.TeacherSections.103")} eyebrow={tr("wp10.TeacherSections.104")} onBack={onBack} refreshing={q.loading} onRefresh={q.reload} action={<OverflowBtn />}>
       {err ? <Notice tone="error">{err}</Notice> : null}
       <View style={styles.dayStrip}>
         {[0, 1, 2, 3, 4].map((i) => { const d = addDays(today, i); const on = i === 0; return (
           <View key={d} style={[styles.dayTile, on && styles.dayTileOn]}>
-            <AppText weight="bold" color={on ? "#FFFFFF" : dk(th, "#0F2A25", "fg")} style={{ fontSize: 12, lineHeight: 18 }}>{dDay(d)}</AppText>
-            <AppText weight="extrabold" color={on ? "#FFFFFF" : dk(th, "#0F2A25", "fg")} style={{ fontSize: 20, lineHeight: 28 }}>{Number(d.slice(8))}</AppText>
+            <AppText weight="bold" color={on ? th.s.onPrimary : th.x.title} style={{ fontSize: 12, lineHeight: 18 }}>{dDay(d)}</AppText>
+            <AppText weight="extrabold" color={on ? th.s.onPrimary : th.x.title} style={{ fontSize: 20, lineHeight: 28 }}>{Number(d.slice(8))}</AppText>
           </View> ); })}
       </View>
       <DataState loading={q.loading} error={q.error} empty={!duties.length} emptyTitle={tr("wp10.TeacherSections.105")} emptyHint={tr("wp10.TeacherSections.106")} onRetry={q.reload}>
@@ -462,23 +462,23 @@ export const TeacherDuties: React.FC<{ onBack: () => void }> = ({ onBack }) => {
           <View style={[styles.hero, { backgroundColor: th.s.surface, borderColor: dk(th, "#EDF3F0", "line") }]}>
             <View style={styles.lrow}>
               <View style={[styles.badge, { backgroundColor: chip(todayDuty).bg, flexDirection: "row", alignItems: "center", gap: 4 }]}>{documented(todayDuty) ? <Check size={12} color={chip(todayDuty).fg} /> : null}<AppText weight="bold" color={chip(todayDuty).fg} style={{ fontSize: 12, lineHeight: 18 }}>{chip(todayDuty).t}</AppText></View>
-              <AppText color={dk(th, "#6B7F79", "fg")} style={[styles.flex, { fontSize: 13, lineHeight: 19, textAlign: (getLang() === "ar" ? "right" : "left") }]}>{tr("wp10.TeacherSections.107", { p0: dDay(todayDuty.date), p1: dayMonth(todayDuty.date) })}</AppText>
+              <AppText color={th.x.subtitle} style={[styles.flex, { fontSize: 13, lineHeight: 19, textAlign: (getLang() === "ar" ? "right" : "left") }]}>{tr("wp10.TeacherSections.107", { p0: dDay(todayDuty.date), p1: dayMonth(todayDuty.date) })}</AppText>
             </View>
-            <AppText weight="extrabold" color={dk(th, "#0F2A25", "fg")} style={{ fontSize: 24, lineHeight: 32 }}>{todayDuty.post}</AppText>
-            <View style={styles.whenRow}><AppText color={dk(th, "#0F2A25", "fg")} style={{ fontSize: 15, lineHeight: 22 }}>{dRange(todayDuty)}</AppText><Clock3 size={17} color={th.isDark ? th.x.link : th.s.primary} /></View>
+            <AppText weight="extrabold" color={th.x.title} style={{ fontSize: 24, lineHeight: 32 }}>{todayDuty.post}</AppText>
+            <View style={styles.whenRow}><AppText color={th.x.title} style={{ fontSize: 15, lineHeight: 22 }}>{dRange(todayDuty)}</AppText><Clock3 size={17} color={th.isDark ? th.x.link : th.s.primary} /></View>
           </View>
         ) : null}
         {week.length ? (
           <>
-            <View style={styles.secRow}><View style={styles.secBar} /><AppText weight="extrabold" color={dk(th, "#0F2A25", "fg")} style={{ fontSize: 17, lineHeight: 24 }}>{tr("wp10.TeacherSections.108")}</AppText></View>
+            <View style={styles.secRow}><View style={styles.secBar} /><AppText weight="extrabold" color={th.x.title} style={{ fontSize: 17, lineHeight: 24 }}>{tr("wp10.TeacherSections.108")}</AppText></View>
             <View style={{ gap: 12 }}>
               {week.map((d) => { const a = dutyActions(d, today); const c = chip(d); return (
                 <View key={d.id} style={styles.lcard}>
                   <View style={styles.lrow}>
                     <View style={[styles.sicon, { width: 52, height: 52, borderRadius: 18 }]}><Clock3 size={24} color={th.isDark ? th.x.link : th.s.primary} /></View>
                     <View style={styles.flex}>
-                      <AppText weight="extrabold" color={dk(th, "#0F2A25", "fg")} numberOfLines={2} style={{ fontSize: 17, lineHeight: 24 }}>{d.post}</AppText>
-                      <AppText color={dk(th, "#6B7F79", "fg")} numberOfLines={1} style={{ fontSize: 13, lineHeight: 19 }}>{`${dDay(d.date)} · ${dRange(d)}${d.substitute ? tr("wp10.TeacherSections.109") : ""}`}</AppText>
+                      <AppText weight="extrabold" color={th.x.title} numberOfLines={2} style={{ fontSize: 17, lineHeight: 24 }}>{d.post}</AppText>
+                      <AppText color={th.x.subtitle} numberOfLines={1} style={{ fontSize: 13, lineHeight: 19 }}>{`${dDay(d.date)} · ${dRange(d)}${d.substitute ? tr("wp10.TeacherSections.109") : ""}`}</AppText>
                     </View>
                     <View style={[styles.badge, { backgroundColor: c.bg }]}><AppText weight="bold" color={c.fg} style={{ fontSize: 12, lineHeight: 18 }}>{c.t}</AppText></View>
                   </View>
@@ -490,13 +490,13 @@ export const TeacherDuties: React.FC<{ onBack: () => void }> = ({ onBack }) => {
         ) : null}
         {sel ? (
           <>
-            <View style={styles.secRow}><View style={styles.secBar} /><AppText weight="extrabold" color={dk(th, "#0F2A25", "fg")} style={{ fontSize: 17, lineHeight: 24 }}>{tr("wp10.TeacherSections.112")}</AppText></View>
+            <View style={styles.secRow}><View style={styles.secBar} /><AppText weight="extrabold" color={th.x.title} style={{ fontSize: 17, lineHeight: 24 }}>{tr("wp10.TeacherSections.112")}</AppText></View>
             <Panel style={styles.card}>
-              <AppText weight="bold" color={dk(th, "#0F2A25", "fg")} style={{ fontSize: 13, lineHeight: 20 }}>{tr("wp10.TeacherSections.113")}</AppText>
+              <AppText weight="bold" color={th.x.title} style={{ fontSize: 13, lineHeight: 20 }}>{tr("wp10.TeacherSections.113")}</AppText>
               <View style={styles.pillsWrap}>
                 {targets.map((d) => (
                   <Pressable key={d.id} accessibilityRole="button" accessibilityState={{ selected: sel.id === d.id }} onPress={() => setPick(d.id)} style={[styles.pill, { height: 40, paddingHorizontal: 14 }, sel.id === d.id && styles.pillOn]}>
-                    <AppText weight="extrabold" color={sel.id === d.id ? th.s.primary : dk(th, "#0F2A25", "fg")} style={{ fontSize: 13, lineHeight: 18 }}>{`${d.post} · ${dDay(d.date)} ${dayMonth(d.date)}`}</AppText>
+                    <AppText weight="extrabold" color={sel.id === d.id ? (th.isDark ? th.x.link : th.s.primary) : th.x.title} style={{ fontSize: 13, lineHeight: 18 }}>{`${d.post} · ${dDay(d.date)} ${dayMonth(d.date)}`}</AppText>
                   </Pressable>
                 ))}
               </View>
@@ -546,15 +546,15 @@ export const TeacherMeetings: React.FC<{ onBack: () => void }> = ({ onBack }) =>
         <View style={styles.lrow}>
           <View style={[styles.sicon, { width: 52, height: 52, borderRadius: 18, backgroundColor: live ? dk(th, "#FCE4E6", "bg") : m.title.startsWith("لجنة") ? dk(th, "#E3F2EC", "bg") : m.title.includes("الإدارة") ? dk(th, "#E4ECFD", "bg") : dk(th, "#EFE7FD", "bg") }]}>{live ? <Mic size={24} color={dk(th, "#C0283A", "fg")} /> : m.title.startsWith("لجنة") ? <Users size={24} color={th.isDark ? th.x.link : th.s.primary} /> : m.title.includes("الإدارة") ? <Building2 size={24} color={dk(th, "#2F55C8", "fg")} /> : <Users size={24} color={dk(th, "#6D3FD1", "fg")} />}</View>
           <View style={styles.flex}>
-            <AppText weight="extrabold" color={dk(th, "#0F2A25", "fg")} numberOfLines={2} style={{ fontSize: 17, lineHeight: 24 }}>{m.title}</AppText>
-            <AppText color={dk(th, "#6B7F79", "fg")} numberOfLines={1} style={{ fontSize: 13, lineHeight: 19 }}>{[virtual ? tr("wp10.TeacherSections.119") : m.location || tr("wp10.TeacherSections.120"), m.organizer_name ? tr("wp10.TeacherSections.121", { p0: m.organizer_name }) : null].filter(Boolean).join(" · ")}</AppText>
+            <AppText weight="extrabold" color={th.x.title} numberOfLines={2} style={{ fontSize: 17, lineHeight: 24 }}>{m.title}</AppText>
+            <AppText color={th.x.subtitle} numberOfLines={1} style={{ fontSize: 13, lineHeight: 19 }}>{[virtual ? tr("wp10.TeacherSections.119") : m.location || tr("wp10.TeacherSections.120"), m.organizer_name ? tr("wp10.TeacherSections.121", { p0: m.organizer_name }) : null].filter(Boolean).join(" · ")}</AppText>
           </View>
-          {live ? <View style={[styles.badge, { backgroundColor: dk(th, "#FCE4E6", "bg"), flexDirection: "row", alignItems: "center", gap: 4 }]}><Mic size={12} color={dk(th, "#C0283A", "fg")} /><AppText weight="bold" color={dk(th, "#C0283A", "fg")} style={{ fontSize: 12, lineHeight: 18 }}>{tr("wp10.TeacherSections.122")}</AppText></View> : m.status !== "scheduled" ? <View style={[styles.badge, { backgroundColor: dk(th, "#EEF1F0", "bg") }]}><AppText weight="bold" color={dk(th, "#6B7F79", "fg")} style={{ fontSize: 12, lineHeight: 18 }}>{MEETING_STATUS[m.status] ?? m.status}</AppText></View> : null}
+          {live ? <View style={[styles.badge, { backgroundColor: dk(th, "#FCE4E6", "bg"), flexDirection: "row", alignItems: "center", gap: 4 }]}><Mic size={12} color={dk(th, "#C0283A", "fg")} /><AppText weight="bold" color={dk(th, "#C0283A", "fg")} style={{ fontSize: 12, lineHeight: 18 }}>{tr("wp10.TeacherSections.122")}</AppText></View> : m.status !== "scheduled" ? <View style={[styles.badge, { backgroundColor: dk(th, "#EEF1F0", "bg") }]}><AppText weight="bold" color={th.x.subtitle} style={{ fontSize: 12, lineHeight: 18 }}>{MEETING_STATUS[m.status] ?? m.status}</AppText></View> : null}
         </View>
         <View style={styles.mfoot}>
           {virtual && m.status === "scheduled" && live ? (
             <Pressable onPress={() => setRoom({ id: m.id, title: m.title })} accessibilityRole="button" style={styles.lbtn}>
-              <AppText weight="extrabold" color="#FFFFFF" style={{ fontSize: 14, lineHeight: 20 }}>{tr("wp10.TeacherSections.123")}</AppText>
+              <AppText weight="extrabold" color={th.s.onPrimary} style={{ fontSize: 14, lineHeight: 20 }}>{tr("wp10.TeacherSections.123")}</AppText>
             </Pressable>
           ) : virtual && m.status === "scheduled" && m.am_organizer ? (
             <Pressable onPress={() => setRoom({ id: m.id, title: m.title })} accessibilityRole="button" style={[styles.lbtn, styles.lbtnSoft]}>
@@ -565,14 +565,14 @@ export const TeacherMeetings: React.FC<{ onBack: () => void }> = ({ onBack }) =>
               <AppText weight="extrabold" color={th.isDark ? th.x.link : th.s.primary} style={{ fontSize: 14, lineHeight: 20 }}>{tr("wp10.TeacherSections.125")}</AppText>
             </Pressable>
           ) : null}
-          <View style={styles.whenRow}><AppText color={dk(th, "#6B7F79", "fg")} style={{ fontSize: 13, lineHeight: 19 }}>{whenLine(m)}</AppText><Clock3 size={15} color={dk(th, "#6B7F79", "fg")} /></View>
+          <View style={styles.whenRow}><AppText color={th.x.subtitle} style={{ fontSize: 13, lineHeight: 19 }}>{whenLine(m)}</AppText><Clock3 size={15} color={th.x.subtitle} /></View>
         </View>
       </View>
     );
   };
   const section = (t: string, list: typeof all) => list.length ? (
     <>
-      <View style={[styles.secRow, { marginTop: 16 }]}><View style={styles.secBar} /><AppText weight="extrabold" color={dk(th, "#0F2A25", "fg")} style={{ fontSize: 17, lineHeight: 24 }}>{t}</AppText></View>
+      <View style={[styles.secRow, { marginTop: 16 }]}><View style={styles.secBar} /><AppText weight="extrabold" color={th.x.title} style={{ fontSize: 17, lineHeight: 24 }}>{t}</AppText></View>
       <View style={{ gap: 12, marginTop: 10 }}>{list.map(card)}</View>
     </>
   ) : null;
@@ -580,7 +580,7 @@ export const TeacherMeetings: React.FC<{ onBack: () => void }> = ({ onBack }) =>
     <SubScreen title={tr("wp10.TeacherSections.126")} eyebrow={tr("wp10.TeacherSections.127")} onBack={onBack} refreshing={q.loading} onRefresh={q.reload} action={<OverflowBtn />}>
       <View style={styles.pills}>
         {([["all", tr("wp10.TeacherSections.66")], ["today", tr("wp10.TeacherSections.128")], ["next", tr("wp10.TeacherSections.129")], ["past", tr("wp10.TeacherSections.130")]] as const).map(([k, l]) => (
-          <Pressable key={k} onPress={() => setF(k)} accessibilityRole="button" accessibilityState={{ selected: f === k }} style={[styles.pill, { paddingHorizontal: 16 }, f === k && styles.pillOn]}><AppText weight="extrabold" color={f === k ? th.s.primary : dk(th, "#0F2A25", "fg")} style={{ fontSize: 15, lineHeight: 22 }}>{l}</AppText></Pressable>
+          <Pressable key={k} onPress={() => setF(k)} accessibilityRole="button" accessibilityState={{ selected: f === k }} style={[styles.pill, { paddingHorizontal: 16 }, f === k && styles.pillOn]}><AppText weight="extrabold" color={f === k ? (th.isDark ? th.x.link : th.s.primary) : th.x.title} style={{ fontSize: 15, lineHeight: 22 }}>{l}</AppText></Pressable>
         ))}
       </View>
       <DataState loading={q.loading} error={q.error} empty={!rows.length} emptyTitle={tr("wp10.TeacherSections.131")} onRetry={q.reload}>
@@ -604,16 +604,16 @@ export const EduRecords: React.FC<{ kind: EduKind; onBack: () => void; eyebrow?:
   const [note, setNote] = useState("");
   return (
     <SubScreen title={tr("wp10.TeacherSections.135")} eyebrow={eyebrow ?? EDU_TITLE[k]} onBack={onBack} refreshing={q.loading} onRefresh={q.reload}
-      action={readOnly ? undefined : <Pressable accessibilityRole="button" accessibilityLabel={tr("wp10.TeacherSections.1")} style={estyles.menu}><MoreVertical size={20} color={dk(th, "#0F2A25", "fg")} /></Pressable>}>
+      action={readOnly ? undefined : <Pressable accessibilityRole="button" accessibilityLabel={tr("wp10.TeacherSections.1")} style={estyles.menu}><MoreVertical size={20} color={th.x.title} /></Pressable>}>
       {!readOnly ? <View style={estyles.tabs}>
         {EDU_TABS.map((t) => { const on = t === k; return (
           <Pressable key={t} onPress={() => setK(t)} accessibilityRole="tab" accessibilityState={{ selected: on }} style={[estyles.tab, on && estyles.tabOn]}>
-            <AppText weight={on ? "extrabold" : "medium"} color={on ? "#FFFFFF" : dk(th, "#40524C", "fg")} style={{ fontSize: 13.5, lineHeight: 20 }}>{EDU_TITLE[t]}</AppText>
+            <AppText weight={on ? "extrabold" : "medium"} color={on ? th.s.onPrimary : dk(th, "#40524C", "fg")} style={{ fontSize: 13.5, lineHeight: 20 }}>{EDU_TITLE[t]}</AppText>
           </Pressable> ); })}
       </View> : null}
       <View style={styles.secRow}>
         <View style={styles.secBar} />
-        <AppText weight="extrabold" color={dk(th, "#0F2A25", "fg")} style={[styles.flex, { fontSize: 17, lineHeight: 24 }]}>{tr("wp10.TeacherSections.136")}</AppText>
+        <AppText weight="extrabold" color={th.x.title} style={[styles.flex, { fontSize: 17, lineHeight: 24 }]}>{tr("wp10.TeacherSections.136")}</AppText>
         {!readOnly ? <Pressable accessibilityRole="button"><AppText weight="bold" color={th.isDark ? th.x.link : th.s.primary} style={{ fontSize: 12.5, lineHeight: 18 }}>{tr("wp10.TeacherSections.137")}</AppText></Pressable> : null}
       </View>
       <DataState loading={q.loading} error={q.error} empty={!q.data?.length} emptyTitle={tr("wp10.TeacherSections.138")} onRetry={q.reload}>
@@ -626,12 +626,12 @@ export const EduRecords: React.FC<{ kind: EduKind; onBack: () => void; eyebrow?:
                 <View style={styles.lrow}>
                   <View style={[styles.av, { width: 52, height: 52, borderRadius: 26, backgroundColor: tint.bg }]}><AppText weight="extrabold" color={tint.fg} style={{ fontSize: 20, lineHeight: 28 }}>{(r.person || r.title || tr("wp10.TeacherSections.139")).trim().charAt(0)}</AppText></View>
                   <View style={styles.flex}>
-                    <AppText weight="extrabold" color={dk(th, "#0F2A25", "fg")} numberOfLines={2} style={{ fontSize: 17, lineHeight: 24 }}>{r.person || r.title}</AppText>
-                    <AppText color={dk(th, "#6B7F79", "fg")} numberOfLines={2} style={{ fontSize: 13, lineHeight: 19 }}>{[r.title && r.person ? r.title : null, r.course, r.goals?.length ? tr("wp10.TeacherSections.140", { p0: r.goals_done ?? 0, p1: r.goals.length }) : null].filter(Boolean).join(" · ")}</AppText>
+                    <AppText weight="extrabold" color={th.x.title} numberOfLines={2} style={{ fontSize: 17, lineHeight: 24 }}>{r.person || r.title}</AppText>
+                    <AppText color={th.x.subtitle} numberOfLines={2} style={{ fontSize: 13, lineHeight: 19 }}>{[r.title && r.person ? r.title : null, r.course, r.goals?.length ? tr("wp10.TeacherSections.140", { p0: r.goals_done ?? 0, p1: r.goals.length }) : null].filter(Boolean).join(" · ")}</AppText>
                   </View>
                   <View style={{ alignItems: "flex-end", gap: 6 }}>
                     <View style={[styles.badge, { backgroundColor: r.status === "completed" || r.status === "closed" ? dk(th, "#E4ECFD", "bg") : r.status === "active" ? dk(th, "#E3F2EC", "bg") : dk(th, "#FFEBD3", "bg") }]}><AppText weight="bold" color={r.status === "completed" || r.status === "closed" ? dk(th, "#2F55C8", "fg") : r.status === "active" ? th.s.primary : th.s.amberText} style={{ fontSize: 12, lineHeight: 18 }}>{EDU_STATUS[r.status] ?? r.status}</AppText></View>
-                    {r.record_date ? <AppText color={dk(th, "#6B7F79", "fg")} style={{ fontSize: 12, lineHeight: 17 }}>{dayMonth(r.record_date)}</AppText> : null}
+                    {r.record_date ? <AppText color={th.x.subtitle} style={{ fontSize: 12, lineHeight: 17 }}>{dayMonth(r.record_date)}</AppText> : null}
                   </View>
                 </View>
                 {open === r.id ? (
@@ -649,28 +649,28 @@ export const EduRecords: React.FC<{ kind: EduKind; onBack: () => void; eyebrow?:
       {!readOnly ? <>
       <View style={styles.secRow}>
         <View style={styles.secBar} />
-        <AppText weight="extrabold" color={dk(th, "#0F2A25", "fg")} style={{ fontSize: 17, lineHeight: 24 }}>{tr("wp10.TeacherSections.141")}</AppText>
+        <AppText weight="extrabold" color={th.x.title} style={{ fontSize: 17, lineHeight: 24 }}>{tr("wp10.TeacherSections.141")}</AppText>
       </View>
       <Panel style={estyles.form}>
         <AppText weight="bold" color={dk(th, "#40524C", "fg")} style={estyles.label}>{tr("wp10.TeacherSections.142")}</AppText>
         <Pressable accessibilityRole="button" style={estyles.input}>
-          <UserRound size={18} color={dk(th, "#6B7F79", "fg")} />
-          <AppText color={dk(th, "#0F2A25", "fg")} style={[styles.flex, { fontSize: 14, lineHeight: 21 }]}>{q.data?.[0] ? `${q.data[0].person}${q.data[0].course ? ` · ${q.data[0].course}` : ""}` : tr("wp10.TeacherSections.143")}</AppText>
-          <ChevronNext size={18} color={dk(th, "#6B7F79", "fg")} />
+          <UserRound size={18} color={th.x.subtitle} />
+          <AppText color={th.x.title} style={[styles.flex, { fontSize: 14, lineHeight: 21 }]}>{q.data?.[0] ? `${q.data[0].person}${q.data[0].course ? ` · ${q.data[0].course}` : ""}` : tr("wp10.TeacherSections.143")}</AppText>
+          <ChevronNext size={18} color={th.x.subtitle} />
         </Pressable>
         <View style={estyles.row2}>
           <View style={styles.flex}>
             <AppText weight="bold" color={dk(th, "#40524C", "fg")} style={estyles.label}>{tr("wp10.TeacherSections.144")}</AppText>
             <View style={estyles.input}>
-              <AppText color={dk(th, "#0F2A25", "fg")} style={[styles.flex, { fontSize: 14, lineHeight: 21 }]}>{riyadhToday().replace(/-/g, "/")}</AppText>
+              <AppText color={th.x.title} style={[styles.flex, { fontSize: 14, lineHeight: 21 }]}>{riyadhToday().replace(/-/g, "/")}</AppText>
               <CalendarDays size={18} color={th.isDark ? th.x.link : th.s.primary} />
             </View>
           </View>
           <View style={styles.flex}>
             <AppText weight="bold" color={dk(th, "#40524C", "fg")} style={estyles.label}>{tr("wp10.TeacherSections.145")}</AppText>
             <Pressable accessibilityRole="button" style={estyles.input}>
-              <AppText color={dk(th, "#0F2A25", "fg")} style={[styles.flex, { fontSize: 14, lineHeight: 21 }]}>{tr("wp10.TeacherSections.146")}</AppText>
-              <ChevronNext size={18} color={dk(th, "#6B7F79", "fg")} />
+              <AppText color={th.x.title} style={[styles.flex, { fontSize: 14, lineHeight: 21 }]}>{tr("wp10.TeacherSections.146")}</AppText>
+              <ChevronNext size={18} color={th.x.subtitle} />
             </Pressable>
           </View>
         </View>
@@ -681,7 +681,7 @@ export const EduRecords: React.FC<{ kind: EduKind; onBack: () => void; eyebrow?:
             <AppText weight="bold" color={th.isDark ? th.x.link : th.s.primary} style={{ fontSize: 14, lineHeight: 21 }}>{tr("wp10.TeacherSections.149")}</AppText>
           </Pressable>
           <Pressable accessibilityRole="button" style={({ pressed }) => [estyles.save, pressed && { opacity: 0.9 }]}>
-            <AppText weight="extrabold" color="#FFFFFF" style={{ fontSize: 15, lineHeight: 22 }}>{tr("wp10.TeacherSections.150")}</AppText>
+            <AppText weight="extrabold" color={th.s.onPrimary} style={{ fontSize: 15, lineHeight: 22 }}>{tr("wp10.TeacherSections.150")}</AppText>
           </Pressable>
         </View>
       </Panel>
@@ -692,7 +692,7 @@ export const EduRecords: React.FC<{ kind: EduKind; onBack: () => void; eyebrow?:
 
 const mk_estyles = (th: Theme) => StyleSheet.create({
   menu: { width: 46, height: 46, borderRadius: 16, backgroundColor: dk(th, "#E8F3EE", "bg"), alignItems: "center", justifyContent: "center" },
-  tabs: { flexDirection: "row", backgroundColor: th.s.surface, borderRadius: 26, padding: 6, gap: 6, shadowColor: "#0F5145", shadowOpacity: 0.07, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 2 },
+  tabs: { flexDirection: "row", backgroundColor: th.s.surface, borderRadius: 26, padding: 6, gap: 6, shadowColor: th.isDark ? th.s.primary : "#0F5145", shadowOpacity: 0.07, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 2 },
   tab: { flex: 1, height: 44, borderRadius: 20, alignItems: "center", justifyContent: "center" },
   tabOn: { backgroundColor: th.s.primary },
   form: { borderRadius: 28, padding: 16, gap: 10 },
@@ -756,7 +756,7 @@ const mk_styles = (th: Theme) => StyleSheet.create({
   footerBtn: { backgroundColor: th.s.primary, borderRadius: 28, minHeight: 56, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 },
   menuBtn: { width: 46, height: 46, borderRadius: 16, backgroundColor: dk(th, "#E8F3EE", "bg"), alignItems: "center", justifyContent: "center" },
   notesCard: { backgroundColor: th.s.surface, borderRadius: 24, paddingHorizontal: 18, paddingVertical: 14 },
-  notesInput: { minHeight: 96, textAlignVertical: "top", textAlign: (getLang() === "ar" ? "right" : "left"), fontSize: 14, lineHeight: 21, color: dk(th, "#0F2A25", "fg") },
+  notesInput: { minHeight: 96, textAlignVertical: "top", textAlign: (getLang() === "ar" ? "right" : "left"), fontSize: 14, lineHeight: 21, color: th.x.title },
   sborder: { borderTopWidth: 1, borderTopColor: dk(th, "#E8EFEC", "line") },
   av: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center" },
   segs: { flexDirection: "row", gap: 6 },
@@ -799,18 +799,18 @@ export const TeacherVisits: React.FC<{ onBack: () => void; previewSlots?: VSlot[
   const confirm = async (v: Visit) => { try { await visitAction(v, "confirm"); q.reload(); } catch { /* يظهر الخطأ عند إعادة المحاولة */ } };
   return (
     <SubScreen title={tr("wp10.TeacherSections.151")} eyebrow={tr("wp10.TeacherSections.152")} onBack={onBack} refreshing={q.loading} onRefresh={q.reload}
-      action={<Pressable accessibilityRole="button" accessibilityLabel={tr("wp10.TeacherSections.1")} style={vstyles.menu}><MoreVertical size={20} color={dk(th, "#0F2A25", "fg")} /></Pressable>}>
+      action={<Pressable accessibilityRole="button" accessibilityLabel={tr("wp10.TeacherSections.1")} style={vstyles.menu}><MoreVertical size={20} color={th.x.title} /></Pressable>}>
       <View style={vstyles.days}>
         {week.map((d) => { const on = d === day; return (
           <Pressable key={d} onPress={() => { setDay(d); setPick(null); }} accessibilityRole="button" accessibilityState={{ selected: on }} style={[vstyles.dayPill, on && vstyles.dayPillOn]}>
-            <AppText weight={on ? "bold" : "medium"} color={on ? "#FFFFFF" : dk(th, "#6B7F79", "fg")} style={vstyles.dayName}>{dayName(d)}</AppText>
-            <AppText weight="extrabold" color={on ? "#FFFFFF" : dk(th, "#0F2A25", "fg")} style={vstyles.dayNum}>{dayNum(d)}</AppText>
+            <AppText weight={on ? "bold" : "medium"} color={on ? th.s.onPrimary : th.x.subtitle} style={vstyles.dayName}>{dayName(d)}</AppText>
+            <AppText weight="extrabold" color={on ? th.s.onPrimary : th.x.title} style={vstyles.dayNum}>{dayNum(d)}</AppText>
           </Pressable> ); })}
       </View>
       <View style={styles.secRow}>
         <View style={styles.secBar} />
-        <AppText weight="extrabold" color={dk(th, "#0F2A25", "fg")} style={[styles.flex, { fontSize: 17, lineHeight: 24 }]}>{tr("wp10.TeacherSections.153")}</AppText>
-        <AppText color={dk(th, "#6B7F79", "fg")} style={{ fontSize: 13, lineHeight: 19 }}>{tr("wp10.TeacherSections.154", { p0: freeCount })}</AppText>
+        <AppText weight="extrabold" color={th.x.title} style={[styles.flex, { fontSize: 17, lineHeight: 24 }]}>{tr("wp10.TeacherSections.153")}</AppText>
+        <AppText color={th.x.subtitle} style={{ fontSize: 13, lineHeight: 19 }}>{tr("wp10.TeacherSections.154", { p0: freeCount })}</AppText>
       </View>
       <DataState loading={!previewSlots && sq.loading && !sq.data} error={!previewSlots && !!sq.error} onRetry={sq.reload}>
         <View style={vstyles.slotPanel}>
@@ -820,21 +820,21 @@ export const TeacherVisits: React.FC<{ onBack: () => void; previewSlots?: VSlot[
               return (
                 <Pressable key={s.at} disabled={!s.free} onPress={() => setPick(on ? null : s.at)} accessibilityRole="button" accessibilityState={{ selected: on, disabled: !s.free }}
                   style={[vstyles.slot, on ? vstyles.slotOn : s.free ? vstyles.slotFree : vstyles.slotBusy]}>
-                  <AppText weight="bold" color={on ? "#FFFFFF" : s.free ? th.s.primary : dk(th, "#9AA9A4", "fg")} style={[vstyles.slotTxt, !s.free && !on ? vstyles.slotBusyTxt : null]}>{t12(s.at)}</AppText>
+                  <AppText weight="bold" color={on ? th.s.onPrimary : s.free ? th.s.primary : dk(th, "#9AA9A4", "fg")} style={[vstyles.slotTxt, !s.free && !on ? vstyles.slotBusyTxt : null]}>{t12(s.at)}</AppText>
                 </Pressable> );
             })}
-            {!slots.length ? <AppText color={dk(th, "#6B7F79", "fg")} style={{ fontSize: 13, lineHeight: 19 }}>{tr("wp10.TeacherSections.155")}</AppText> : null}
+            {!slots.length ? <AppText color={th.x.subtitle} style={{ fontSize: 13, lineHeight: 19 }}>{tr("wp10.TeacherSections.155")}</AppText> : null}
           </View>
           <View style={vstyles.legend}>
-            <View style={vstyles.legItem}><View style={[vstyles.legDot, { borderWidth: 2, borderColor: dk(th, "#0F5145", "line") }]} /><AppText color={dk(th, "#6B7F79", "fg")} style={vstyles.legTxt}>{tr("wp10.TeacherSections.156")}</AppText></View>
-            <View style={vstyles.legItem}><View style={[vstyles.legDot, { backgroundColor: th.s.primary }]} /><AppText color={dk(th, "#6B7F79", "fg")} style={vstyles.legTxt}>{tr("wp10.TeacherSections.157")}</AppText></View>
-            <View style={vstyles.legItem}><View style={[vstyles.legDot, { backgroundColor: dk(th, "#C9D4CF", "bg") }]} /><AppText color={dk(th, "#6B7F79", "fg")} style={vstyles.legTxt}>{tr("wp10.TeacherSections.158")}</AppText></View>
+            <View style={vstyles.legItem}><View style={[vstyles.legDot, { borderWidth: 2, borderColor: dk(th, "#0F5145", "line") }]} /><AppText color={th.x.subtitle} style={vstyles.legTxt}>{tr("wp10.TeacherSections.156")}</AppText></View>
+            <View style={vstyles.legItem}><View style={[vstyles.legDot, { backgroundColor: th.s.primary }]} /><AppText color={th.x.subtitle} style={vstyles.legTxt}>{tr("wp10.TeacherSections.157")}</AppText></View>
+            <View style={vstyles.legItem}><View style={[vstyles.legDot, { backgroundColor: dk(th, "#C9D4CF", "bg") }]} /><AppText color={th.x.subtitle} style={vstyles.legTxt}>{tr("wp10.TeacherSections.158")}</AppText></View>
           </View>
         </View>
       </DataState>
       <View style={styles.secRow}>
         <View style={styles.secBar} />
-        <AppText weight="extrabold" color={dk(th, "#0F2A25", "fg")} style={{ fontSize: 17, lineHeight: 24 }}>{tr("wp10.TeacherSections.159")}</AppText>
+        <AppText weight="extrabold" color={th.x.title} style={{ fontSize: 17, lineHeight: 24 }}>{tr("wp10.TeacherSections.159")}</AppText>
       </View>
       <DataState loading={!previewRows && q.loading && !q.data} error={!previewRows && !!q.error} empty={!rows.length} emptyTitle={tr("wp10.TeacherSections.160")} emptyHint={tr("wp10.TeacherSections.161")} onRetry={q.reload}>
         <View style={styles.list}>
@@ -848,8 +848,8 @@ export const TeacherVisits: React.FC<{ onBack: () => void; previewSlots?: VSlot[
                 <View style={styles.lrow}>
                   <View style={[styles.av, { width: 52, height: 52, borderRadius: 26, backgroundColor: tint.bg }]}><AppText weight="extrabold" color={tint.fg} style={{ fontSize: 20, lineHeight: 28 }}>{nm.charAt(0)}</AppText></View>
                   <View style={styles.flex}>
-                    <AppText weight="extrabold" color={dk(th, "#0F2A25", "fg")} numberOfLines={1} style={{ fontSize: 17, lineHeight: 24 }}>{v.guardian || tr("wp10.TeacherSections.162", { p0: v.student ?? "" })}</AppText>
-                    <AppText color={dk(th, "#6B7F79", "fg")} numberOfLines={2} style={{ fontSize: 13, lineHeight: 19 }}>{[v.student && tr("wp10.TeacherSections.163", { p0: v.student }), v.section, v.reason_cat ? VISIT_REASON[v.reason_cat] : null].filter(Boolean).join(" · ")}</AppText>
+                    <AppText weight="extrabold" color={th.x.title} numberOfLines={1} style={{ fontSize: 17, lineHeight: 24 }}>{v.guardian || tr("wp10.TeacherSections.162", { p0: v.student ?? "" })}</AppText>
+                    <AppText color={th.x.subtitle} numberOfLines={2} style={{ fontSize: 13, lineHeight: 19 }}>{[v.student && tr("wp10.TeacherSections.163", { p0: v.student }), v.section, v.reason_cat ? VISIT_REASON[v.reason_cat] : null].filter(Boolean).join(" · ")}</AppText>
                   </View>
                   <View style={[styles.badge, { backgroundColor: tone.bg }]}><AppText weight="bold" color={tone.fg} style={{ fontSize: 12, lineHeight: 18 }}>{VISIT_STATUS[v.status] ?? v.status}</AppText></View>
                 </View>
@@ -858,18 +858,18 @@ export const TeacherVisits: React.FC<{ onBack: () => void; previewSlots?: VSlot[
                     <AppText weight="bold" color={th.isDark ? th.x.link : th.s.primary} style={{ fontSize: 13, lineHeight: 19 }}>{pending ? tr("wp10.TeacherSections.164") : tr("wp10.TeacherSections.165")}</AppText>
                   </Pressable>
                   <View style={vstyles.when}>
-                    <Clock3 size={15} color={dk(th, "#6B7F79", "fg")} />
-                    <AppText color={dk(th, "#6B7F79", "fg")} style={{ fontSize: 12.5, lineHeight: 18 }}>{`${dayName(v.slot_date)} ${dayMonth(v.slot_date)} · ${t12(v.slot_time)}`}</AppText>
+                    <Clock3 size={15} color={th.x.subtitle} />
+                    <AppText color={th.x.subtitle} style={{ fontSize: 12.5, lineHeight: 18 }}>{`${dayName(v.slot_date)} ${dayMonth(v.slot_date)} · ${t12(v.slot_time)}`}</AppText>
                   </View>
                 </View>
-                {v.details ? <AppText color={dk(th, "#0F2A25", "fg")} style={{ fontSize: 14, lineHeight: 21 }}>{v.details}</AppText> : null}
+                {v.details ? <AppText color={th.x.title} style={{ fontSize: 14, lineHeight: 21 }}>{v.details}</AppText> : null}
               </View> );
           })}
         </View>
       </DataState>
       <Pressable accessibilityRole="button" accessibilityLabel={tr("wp10.TeacherSections.166")} style={({ pressed }) => [vstyles.addBtn, pressed && { opacity: 0.9 }]}>
-        <Plus size={22} color="#FFFFFF" strokeWidth={2.4} />
-        <AppText weight="extrabold" color="#FFFFFF" style={{ fontSize: 16, lineHeight: 23 }}>{tr("wp10.TeacherSections.166")}</AppText>
+        <Plus size={22} color={th.s.onPrimary} strokeWidth={2.4} />
+        <AppText weight="extrabold" color={th.s.onPrimary} style={{ fontSize: 16, lineHeight: 23 }}>{tr("wp10.TeacherSections.166")}</AppText>
       </Pressable>
     </SubScreen>
   );
@@ -878,11 +878,11 @@ export const TeacherVisits: React.FC<{ onBack: () => void; previewSlots?: VSlot[
 const mk_vstyles = (th: Theme) => StyleSheet.create({
   menu: { width: 46, height: 46, borderRadius: 16, backgroundColor: dk(th, "#E8F3EE", "bg"), alignItems: "center", justifyContent: "center" },
   days: { flexDirection: "row", gap: 8 },
-  dayPill: { flex: 1, backgroundColor: th.s.surface, borderRadius: 22, paddingVertical: 13, alignItems: "center", gap: 2, shadowColor: "#0F5145", shadowOpacity: 0.06, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 1 },
+  dayPill: { flex: 1, backgroundColor: th.s.surface, borderRadius: 22, paddingVertical: 13, alignItems: "center", gap: 2, shadowColor: th.isDark ? th.s.primary : "#0F5145", shadowOpacity: 0.06, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 1 },
   dayPillOn: { backgroundColor: th.s.primary },
   dayName: { fontSize: 11.5, lineHeight: 17 },
   dayNum: { fontSize: 19, lineHeight: 26 },
-  slotPanel: { backgroundColor: th.s.surface, borderRadius: 28, padding: 20, gap: 16, shadowColor: "#0F5145", shadowOpacity: 0.07, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 2 },
+  slotPanel: { backgroundColor: th.s.surface, borderRadius: 28, padding: 20, gap: 16, shadowColor: th.isDark ? th.s.primary : "#0F5145", shadowOpacity: 0.07, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 2 },
   slotGrid: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
   slot: { width: "31%", flexGrow: 1, height: 56, borderRadius: 18, alignItems: "center", justifyContent: "center" },
   slotFree: { backgroundColor: dk(th, "#F1F7F4", "bg") },
@@ -897,7 +897,7 @@ const mk_vstyles = (th: Theme) => StyleSheet.create({
   cardFoot: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10 },
   actBtn: { backgroundColor: dk(th, "#E3F2EC", "bg"), borderRadius: 18, paddingHorizontal: 18, paddingVertical: 9 },
   when: { flexDirection: "row", alignItems: "center", gap: 6 },
-  addBtn: { backgroundColor: th.s.primary, borderRadius: 24, height: 58, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, shadowColor: "#0F5145", shadowOpacity: 0.3, shadowRadius: 14, shadowOffset: { width: 0, height: 8 }, elevation: 6 },
+  addBtn: { backgroundColor: th.s.primary, borderRadius: 24, height: 58, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, shadowColor: th.isDark ? th.s.primary : "#0F5145", shadowOpacity: 0.3, shadowRadius: 14, shadowOffset: { width: 0, height: 8 }, elevation: 6 },
 });
 const use_vstyles = (th: Theme) => React.useMemo(() => mk_vstyles(th), [th]);
 

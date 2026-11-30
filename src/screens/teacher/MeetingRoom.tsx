@@ -44,12 +44,12 @@ export const MeetingLiveView: React.FC<{
     <View style={lv.flex}>
       <View style={[lv.wrap, { paddingTop: insets.top + 8 }]}>
         <View style={lv.head}>
-          <Pressable onPress={onBack} accessibilityRole="button" accessibilityLabel={tr("wp10.MeetingRoom.6")} hitSlop={10} style={lv.headBtn}><ChevronPrev size={22} color={dk(th, "#0F2A25", "fg")} /></Pressable>
+          <Pressable onPress={onBack} accessibilityRole="button" accessibilityLabel={tr("wp10.MeetingRoom.6")} hitSlop={10} style={lv.headBtn}><ChevronPrev size={22} color={th.x.title} /></Pressable>
           <View style={lv.flex}>
-            <AppText weight="extrabold" color={dk(th, "#0F2A25", "fg")} numberOfLines={1} accessibilityRole="header" style={{ fontSize: 19, lineHeight: 26 }}>{title}</AppText>
-            <AppText color={dk(th, "#6B7F79", "fg")} numberOfLines={1} style={{ fontSize: 13, lineHeight: 19 }}>{tr("wp10.MeetingRoom.7", { p0: elapsed, p1: people.length })}</AppText>
+            <AppText weight="extrabold" color={th.x.title} numberOfLines={1} accessibilityRole="header" style={{ fontSize: 19, lineHeight: 26 }}>{title}</AppText>
+            <AppText color={th.x.subtitle} numberOfLines={1} style={{ fontSize: 13, lineHeight: 19 }}>{tr("wp10.MeetingRoom.7", { p0: elapsed, p1: people.length })}</AppText>
           </View>
-          <Pressable onPress={onMenu} accessibilityRole="button" accessibilityLabel={tr("wp10.MeetingRoom.8")} hitSlop={10} style={lv.headBtn}><MoreVertical size={20} color={dk(th, "#0F2A25", "fg")} /></Pressable>
+          <Pressable onPress={onMenu} accessibilityRole="button" accessibilityLabel={tr("wp10.MeetingRoom.8")} hitSlop={10} style={lv.headBtn}><MoreVertical size={20} color={th.x.title} /></Pressable>
         </View>
       </View>
       <ScrollView style={lv.flex} contentContainerStyle={lv.content}>
@@ -59,17 +59,17 @@ export const MeetingLiveView: React.FC<{
         <View style={lv.hero}>
           <View style={lv.heroRow}>
             <View style={lv.liveBadge}><Mic size={12} color={dk(th, "#D6453D", "fg")} /><AppText weight="bold" color={dk(th, "#D6453D", "fg")} style={{ fontSize: 11.5, lineHeight: 17 }}>{tr("wp10.MeetingRoom.10")}</AppText></View>
-            <AppText color={dk(th, "#6B7F79", "fg")} style={{ fontSize: 12.5, lineHeight: 19 }}>{tr("wp10.MeetingRoom.11", { p0: people.length })}</AppText>
+            <AppText color={th.x.subtitle} style={{ fontSize: 12.5, lineHeight: 19 }}>{tr("wp10.MeetingRoom.11", { p0: people.length })}</AppText>
           </View>
           <View style={lv.wave}>
             {WAVE.map((h, i) => <View key={i} style={[lv.bar, { height: h }]} />)}
           </View>
-          <AppText weight="extrabold" color={dk(th, "#0F2A25", "fg")} align="center" style={{ fontSize: 15, lineHeight: 22 }}>{speaker ? tr("wp10.MeetingRoom.12", { p0: speaker.full_name }) : tr("wp10.MeetingRoom.13")}</AppText>
+          <AppText weight="extrabold" color={th.x.title} align="center" style={{ fontSize: 15, lineHeight: 22 }}>{speaker ? tr("wp10.MeetingRoom.12", { p0: speaker.full_name }) : tr("wp10.MeetingRoom.13")}</AppText>
         </View>
         {screenShare}
         <View style={lv.secRow}>
-          <View style={lv.secStart}><View style={lv.secBar} /><AppText weight="extrabold" color={dk(th, "#0F2A25", "fg")} accessibilityRole="header" style={{ fontSize: 18, lineHeight: 25 }}>{tr("wp10.MeetingRoom.14")}</AppText></View>
-          {hands > 0 ? <View style={lv.handsRow}><Hand size={14} color={dk(th, "#6B7F79", "fg")} /><AppText color={dk(th, "#6B7F79", "fg")} style={{ fontSize: 12, lineHeight: 18 }}>{tr("wp10.MeetingRoom.15", { p0: hands })}</AppText></View> : null}
+          <View style={lv.secStart}><View style={lv.secBar} /><AppText weight="extrabold" color={th.x.title} accessibilityRole="header" style={{ fontSize: 18, lineHeight: 25 }}>{tr("wp10.MeetingRoom.14")}</AppText></View>
+          {hands > 0 ? <View style={lv.handsRow}><Hand size={14} color={th.x.subtitle} /><AppText color={th.x.subtitle} style={{ fontSize: 12, lineHeight: 18 }}>{tr("wp10.MeetingRoom.15", { p0: hands })}</AppText></View> : null}
         </View>
         {peopleShown ? (
           <View style={lv.grid}>
@@ -83,7 +83,7 @@ export const MeetingLiveView: React.FC<{
                     <View style={[lv.av, { backgroundColor: tone[0] }]}><AppText weight="extrabold" color={tone[1]} style={{ fontSize: 24, lineHeight: 32 }}>{(p.full_name.trim() || tr("wp10.MeetingRoom.16")).charAt(0)}</AppText></View>
                     <View style={[lv.micBadge, muted ? lv.micOffBg : lv.micOnBg]}>{muted ? <MicOff size={12} color={dk(th, "#D6453D", "fg")} /> : <Mic size={12} color={th.isDark ? th.x.link : th.s.primary} />}</View>
                   </View>
-                  <AppText weight="extrabold" color={dk(th, "#0F2A25", "fg")} numberOfLines={1} align="center" style={{ fontSize: 14.5, lineHeight: 21 }}>{p.full_name}</AppText>
+                  <AppText weight="extrabold" color={th.x.title} numberOfLines={1} align="center" style={{ fontSize: 14.5, lineHeight: 21 }}>{p.full_name}</AppText>
                   {talking ? <AppText weight="bold" color={dk(th, "#12A594", "fg")} style={{ fontSize: 12, lineHeight: 18 }}>{tr("wp10.MeetingRoom.17")}</AppText>
                     : p.is_host ? <View style={lv.hostPill}><AppText weight="bold" color={th.isDark ? th.x.link : th.s.primary} style={{ fontSize: 11, lineHeight: 16 }}>{tr("wp10.MeetingRoom.18")}</AppText></View>
                     : muted ? <AppText color={dk(th, "#8A9C96", "fg")} style={{ fontSize: 12, lineHeight: 18 }}>{tr("wp10.MeetingRoom.19")}</AppText>
@@ -100,7 +100,7 @@ export const MeetingLiveView: React.FC<{
           <DockBtn label={tr("wp10.MeetingRoom.14")} icon={<Users size={20} color={th.isDark ? th.x.link : th.s.primary} />} onPress={onTogglePeople} />
           <DockBtn label={roster.people.find((p) => p.user_id === roster.me.user_id)?.hand_at ? tr("wp10.MeetingRoom.23") : tr("wp10.MeetingRoom.24")} icon={<Hand size={20} color={th.isDark ? th.x.link : th.s.primary} />} onPress={onHand} />
           {host ? <DockBtn label={tr("wp10.MeetingRoom.25")} icon={<Volume2 size={20} color={th.isDark ? th.x.link : th.s.primary} />} onPress={onMuteAll} /> : null}
-          <DockBtn big active={micOn} label={micOn ? tr("wp10.MeetingRoom.26") : tr("wp10.MeetingRoom.27")} icon={micOn ? <Mic size={22} color="#FFFFFF" /> : <MicOff size={22} color={th.isDark ? th.x.link : th.s.primary} />} onPress={onToggleMic} />
+          <DockBtn big active={micOn} label={micOn ? tr("wp10.MeetingRoom.26") : tr("wp10.MeetingRoom.27")} icon={micOn ? <Mic size={22} color={th.s.onPrimary} /> : <MicOff size={22} color={th.isDark ? th.x.link : th.s.primary} />} onPress={onToggleMic} />
         </View>
       </View>
     </View>
@@ -120,7 +120,7 @@ const DockBtn: React.FC<{ label: string; icon: React.ReactNode; onPress?: () => 
 const mk_lv = (th: Theme) => StyleSheet.create({
   flex: { flex: 1 },
   wrap: { paddingHorizontal: 16, paddingBottom: 6, width: "100%", maxWidth: 600, alignSelf: "center" },
-  head: { flexDirection: "row", alignItems: "center", gap: 12, padding: 12, borderRadius: 36, backgroundColor: th.s.surface, shadowColor: "#0F5145", shadowOpacity: 0.1, shadowRadius: 14, shadowOffset: { width: 0, height: 5 }, elevation: 4 },
+  head: { flexDirection: "row", alignItems: "center", gap: 12, padding: 12, borderRadius: 36, backgroundColor: th.s.surface, shadowColor: th.isDark ? th.s.primary : "#0F5145", shadowOpacity: 0.1, shadowRadius: 14, shadowOffset: { width: 0, height: 5 }, elevation: 4 },
   headBtn: { width: 52, height: 52, borderRadius: 18, backgroundColor: dk(th, "#E8F3EE", "bg"), alignItems: "center", justifyContent: "center" },
   content: { paddingHorizontal: 16, paddingTop: 14, paddingBottom: 20, gap: 14, width: "100%", maxWidth: 600, alignSelf: "center" },
   hero: { backgroundColor: dk(th, "#E9F4EF", "bg"), borderRadius: 28, padding: 22, borderWidth: 1, borderColor: dk(th, "#D5E8E0", "line"), gap: 16 },
@@ -133,7 +133,7 @@ const mk_lv = (th: Theme) => StyleSheet.create({
   secBar: { width: 4, height: 20, borderRadius: 2, backgroundColor: th.s.primary },
   handsRow: { flexDirection: "row", alignItems: "center", gap: 5 },
   grid: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
-  card: { flexBasis: "47%", flexGrow: 1, backgroundColor: th.s.surface, borderRadius: 22, paddingVertical: 18, paddingHorizontal: 12, alignItems: "center", gap: 5, shadowColor: "#0F5145", shadowOpacity: 0.06, shadowRadius: 10, shadowOffset: { width: 0, height: 3 }, elevation: 2 },
+  card: { flexBasis: "47%", flexGrow: 1, backgroundColor: th.s.surface, borderRadius: 22, paddingVertical: 18, paddingHorizontal: 12, alignItems: "center", gap: 5, shadowColor: th.isDark ? th.s.primary : "#0F5145", shadowOpacity: 0.06, shadowRadius: 10, shadowOffset: { width: 0, height: 3 }, elevation: 2 },
   avWrap: { width: 72, height: 72, borderRadius: 36, alignItems: "center", justifyContent: "center", marginBottom: 4 },
   avRing: { borderWidth: 2.5, borderColor: dk(th, "#12A594", "line") },
   av: { width: 62, height: 62, borderRadius: 31, alignItems: "center", justifyContent: "center" },
@@ -142,7 +142,7 @@ const mk_lv = (th: Theme) => StyleSheet.create({
   micOffBg: { backgroundColor: th.s.surface, borderWidth: 1, borderColor: dk(th, "#F1D8D8", "line") },
   hostPill: { backgroundColor: dk(th, "#D9EDE4", "bg"), borderRadius: 999, paddingHorizontal: 10, paddingVertical: 3 },
   dockWrap: { paddingHorizontal: 16, paddingTop: 6 },
-  dock: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", backgroundColor: th.s.surface, borderRadius: 28, paddingHorizontal: 14, paddingVertical: 10, shadowColor: "#0F5145", shadowOpacity: 0.1, shadowRadius: 14, shadowOffset: { width: 0, height: 5 }, elevation: 4 },
+  dock: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", backgroundColor: th.s.surface, borderRadius: 28, paddingHorizontal: 14, paddingVertical: 10, shadowColor: th.isDark ? th.s.primary : "#0F5145", shadowOpacity: 0.1, shadowRadius: 14, shadowOffset: { width: 0, height: 5 }, elevation: 4 },
   dockBtn: { alignItems: "center", gap: 4, minWidth: 52 },
   dockCircle: { width: 46, height: 46, borderRadius: 23, backgroundColor: dk(th, "#E8F3EE", "bg"), alignItems: "center", justifyContent: "center" },
   dockBig: { width: 54, height: 54, borderRadius: 27, backgroundColor: th.s.primary },
@@ -384,8 +384,8 @@ export const MeetingRoom: React.FC<{ meetingId: string; title: string; onBack: (
             <View style={styles.shareHead}>
               <AppText variant="label" weight="bold" style={styles.flex}>{tr("wp10.MeetingRoom.52", { p0: byUid.get(screenUid - SCREEN_OFFSET)?.full_name ?? tr("wp10.MeetingRoom.20") })}</AppText>
               <Pressable style={styles.fullBtn} onPress={() => setShareFull(true)} accessibilityRole="button" accessibilityLabel={tr("wp10.MeetingRoom.53")}>
-                <Maximize2 size={14} color="#fff" />
-                <AppText variant="micro" weight="bold" color="#fff">{tr("wp10.MeetingRoom.54")}</AppText>
+                <Maximize2 size={14} color={th.s.onPrimary} />
+                <AppText variant="micro" weight="bold" color={th.s.onPrimary}>{tr("wp10.MeetingRoom.54")}</AppText>
               </Pressable>
             </View>
             {!shareFull ? <RtcSurfaceView style={styles.video} canvas={{ uid: screenUid, sourceType: VideoSourceType.VideoSourceRemote, renderMode: RenderModeType.RenderModeFit }} /> : null}
@@ -393,8 +393,8 @@ export const MeetingRoom: React.FC<{ meetingId: string; title: string; onBack: (
               <View style={styles.fullWrap}>
                 {shareFull ? <RtcSurfaceView style={styles.fullVideo} canvas={{ uid: screenUid, sourceType: VideoSourceType.VideoSourceRemote, renderMode: RenderModeType.RenderModeFit }} /> : null}
                 <Pressable style={[styles.fullClose, { top: insets.top + SPACING.sm }]} onPress={() => setShareFull(false)} accessibilityRole="button" accessibilityLabel={tr("wp10.MeetingRoom.55")}>
-                  <X size={16} color="#fff" />
-                  <AppText variant="micro" weight="bold" color="#fff">{tr("wp10.MeetingRoom.56")}</AppText>
+                  <X size={16} color={th.s.onPrimary} />
+                  <AppText variant="micro" weight="bold" color={th.s.onPrimary}>{tr("wp10.MeetingRoom.56")}</AppText>
                 </Pressable>
               </View>
             </Modal>
