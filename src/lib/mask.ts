@@ -1,3 +1,4 @@
+import { t as tg } from "../i18n/pure";
 /** عزل اتجاهي LTR: يمنع عكس ترتيب الأرقام والنقاط داخل نص عربي RTL. */
 const ltrIso = (t: string) => `\u2066${t}\u2069`;
 
@@ -19,7 +20,7 @@ export function maskPhone(v: string | null | undefined): string | null {
 
 /** تواريخ أيام الدراسة (الأحد–الخميس) للأسبوع الحالي. */
 export function schoolWeek(today: Date): { label: string; day: number; isToday: boolean }[] {
-  const labels = ["أحد", "اثنين", "ثلاثاء", "أربعاء", "خميس"];
+  const labels = [0, 1, 2, 3, 4].map((i) => tg(`dow.${i}`));
   const start = new Date(today);
   const dow = today.getDay(); // 0 = الأحد
   const offset = dow <= 4 ? dow : dow - 7; // الجمعة والسبت ← الأسبوع القادم

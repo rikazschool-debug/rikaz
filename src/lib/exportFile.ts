@@ -6,6 +6,7 @@ import * as FileSystem from "expo-file-system";
 import * as Sharing from "expo-sharing";
 import * as Print from "expo-print";
 import { strToU8, zipSync } from "fflate";
+import { t as tg } from "../i18n/pure";
 
 export type Cell = string | number | null | undefined;
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -34,7 +35,7 @@ function toBase64(u8: Uint8Array): string {
   return btoa(s);
 }
 async function shareFile(uri: string, mime: string, uti: string) {
-  if (!(await Sharing.isAvailableAsync())) throw new Error("المشاركة غير متاحة على هذا الجهاز.");
+  if (!(await Sharing.isAvailableAsync())) throw new Error(tg("export.unavailable"));
   await Sharing.shareAsync(uri, { mimeType: mime, UTI: uti });
 }
 export async function shareXlsx(name: string, rows: Cell[][]) {

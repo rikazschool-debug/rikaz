@@ -1,3 +1,4 @@
+import { useT } from "../../i18n";
 import React, { forwardRef } from "react";
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, View, type StyleProp, type TextInput, type ViewStyle } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -39,16 +40,16 @@ export function SegmentTabs<K extends string>(p: { items: { key: K; label: strin
 }
 
 export const DataState: React.FC<{ loading?: boolean; error?: boolean; missing?: boolean; empty?: boolean; emptyTitle?: string; emptyHint?: string; onRetry?: () => void; children?: React.ReactNode }> = ({ loading, error, missing, empty, emptyTitle, emptyHint, onRetry, children }) => {
-  const th = useTheme();
+  const th = useTheme(); const tr = useT();
   if (loading) return (
     <Panel style={s.state}>
-      <ActivityIndicator color={T.primary} accessibilityLabel="جارٍ التحميل" />
-      <AppText variant="caption" color={th.s.text2} align="center">جارٍ تحميل البيانات…</AppText>
+      <ActivityIndicator color={th.x.link} accessibilityLabel={tr("common.loadingData")} />
+      <AppText variant="caption" color={th.s.text2} align="center">{tr("data.loadingGeneric")}</AppText>
     </Panel>
   );
   if (error || missing || empty) {
-    const title = error ? "تعذّر تحميل البيانات" : missing ? "لا توجد بيانات مرتبطة بحسابك في هذه المدرسة" : emptyTitle ?? "لا توجد بيانات بعد";
-    const hint = error ? "تحقق من اتصالك بالإنترنت ثم أعد المحاولة." : missing ? "تواصل مع إدارة المدرسة." : emptyHint;
+    const title = error ? tr("data.error") : missing ? tr("data.missingLinked") : emptyTitle ?? tr("data.empty");
+    const hint = error ? tr("data.errorHint") : missing ? tr("data.missingHintShort") : emptyHint;
     return (
       <Panel style={s.state}>
         <SWell icon={error ? WifiOff : Inbox} tone={error ? "amber" : "mint"} size={56} />
@@ -56,7 +57,7 @@ export const DataState: React.FC<{ loading?: boolean; error?: boolean; missing?:
         {hint ? <AppText variant="caption" color={th.s.text2} align="center">{hint}</AppText> : null}
         {error && onRetry ? (
           <Pressable onPress={onRetry} accessibilityRole="button" style={({ pressed }) => [s.retry, pressed && { opacity: 0.85 }]}>
-            <AppText variant="label" weight="bold" color={T.onPrimary}>إعادة المحاولة</AppText>
+            <AppText variant="label" weight="bold" color={th.s.onPrimary}>{tr("common.retry")}</AppText>
           </Pressable>
         ) : null}
       </Panel>
@@ -67,7 +68,7 @@ export const DataState: React.FC<{ loading?: boolean; error?: boolean; missing?:
 
 /** Inner page: floating white capsule header (back, optional leading avatar, title and subtitle, optional action) over an emerald-canvas body. */
 export const SubScreen: React.FC<{ title: string; eyebrow?: React.ReactNode; onBack?: () => void; children: React.ReactNode; refreshing?: boolean; onRefresh?: () => void; leading?: React.ReactNode; action?: React.ReactNode; footer?: React.ReactNode; stickBottom?: boolean; scrollToken?: number }> = ({ title, eyebrow, onBack, children, refreshing, onRefresh, leading, action, footer, stickBottom, scrollToken }) => {
-  const th = useTheme();
+  const th = useTheme(); const tr = useT();
   const insets = useSafeAreaInsets();
   const scrollRef = React.useRef<ScrollView>(null);
   // المحادثات: ابقَ عند أحدث رسالة ما لم يصعد المستخدم للأعلى بنفسه
@@ -84,7 +85,7 @@ export const SubScreen: React.FC<{ title: string; eyebrow?: React.ReactNode; onB
       <View style={[s.headWrap, { paddingTop: insets.top + SPACING.sm + 10 }]}>
         <View style={[s.headRow, { backgroundColor: th.s.surface }]}>
           {onBack ? (
-            <Pressable onPress={onBack} accessibilityRole="button" accessibilityLabel="رجوع" hitSlop={TOUCH.hitSlop} style={({ pressed }) => [s.back, { backgroundColor: th.s.mint }, pressed && { backgroundColor: th.s.mintStrong }]}>
+            <Pressable onPress={onBack} accessibilityRole="button" accessibilityLabel={tr("common.back")} hitSlop={TOUCH.hitSlop} style={({ pressed }) => [s.back, { backgroundColor: th.s.mint }, pressed && { backgroundColor: th.s.mintStrong }]}>
               <ChevronRight size={22} color={th.x.title} />
             </Pressable>
           ) : null}

@@ -1,3 +1,5 @@
+import { lazyList, lazyRecord } from "../i18n/lazy";
+import { t as tg } from "../i18n/pure";
 export type AuthDiagnosticStage =
   | "student-login"
   | "request-code"
@@ -43,19 +45,7 @@ export class AuthStageError extends Error {
   }
 }
 
-const AUTH_STAGE_LABELS: Record<AuthDiagnosticStage, string> = {
-  "student-login": "دخول الطالب",
-  "request-code": "طلب رمز التحقق",
-  "verify-code": "التحقق من الرمز",
-  session: "إنشاء جلسة الدخول",
-  "invitation-acceptance": "قبول الدعوات",
-  memberships: "جلب العضويات",
-  "school-context": "جلب سياق المدرسة",
-  "membership-titles": "جلب المسميات",
-  "active-context": "تحديث السياق النشط",
-  permissions: "جلب الصلاحيات",
-  "context-load": "تحميل سياق الحساب",
-};
+const AUTH_STAGE_LABELS: Record<AuthDiagnosticStage, string> = lazyRecord("authStage", ["student-login", "request-code", "verify-code", "session", "invitation-acceptance", "memberships", "school-context", "membership-titles", "active-context", "permissions", "context-load"]);
 
 /** Returns only a fixed stage and a validated HTTP status; never carries error text. */
 export function authFailureSummary(
@@ -70,8 +60,8 @@ export function authFailureSummary(
 export function formatAuthFailure(failure: AuthFailureSummary): string {
   const stage = AUTH_STAGE_LABELS[failure.stage];
   const hasStatus = Number.isInteger(failure.status) && failure.status! >= 100 && failure.status! <= 599;
-  const response = hasStatus ? `HTTP ${failure.status}` : "لا يوجد رد HTTP";
-  return `مرحلة الفشل: ${stage} · رمز الاستجابة: ${response}`;
+  const response = hasStatus ? `HTTP ${failure.status}` : tg("auth.noHttp");
+  return tg("auth.failure", { stage, response });
 }
 
 /** Development-only, redacted diagnostics. Never pass request or response bodies. */

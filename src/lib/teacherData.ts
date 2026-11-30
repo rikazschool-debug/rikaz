@@ -1,9 +1,10 @@
+import { lazyList, lazyRecord } from "../i18n/lazy";
 /** قواعد عرض أقسام المعلم، منقولة من صفحات منصة ركاز (attendance/lessons، schedule، admin، education). */
 
 export type MarkStatus = "present" | "absent" | "late" | "excused";
 export const MARK_ORDER: MarkStatus[] = ["present", "absent", "late", "excused"];
-export const MARK_LABEL: Record<MarkStatus, string> = { present: "حاضر", absent: "غائب", late: "متأخر", excused: "بعذر" };
-export const LESSON_STATUS: Record<string, string> = { approved: "معتمد", draft: "مسودة", none: "لم يُرصد" };
+export const MARK_LABEL: Record<MarkStatus, string> = lazyRecord("mark", ["present", "absent", "late", "excused"]);
+export const LESSON_STATUS: Record<string, string> = lazyRecord("lessonStatus", ["approved", "draft", "none"]);
 
 /** الحالة التالية عند لمس اسم الطالب (حاضر ← غائب ← متأخر ← بعذر ← حاضر). */
 export function nextMark(s: MarkStatus): MarkStatus {
@@ -30,16 +31,16 @@ export function slotsByDay(slots: TeacherSlot[]): Map<number, TeacherSlot[]> {
   return m;
 }
 
-export const TASK_STATUS: Record<string, string> = { new: "جديد", in_progress: "قيد التنفيذ", awaiting_confirmation: "بانتظار التأكيد", done: "منجز", returned: "معاد للاستكمال", cancelled: "ملغى" };
-export const PRIORITY: Record<string, string> = { low: "منخفضة", normal: "عادية", high: "عالية", urgent: "عاجلة" };
-export const DUTY_STATUS: Record<string, string> = { assigned: "مسندة", replaced: "استُبدلت ببديل", cancelled: "ملغاة" };
-export const EXEC_STATUS: Record<string, string> = { pending: "لم يوثق التنفيذ", done: "نُفذت", not_done: "تعذر التنفيذ" };
-export const MEETING_STATUS: Record<string, string> = { draft: "مسودة", scheduled: "مجدول", cancelled: "ملغى", held: "منعقد" };
-export const HW_STATUS: Record<string, string> = { draft: "مسودة", published: "منشور", closed: "مغلق", archived: "مؤرشف" };
+export const TASK_STATUS: Record<string, string> = lazyRecord("taskStatus", ["new", "in_progress", "awaiting_confirmation", "done", "returned", "cancelled"]);
+export const PRIORITY: Record<string, string> = lazyRecord("priority", ["low", "normal", "high", "urgent"]);
+export const DUTY_STATUS: Record<string, string> = lazyRecord("duty", ["assigned", "replaced", "cancelled"]);
+export const EXEC_STATUS: Record<string, string> = lazyRecord("exec", ["pending", "done", "not_done"]);
+export const MEETING_STATUS: Record<string, string> = lazyRecord("meeting", ["draft", "scheduled", "cancelled", "held"]);
+export const HW_STATUS: Record<string, string> = lazyRecord("hwStatus", ["draft", "published", "closed", "archived"]);
 
 export type EduKind = "referral" | "talent" | "student_plan" | "supervision";
-export const EDU_TITLE: Record<EduKind, string> = { referral: "التوجيه الطلابي", talent: "رعاية الموهوبين", student_plan: "الخطط العلاجية", supervision: "الإشراف التربوي" };
-export const EDU_STATUS: Record<string, string> = { open: "مفتوح", following: "قيد المتابعة", completed: "مكتمل", closed: "مغلق", active: "نشط", review: "قيد المراجعة" };
+export const EDU_TITLE: Record<EduKind, string> = lazyRecord("edu", ["referral", "talent", "student_plan", "supervision"]);
+export const EDU_STATUS: Record<string, string> = lazyRecord("eduStatus", ["open", "following", "completed", "closed", "active", "review"]);
 
 /** نتيجة تقييم المعلم كما في المنصة: «لا أستطيع التقييم» لا تُحسب صفرًا. */
 export function evalScore(codes: string[], answers: Record<string, number | "na">): { answered: number; total: number; avg: number | null } {

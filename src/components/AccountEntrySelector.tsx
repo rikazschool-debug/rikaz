@@ -2,28 +2,31 @@ import React from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { ClipboardList, GraduationCap, UserRound, type LucideIcon } from "../lib/icons";
 import { AppText } from "./ui";
+import { t as tg, useT } from "../i18n";
 import { LOGIN_COLORS, RADIUS, SPACING, TOUCH } from "../theme/tokens";
 
 export type AccountEntry = "student" | "guardian" | "staff";
 
-const OPTIONS: { key: AccountEntry; label: string; icon: LucideIcon }[] = [
-  { key: "student", label: "الطالب", icon: GraduationCap },
-  { key: "guardian", label: "ولي الأمر", icon: UserRound },
-  { key: "staff", label: "الكادر التعليمي", icon: ClipboardList },
+const OPTIONS: { key: AccountEntry; labelKey: string; icon: LucideIcon }[] = [
+  { key: "student", labelKey: "entry.student", icon: GraduationCap },
+  { key: "guardian", labelKey: "entry.guardian", icon: UserRound },
+  { key: "staff", labelKey: "entry.staff", icon: ClipboardList },
 ];
 
 export const ENTRY_CONTENT: Record<AccountEntry, { eyebrow: string; title: string; description: string }> = {
-  student: { eyebrow: "حساب الطالب", title: "تسجيل دخول الطالب", description: "أدخل بياناتك المسجلة في المدرسة للمتابعة." },
-  guardian: { eyebrow: "حساب ولي الأمر", title: "دخول ولي الأمر", description: "تابع رحلة أبنائك التعليمية من مكان واحد." },
-  staff: { eyebrow: "حساب الكادر التعليمي", title: "دخول الكادر التعليمي", description: "أهلاً بك، سجّل دخولك إلى حسابك في المدرسة." },
+  // خصائص getter كي تتبع اللغة الحالية عند كل رسم
+  student: { get eyebrow() { return tg("entry.studentEyebrow"); }, get title() { return tg("entry.studentTitle"); }, get description() { return tg("entry.studentDesc"); } },
+  guardian: { get eyebrow() { return tg("entry.guardianEyebrow"); }, get title() { return tg("entry.guardianTitle"); }, get description() { return tg("entry.guardianDesc"); } },
+  staff: { get eyebrow() { return tg("entry.staffEyebrow"); }, get title() { return tg("entry.staffTitle"); }, get description() { return tg("entry.staffDesc"); } },
 };
 
 export const ENTRY_ICON: Record<AccountEntry, LucideIcon> = { student: GraduationCap, guardian: UserRound, staff: ClipboardList };
 
 /** تبويبات نوع الحساب (أيقونة + اسم، والمحدد بخط سفلي): الاختيار لا يمنح صلاحية، فالأدوار تأتي من عضويات الخادم. */
 export function AccountEntrySelector({ value, onChange }: { value: AccountEntry; onChange: (value: AccountEntry) => void }) {
+  const tr = useT();
   return (
-    <View style={styles.row} accessibilityRole="tablist" accessibilityLabel="نوع الحساب">
+    <View style={styles.row} accessibilityRole="tablist" accessibilityLabel={tr("entry.accountType")}>
       {OPTIONS.map((o) => {
         const on = o.key === value;
         const Icon = o.icon;
@@ -33,13 +36,13 @@ export function AccountEntrySelector({ value, onChange }: { value: AccountEntry;
             onPress={() => onChange(o.key)}
             accessibilityRole="tab"
             accessibilityState={{ selected: on }}
-            accessibilityLabel={o.label}
+            accessibilityLabel={tr(o.labelKey)}
             hitSlop={TOUCH.hitSlop}
             style={({ pressed }) => [styles.tab, pressed && !on && styles.tabPressed]}
           >
             <Icon size={20} color={on ? LOGIN_COLORS.primary : LOGIN_COLORS.mutedForeground} strokeWidth={on ? 2.2 : 1.8} />
             <AppText variant="label" weight={on ? "bold" : "medium"} align="center" color={on ? LOGIN_COLORS.primary : LOGIN_COLORS.mutedForeground} numberOfLines={1}>
-              {o.label}
+              {tr(o.labelKey)}
             </AppText>
             <View style={[styles.underline, on && styles.underlineOn]} />
           </Pressable>

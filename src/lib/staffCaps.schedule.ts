@@ -1,4 +1,5 @@
 import type { Role, SchoolPerms } from "../api/types";
+import { t as tg } from "../i18n/pure";
 
 /**
  * صلاحيات الجدول المدرسي للكادر (ws/04). مصدر الويب: src/lib/roles.ts (canEditSchedule/scheduleTabs/scheduleLabel)
@@ -41,4 +42,4 @@ export function scheduleTabsFor(role: Role | string, p: P): ScheduleTab[] {
   return ["timetable", ...(canSeeSubs(role) ? (["subs"] as const) : []), ...(canSeeSettings(role, p) ? (["settings"] as const) : [])];
 }
 /** عنوان الصفحة: «الجدول المدرسي» للمدير والوكيل ومن يملك عرض كامل أو محرر، وإلا «جدولي». */
-export const scheduleTitle = (role: Role | string, p: P) => (isScheduleManagerRole(role) || role === "vice_principal" || sawWholeSchedule(role, p) ? "الجدول المدرسي" : "جدولي");
+export const scheduleTitle = (role: Role | string, p: P) => (isScheduleManagerRole(role) || role === "vice_principal" || sawWholeSchedule(role, p) ? tg("title.schoolSchedule") : tg("tabs.schedule"));
