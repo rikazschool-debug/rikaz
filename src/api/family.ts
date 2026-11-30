@@ -57,6 +57,27 @@ export async function signedFileUrl(path: string, download?: string): Promise<st
   const { data, error } = await supabase.storage.from(BUCKET).createSignedUrl(path, 300, download ? { download } : undefined);
   return error ? null : data?.signedUrl ?? null;
 }
+/** روابط الصور: تُخزَّن مؤقتًا بالمسار (الرابط نفسه = كاش الصورة في الجهاز) وتُوقَّع مرة واحدة بدل كل عرض. thumb يطلب نسخة مصغّرة إن كان التحويل مفعّلًا في التخزين. */
+const IMG_TTL = 3600;
+const imgCache = new Map<string, { url: string; exp: number }>();
+const imgPending = new Map<string, Promise<string | null>>();
+export function signedImageUrl(path: string, thumb = false): Promise<string | null> {
+  const key = `${thumb ? "t" : "f"}:${path}`;
+  const hit = imgCache.get(key);
+  if (hit && hit.exp > Date.now() + 120_000) return Promise.resolve(hit.url);
+  const run = imgPending.get(key);
+  if (run) return run;
+  const p = (async () => {
+    const opts = thumb ? { transform: { width: 480, height: 480, resize: "cover" as const, quality: 60 } } : undefined;
+    const { data, error } = await supabase.storage.from(BUCKET).createSignedUrl(path, IMG_TTL, opts);
+    const url = error ? null : data?.signedUrl ?? null;
+    if (url) imgCache.set(key, { url, exp: Date.now() + IMG_TTL * 1000 });
+    return url;
+  })().finally(() => imgPending.delete(key));
+  imgPending.set(key, p);
+  return p;
+}
+export function forgetImageUrl(path: string) { imgCache.delete(`t:${path}`); imgCache.delete(`f:${path}`); }
 export const fetchStudentContacts = () => rpc<Contact[]>("student_contacts").then((r) => r ?? []);
 export const startStudentConversation = (staff: string) => rpc<string>("start_student_admin_conversation", { _staff: staff });
 export const fetchGuardianContacts = (student: string) => rpc<Contact[]>("guardian_contacts", { _student: student }).then((r) => (r ?? []).filter((c) => c.kind === "admin"));

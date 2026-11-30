@@ -7,19 +7,14 @@ import { fetchConvFiles, signedFileUrl, type ConvFile } from "../../api/family";
 import { VoicePlayer } from "./ChatMedia";
 import { schoolDay } from "../../lib/chatDay";
 import { COLORS } from "../../theme/tokens";
+import { ChatImage, ImageViewer } from "../../components/ChatImage";
 
 type Tab = "images" | "voice" | "files";
 const kb = (n?: number | null) => (n ? `${Math.max(1, Math.ceil(n / 1024))} ك.ب` : "");
 
-const Thumb: React.FC<{ f: ConvFile; onOpen: (url: string) => void }> = ({ f, onOpen }) => {
-  const [url, setUrl] = useState<string | null>(null);
-  useEffect(() => { if (f.storage_path) void signedFileUrl(f.storage_path).then(setUrl); }, [f.storage_path]);
-  return (
-    <Pressable accessibilityRole="imagebutton" accessibilityLabel="عرض الصورة" onPress={() => url && onOpen(url)} style={st.cell}>
-      {url ? <Image source={{ uri: url }} style={st.img} resizeMode="cover" /> : <View style={[st.img, st.ph]}><ImageIcon size={20} color={COLORS.mutedForeground} /></View>}
-    </Pressable>
-  );
-};
+const Thumb: React.FC<{ f: ConvFile; onOpen: (path: string) => void }> = ({ f, onOpen }) => (
+  <View style={st.cell}><ChatImage path={f.storage_path} style={st.img} label="عرض الصورة" onOpen={onOpen} /></View>
+);
 
 /** كل مرفقات المحادثة (صور، رسائل صوتية، ملفات) من الأحدث، بنفس دالة المنصة. */
 export const ConvAttachments: React.FC<{ convId: string; title: string; onBack: () => void }> = ({ convId, title, onBack }) => {
@@ -68,14 +63,7 @@ export const ConvAttachments: React.FC<{ convId: string; title: string; onBack: 
         </Pressable>
       )) : null}
       {more && rows?.length ? <Button title="عرض الأقدم" variant="ghost" loading={busy} onPress={() => void older()} /> : null}
-      <Modal visible={!!view} transparent animationType="fade" onRequestClose={() => setView(null)}>
-        <View style={st.viewer}>
-          <ScrollView maximumZoomScale={4} minimumZoomScale={1} contentContainerStyle={st.viewerIn} centerContent>
-            {view ? <Image source={{ uri: view }} style={st.full} resizeMode="contain" /> : null}
-          </ScrollView>
-          <Pressable accessibilityRole="button" accessibilityLabel="إغلاق" onPress={() => setView(null)} style={st.close}><X size={22} color="#fff" /></Pressable>
-        </View>
-      </Modal>
+      <ImageViewer path={view} onClose={() => setView(null)} />
     </SubScreen>
   );
 };

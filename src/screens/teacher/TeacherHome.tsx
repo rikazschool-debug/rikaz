@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { Pressable, RefreshControl, StyleSheet, View } from "react-native";
 import { BookOpen, CalendarDays, CalendarPlus, ChevronLeft, ClipboardCheck, Clock3, Coffee, GraduationCap, Megaphone, UserCheck } from "../../lib/icons";
 import { AppText, Button } from "../../components/ui";
+import { AvatarIcon } from "../../components/Avatar";
 import { DataState } from "../../components/StudentKit";
 import { SBadge, SCard, SScreen, SSection, SWell } from "../../components/student/SKit";
 import { TProgress, TTile, tStyles, useCompact } from "../../components/teacher/TKit";
@@ -50,7 +51,7 @@ export function TeacherHome({ name, revision, onLesson, onSec, onAll, onSchedule
             <AppText variant="title" weight="bold" color={T.ink}>{`أهلاً بك، ${first}`}</AppText>
             <AppText variant="caption" color={T.text2} numberOfLines={1}>نتمنى لك يوماً دراسياً موفقاً</AppText>
           </View>
-          <View style={st.heroIcon}><GraduationCap size={28} color={T.onPrimary} /></View>
+          <View style={st.heroIcon}><AvatarIcon size={64} radius={24} icon={GraduationCap} iconSize={28} color={T.onPrimary} /></View>
         </View>
         <View style={tStyles.heroDivider} />
         <View style={[tStyles.row, tStyles.between, st.progRow]}>

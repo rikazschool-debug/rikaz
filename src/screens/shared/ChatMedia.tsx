@@ -8,20 +8,15 @@ import { AppText } from "../../components/ui";
 import { signedFileUrl, type ChatFile, type ChatLimits } from "../../api/family";
 import { clipSeconds, fileKind, fmtSec } from "../../lib/chatFiles";
 import { COLORS, SPACING } from "../../theme/tokens";
+import { ChatImage, ImageViewer } from "../../components/ChatImage";
 
 export type PickedFile = { key: string; uri: string; name: string; mime: string; size: number };
 const kb = (n?: number | null) => (n ? `${Math.max(1, Math.ceil(n / 1024))} ك.ب` : "");
 
 /* ---------- عرض المرفقات في الرسالة ---------- */
-const ImageThumb: React.FC<{ f: ChatFile }> = ({ f }) => {
-  const [url, setUrl] = useState<string | null>(null);
-  useEffect(() => { if (f.storage_path) void signedFileUrl(f.storage_path).then(setUrl); }, [f.storage_path]);
-  return (
-    <Pressable accessibilityRole="imagebutton" accessibilityLabel={`صورة ${f.name}`} onPress={() => url && void Linking.openURL(url)}>
-      {url ? <Image source={{ uri: url }} style={styles.img} resizeMode="cover" /> : <View style={[styles.img, styles.ph]}><ImageIcon size={22} color={COLORS.mutedForeground} /></View>}
-    </Pressable>
-  );
-};
+const ImageThumb: React.FC<{ f: ChatFile; onOpen: (path: string) => void }> = ({ f, onOpen }) => (
+  <ChatImage path={f.storage_path} style={styles.img} label={`صورة ${f.name}`} onOpen={onOpen} />
+);
 
 
 /** موجة صوتية ثابتة (زخرفية، مشتقة من معرّف الملف) تتلوّن مع التقدم */
@@ -60,12 +55,14 @@ export const VoicePlayer: React.FC<{ path?: string | null; uri?: string; seconds
 
 export const MessageFiles: React.FC<{ files: ChatFile[]; mine: boolean }> = ({ files, mine }) => {
   const tint = mine ? COLORS.primaryForeground : COLORS.primary;
+  const [viewing, setViewing] = useState<string | null>(null);
   return (
     <View style={styles.files}>
+      <ImageViewer path={viewing} onClose={() => setViewing(null)} />
       {files.map((f) => {
         const k = fileKind(f);
         if (k === "voice") return <VoicePlayer key={f.id} path={f.storage_path} seconds={f.duration} tint={tint} />;
-        if (k === "image") return <ImageThumb key={f.id} f={f} />;
+        if (k === "image") return <ImageThumb key={f.id} f={f} onOpen={setViewing} />;
         return (
           <Pressable key={f.id} accessibilityRole="button" accessibilityLabel={`فتح الملف ${f.name}`} style={[styles.fileCard, { backgroundColor: mine ? "#FFFFFF" : "#F4F9F6" }]}
             onPress={async () => { const u = f.storage_path ? await signedFileUrl(f.storage_path, f.name) : null; if (u) void Linking.openURL(u); }}>

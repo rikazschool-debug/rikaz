@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Bell, UserRound, type LucideIcon } from "../../lib/icons";
 import { AppText } from "../ui";
+import { AvatarIcon } from "../Avatar";
 import { SWell } from "../student/SKit";
 import { useReducedMotion } from "../../hooks/useReducedMotion";
 import { pressScale } from "../../lib/motion";
@@ -23,7 +24,7 @@ export const TTopBar: React.FC<{ name: string; school?: string; title?: string; 
     <View style={s.top}>
       <View style={[s.topRow, { paddingTop: insets.top + SPACING.sm }]}>
         <Pressable onPress={onAccount} accessibilityRole="button" accessibilityLabel="حسابي" hitSlop={TOUCH.hitSlop} style={({ pressed }) => [s.me, pressed && { opacity: 0.85 }]}>
-          <UserRound size={20} color={T.onPrimary} />
+          <AvatarIcon size={44} icon={UserRound} iconSize={20} color={T.onPrimary} />
         </Pressable>
         <View style={s.flex}>
           {title ? (

@@ -6,6 +6,7 @@ import { StatusBar } from "expo-status-bar";
 import { LinearGradient } from "expo-linear-gradient";
 import { Bell, ChevronRight, GraduationCap, Search, UserRound, X, type LucideIcon } from "../../lib/icons";
 import { AppText } from "../ui";
+import { AvatarIcon } from "../Avatar";
 import { useReducedMotion } from "../../hooks/useReducedMotion";
 import { pressScale } from "../../lib/motion";
 import { useFontSet } from "../../theme/fontSet";
@@ -31,7 +32,7 @@ export const STopBar: React.FC<{ title: string; subtitle?: string; unread?: bool
     <View style={[s.topbar, { paddingTop: insets.top + 14 }]}>
       {hideAvatar ? null : <Pressable onPress={onAccount} accessibilityRole="button" accessibilityLabel="حسابي" hitSlop={TOUCH.hitSlop} style={({ pressed }) => [pressed && { opacity: 0.85 }]}>
         <LinearGradient colors={["#176B5D", "#0F5145"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[s.me, accountActive && s.meOn]}>
-          <UserRound size={22} color={S.onPrimary} />
+          <AvatarIcon size={44} icon={UserRound} iconSize={22} color={S.onPrimary} />
         </LinearGradient>
       </Pressable>}
       <View style={s.topTitles}>

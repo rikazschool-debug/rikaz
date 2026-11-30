@@ -3,6 +3,7 @@ import * as SecureStore from "expo-secure-store";
 import { Pressable, StyleSheet, View } from "react-native";
 import { CalendarDays, ClipboardList, GraduationCap, MessageCircle, UsersRound } from "../../lib/icons";
 import { AppText } from "../../components/ui";
+import { AvatarIcon } from "../../components/Avatar";
 import { TProgress, tStyles } from "../../components/teacher/TKit";
 import { SSection } from "../../components/student/SKit";
 import { fetchMyLessons, fetchMyMeetings, fetchMyTasks } from "../../api/teacher";
@@ -59,7 +60,7 @@ export const TeacherHomeTop: React.FC<{ name: string; onSec: (s: Sec) => void; o
             <AppText weight="extrabold" color={T.ink} style={st.hello}>{`أهلاً بك، ${first}`}</AppText>
             <AppText color={T.text2} style={st.sub} numberOfLines={1}>نتمنى لك يوماً دراسياً موفقاً</AppText>
           </View>
-          <View style={st.icon}><GraduationCap size={26} color={T.onPrimary} /></View>
+          <View style={st.icon}><AvatarIcon size={52} radius={16} icon={GraduationCap} iconSize={26} color={T.onPrimary} /></View>
         </View>
         <View style={tStyles.heroDivider} />
         <View style={[tStyles.row, st.between]}>

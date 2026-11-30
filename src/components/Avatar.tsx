@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { ActivityIndicator, Image, Pressable, View, type ViewStyle } from "react-native";
-import { Camera } from "../lib/icons";
+import { Camera, type LucideIcon } from "../lib/icons";
 import { AppText } from "./ui";
 import { useAvatar } from "../hooks/useAvatar";
 
@@ -29,4 +29,14 @@ export const Avatar: React.FC<{
       {av.error ? <AppText variant="caption" color="#FCA5A5" style={{ position: "absolute", top: size + 4, width: 180, left: -40, textAlign: "center" }}>{av.error}</AppText> : null}
     </View>
   );
+};
+
+/** صورة المستخدم المصغّرة للأشرطة والبطاقات: صورته الحقيقية وإلا الأيقونة الاحتياطية المعطاة. */
+export const AvatarIcon: React.FC<{ size: number; radius?: number; icon: LucideIcon; iconSize: number; color: string }> = ({ size, radius, icon: Icon, iconSize, color }) => {
+  const av = useAvatar();
+  const [broken, setBroken] = useState(false);
+  if (av.url && !broken) {
+    return <Image source={{ uri: av.url }} onError={() => setBroken(true)} style={{ width: size, height: size, borderRadius: radius ?? size / 2 }} resizeMode="cover" accessibilityLabel="الصورة الشخصية" />;
+  }
+  return <Icon size={iconSize} color={color} />;
 };
