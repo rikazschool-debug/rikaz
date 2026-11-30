@@ -3,7 +3,6 @@ import { wp6EN } from "./wp6.en";
 import { registerDict } from "./core";
 import { ar } from "./ar";
 import { en } from "./en";
-<<<<<<< HEAD
 import { wp1Ar } from "./wp1.ar";
 import { wp1En } from "./wp1.en";
 import { wp9Ar } from "./wp9.ar";
@@ -28,7 +27,6 @@ import { wp3en } from "./wp3.en";
 registerDict("ar", ar);
 registerDict("ar", wp12Ar);
 registerDict("en", en);
-<<<<<<< HEAD
 registerDict("ar", wp1Ar);
 registerDict("en", wp1En);
 registerDict("ar", wp9Ar);
