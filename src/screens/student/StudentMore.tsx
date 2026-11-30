@@ -48,16 +48,16 @@ export const MoreView: React.FC<{ q: string; onQ: (v: string) => void; onGo: (g:
       <SSearch value={q} onChange={onQ} placeholder={tr("wp9.1069")} label={tr("wp9.1070")} />
       {groups.length ? groups.map((g) => (
         <View key={g.id} style={st.group}>
-          <View style={st.secRow}><View style={st.secBar} /><AppText weight="extrabold" color={dk(th, "#0F2A25", "fg")} style={st.secTitle}>{g.title}</AppText></View>
+          <View style={st.secRow}><View style={st.secBar} /><AppText weight="extrabold" color={th.x.title} style={st.secTitle}>{g.title}</AppText></View>
           {rowsOf(g.items).map((r, i) => (
             <View key={i} style={st.row}>
-              {r.map((it) => <ServiceTile compact key={it.id} icon={it.icon} label={it.label} hint={it.hint} bg={dk(th, it.bg, "bg")} fg={dk(th, it.fg, "fg")} onPress={() => onGo(it.go)} />)}
+              {r.map((it) => <ServiceTile compact key={it.id} icon={it.icon} label={it.label} hint={it.hint} bg={it.bg} fg={it.fg} onPress={() => onGo(it.go)} />)}
               {Array.from({ length: 3 - r.length }, (_, k) => <View key={`s${k}`} style={st.spacer} />)}
             </View>
           ))}
         </View>
       )) : (
-        <View style={st.empty}><AppText weight="bold" color={dk(th, "#0F2A25", "fg")} align="center">{tr("wp9.1193")}</AppText><AppText color={dk(th, "#6B7F79", "fg")} align="center" style={st.hint}>{tr("wp9.1194")}</AppText></View>
+        <View style={st.empty}><AppText weight="bold" color={th.x.title} align="center">{tr("wp9.1193")}</AppText><AppText color={th.x.subtitle} align="center" style={st.hint}>{tr("wp9.1194")}</AppText></View>
       )}
     </View>
   );

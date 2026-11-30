@@ -72,26 +72,26 @@ export const StudentHomeView: React.FC<{ today: Slot[]; nowMin: number; loading?
           <View pointerEvents="none" style={st.circB} />
           <View style={st.heroTop}>
             <View style={st.chipGlass}>
-              <Clock size={15} color="#FFFFFF" />
-              <AppText weight="bold" color="#FFFFFF" numberOfLines={1} style={st.chipText}>
+              <Clock size={15} color={t.x.fillText} />
+              <AppText weight="bold" color={t.x.fillText} numberOfLines={1} style={st.chipText}>
                 {cur ? `${tr(live ? "home.currentLesson" : "home.nextLesson")}${cur.slot.period ? ` · ${cur.slot.period}` : ""}` : today.length ? tr("home.dayDone") : tr("home.yourDay")}
               </AppText>
             </View>
             <AppText color="rgba(255,255,255,0.85)" numberOfLines={1} style={st.heroDate}>{dateLabel ?? todayLabel()}</AppText>
           </View>
           {ov.loading ? (
-            <AppText weight="extrabold" color="#FFFFFF" style={st.heroTitle}>{tr("home.loadingDay")}</AppText>
+            <AppText weight="extrabold" color={t.x.fillText} style={st.heroTitle}>{tr("home.loadingDay")}</AppText>
           ) : cur ? (
             <>
               <View style={st.subjectRow}>
-                <View style={st.subjectTile}><HeroIcon size={26} color="#FFFFFF" /></View>
+                <View style={st.subjectTile}><HeroIcon size={26} color={t.x.fillText} /></View>
                 <View style={st.flex}>
-                  <AppText weight="extrabold" color="#FFFFFF" numberOfLines={2} style={st.heroTitle}>{cur.slot.subject}</AppText>
+                  <AppText weight="extrabold" color={t.x.fillText} numberOfLines={2} style={st.heroTitle}>{cur.slot.subject}</AppText>
                   {cur.slot.teacher ? <AppText color="rgba(255,255,255,0.8)" numberOfLines={1} style={st.heroSub}>{teacherLabel(cur.slot.teacher, lang)}</AppText> : null}
                 </View>
               </View>
               <View style={st.timeRow}>
-                <AppText weight="bold" color="#FFFFFF" style={st.timeText}>{`${clock(cur.slot.start)} - ${clock(cur.slot.end)} ${mer(cur.slot.end)}`}</AppText>
+                <AppText weight="bold" color={t.x.fillText} style={st.timeText}>{`${clock(cur.slot.start)} - ${clock(cur.slot.end)} ${mer(cur.slot.end)}`}</AppText>
                 {live && left !== null ? <AppText weight="bold" color="rgba(255,255,255,0.9)" style={st.timeText}>{tr("home.remaining", { n: left })}</AppText> : <AppText weight="bold" color="rgba(255,255,255,0.9)" style={st.timeText}>{tr("home.after", { n: Math.max(cur.startsIn, 1) })}</AppText>}
               </View>
               <View style={st.track} accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: Math.round(progress * 100) }}>
@@ -99,8 +99,8 @@ export const StudentHomeView: React.FC<{ today: Slot[]; nowMin: number; loading?
               </View>
               {next ? (
                 <View style={st.nextBox}>
-                  <View style={st.nextTile}><NextIcon size={22} color="#FFFFFF" /></View>
-                  <AppText weight="bold" color="#FFFFFF" numberOfLines={1} style={[st.flex, st.nextText]}>{tr("home.next", { subject: next.subject })}</AppText>
+                  <View style={st.nextTile}><NextIcon size={22} color={t.x.fillText} /></View>
+                  <AppText weight="bold" color={t.x.fillText} numberOfLines={1} style={[st.flex, st.nextText]}>{tr("home.next", { subject: next.subject })}</AppText>
                   <AppText color="rgba(255,255,255,0.85)" style={st.nextTime}>{`${clock(next.start)} ${mer(next.start)}`}</AppText>
                 </View>
               ) : null}
@@ -108,7 +108,7 @@ export const StudentHomeView: React.FC<{ today: Slot[]; nowMin: number; loading?
           ) : (
             <View style={st.subjectRow}>
               <View style={st.flex}>
-                <AppText weight="extrabold" color="#FFFFFF" numberOfLines={2} style={st.heroTitle}>{today.length ? tr("home.well") : active?.schoolName || tr("home.yourSchool")}</AppText>
+                <AppText weight="extrabold" color={t.x.fillText} numberOfLines={2} style={st.heroTitle}>{today.length ? tr("home.well") : active?.schoolName || tr("home.yourSchool")}</AppText>
                 <AppText color="rgba(255,255,255,0.8)" style={st.heroSub}>{today.length ? tr("home.reviewHw") : tr("home.noLessons")}</AppText>
               </View>
             </View>
@@ -160,7 +160,7 @@ const mk_st = (t: Theme) => StyleSheet.create({
   timeRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   timeText: { fontSize: 12, lineHeight: 18 },
   track: { height: 9, borderRadius: 5, backgroundColor: "rgba(255,255,255,0.22)", overflow: "hidden" },
-  fill: { height: 9, borderRadius: 5, backgroundColor: "#FFFFFF" },
+  fill: { height: 9, borderRadius: 5, backgroundColor: t.x.fillText },
   nextBox: { flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: "rgba(255,255,255,0.14)", borderRadius: 20, paddingHorizontal: 12, height: 52 },
   nextTile: { width: 42, height: 42, borderRadius: 15, backgroundColor: "rgba(255,255,255,0.16)", alignItems: "center", justifyContent: "center" },
   nextText: { fontSize: 13, lineHeight: 19 },
