@@ -66,9 +66,9 @@ const HeroCard: React.FC<{ name: string; subtitle: string; attendancePct: number
     <View pointerEvents="none" style={styles.heroCircA} />
     <View pointerEvents="none" style={styles.heroCircB} />
     <View style={styles.heroTop}>
-      <View style={styles.heroAvatar}><Avatar name={name} size={84} bg="#FFFFFF" fg="#0F5145" fontSize={44} editable /></View>
+      <View style={styles.heroAvatar}><Avatar name={name} size={84} bg={t.x.fillText} fg="#0F5145" fontSize={44} editable /></View>
       <View style={styles.flex}>
-        <AppText weight="extrabold" color="#FFFFFF" numberOfLines={2} style={{ fontSize: 22, lineHeight: 30 }}>{name}</AppText>
+        <AppText weight="extrabold" color={t.x.fillText} numberOfLines={2} style={{ fontSize: 22, lineHeight: 30 }}>{name}</AppText>
         <AppText color="#BFD8CF" numberOfLines={2} style={{ fontSize: 13, lineHeight: 19 }}>{subtitle}</AppText>
         <View style={styles.heroBadge}><ShieldCheck size={14} color={t.x.link} /><AppText weight="bold" color={t.x.link} style={{ fontSize: 13, lineHeight: 18 }}>{tr("common.student")}</AppText></View>
       </View>
@@ -79,14 +79,14 @@ const HeroCard: React.FC<{ name: string; subtitle: string; attendancePct: number
           <View style={styles.heroStat} accessible accessibilityLabel={`${tr("account.gpa")}: ${gpa}%`}>
             <View style={styles.heroStatChip}><BookOpen size={20} color="#BFE3D8" /></View>
             <AppText color="#BFD8CF" style={{ fontSize: 12, lineHeight: 18 }}>{tr("account.gpa")}</AppText>
-            <AppText weight="extrabold" color="#FFFFFF" style={{ fontSize: 26, lineHeight: 34 }}>{`${gpa.toFixed(1)}%`}</AppText>
+            <AppText weight="extrabold" color={t.x.fillText} style={{ fontSize: 26, lineHeight: 34 }}>{`${gpa.toFixed(1)}%`}</AppText>
           </View>
         ) : null}
         {attendancePct !== null ? (
           <View style={styles.heroStat} accessible accessibilityLabel={`${tr("account.attendanceRate")}: ${attendancePct}%`}>
             <View style={styles.heroStatChip}><CircleCheck size={20} color="#BFE3D8" /></View>
             <AppText color="#BFD8CF" style={{ fontSize: 12, lineHeight: 18 }}>{tr("account.attendanceRate")}</AppText>
-            <AppText weight="extrabold" color="#FFFFFF" style={{ fontSize: 26, lineHeight: 34 }}>{`${attendancePct}%`}</AppText>
+            <AppText weight="extrabold" color={t.x.fillText} style={{ fontSize: 26, lineHeight: 34 }}>{`${attendancePct}%`}</AppText>
           </View>
         ) : null}
       </View>
