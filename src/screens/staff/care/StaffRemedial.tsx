@@ -1,3 +1,5 @@
+import { tr } from "./model/edu";
+import { lz } from "./model/edu";
 /**
  * الخطط العلاجية (خطط الطلاب وخطط المعلمين).
  * مصدر الويب: src/routes/_authenticated/app/remedial-plans.tsx + components/education/{desk,plan-board,plan-detail,plan-wizard,teacher-plan,plan-evidence,model}.tsx
@@ -20,7 +22,7 @@ import {
   type EduKind, type EduRecord, type EduStats, type GoalDetail, type PlanData, type PlanFilter, type PlanTab, type Share, type TGoal,
 } from "./model/edu";
 import { EvidenceAdd } from "./EvidenceAdd";
-import { DateField, Fld, FormBox, Kpi, KpiGrid, Note, Pick, PickList, Sheet, Sub, Toggle, VIEW_ONLY, fmtDateTime, ltr, openLink, useCareExport } from "./careKit";
+import { DateField, Fld, FormBox, Kpi, KpiGrid, Note, Pick, PickList, Sheet, Sub, Toggle, viewOnly, fmtDateTime, ltr, openLink, useCareExport } from "./careKit";
 
 type Kind = "student_plan" | "teacher_plan";
 type Opt = { id: string; name: string; stage_id?: string; grade_id?: string; section_id?: string };
@@ -28,10 +30,10 @@ type PlanOpts = { stages: Opt[]; grades: Opt[]; sections: Opt[]; courses: Opt[];
 type PlanList = { rows: EduRecord[]; total: number; can_create: boolean; can_export: boolean };
 type View_ = { t: "board" } | { t: "detail"; id: string } | { t: "wiz"; row?: EduRecord } | { t: "twiz"; row?: EduRecord };
 const STATUS_TONE: Record<string, StaffTone> = { draft: "muted", ready: "blue", active: "mint", review: "amber", closed: "muted" };
-const EVENT_LABEL: Record<string, string> = { create: "إنشاء الخطة", update: "تعديل الخطة / تغيير الحالة", session: "تسجيل جلسة متابعة", measure: "تسجيل قياس", evidence: "إضافة دليل", evidence_share: "مشاركة دليل مع ولي الأمر", evidence_unshare: "إلغاء مشاركة دليل", home_note: "ملاحظة منزلية من ولي الأمر", self_note: "ملاحظة من المعلم", mark: "تأكيد علامة", unmark: "تراجع موثّق عن علامة", follow: "ملاحظة متابعة", ack: "إقرار اطلاع" };
-const KIND_TABS: [Kind, string][] = [["student_plan", "خطط الطلاب"], ["teacher_plan", "خطط المعلمين"]];
-const goalName = (r: EduRecord, g: number | null) => (g === null || g === undefined ? "الخطة عامة" : `الهدف ${ltr(g + 1)}: ${r.goals[g] ?? ""}`);
-const goalItems = (r: { goals: string[] }, general: boolean) => [...(general ? [{ id: "", name: "الخطة عامة" }] : []), ...r.goals.map((g, i) => ({ id: String(i), name: `${i + 1}. ${g.slice(0, 50)}` }))];
+const EVENT_LABEL: Record<string, string> = lz({ create: "wp6.1150", update: "wp6.1149", session: "wp6.998", measure: "wp6.992", evidence: "wp6.1148", evidence_share: "wp6.1147", evidence_unshare: "wp6.1146", home_note: "wp6.1145", self_note: "wp6.1144", mark: "wp6.1143", unmark: "wp6.1142", follow: "wp6.1141", ack: "wp6.1140" });
+const KIND_TABS: [Kind, string][] = lz([["student_plan", "wp6.1139"], ["teacher_plan", "wp6.1138"]]);
+const goalName = (r: EduRecord, g: number | null) => (g === null || g === undefined ? tr("wp6.1137") : tr("wp6.274", { p1: ltr(g + 1), p2: r.goals[g] ?? "" }));
+const goalItems = (r: { goals: string[] }, general: boolean) => [...(general ? [{ id: "", name: tr("wp6.1137") }] : []), ...r.goals.map((g, i) => ({ id: String(i), name: `${i + 1}. ${g.slice(0, 50)}` }))];
 
 export const StaffRemedial: React.FC<{ onBack: () => void }> = ({ onBack }) => {
   const { active } = useAuth();
@@ -48,10 +50,10 @@ export const StaffRemedial: React.FC<{ onBack: () => void }> = ({ onBack }) => {
   if (view.t === "wiz") return <PlanWizard school={school} row={view.row} close={(id) => setView(id ? { t: "detail", id } : { t: "board" })} />;
   if (view.t === "twiz") return <TeacherPlanEditor school={school} row={view.row} close={(id) => setView(id ? { t: "detail", id } : { t: "board" })} />;
   return (
-    <SSubPage title="الخطط العلاجية" subtitle="خطط الطلاب وخطط تحسين المعلمين" onBack={onBack}>
-      {!school ? <Notice tone="info">اختر مدرسة أولاً</Notice> : (
+    <SSubPage title={tr("wp6.1112")} subtitle={tr("wp6.1136")} onBack={onBack}>
+      {!school ? <Notice tone="info">{tr("wp6.132")}</Notice> : (
         <>
-          <SPillTabs label="نوع الخطة" value={kind} onChange={(k) => setKind(k)} items={KIND_TABS.map(([key, label]) => ({ key, label }))} />
+          <SPillTabs label={tr("wp6.1135")} value={kind} onChange={(k) => setKind(k)} items={KIND_TABS.map(([key, label]) => ({ key, label }))} />
           <PlanBoard key={kind} school={school} kind={kind} open={(id) => setView({ t: "detail", id })} create={() => setView(kind === "teacher_plan" ? { t: "twiz" } : { t: "wiz" })} />
         </>
       )}
@@ -70,65 +72,65 @@ const PlanBoard: React.FC<{ school: string; kind: Kind; open: (id: string) => vo
   const set = (p: Partial<PlanFilter>) => { setPage(0); setF((o) => ({ ...o, ...p })); };
   const o = opts.data; const s = stats.data; const total = list.data?.total ?? 0;
   const arr = (x: Opt[] | undefined) => (Array.isArray(x) ? x : []);
-  const tabs: [string, string][] = [...(Object.entries(PLAN_TABS) as [PlanTab, string][]), ["", "الكل"]];
+  const tabs: [string, string][] = [...(Object.entries(PLAN_TABS) as [PlanTab, string][]), ["", tr("wp6.005")]];
   const filtersOn = !!(f.stage || f.grade || f.section || f.course || f.teacher || f.status || f.priority || f.category || f.from || f.to || f.overdue);
   return (
     <>
       {s ? (
         <KpiGrid>
-          <Kpi icon={ClipboardList} label="خططي" value={s.mine ?? 0} tone="blue" onPress={() => set({ tab: "mine" })} />
-          <Kpi icon={CheckCircle2} label="الجارية" value={s.active ?? 0} tone="mint" onPress={() => set({ tab: "active" })} />
-          <Kpi icon={AlertTriangle} label="تحتاج متابعة" value={s.attention ?? 0} tone="amber" onPress={() => set({ tab: "attention" })} />
-          <Kpi icon={Clock} label="المغلقة" value={s.closed ?? 0} tone="muted" onPress={() => set({ tab: "closed" })} />
-          <Kpi icon={BarChart3} label="تنفيذ الأنشطة" value={`${ltr(`${s.goals_done}/${s.goals_total}`)}`} tone="violet" hint={`${ltr(pct(s.goals_done, s.goals_total))}%`} />
-          <Kpi icon={GraduationCap} label="تحقق الإتقان" value={`${ltr(`${s.goals_mastered ?? 0}/${s.goals_total}`)}`} tone="mint" hint={`${ltr(pct(s.goals_mastered ?? 0, s.goals_total))}%`} />
+          <Kpi icon={ClipboardList} label={tr("wp6.1134")} value={s.mine ?? 0} tone="blue" onPress={() => set({ tab: "mine" })} />
+          <Kpi icon={CheckCircle2} label={tr("wp6.1133")} value={s.active ?? 0} tone="mint" onPress={() => set({ tab: "active" })} />
+          <Kpi icon={AlertTriangle} label={tr("wp6.1121")} value={s.attention ?? 0} tone="amber" onPress={() => set({ tab: "attention" })} />
+          <Kpi icon={Clock} label={tr("wp6.710")} value={s.closed ?? 0} tone="muted" onPress={() => set({ tab: "closed" })} />
+          <Kpi icon={BarChart3} label={tr("wp6.1064")} value={`${ltr(`${s.goals_done}/${s.goals_total}`)}`} tone="violet" hint={`${ltr(pct(s.goals_done, s.goals_total))}%`} />
+          <Kpi icon={GraduationCap} label={tr("wp6.1063")} value={`${ltr(`${s.goals_mastered ?? 0}/${s.goals_total}`)}`} tone="mint" hint={`${ltr(pct(s.goals_mastered ?? 0, s.goals_total))}%`} />
         </KpiGrid>
       ) : null}
       {s?.by_outcome && Object.keys(s.by_outcome).length ? <Note>{Object.entries(s.by_outcome).map(([k, n]) => `${OUTCOMES[k] ?? k}: ${ltr(n)}`).join(" · ")}</Note> : null}
-      <SPillTabs label="تبويبات الخطط" value={f.tab} onChange={(k) => set({ tab: k as PlanTab })} items={tabs.map(([key, label]) => ({ key, label }))} />
-      {list.data?.can_create ? <Button title={kind === "teacher_plan" ? "إنشاء خطة تحسين لمعلم" : "إنشاء خطة علاجية"} onPress={create} /> : list.data ? <Note>{VIEW_ONLY}</Note> : null}
-      <SSearch value={f.q} onChange={(v) => set({ q: v })} placeholder={kind === "teacher_plan" ? "اسم المعلم أو عنوان الخطة" : "اسم الطالب أو المقرر أو عنوان الخطة"} label="بحث في الخطط" />
-      <Button title={filtersOn ? "التصفية (مفعّلة)" : "التصفية"} variant="secondary" onPress={() => setFilt(true)} />
-      <StaffList loading={list.loading} error={list.error} rows={list.data?.rows} emptyTitle={filtersOn || f.q ? "لا توجد خطط مطابقة" : "لا توجد خطط بعد"} onRetry={list.reload} render={(r) => {
+      <SPillTabs label={tr("wp6.1132")} value={f.tab} onChange={(k) => set({ tab: k as PlanTab })} items={tabs.map(([key, label]) => ({ key, label }))} />
+      {list.data?.can_create ? <Button title={kind === "teacher_plan" ? tr("wp6.906") : tr("wp6.1131")} onPress={create} /> : list.data ? <Note>{viewOnly()}</Note> : null}
+      <SSearch value={f.q} onChange={(v) => set({ q: v })} placeholder={kind === "teacher_plan" ? tr("wp6.1130") : tr("wp6.1129")} label={tr("wp6.1128")} />
+      <Button title={filtersOn ? tr("wp6.1127") : tr("wp6.1126")} variant="secondary" onPress={() => setFilt(true)} />
+      <StaffList loading={list.loading} error={list.error} rows={list.data?.rows} emptyTitle={filtersOn || f.q ? tr("wp6.1125") : tr("wp6.1124")} onRetry={list.reload} render={(r) => {
         const od = isOverdue(r, schoolDay()) && r.status !== "draft";
         return (
           <StaffRow key={r.id} icon={ClipboardList} tone={STATUS_TONE[r.status] ?? "muted"} title={r.person} onPress={() => open(r.id)}
-            lines={[r.title, [r.section_label, r.skill].filter(Boolean).join(" · "), `${r.responsible ?? r.owner_name ?? ""}${r.next_date ? ` · الموعد القادم ${ltr(r.next_date)}` : ""}`, `الأنشطة ${ltr(`${r.goals_done ?? 0}/${r.goals.length}`)} · الإتقان ${ltr(`${r.mastered ?? 0}/${r.goals.length}`)}${r.last_session ? ` · آخر جلسة ${ltr(r.last_session)}` : ""}`]}
-            chips={[{ label: PLAN_STATUS[r.status] ?? r.status, tone: STATUS_TONE[r.status] ?? "muted" }, ...(od || r.attention ? [{ label: od ? "متأخرة" : "تحتاج متابعة", tone: "amber" as StaffTone }] : [])]} />
+            lines={[r.title, [r.section_label, r.skill].filter(Boolean).join(" · "), `${r.responsible ?? r.owner_name ?? ""}${r.next_date ? ` · ${tr("wp6.1123", { p1: ltr(r.next_date) })}` : ""}`, tr("wp6.1122", { p1: ltr(`${r.goals_done ?? 0}/${r.goals.length}`), p2: ltr(`${r.mastered ?? 0}/${r.goals.length}`), p3: r.last_session ? ` · ${tr("wp6.1154", { p1: ltr(r.last_session) })}` : "" })]}
+            chips={[{ label: PLAN_STATUS[r.status] ?? r.status, tone: STATUS_TONE[r.status] ?? "muted" }, ...(od || r.attention ? [{ label: od ? tr("wp6.388") : tr("wp6.1121"), tone: "amber" as StaffTone }] : [])]} />
         );
       }} />
       {!list.loading && !list.data?.rows?.length && !filtersOn && !f.q ? (
-        <Note>{kind === "teacher_plan" ? "الخطوات: ١) اختر المعلم ٢) حدّد الاحتياج ٣) اكتب الأهداف وإجراءات الدعم ٤) تابع واحفظ." : "الخطوات: ١) اختر الطالب والمقرر ٢) حدّد الاحتياج والمهارات ٣) اكتب الأهداف والأنشطة ٤) تابع الجلسات والقياس."}</Note>
+        <Note>{kind === "teacher_plan" ? tr("wp6.1120") : tr("wp6.1119")}</Note>
       ) : null}
       {total > 25 ? (
-        <StaffActions><Button title="السابق" variant="secondary" disabled={!page} onPress={() => setPage(page - 1)} /><Button title={`التالي (${ltr(`${page + 1}/${Math.ceil(total / 25)}`)})`} variant="secondary" disabled={(page + 1) * 25 >= total} onPress={() => setPage(page + 1)} /></StaffActions>
+        <StaffActions><Button title={tr("wp6.321")} variant="secondary" disabled={!page} onPress={() => setPage(page - 1)} /><Button title={tr("wp6.700", { p1: ltr(`${page + 1}/${Math.ceil(total / 25)}`) })} variant="secondary" disabled={(page + 1) * 25 >= total} onPress={() => setPage(page + 1)} /></StaffActions>
       ) : null}
-      {list.data?.can_export ? <Button title="مشاركة الجدول (نص CSV)" variant="secondary" disabled={exporting} onPress={() => void runExp(async () => {
+      {list.data?.can_export ? <Button title={tr("wp6.1118")} variant="secondary" disabled={exporting} onPress={() => void runExp(async () => {
         const all: EduRecord[] = []; let off = 0; let tot = 0;
         do { const rr = await rpc<PlanList>("edu_find", { _school: school, _kind: kind, _f: f, _offset: off, _limit: 500 }); tot = rr.total; all.push(...rr.rows); off += 500; if (!rr.rows.length) break; } while (off < tot);
-        const student = kind !== "teacher_plan"; const prog = (r: EduRecord) => (r.goals.length ? `الأنشطة ${r.goals_done ?? 0}/${r.goals.length} · الإتقان ${r.mastered ?? 0}/${r.goals.length}` : "—");
-        const labels = [f.tab ? PLAN_TABS[f.tab] : "كل الخطط", active?.schoolName ?? "", f.status && PLAN_STATUS[f.status], f.from && `من ${f.from}`, f.to && `إلى ${f.to}`].filter((x): x is string => !!x);
-        await ex.shareTable(kind === "teacher_plan" ? "خطط تحسين المعلمين" : "الخطط العلاجية", labels, [student ? "الطالب" : "المعلم", "الخطة", "المقرر", student ? "المهارة" : "المجال", "المسؤول", "الحالة", "الموعد القادم", "التقدم", "آخر متابعة"], all.map((r) => [r.person, r.title, r.course ? `${r.course}${r.section_label ? ` (${r.section_label})` : ""}` : "", r.skill || (EDU_CATEGORIES[kind][r.category] ?? ""), r.responsible || r.owner_name || "", PLAN_STATUS[r.status] ?? r.status, r.next_date ?? "", prog(r), r.last_session ?? "لا جلسات"]), "تنفيذ النشاط لا يعني إتقان الهدف");
+        const student = kind !== "teacher_plan"; const prog = (r: EduRecord) => (r.goals.length ? tr("wp6.1117", { p1: r.goals_done ?? 0, length: r.goals.length, p3: r.mastered ?? 0, p4: r.goals.length }) : "—");
+        const labels = [f.tab ? PLAN_TABS[f.tab] : tr("wp6.1116"), active?.schoolName ?? "", f.status && PLAN_STATUS[f.status], f.from && tr("wp6.1115", { from: f.from }), f.to && tr("wp6.1114", { to: f.to })].filter((x): x is string => !!x);
+        await ex.shareTable(kind === "teacher_plan" ? tr("wp6.1113") : tr("wp6.1112"), labels, [student ? tr("wp6.348") : tr("wp6.547"), tr("wp6.1094"), tr("wp6.914"), student ? tr("wp6.941") : tr("wp6.008"), tr("wp6.007"), tr("wp6.006"), tr("wp6.399"), tr("wp6.1111"), tr("wp6.1074")], all.map((r) => [r.person, r.title, r.course ? `${r.course}${r.section_label ? ` (${r.section_label})` : ""}` : "", r.skill || (EDU_CATEGORIES[kind][r.category] ?? ""), r.responsible || r.owner_name || "", PLAN_STATUS[r.status] ?? r.status, r.next_date ?? "", prog(r), r.last_session ?? tr("wp6.1110")]), tr("wp6.1109"));
       }, "")} /> : null}
       {expNode}{ex.node}
-      <Note>التصدير نص CSV عبر المشاركة (الويب يصدّر Excel وPDF وطباعة).</Note>
-      <Sheet visible={filt} title="تصفية الخطط" onClose={() => setFilt(false)}>
+      <Note>{tr("wp6.1108")}</Note>
+      <Sheet visible={filt} title={tr("wp6.1107")} onClose={() => setFilt(false)}>
         {kind === "student_plan" ? (
           <>
-            <PickList label="المرحلة" value={f.stage} items={arr(o?.stages)} empty="كل المراحل" onChange={(v) => set({ stage: v, grade: "", section: "", course: "" })} />
-            <PickList label="الصف" value={f.grade} items={arr(o?.grades).filter((x) => !f.stage || x.stage_id === f.stage)} empty="كل الصفوف" onChange={(v) => set({ grade: v, section: "", course: "" })} />
-            <PickList label="الشعبة" value={f.section} items={arr(o?.sections).filter((x) => !f.grade || x.grade_id === f.grade)} empty="كل الشعب" onChange={(v) => set({ section: v, course: "" })} />
-            <PickList label="المقرر" value={f.course} items={arr(o?.courses).filter((x) => !f.section || x.section_id === f.section)} empty="كل المقررات" onChange={(v) => set({ course: v })} />
+            <PickList label={tr("wp6.011")} value={f.stage} items={arr(o?.stages)} empty={tr("wp6.1106")} onChange={(v) => set({ stage: v, grade: "", section: "", course: "" })} />
+            <PickList label={tr("wp6.010")} value={f.grade} items={arr(o?.grades).filter((x) => !f.stage || x.stage_id === f.stage)} empty={tr("wp6.1105")} onChange={(v) => set({ grade: v, section: "", course: "" })} />
+            <PickList label={tr("wp6.009")} value={f.section} items={arr(o?.sections).filter((x) => !f.grade || x.grade_id === f.grade)} empty={tr("wp6.1104")} onChange={(v) => set({ section: v, course: "" })} />
+            <PickList label={tr("wp6.914")} value={f.course} items={arr(o?.courses).filter((x) => !f.section || x.section_id === f.section)} empty={tr("wp6.1103")} onChange={(v) => set({ course: v })} />
           </>
         ) : null}
-        <PickList label="المعلم" value={f.teacher} items={arr(o?.teachers)} empty="كل المعلمين" onChange={(v) => set({ teacher: v })} />
-        <Pick label="الحالة" value={f.status} options={PLAN_STATUS} empty="كل الحالات" onChange={(v) => set({ status: v })} />
-        <Pick label="الأولوية" value={f.priority} options={EDU_PRIORITY} empty="كل الأولويات" onChange={(v) => set({ priority: v })} />
-        <Pick label="مجال التعثر" value={f.category} options={EDU_CATEGORIES[kind]} empty="كل المجالات" onChange={(v) => set({ category: v })} />
-        <DateField label="من تاريخ" value={f.from} onChange={(v) => set({ from: v })} />
-        <DateField label="إلى تاريخ" value={f.to} onChange={(v) => set({ to: v })} />
-        <Toggle label="المتأخرة فقط" value={f.overdue} onChange={(v) => set({ overdue: v })} />
-        <StaffActions><Button title="مسح التصفية" variant="secondary" onPress={() => { setPage(0); setF({ ...EMPTY_PLAN_FILTER, tab: f.tab }); }} /><Button title="تم" onPress={() => setFilt(false)} /></StaffActions>
+        <PickList label={tr("wp6.547")} value={f.teacher} items={arr(o?.teachers)} empty={tr("wp6.1102")} onChange={(v) => set({ teacher: v })} />
+        <Pick label={tr("wp6.006")} value={f.status} options={PLAN_STATUS} empty={tr("wp6.074")} onChange={(v) => set({ status: v })} />
+        <Pick label={tr("wp6.621")} value={f.priority} options={EDU_PRIORITY} empty={tr("wp6.1101")} onChange={(v) => set({ priority: v })} />
+        <Pick label={tr("wp6.962")} value={f.category} options={EDU_CATEGORIES[kind]} empty={tr("wp6.1100")} onChange={(v) => set({ category: v })} />
+        <DateField label={tr("wp6.763")} value={f.from} onChange={(v) => set({ from: v })} />
+        <DateField label={tr("wp6.762")} value={f.to} onChange={(v) => set({ to: v })} />
+        <Toggle label={tr("wp6.1099")} value={f.overdue} onChange={(v) => set({ overdue: v })} />
+        <StaffActions><Button title={tr("wp6.1098")} variant="secondary" onPress={() => { setPage(0); setF({ ...EMPTY_PLAN_FILTER, tab: f.tab }); }} /><Button title={tr("wp6.1097")} onPress={() => setFilt(false)} /></StaffActions>
       </Sheet>
     </>
   );
@@ -136,7 +138,7 @@ const PlanBoard: React.FC<{ school: string; kind: Kind; open: (id: string) => vo
 
 /* ───────────── التفاصيل ───────────── */
 type DTab = "summary" | "goals" | "sessions" | "evidence" | "measures" | "notes" | "log";
-const NEXT: Record<string, [string, string] | undefined> = { ready: ["active", "بدء التنفيذ"], active: ["review", "إرسال للمراجعة"], review: ["active", "إعادة للتنفيذ"] };
+const NEXT: Record<string, [string, string] | undefined> = lz({ ready: ["active", "wp6.428"], active: ["review", "wp6.1096"], review: ["active", "wp6.1095"] });
 const PlanDetail: React.FC<{ id: string; school: string; onBack: () => void; edit: (r: EduRecord) => void }> = ({ id, school, onBack, edit }) => {
   const d = useLoad(() => rpc<EduRecord>("edu_detail", { _id: id }), [id]);
   const { busy, run, node } = useRunner(); const ask = useStaffAsk();
@@ -145,7 +147,7 @@ const PlanDetail: React.FC<{ id: string; school: string; onBack: () => void; edi
   const r = d.data;
   const act = (fn: () => Promise<unknown>, ok: string) => run(fn, ok, d.reload);
   return (
-    <SSubPage title={r?.title ?? "الخطة"} subtitle={r ? `${r.person}${r.course ? ` · ${r.course}` : ""}` : ""} onBack={onBack} refreshing={d.loading} onRefresh={d.reload}>
+    <SSubPage title={r?.title ?? tr("wp6.1094")} subtitle={r ? `${r.person}${r.course ? ` · ${r.course}` : ""}` : ""} onBack={onBack} refreshing={d.loading} onRefresh={d.reload}>
       {d.error ? <StaffList loading={false} error rows={[]} emptyTitle="" onRetry={d.reload} render={() => null} /> : !r ? null : r.guardian_view ? <GuardianPlan r={r} act={act} busy={busy} /> : <PlanBody r={r} />}
       {node}{ask.node}
     </SSubPage>
@@ -155,44 +157,44 @@ const PlanDetail: React.FC<{ id: string; school: string; onBack: () => void; edi
     const live = r.status === "active" || r.status === "review"; const editable = r.can_edit;
     const fu = r.followups ?? []; const ms = r.measures ?? []; const ss = r.sessions ?? []; const det = r.plan?.goal_details ?? [];
     const actDone = r.goals.filter((_, i) => goalDone(fu, i, "activity")).length; const mastered = r.goals.filter((_, i) => goalDone(fu, i, "mastery")).length;
-    const tabs: [DTab, string][] = [["summary", "الملخص"], ["goals", "الأهداف"], ["sessions", "جلسات"], ["evidence", "الأدلة"], ["measures", "القياس"], ["notes", r.kind === "teacher_plan" ? "ملاحظات" : "الأسرة"], ["log", "السجل"]];
+    const tabs: [DTab, string][] = [["summary", tr("wp6.1093")], ["goals", tr("wp6.088")], ["sessions", tr("wp6.734")], ["evidence", tr("wp6.1092")], ["measures", tr("wp6.1091")], ["notes", r.kind === "teacher_plan" ? tr("wp6.782") : tr("wp6.1090")], ["log", tr("wp6.552")]];
     const move = async (status: string, extra: Record<string, string> = {}) => {
-      await act(() => rpc("edu_save", { _school: school, _id: r.id, _rev: r.rev, _p: { kind: r.kind, title: r.title, description: r.description, category: r.category, area: r.area, priority: r.priority, record_date: r.record_date, due_date: r.due_date, actions: r.actions, level: r.level, rating: r.rating, shared: r.shared, student_id: r.student_id, teacher_id: r.teacher_id, course_id: r.course_id, goals: r.goals, plan: { ...(r.plan ?? {}), ...extra }, status } }), `أصبحت الخطة: ${PLAN_STATUS[status]}`);
+      await act(() => rpc("edu_save", { _school: school, _id: r.id, _rev: r.rev, _p: { kind: r.kind, title: r.title, description: r.description, category: r.category, area: r.area, priority: r.priority, record_date: r.record_date, due_date: r.due_date, actions: r.actions, level: r.level, rating: r.rating, shared: r.shared, student_id: r.student_id, teacher_id: r.teacher_id, course_id: r.course_id, goals: r.goals, plan: { ...(r.plan ?? {}), ...extra }, status } }), tr("wp6.1089", { p1: PLAN_STATUS[status] }));
       setClosing(false);
     };
     const mark = async (i: number, kind: "activity" | "mastery", done: boolean) => {
       let note = "";
-      if (!done) { const t = await ask.askText({ title: `سبب التراجع عن علامة «${kind === "activity" ? "تنفيذ الأنشطة" : "تحقق الإتقان"}» للهدف ${i + 1}`, required: true }); if (t === null) return; note = t; }
-      await act(() => rpc("edu_mark", { _id: r.id, _goal: i, _mark: kind, _done: done, _note: note }), done ? "سُجلت العلامة" : "سُجل التراجع");
+      if (!done) { const t = await ask.askText({ title: tr("wp6.1088", { p1: kind === "activity" ? tr("wp6.1064") : tr("wp6.1063"), p2: i + 1 }), required: true }); if (t === null) return; note = t; }
+      await act(() => rpc("edu_mark", { _id: r.id, _goal: i, _mark: kind, _done: done, _note: note }), done ? tr("wp6.1087") : tr("wp6.1086"));
     };
     const n = NEXT[r.status];
     return (
       <>
-        <StaffRow icon={ClipboardList} tone={STATUS_TONE[r.status] ?? "muted"} title={PLAN_STATUS[r.status] ?? r.status} lines={[r.due_date ? `موعد المراجعة ${ltr(r.due_date)}` : null, isOverdue(r, schoolDay()) && r.status !== "draft" ? "متأخرة عن موعد المراجعة" : null]} />
-        {editable && r.status !== "closed" ? <Button title={r.status === "draft" ? "استكمال الخطة" : "تعديل"} variant="secondary" onPress={() => edit(r)} /> : null}
+        <StaffRow icon={ClipboardList} tone={STATUS_TONE[r.status] ?? "muted"} title={PLAN_STATUS[r.status] ?? r.status} lines={[r.due_date ? tr("wp6.1021", { p1: ltr(r.due_date) }) : null, isOverdue(r, schoolDay()) && r.status !== "draft" ? tr("wp6.1085") : null]} />
+        {editable && r.status !== "closed" ? <Button title={r.status === "draft" ? tr("wp6.1084") : tr("wp6.026")} variant="secondary" onPress={() => edit(r)} /> : null}
         {editable && r.status !== "draft" && r.status !== "closed" ? (
-          <FormBox title="حالة الخطة">
+          <FormBox title={tr("wp6.075")}>
             <StaffActions>
               {n ? <Button title={n[1]} variant="secondary" disabled={busy} onPress={() => void move(n[0])} /> : null}
-              {r.status === "review" ? <Button title="إغلاق الخطة" disabled={busy} onPress={() => setClosing(!closing)} /> : null}
+              {r.status === "review" ? <Button title={tr("wp6.1083")} disabled={busy} onPress={() => setClosing(!closing)} /> : null}
             </StaffActions>
             {closing ? (
               <>
-                <Pick label="نتيجة الخطة" value={o.outcome} options={OUTCOMES} empty="اختر النتيجة" onChange={(v) => setO({ ...o, outcome: v })} />
-                <Fld label="الدليل على النتيجة" value={o.outcome_note} onChange={(v) => setO({ ...o, outcome_note: v })} placeholder="مثال: القياس البعدي 4 من 5" multi />
-                <Fld label="الخطوة التالية" value={o.next_step} onChange={(v) => setO({ ...o, next_step: v })} multi />
-                <Button title="تأكيد الإغلاق" disabled={busy || !o.outcome || !o.outcome_note.trim()} onPress={() => void move("closed", o)} />
+                <Pick label={tr("wp6.1082")} value={o.outcome} options={OUTCOMES} empty={tr("wp6.1081")} onChange={(v) => setO({ ...o, outcome: v })} />
+                <Fld label={tr("wp6.1080")} value={o.outcome_note} onChange={(v) => setO({ ...o, outcome_note: v })} placeholder={tr("wp6.1079")} multi />
+                <Fld label={tr("wp6.524")} value={o.next_step} onChange={(v) => setO({ ...o, next_step: v })} multi />
+                <Button title={tr("wp6.1078")} disabled={busy || !o.outcome || !o.outcome_note.trim()} onPress={() => void move("closed", o)} />
               </>
             ) : null}
           </FormBox>
         ) : null}
-        <SPillTabs label="أقسام الخطة" value={tab} onChange={(k) => setTab(k)} items={tabs.map(([key, label]) => ({ key, label }))} />
+        <SPillTabs label={tr("wp6.1077")} value={tab} onChange={(k) => setTab(k)} items={tabs.map(([key, label]) => ({ key, label }))} />
         {tab === "summary" ? (
           <>
             <KpiGrid>
-              <Kpi icon={CheckCircle2} label="تنفيذ الأنشطة" value={`${ltr(`${actDone}/${r.goals.length}`)}`} tone="mint" hint="أهداف أُكّد تنفيذ أنشطتها" />
-              <Kpi icon={GraduationCap} label="تحقق الإتقان" value={`${ltr(`${mastered}/${r.goals.length}`)}`} tone="violet" hint="مؤكد بقياس، منفصل عن التنفيذ" />
-              <Kpi icon={Clock} label="آخر متابعة" value={ss.length ? ltr(ss[ss.length - 1]!.session_date) : "—"} tone="blue" hint={`${ltr(ss.length)} جلسة · ${ltr(ms.length)} قياس`} />
+              <Kpi icon={CheckCircle2} label={tr("wp6.1064")} value={`${ltr(`${actDone}/${r.goals.length}`)}`} tone="mint" hint={tr("wp6.1076")} />
+              <Kpi icon={GraduationCap} label={tr("wp6.1063")} value={`${ltr(`${mastered}/${r.goals.length}`)}`} tone="violet" hint={tr("wp6.1075")} />
+              <Kpi icon={Clock} label={tr("wp6.1074")} value={ss.length ? ltr(ss[ss.length - 1]!.session_date) : "—"} tone="blue" hint={tr("wp6.1073", { p1: ltr(ss.length), p2: ltr(ms.length) })} />
             </KpiGrid>
             {r.kind === "teacher_plan" ? <TeacherFacts r={r} /> : <PlanFacts r={r} />}
             <Facts2 r={r} />
@@ -200,46 +202,46 @@ const PlanDetail: React.FC<{ id: string; school: string; onBack: () => void; edi
         ) : null}
         {tab === "goals" ? (
           <>
-            {!live && editable ? <Note>علامات التنفيذ والإتقان متاحة عندما تكون الخطة جارية أو بانتظار المراجعة.</Note> : null}
+            {!live && editable ? <Note>{tr("wp6.1072")}</Note> : null}
             {r.goals.map((g, i) => {
               const dd = det[i]; const hasM = ms.some((m) => m.goal_index === i);
               return (
-                <FormBox key={i} title={`الهدف ${i + 1}`}>
+                <FormBox key={i} title={tr("wp6.293", { p1: i + 1 })}>
                   <AppText weight="bold" style={{ fontSize: 14, lineHeight: 22 }}>{g}</AppText>
-                  {dd ? <Note>{[dd.skill && `المهارة: ${dd.skill}`, dd.baseline && `البداية: ${dd.baseline}`, dd.target && `المستهدف: ${dd.target}`, dd.mastery && `معيار الإتقان: ${dd.mastery}`, dd.activity && `النشاط: ${dd.activity}`, dd.strategy && `الاستراتيجية: ${dd.strategy}`, dd.resources && `الموارد: ${dd.resources}`, dd.owner && `المسؤول: ${dd.owner}`, dd.verify && `أداة التحقق: ${dd.verify}`, dd.start && `من ${ltr(dd.start)}`, dd.review && `مراجعة ${ltr(dd.review)}`, dd.end && `إلى ${ltr(dd.end)}`].filter(Boolean).join(" · ")}</Note> : null}
+                  {dd ? <Note>{[dd.skill && tr("wp6.1071", { skill: dd.skill }), dd.baseline && tr("wp6.1070", { baseline: dd.baseline }), dd.target && tr("wp6.1069", { target: dd.target }), dd.mastery && tr("wp6.1068", { mastery: dd.mastery }), dd.activity && tr("wp6.519", { activity: dd.activity }), dd.strategy && tr("wp6.1067", { strategy: dd.strategy }), dd.resources && tr("wp6.1066", { resources: dd.resources }), dd.owner && tr("wp6.014", { owner: dd.owner }), dd.verify && tr("wp6.1065", { verify: dd.verify }), dd.start && tr("wp6.1018", { p1: ltr(dd.start) }), dd.review && tr("wp6.1017", { p1: ltr(dd.review) }), dd.end && tr("wp6.1016", { p1: ltr(dd.end) })].filter(Boolean).join(" · ")}</Note> : null}
                   {(["activity", "mastery"] as const).map((k) => {
                     const m = goalMark(fu, i, k); const on = m?.completed === true;
                     return (
                       <View key={k} style={{ gap: 6 }}>
-                        <AppText weight="bold" style={{ fontSize: 13 }}>{on ? "✓ " : ""}{k === "activity" ? "تنفيذ الأنشطة" : "تحقق الإتقان"}</AppText>
-                        <Note>{m ? `${on ? "أكّده" : "تراجع"} ${m.actor_name} · ${fmtDateTime(m.created_at)}${!on ? ` — ${m.note}` : ""}` : k === "mastery" && !hasM ? "يتطلب قياسًا مسجلًا لهذا الهدف" : "لم يُسجل بعد"}</Note>
-                        {editable && live ? (on ? <Button title="تراجع" variant="secondary" disabled={busy} onPress={() => void mark(i, k, false)} /> : <Button title="تأكيد" variant="secondary" disabled={busy || (k === "mastery" && !hasM)} onPress={() => void mark(i, k, true)} />) : null}
+                        <AppText weight="bold" style={{ fontSize: 13 }}>{on ? "✓ " : ""}{k === "activity" ? tr("wp6.1064") : tr("wp6.1063")}</AppText>
+                        <Note>{m ? `${on ? tr("wp6.1062") : tr("wp6.1059")} ${m.actor_name} · ${fmtDateTime(m.created_at)}${!on ? ` — ${m.note}` : ""}` : k === "mastery" && !hasM ? tr("wp6.1061") : tr("wp6.1060")}</Note>
+                        {editable && live ? (on ? <Button title={tr("wp6.1059")} variant="secondary" disabled={busy} onPress={() => void mark(i, k, false)} /> : <Button title={tr("wp6.1058")} variant="secondary" disabled={busy || (k === "mastery" && !hasM)} onPress={() => void mark(i, k, true)} />) : null}
                       </View>
                     );
                   })}
                 </FormBox>
               );
             })}
-            <Note>إنهاء الأنشطة لا يعني تحسن الطالب تلقائيًا؛ الإتقان يُؤكد بقياس.</Note>
+            <Note>{tr("wp6.1057")}</Note>
           </>
         ) : null}
         {tab === "sessions" ? (
           <>
-            {editable && live ? <SessionForm r={r} busy={busy} submit={(p) => act(() => rpc("edu_session_add", { _id: r.id, _p: p }), "سُجلت الجلسة")} /> : null}
-            {!ss.length ? <Note>لا توجد جلسات مسجلة بعد.</Note> : [...ss].reverse().map((x) => (
-              <StaffRow key={x.id} icon={Clock} tone="blue" title={`${ltr(x.session_date)} · ${x.activity}`} lines={[goalName(r, x.goal_index), x.achieved ? `ما أُنجز: ${x.achieved}` : null, x.note, `${x.actor_name} · ${fmtDateTime(x.created_at)}`]} />
+            {editable && live ? <SessionForm r={r} busy={busy} submit={(p) => act(() => rpc("edu_session_add", { _id: r.id, _p: p }), tr("wp6.471"))} /> : null}
+            {!ss.length ? <Note>{tr("wp6.1056")}</Note> : [...ss].reverse().map((x) => (
+              <StaffRow key={x.id} icon={Clock} tone="blue" title={`${ltr(x.session_date)} · ${x.activity}`} lines={[goalName(r, x.goal_index), x.achieved ? tr("wp6.1055", { achieved: x.achieved }) : null, x.note, `${x.actor_name} · ${fmtDateTime(x.created_at)}`]} />
             ))}
           </>
         ) : null}
         {tab === "evidence" ? (
           <>
-            <Note>{`مصادر الاستدلال في التشخيص: ${(r.plan?.evidence ?? []).map((e) => EVIDENCE_SOURCES[e] ?? e).join("، ") || "—"}`}</Note>
-            {!(r.evidence ?? []).length ? <Note>لا توجد أدلة بعد.</Note> : [...(r.evidence ?? [])].reverse().map((e) => (
+            <Note>{tr("wp6.1054", { p1: (r.plan?.evidence ?? []).map((e) => EVIDENCE_SOURCES[e] ?? e).join(tr("wp6.019")) || "—" })}</Note>
+            {!(r.evidence ?? []).length ? <Note>{tr("wp6.1053")}</Note> : [...(r.evidence ?? [])].reverse().map((e) => (
               <FormBox key={e.id} title={e.title}>
-                <Note>{`${goalName(r, e.goal_index)} · ${e.actor_name} · ${fmtDateTime(e.created_at)}${e.shared ? " · مشترك مع ولي الأمر" : ""}`}</Note>
-                {e.kind === "link" ? <Note>{`${e.link_type === "exam" ? "اختبار" : "واجب"}: ${e.link_title ?? "—"}`}</Note> : e.files.map((f, i) => <Button key={f.id} title={`فتح ${f.name || `صفحة ${i + 1}`}`} variant="secondary" onPress={() => void storedFileUrl(f.path, f.name).then((u) => { if (u) openLink(u); })} />)}
+                <Note>{`${goalName(r, e.goal_index)} · ${e.actor_name} · ${fmtDateTime(e.created_at)}${e.shared ? tr("wp6.1052") : ""}`}</Note>
+                {e.kind === "link" ? <Note>{`${e.link_type === "exam" ? tr("wp6.1051") : tr("wp6.1050")}: ${e.link_title ?? "—"}`}</Note> : e.files.map((f, i) => <Button key={f.id} title={tr("wp6.1049", { p1: f.name || tr("wp6.672", { p1: i + 1 }) })} variant="secondary" onPress={() => void storedFileUrl(f.path, f.name).then((u) => { if (u) openLink(u); })} />)}
                 {e.note ? <Note>{e.note}</Note> : null}
-                {editable && r.kind === "student_plan" && r.shared ? <Toggle label="مشاركة هذا الدليل مع ولي الأمر" value={e.shared} disabled={busy} onChange={(v) => void act(() => rpc("edu_evidence_share", { _ev: e.id, _shared: v }), v ? "شُورك الدليل" : "أُلغيت المشاركة")} /> : null}
+                {editable && r.kind === "student_plan" && r.shared ? <Toggle label={tr("wp6.1048")} value={e.shared} disabled={busy} onChange={(v) => void act(() => rpc("edu_evidence_share", { _ev: e.id, _shared: v }), v ? tr("wp6.1047") : tr("wp6.1046"))} /> : null}
               </FormBox>
             ))}
             {editable && (live || r.status === "ready") ? <EvidenceAdd id={r.id} goals={r.goals} sessions={ss.map((x) => ({ id: x.id, label: ltr(x.session_date) }))} busy={busy} run={act} /> : null}
@@ -247,11 +249,11 @@ const PlanDetail: React.FC<{ id: string; school: string; onBack: () => void; edi
         ) : null}
         {tab === "measures" ? (
           <>
-            {editable && (live || r.status === "ready") ? <MeasureForm r={r} busy={busy} preOnly={r.status === "ready"} submit={(p) => act(() => rpc("edu_measure_add", { _id: r.id, _p: p }), "سُجل القياس")} /> : null}
+            {editable && (live || r.status === "ready") ? <MeasureForm r={r} busy={busy} preOnly={r.status === "ready"} submit={(p) => act(() => rpc("edu_measure_add", { _id: r.id, _p: p }), tr("wp6.1045"))} /> : null}
             {r.goals.map((g, i) => {
               const mine = ms.filter((m) => m.goal_index === i); const c = compareMeasures(mine);
               return (
-                <StaffRow key={i} icon={BarChart3} tone="violet" title={`${i + 1}. ${g}`} lines={[`المستهدف: ${det[i]?.target || "—"}`, c.start ? `البداية: ${measureText(c.start)} · ${PHASES[c.start.phase]}` : "البداية: —", c.latest ? `آخر قياس: ${measureText(c.latest)} · ${ltr(c.latest.measured_on)}` : "آخر قياس: —", c.change ? `التغير: ${c.change}` : c.reason, `${ltr(mine.length)} قياس${c.latest?.sample ? ` · ${ltr(c.latest.sample)} بند` : ""}`]} />
+                <StaffRow key={i} icon={BarChart3} tone="violet" title={`${i + 1}. ${g}`} lines={[tr("wp6.1019", { p1: det[i]?.target || "—" }), c.start ? tr("wp6.1044", { p1: measureText(c.start), p2: PHASES[c.start.phase] }) : tr("wp6.1043"), c.latest ? tr("wp6.1042", { p1: measureText(c.latest), p2: ltr(c.latest.measured_on) }) : tr("wp6.1041"), c.change ? tr("wp6.1040", { change: c.change }) : c.reason, tr("wp6.1039", { p1: ltr(mine.length), p2: c.latest?.sample ? ` · ${tr("wp6.1153", { p1: ltr(c.latest.sample) })}` : "" })]} />
               );
             })}
             {[...ms].reverse().map((m) => <Note key={m.id}>{`${PHASES[m.phase]} · ${measureText(m)} — ${m.tool} · ${goalName(r, m.goal_index)} · ${m.measured_on} · ${m.actor_name}${m.note ? ` — ${m.note}` : ""}`}</Note>)}
@@ -259,16 +261,16 @@ const PlanDetail: React.FC<{ id: string; school: string; onBack: () => void; edi
         ) : null}
         {tab === "notes" ? (r.kind === "teacher_plan" ? <SelfNotes r={r} busy={busy} act={act} /> : (
           <>
-            <Note>{`${r.shared ? "الخطة مشتركة مع ولي الأمر الموثّق." : "الخطة غير مشتركة مع ولي الأمر."} الجلسات والقياسات والملاحظات الداخلية لا تظهر له.`}</Note>
-            {r.can_ack ? <Button title={r.acks?.length ? "تم إقرار الاطلاع" : "أقر باطلاعي على الخطة"} variant="secondary" disabled={busy || !!r.acks?.length} onPress={() => void act(() => rpc("edu_ack", { _id: r.id, _rev: r.rev }), "سُجل إقرار الاطلاع")} /> : null}
-            {r.shared ? <Note>{`يظهر له: ${(Object.keys(SHARE_LABELS) as (keyof Share)[]).filter((k) => (r.plan?.share ?? DEFAULT_SHARE)[k]).map((k) => SHARE_LABELS[k]).join("، ")} · الأدلة المشتركة: ${ltr((r.evidence ?? []).filter((e) => e.shared).length)}. يُعدّل ذلك من «تعديل».`}</Note> : null}
-            {(r.home_notes ?? []).length ? <Sub>ملاحظات ولي الأمر المنزلية</Sub> : null}
+            <Note>{tr("wp6.1038", { p1: r.shared ? tr("wp6.1152") : tr("wp6.1151") })}</Note>
+            {r.can_ack ? <Button title={r.acks?.length ? tr("wp6.1012") : tr("wp6.1011")} variant="secondary" disabled={busy || !!r.acks?.length} onPress={() => void act(() => rpc("edu_ack", { _id: r.id, _rev: r.rev }), tr("wp6.1010"))} /> : null}
+            {r.shared ? <Note>{tr("wp6.1037", { p1: (Object.keys(SHARE_LABELS) as (keyof Share)[]).filter((k) => (r.plan?.share ?? DEFAULT_SHARE)[k]).map((k) => SHARE_LABELS[k]).join(tr("wp6.019")), p2: ltr((r.evidence ?? []).filter((e) => e.shared).length) })}</Note> : null}
+            {(r.home_notes ?? []).length ? <Sub>{tr("wp6.1036")}</Sub> : null}
             {(r.home_notes ?? []).map((h) => <Note key={h.id}>{`${h.note} — ${h.name} · ${fmtDateTime(h.created_at)}`}</Note>)}
-            {editable && r.shared ? <Note>{r.acks?.length ? r.acks.map((a) => `أقر ${a.name} بالاطلاع — ${fmtDateTime(a.created_at)}`).join(" · ") : "لم يُقر ولي الأمر بالاطلاع على النسخة الحالية بعد"}</Note> : null}
+            {editable && r.shared ? <Note>{r.acks?.length ? r.acks.map((a) => tr("wp6.1035", { name: a.name, p2: fmtDateTime(a.created_at) })).join(" · ") : tr("wp6.1034")}</Note> : null}
           </>
         )) : null}
-        {tab === "log" ? (!(r.events ?? []).length ? <Note>لا يوجد سجل.</Note> : (r.events ?? []).map((e, k) => (
-          <Note key={k}>{`${EVENT_LABEL[e.action] ?? e.action}${typeof e.details?.["status"] === "string" ? ` — ${PLAN_STATUS[e.details["status"] as string] ?? String(e.details["status"])}` : ""}${typeof e.details?.["goal"] === "number" ? ` — الهدف ${Number(e.details["goal"]) + 1}` : ""} · ${e.actor_name} · ${fmtDateTime(e.created_at)}`}</Note>
+        {tab === "log" ? (!(r.events ?? []).length ? <Note>{tr("wp6.1033")}</Note> : (r.events ?? []).map((e, k) => (
+          <Note key={k}>{`${EVENT_LABEL[e.action] ?? e.action}${typeof e.details?.["status"] === "string" ? ` — ${PLAN_STATUS[e.details["status"] as string] ?? String(e.details["status"])}` : ""}${typeof e.details?.["goal"] === "number" ? ` — ${tr("wp6.293", { p1: Number(e.details["goal"]) + 1 })}` : ""} · ${e.actor_name} · ${fmtDateTime(e.created_at)}`}</Note>
         ))) : null}
       </>
     );
@@ -277,23 +279,23 @@ const PlanDetail: React.FC<{ id: string; school: string; onBack: () => void; edi
 
 const Facts2: React.FC<{ r: EduRecord }> = ({ r }) => (
   <FormBox>
-    {([["مجال التعثر", EDU_CATEGORIES[r.kind][r.category] ?? r.category], [EDU_AREAS[r.kind].label, EDU_AREAS[r.kind].options[r.area] ?? ""], ["الأولوية", EDU_PRIORITY[r.priority] ?? ""], ["تاريخ الخطة", r.record_date], ["موعد المراجعة", r.due_date ?? ""], ["ترتيبات المتابعة", r.actions]] as [string, string][]).filter(([, x]) => x).map(([k, x]) => <Note key={k}>{`${k}: ${x}`}</Note>)}
+    {([[tr("wp6.962"), EDU_CATEGORIES[r.kind][r.category] ?? r.category], [EDU_AREAS[r.kind].label, EDU_AREAS[r.kind].options[r.area] ?? ""], [tr("wp6.621"), EDU_PRIORITY[r.priority] ?? ""], [tr("wp6.924"), r.record_date], [tr("wp6.401"), r.due_date ?? ""], [tr("wp6.923"), r.actions]] as [string, string][]).filter(([, x]) => x).map(([k, x]) => <Note key={k}>{`${k}: ${x}`}</Note>)}
   </FormBox>
 );
 const PlanFacts: React.FC<{ r: EduRecord }> = ({ r }) => {
   const p = r.plan; if (!p) return null;
-  const rows = [["المهارات غير المتقنة", (p.skills ?? []).join("، ")], ["الوحدة / الموضوع", p.unit], ["الاحتياج", r.description], ["نقاط القوة", p.strengths], ["مصدر الاستدلال", (p.evidence ?? []).map((e) => EVIDENCE_SOURCES[e] ?? e).join("، ")], ["مستوى البداية", baselineText(p.baseline)], ["ملاحظات تربوية", p.notes], ["نتيجة الإغلاق", p.outcome ? `${OUTCOMES[p.outcome] ?? ""} — ${p.outcome_note ?? ""}` : ""], ["الخطوة التالية", p.next_step ?? ""]] as [string, string | undefined][];
-  return <FormBox title="تفاصيل الخطة">{rows.filter(([, x]) => x).map(([k, x]) => <Note key={k}>{`${k}: ${x}`}</Note>)}</FormBox>;
+  const rows = [[tr("wp6.959"), (p.skills ?? []).join(tr("wp6.019"))], [tr("wp6.1032"), p.unit], [tr("wp6.092"), r.description], [tr("wp6.091"), p.strengths], [tr("wp6.911"), (p.evidence ?? []).map((e) => EVIDENCE_SOURCES[e] ?? e).join(tr("wp6.019"))], [tr("wp6.912"), baselineText(p.baseline)], [tr("wp6.1031"), p.notes], [tr("wp6.089"), p.outcome ? `${OUTCOMES[p.outcome] ?? ""} — ${p.outcome_note ?? ""}` : ""], [tr("wp6.524"), p.next_step ?? ""]] as [string, string | undefined][];
+  return <FormBox title={tr("wp6.1027")}>{rows.filter(([, x]) => x).map(([k, x]) => <Note key={k}>{`${k}: ${x}`}</Note>)}</FormBox>;
 };
 const TeacherFacts: React.FC<{ r: EduRecord }> = ({ r }) => {
   const p = (r.plan ?? {}) as PlanData;
-  const rows = [["مصدر الاحتياج", TEACHER_SOURCES[p.source ?? ""] ?? ""], ["الزيارة المرتبطة", r.visit ? (r.visit.visible ? `${r.visit.record_date} · ${r.visit.title}` : "زيارة مرتبطة غير متاحة لك") : ""], ["نقاط القوة", p.strengths], ["فرصة التحسين", p.opportunity], ["الاحتياج", r.description], ["نتيجة الإغلاق", p.outcome ? `${OUTCOMES[p.outcome] ?? ""} — ${p.outcome_note ?? ""}` : ""]] as [string, string | undefined][];
+  const rows = [[tr("wp6.898"), TEACHER_SOURCES[p.source ?? ""] ?? ""], [tr("wp6.1030"), r.visit ? (r.visit.visible ? `${r.visit.record_date} · ${r.visit.title}` : tr("wp6.1029")) : ""], [tr("wp6.091"), p.strengths], [tr("wp6.894"), p.opportunity], [tr("wp6.092"), r.description], [tr("wp6.089"), p.outcome ? `${OUTCOMES[p.outcome] ?? ""} — ${p.outcome_note ?? ""}` : ""]] as [string, string | undefined][];
   const det = (p.goal_details ?? []) as unknown as Partial<TGoal>[];
   return (
     <>
-      <Note>خطة دعم مهني سرية؛ ليست جزاءً ولا تقييمًا وظيفيًا.</Note>
-      <FormBox title="تفاصيل الخطة">{rows.filter(([, x]) => x).map(([k, x]) => <Note key={k}>{`${k}: ${x}`}</Note>)}</FormBox>
-      {r.goals.map((g, i) => { const d = det[i]; return <Note key={i}>{`${i + 1}. ${g}${d ? ` — ${[d.indicator && `المؤشر: ${d.indicator}`, d.support && `الدعم: ${d.support}`, d.owner && `المسؤول: ${d.owner}`, d.evidence && `الشواهد: ${d.evidence}`, d.impact && `قياس الأثر: ${d.impact}`, d.feedback && `التغذية الراجعة: ${d.feedback}`].filter(Boolean).join(" · ")}` : ""}`}</Note>; })}
+      <Note>{tr("wp6.1028")}</Note>
+      <FormBox title={tr("wp6.1027")}>{rows.filter(([, x]) => x).map(([k, x]) => <Note key={k}>{`${k}: ${x}`}</Note>)}</FormBox>
+      {r.goals.map((g, i) => { const d = det[i]; return <Note key={i}>{`${i + 1}. ${g}${d ? ` — ${[d.indicator && tr("wp6.1026", { indicator: d.indicator }), d.support && tr("wp6.1025", { support: d.support }), d.owner && tr("wp6.014", { owner: d.owner }), d.evidence && tr("wp6.1024", { evidence: d.evidence }), d.impact && tr("wp6.1023", { impact: d.impact }), d.feedback && tr("wp6.1022", { feedback: d.feedback })].filter(Boolean).join(" · ")}` : ""}`}</Note>; })}
     </>
   );
 };
@@ -302,19 +304,19 @@ const GuardianPlan: React.FC<{ r: EduRecord; act: (fn: () => Promise<unknown>, o
   const [note, setNote] = useState(""); const det = r.plan?.goal_details ?? []; const pr = r.progress ?? [];
   return (
     <>
-      <Note>{`${PLAN_STATUS[r.status] ?? r.status}${r.due_date ? ` · موعد المراجعة ${ltr(r.due_date)}` : ""}`}</Note>
-      {r.description ? <FormBox title="الاحتياج"><Note>{r.description}</Note>{(r.plan?.skills ?? []).length ? <Note>{`المهارات: ${(r.plan?.skills ?? []).join("، ")}`}</Note> : null}</FormBox> : null}
-      {r.goals.map((g, i) => <FormBox key={i} title={`الهدف ${i + 1}`}><AppText style={{ fontSize: 14, lineHeight: 22 }}>{g}</AppText><Note>{[det[i]?.target && `المستهدف: ${det[i]!.target}`, det[i]?.start && `من ${ltr(det[i]!.start)}`, det[i]?.review && `مراجعة ${ltr(det[i]!.review)}`, det[i]?.end && `إلى ${ltr(det[i]!.end)}`, pr[i] ? `التنفيذ: ${pr[i]!.activity ? "نعم" : "لا"} · الإتقان: ${pr[i]!.mastery ? "نعم" : "لا"}` : null].filter(Boolean).join(" · ")}</Note></FormBox>)}
-      {r.plan?.home_activities ? <FormBox title="الأنشطة المنزلية"><Note>{r.plan.home_activities}</Note></FormBox> : null}
-      {(r.evidence ?? []).length ? <Sub>مرفقات مشتركة</Sub> : null}
-      {(r.evidence ?? []).map((e) => <FormBox key={e.id} title={e.title}>{e.files.map((f, i) => <Button key={f.id} title={`صفحة ${i + 1}`} variant="secondary" onPress={() => void storedFileUrl(f.path, f.name).then((u) => { if (u) openLink(u); })} />)}</FormBox>)}
-      {r.can_ack ? <Button title={r.acks?.length ? "تم إقرار الاطلاع" : "أقر باطلاعي على الخطة"} variant="secondary" disabled={busy || !!r.acks?.length} onPress={() => void act(() => rpc("edu_ack", { _id: r.id, _rev: r.rev }), "سُجل إقرار الاطلاع")} /> : null}
-      {r.can_ack ? <Note>الإقرار يعني الاطلاع فقط، وليس موافقة علاجية أو إثباتًا للإنجاز.</Note> : null}
+      <Note>{`${PLAN_STATUS[r.status] ?? r.status}${r.due_date ? ` · ${tr("wp6.1021", { p1: ltr(r.due_date) })}` : ""}`}</Note>
+      {r.description ? <FormBox title={tr("wp6.092")}><Note>{r.description}</Note>{(r.plan?.skills ?? []).length ? <Note>{tr("wp6.1020", { p1: (r.plan?.skills ?? []).join(tr("wp6.019")) })}</Note> : null}</FormBox> : null}
+      {r.goals.map((g, i) => <FormBox key={i} title={tr("wp6.293", { p1: i + 1 })}><AppText style={{ fontSize: 14, lineHeight: 22 }}>{g}</AppText><Note>{[det[i]?.target && tr("wp6.1019", { p1: det[i]!.target }), det[i]?.start && tr("wp6.1018", { p1: ltr(det[i]!.start) }), det[i]?.review && tr("wp6.1017", { p1: ltr(det[i]!.review) }), det[i]?.end && tr("wp6.1016", { p1: ltr(det[i]!.end) }), pr[i] ? tr("wp6.1015", { p1: pr[i]!.activity ? tr("wp6.397") : tr("wp6.396"), p2: pr[i]!.mastery ? tr("wp6.397") : tr("wp6.396") }) : null].filter(Boolean).join(" · ")}</Note></FormBox>)}
+      {r.plan?.home_activities ? <FormBox title={tr("wp6.1014")}><Note>{r.plan.home_activities}</Note></FormBox> : null}
+      {(r.evidence ?? []).length ? <Sub>{tr("wp6.1013")}</Sub> : null}
+      {(r.evidence ?? []).map((e) => <FormBox key={e.id} title={e.title}>{e.files.map((f, i) => <Button key={f.id} title={tr("wp6.672", { p1: i + 1 })} variant="secondary" onPress={() => void storedFileUrl(f.path, f.name).then((u) => { if (u) openLink(u); })} />)}</FormBox>)}
+      {r.can_ack ? <Button title={r.acks?.length ? tr("wp6.1012") : tr("wp6.1011")} variant="secondary" disabled={busy || !!r.acks?.length} onPress={() => void act(() => rpc("edu_ack", { _id: r.id, _rev: r.rev }), tr("wp6.1010"))} /> : null}
+      {r.can_ack ? <Note>{tr("wp6.1009")}</Note> : null}
       {(r.home_notes ?? []).map((h) => <Note key={h.id}>{`${h.note} · ${fmtDateTime(h.created_at)}`}</Note>)}
       {r.can_home_note ? (
-        <FormBox title="ملاحظة المتابعة المنزلية">
-          <Fld label="الملاحظة" value={note} onChange={setNote} multi max={2000} placeholder="مثال: حل المسائل المنزلية ثلاثة أيام هذا الأسبوع" />
-          <Button title="إرسال الملاحظة" disabled={busy || note.trim().length < 2} onPress={() => void act(async () => { await rpc("edu_home_note", { _id: r.id, _note: note }); setNote(""); }, "أُرسلت الملاحظة")} />
+        <FormBox title={tr("wp6.1008")}>
+          <Fld label={tr("wp6.1002")} value={note} onChange={setNote} multi max={2000} placeholder={tr("wp6.1007")} />
+          <Button title={tr("wp6.1006")} disabled={busy || note.trim().length < 2} onPress={() => void act(async () => { await rpc("edu_home_note", { _id: r.id, _note: note }); setNote(""); }, tr("wp6.1005"))} />
         </FormBox>
       ) : null}
     </>
@@ -325,12 +327,12 @@ const SelfNotes: React.FC<{ r: EduRecord; busy: boolean; act: (fn: () => Promise
   const [note, setNote] = useState(""); const [goal, setGoal] = useState("");
   return (
     <>
-      {!(r.self_notes ?? []).length ? <Note>لا توجد ملاحظات من المعلم بعد.</Note> : (r.self_notes ?? []).map((n) => <Note key={n.id}>{`${n.goal_index !== null ? `الهدف ${n.goal_index + 1}: ` : ""}${n.note} — ${n.name} · ${fmtDateTime(n.created_at)}`}</Note>)}
+      {!(r.self_notes ?? []).length ? <Note>{tr("wp6.1004")}</Note> : (r.self_notes ?? []).map((n) => <Note key={n.id}>{`${n.goal_index !== null ? `${tr("wp6.293", { p1: n.goal_index + 1 })}: ` : ""}${n.note} — ${n.name} · ${fmtDateTime(n.created_at)}`}</Note>)}
       {r.can_self_note ? (
-        <FormBox title="ملاحظة المعلم">
-          <PickList label="الهدف" value={goal} items={goalItems(r, true)} onChange={setGoal} />
-          <Fld label="الملاحظة" value={note} onChange={setNote} multi max={3000} placeholder="ما نفّذته، وما تحتاجه من دعم" />
-          <Button title="إضافة الملاحظة" disabled={busy || note.trim().length < 2} onPress={() => void act(async () => { await rpc("edu_self_note", { _id: r.id, _goal: goal === "" ? null : Number(goal), _note: note }); setNote(""); }, "سُجلت الملاحظة")} />
+        <FormBox title={tr("wp6.1003")}>
+          <PickList label={tr("wp6.505")} value={goal} items={goalItems(r, true)} onChange={setGoal} />
+          <Fld label={tr("wp6.1002")} value={note} onChange={setNote} multi max={3000} placeholder={tr("wp6.1001")} />
+          <Button title={tr("wp6.1000")} disabled={busy || note.trim().length < 2} onPress={() => void act(async () => { await rpc("edu_self_note", { _id: r.id, _goal: goal === "" ? null : Number(goal), _note: note }); setNote(""); }, tr("wp6.999"))} />
         </FormBox>
       ) : null}
     </>
@@ -340,13 +342,13 @@ const SelfNotes: React.FC<{ r: EduRecord; busy: boolean; act: (fn: () => Promise
 const SessionForm: React.FC<{ r: EduRecord; busy: boolean; submit: (p: Record<string, unknown>) => Promise<unknown> | void }> = ({ r, busy, submit }) => {
   const empty = { session_date: schoolDay(), goal_index: "", activity: "", achieved: "", note: "" }; const [v, setV] = useState(empty);
   return (
-    <FormBox title="تسجيل جلسة متابعة">
-      <DateField label="التاريخ" value={v.session_date} max={schoolDay()} onChange={(x) => setV({ ...v, session_date: x })} />
-      <PickList label="الهدف" value={v.goal_index} items={goalItems(r, true)} onChange={(x) => setV({ ...v, goal_index: x })} />
-      <Fld label="النشاط المنفّذ" value={v.activity} onChange={(x) => setV({ ...v, activity: x })} max={1000} placeholder="مثال: تدريب موجه على 5 مسائل" />
-      <Fld label="ما أُنجز" value={v.achieved} onChange={(x) => setV({ ...v, achieved: x })} max={2000} placeholder="مثال: حل 3 مسائل بمساعدة" />
-      <Fld label="ملاحظات" value={v.note} onChange={(x) => setV({ ...v, note: x })} multi max={4000} />
-      <Button title="تسجيل الجلسة" disabled={busy || v.activity.trim().length < 2} onPress={async () => { await submit({ ...v, goal_index: v.goal_index === "" ? null : Number(v.goal_index) }); setV(empty); }} />
+    <FormBox title={tr("wp6.998")}>
+      <DateField label={tr("wp6.033")} value={v.session_date} max={schoolDay()} onChange={(x) => setV({ ...v, session_date: x })} />
+      <PickList label={tr("wp6.505")} value={v.goal_index} items={goalItems(r, true)} onChange={(x) => setV({ ...v, goal_index: x })} />
+      <Fld label={tr("wp6.997")} value={v.activity} onChange={(x) => setV({ ...v, activity: x })} max={1000} placeholder={tr("wp6.996")} />
+      <Fld label={tr("wp6.995")} value={v.achieved} onChange={(x) => setV({ ...v, achieved: x })} max={2000} placeholder={tr("wp6.994")} />
+      <Fld label={tr("wp6.782")} value={v.note} onChange={(x) => setV({ ...v, note: x })} multi max={4000} />
+      <Button title={tr("wp6.993")} disabled={busy || v.activity.trim().length < 2} onPress={async () => { await submit({ ...v, goal_index: v.goal_index === "" ? null : Number(v.goal_index) }); setV(empty); }} />
     </FormBox>
   );
 };
@@ -356,24 +358,24 @@ const MeasureForm: React.FC<{ r: EduRecord; busy: boolean; preOnly: boolean; sub
   const [v, setV] = useState(empty); const s = (k: keyof typeof v) => (x: string) => setV({ ...v, [k]: x });
   const ok = v.tool.trim().length >= 2 && (v.scale === "count" ? v.score !== "" && v.total !== "" && Number(v.total) > 0 && Number(v.score) <= Number(v.total) && Number(v.score) >= 0 : !!v.level.trim());
   return (
-    <FormBox title="تسجيل قياس">
-      <Pick label="نوع القياس" value={v.phase} options={Object.fromEntries(Object.entries(PHASES).filter(([k]) => !preOnly || k === "pre"))} onChange={s("phase")} />
-      <PickList label="الهدف" value={v.goal_index} items={goalItems(r, false)} onChange={s("goal_index")} />
-      <DateField label="التاريخ" value={v.measured_on} max={schoolDay()} onChange={s("measured_on")} />
-      <Fld label="أداة القياس" value={v.tool} onChange={s("tool")} max={300} placeholder="مثال: اختبار قصير من 5 مسائل" />
-      <Pick label="المقياس" value={v.scale} options={{ count: "صحيح من إجمالي", scale: "سلم تقدير" }} onChange={s("scale")} />
-      {v.scale === "count" ? (<><Fld label="الصحيح" value={v.score} onChange={s("score")} numeric ltr /><Fld label="الإجمالي" value={v.total} onChange={s("total")} numeric ltr /></>) : (<><Fld label="المستوى" value={v.level} onChange={s("level")} /><Fld label="السلم" value={v.scale_label} onChange={s("scale_label")} placeholder="1–4" /></>)}
-      <Fld label="حجم العينة (عدد البنود)" value={v.sample} onChange={s("sample")} numeric ltr />
-      <Fld label="ملاحظة" value={v.note} onChange={s("note")} max={1000} />
-      <Button title="تسجيل القياس" disabled={busy || !ok} onPress={async () => { await submit({ ...v, goal_index: v.goal_index === "" ? null : Number(v.goal_index), sample: v.sample || null }); setV({ ...empty, phase: v.phase, goal_index: v.goal_index, tool: v.tool, total: v.total }); }} />
-      <Note>ربط اختبار أو واجب قائم لا يغيّر درجته. يُحسب التغير فقط عند تطابق المقياس والإجمالي والأداة.</Note>
+    <FormBox title={tr("wp6.992")}>
+      <Pick label={tr("wp6.991")} value={v.phase} options={Object.fromEntries(Object.entries(PHASES).filter(([k]) => !preOnly || k === "pre"))} onChange={s("phase")} />
+      <PickList label={tr("wp6.505")} value={v.goal_index} items={goalItems(r, false)} onChange={s("goal_index")} />
+      <DateField label={tr("wp6.033")} value={v.measured_on} max={schoolDay()} onChange={s("measured_on")} />
+      <Fld label={tr("wp6.990")} value={v.tool} onChange={s("tool")} max={300} placeholder={tr("wp6.989")} />
+      <Pick label={tr("wp6.988")} value={v.scale} options={{ count: tr("wp6.987"), scale: tr("wp6.951") }} onChange={s("scale")} />
+      {v.scale === "count" ? (<><Fld label={tr("wp6.986")} value={v.score} onChange={s("score")} numeric ltr /><Fld label={tr("wp6.985")} value={v.total} onChange={s("total")} numeric ltr /></>) : (<><Fld label={tr("wp6.032")} value={v.level} onChange={s("level")} /><Fld label={tr("wp6.984")} value={v.scale_label} onChange={s("scale_label")} placeholder="1–4" /></>)}
+      <Fld label={tr("wp6.983")} value={v.sample} onChange={s("sample")} numeric ltr />
+      <Fld label={tr("wp6.153")} value={v.note} onChange={s("note")} max={1000} />
+      <Button title={tr("wp6.982")} disabled={busy || !ok} onPress={async () => { await submit({ ...v, goal_index: v.goal_index === "" ? null : Number(v.goal_index), sample: v.sample || null }); setV({ ...empty, phase: v.phase, goal_index: v.goal_index, tool: v.tool, total: v.total }); }} />
+      <Note>{tr("wp6.981")}</Note>
     </FormBox>
   );
 };
 
 /* ───────────── معالج خطة الطالب ───────────── */
 type Student = { id: string; name: string; csmart: string | null; section_id: string | null; section: string | null; grade_id: string | null; grade: string | null; stage_id: string | null; stage: string | null };
-const STEPS = ["الطالب والمقرر", "تحديد الاحتياج", "الأهداف والأنشطة", "المتابعة والمشاركة", "المراجعة والحفظ"];
+const STEPS = lz(["wp6.980", "wp6.979", "wp6.978", "wp6.977", "wp6.976"]);
 const PlanWizard: React.FC<{ school: string; row?: EduRecord | undefined; close: (id?: string) => void }> = ({ school, row, close }) => {
   const { busy, run, node } = useRunner();
   const [step, setStep] = useState(0); const [q, setQ] = useState("");
@@ -392,7 +394,7 @@ const PlanWizard: React.FC<{ school: string; row?: EduRecord | undefined; close:
   const setGoal = (i: number, p: Partial<GoalDetail> & { goal?: string }) => { const { goal, ...d } = p; if (goal !== undefined) setGoals(goals.map((g, j) => (j === i ? goal : g))); setPlan((o) => ({ ...o, goal_details: o.goal_details.map((g, j) => (j === i ? { ...g, ...d } : g)) })); };
   const addGoal = (t?: { goal: string; activity: string; verify: string }) => { setGoals([...goals, t?.goal ?? ""]); setPlan((o) => ({ ...o, goal_details: [...o.goal_details, { ...EMPTY_GOAL, skill: o.skills[0] ?? "", baseline: baselineText(o.baseline), activity: t?.activity ?? "", verify: t?.verify ?? "", start: v.record_date }] })); };
   const delGoal = (i: number) => { setGoals(goals.filter((_, j) => j !== i)); setPlan((o) => ({ ...o, goal_details: o.goal_details.filter((_, j) => j !== i) })); };
-  const payload = (st: string) => ({ kind: "student_plan", ...v, status: st, due_date: v.due_date || null, title: v.title.trim() || (courseName ? `خطة علاجية — ${courseName.split(" — ")[0]}` : ""), shared: st !== "draft" && v.shared, student_id: student, teacher_id: null, course_id: course, goals: goals.map((g) => g.trim()), plan: { ...plan, share: plan.share ?? DEFAULT_SHARE, share_intent: v.shared } });
+  const payload = (st: string) => ({ kind: "student_plan", ...v, status: st, due_date: v.due_date || null, title: v.title.trim() || (courseName ? tr("wp6.916", { p1: courseName.split(" — ")[0] }) : ""), shared: st !== "draft" && v.shared, student_id: student, teacher_id: null, course_id: course, goals: goals.map((g) => g.trim()), plan: { ...plan, share: plan.share ?? DEFAULT_SHARE, share_intent: v.shared } });
   const issues = planIssues({ description: v.description, goals: goals.map((g) => g.trim()).filter(Boolean), plan }, status === "draft" ? "ready" : status);
   const save = async (st: string) => {
     if (!student || !course) { setStep(0); return; }
@@ -401,95 +403,95 @@ const PlanWizard: React.FC<{ school: string; row?: EduRecord | undefined; close:
       const id = await rpc<string>("edu_save", { _school: school, _id: saved?.id ?? null, _rev: saved?.rev ?? null, _p: payload(st) });
       const fresh = await rpc<EduRecord>("edu_detail", { _id: id }); setSaved({ id, rev: fresh.rev });
       if (st !== "draft" || row) close(id);
-    }, st === "draft" ? "حُفظت المسودة، يمكنك استكمالها لاحقًا" : "حُفظت الخطة");
+    }, st === "draft" ? tr("wp6.975") : tr("wp6.280"));
   };
   useEffect(() => { const sub = BackHandler.addEventListener("hardwareBackPress", () => { if (step > 0) setStep(step - 1); else close(saved?.id); return true; }); return () => sub.remove(); }, [step, saved?.id]);
   const canNext = step !== 0 || (!!student && !!course);
   const g = (i: number, k: keyof GoalDetail, label: string, ph?: string) => <Fld key={k} label={label} value={(plan.goal_details[i] ?? EMPTY_GOAL)[k]} onChange={(x) => setGoal(i, { [k]: x })} max={1000} {...(ph ? { placeholder: ph } : {})} />;
   const gd = (i: number, k: keyof GoalDetail, label: string) => <DateField key={k} label={label} value={(plan.goal_details[i] ?? EMPTY_GOAL)[k]} onChange={(x) => setGoal(i, { [k]: x })} />;
   return (
-    <SSubPage title={row ? "استكمال الخطة العلاجية" : "إنشاء خطة علاجية لطالب"} subtitle={studentName ? `${studentName}${courseName ? ` · ${courseName}` : ""} · ${PLAN_STATUS[status]}` : "معالجة تعثر أكاديمي في مقرر ومهارات محددة"} onBack={() => close(saved?.id)}>
-      <SPillTabs label="خطوات الخطة" value={String(step)} onChange={(k) => { const n = Number(k); if (n === 0 || (student && course)) setStep(n); }} items={STEPS.map((l, i) => ({ key: String(i), label: `${i + 1}. ${l}` }))} />
-      {step === 0 ? (row ? <Note>{`الطالب: ${row.person} · المقرر: ${row.course ?? ""}. لا يمكن تغيير الطالب أو المقرر بعد الحفظ؛ أنشئ خطة جديدة عند الحاجة.`}</Note> : (
+    <SSubPage title={row ? tr("wp6.974") : tr("wp6.973")} subtitle={studentName ? `${studentName}${courseName ? ` · ${courseName}` : ""} · ${PLAN_STATUS[status]}` : tr("wp6.972")} onBack={() => close(saved?.id)}>
+      <SPillTabs label={tr("wp6.971")} value={String(step)} onChange={(k) => { const n = Number(k); if (n === 0 || (student && course)) setStep(n); }} items={STEPS.map((l, i) => ({ key: String(i), label: `${i + 1}. ${l}` }))} />
+      {step === 0 ? (row ? <Note>{tr("wp6.970", { person: row.person, p2: row.course ?? "" })}</Note> : (
         <>
-          <SSearch value={q} onChange={setQ} placeholder="الاسم أو رقم C-Smart أو الهوية" label="بحث عن طالب" />
-          <Note>تظهر فقط الطالبات والطلاب الذين تدرّسهم ضمن الفرع الحالي.</Note>
-          <StaffList loading={pool.loading} error={pool.error} rows={pool.data} emptyTitle="لا يوجد طلاب ضمن صلاحيتك؛ تظهر القائمة لمعلم المقرر المُسند إلى شعبة الطالب." onRetry={pool.reload} render={(s) => (
-            <StaffRow key={s.id} icon={GraduationCap} tone={s.id === student ? "mint" : "muted"} title={s.name} lines={[[s.stage, s.grade, s.section && `شعبة ${s.section}`].filter(Boolean).join(" · "), s.csmart ? `C-Smart ${ltr(s.csmart)}` : null]} chips={s.id === student ? [{ label: "مختار", tone: "mint" }] : []} onPress={() => { setStudent(s.id); setCourse(""); }} />
+          <SSearch value={q} onChange={setQ} placeholder={tr("wp6.969")} label={tr("wp6.298")} />
+          <Note>{tr("wp6.968")}</Note>
+          <StaffList loading={pool.loading} error={pool.error} rows={pool.data} emptyTitle={tr("wp6.967")} onRetry={pool.reload} render={(s) => (
+            <StaffRow key={s.id} icon={GraduationCap} tone={s.id === student ? "mint" : "muted"} title={s.name} lines={[[s.stage, s.grade, s.section && tr("wp6.099", { section: s.section })].filter(Boolean).join(" · "), s.csmart ? `C-Smart ${ltr(s.csmart)}` : null]} chips={s.id === student ? [{ label: tr("wp6.335"), tone: "mint" }] : []} onPress={() => { setStudent(s.id); setCourse(""); }} />
           )} />
-          {student ? (courses.loading ? null : !(courses.data ?? []).length ? <Note tone="danger">لا يوجد مقرر مُسند لك في شعبة هذا الطالب.</Note> : <PickList label="المقرر الذي يحتاج فيه الطالب إلى دعم" value={course} items={courses.data ?? []} empty="اختر المقرر" onChange={setCourse} />) : null}
+          {student ? (courses.loading ? null : !(courses.data ?? []).length ? <Note tone="danger">{tr("wp6.966")}</Note> : <PickList label={tr("wp6.965")} value={course} items={courses.data ?? []} empty={tr("wp6.964")} onChange={setCourse} />) : null}
         </>
       )) : null}
       {step === 1 ? (
         <>
-          <Note>الخطة العلاجية للتعثر الأكاديمي فقط. الحالات النفسية أو الاجتماعية أو الصحية تُحال إلى التوجيه الطلابي، ولا تُكتب تفاصيلها هنا.</Note>
-          <Pick label="مجال التعثر" value={v.category} options={EDU_CATEGORIES.student_plan} onChange={(x) => setV({ ...v, category: x })} />
-          <Fld label="الوحدة أو الموضوع (اختياري)" value={plan.unit} onChange={(x) => updPlan({ unit: x })} max={200} placeholder="مثال: الوحدة الثانية — الكسور" />
-          <Fld label="المهارات غير المتقنة" value={skill} onChange={setSkill} max={200} placeholder="مثال: جمع الكسور مختلفة المقامات" />
-          <Button title="إضافة المهارة" variant="secondary" disabled={!skill.trim()} onPress={() => { updPlan({ skills: [...plan.skills, skill.trim()] }); setSkill(""); }} />
-          {plan.skills.map((s, i) => <StaffRow key={i} icon={ClipboardList} tone="blue" title={s} onPress={() => updPlan({ skills: plan.skills.filter((_, j) => j !== i) })} lines={["اضغط للحذف"]} />)}
-          <Fld label="وصف الاحتياج" value={v.description} onChange={(x) => setV({ ...v, description: x })} multi max={4000} placeholder="مثال: يخطئ في توحيد المقامات قبل الجمع في 4 من 5 مسائل" />
-          <Fld label="نقاط القوة التي يُبنى عليها" value={plan.strengths} onChange={(x) => updPlan({ strengths: x })} multi max={2000} />
-          <Sub>مصدر الاستدلال</Sub>
+          <Note>{tr("wp6.963")}</Note>
+          <Pick label={tr("wp6.962")} value={v.category} options={EDU_CATEGORIES.student_plan} onChange={(x) => setV({ ...v, category: x })} />
+          <Fld label={tr("wp6.961")} value={plan.unit} onChange={(x) => updPlan({ unit: x })} max={200} placeholder={tr("wp6.960")} />
+          <Fld label={tr("wp6.959")} value={skill} onChange={setSkill} max={200} placeholder={tr("wp6.958")} />
+          <Button title={tr("wp6.957")} variant="secondary" disabled={!skill.trim()} onPress={() => { updPlan({ skills: [...plan.skills, skill.trim()] }); setSkill(""); }} />
+          {plan.skills.map((s, i) => <StaffRow key={i} icon={ClipboardList} tone="blue" title={s} onPress={() => updPlan({ skills: plan.skills.filter((_, j) => j !== i) })} lines={[tr("wp6.956")]} />)}
+          <Fld label={tr("wp6.564")} value={v.description} onChange={(x) => setV({ ...v, description: x })} multi max={4000} placeholder={tr("wp6.955")} />
+          <Fld label={tr("wp6.954")} value={plan.strengths} onChange={(x) => updPlan({ strengths: x })} multi max={2000} />
+          <Sub>{tr("wp6.911")}</Sub>
           {Object.entries(EVIDENCE_SOURCES).map(([k, l]) => <Toggle key={k} label={l} value={plan.evidence.includes(k)} onChange={(on) => updPlan({ evidence: on ? [...plan.evidence, k] : plan.evidence.filter((x) => x !== k) })} />)}
-          <Note>الأدلة (رفع الصور أو ربط اختبار أو واجب) تُضاف من تبويب «الأدلة» بعد إنشاء الخطة.</Note>
-          <Pick label="مستوى البداية" value={plan.baseline.type} options={{ count: "عدد الإجابات الصحيحة من إجمالي", scale: "سلم تقدير" }} empty="اختر" onChange={(x) => updPlan({ baseline: { type: x as "count" | "scale" } })} />
-          {plan.baseline.type === "count" ? (<><Fld label="الإجابات الصحيحة" value={plan.baseline.score ?? ""} onChange={(x) => updPlan({ baseline: { ...plan.baseline, score: x } })} numeric ltr /><Fld label="إجمالي الأسئلة" value={plan.baseline.total ?? ""} onChange={(x) => updPlan({ baseline: { ...plan.baseline, total: x } })} numeric ltr /></>) : null}
-          {plan.baseline.type === "scale" ? (<><Fld label="المستوى الحالي" value={plan.baseline.level ?? ""} onChange={(x) => updPlan({ baseline: { ...plan.baseline, level: x } })} placeholder="مثال: 2 — يحتاج دعمًا" /><Fld label="وصف السلم" value={plan.baseline.scale ?? ""} onChange={(x) => updPlan({ baseline: { ...plan.baseline, scale: x } })} placeholder="مثال: من 1 إلى 4" /></>) : null}
-          <Fld label="ملاحظات تربوية (أسباب محتملة)" value={plan.notes} onChange={(x) => updPlan({ notes: x })} multi max={3000} hint="ملاحظات للمعلم فقط، وليست تشخيصًا طبيًا أو حكمًا مؤكدًا على الطالب" />
+          <Note>{tr("wp6.953")}</Note>
+          <Pick label={tr("wp6.912")} value={plan.baseline.type} options={{ count: tr("wp6.952"), scale: tr("wp6.951") }} empty={tr("wp6.897")} onChange={(x) => updPlan({ baseline: { type: x as "count" | "scale" } })} />
+          {plan.baseline.type === "count" ? (<><Fld label={tr("wp6.950")} value={plan.baseline.score ?? ""} onChange={(x) => updPlan({ baseline: { ...plan.baseline, score: x } })} numeric ltr /><Fld label={tr("wp6.949")} value={plan.baseline.total ?? ""} onChange={(x) => updPlan({ baseline: { ...plan.baseline, total: x } })} numeric ltr /></>) : null}
+          {plan.baseline.type === "scale" ? (<><Fld label={tr("wp6.948")} value={plan.baseline.level ?? ""} onChange={(x) => updPlan({ baseline: { ...plan.baseline, level: x } })} placeholder={tr("wp6.947")} /><Fld label={tr("wp6.946")} value={plan.baseline.scale ?? ""} onChange={(x) => updPlan({ baseline: { ...plan.baseline, scale: x } })} placeholder={tr("wp6.945")} /></>) : null}
+          <Fld label={tr("wp6.944")} value={plan.notes} onChange={(x) => updPlan({ notes: x })} multi max={3000} hint={tr("wp6.943")} />
         </>
       ) : null}
       {step === 2 ? (
         <>
-          {locked ? <Note>بدأت متابعة الأهداف؛ لا يمكن تغييرها في هذه الخطة.</Note> : null}
+          {locked ? <Note>{tr("wp6.893")}</Note> : null}
           {goals.map((gt, i) => (
-            <FormBox key={i} title={`الهدف ${i + 1}`}>
-              <Fld label="نص الهدف" value={gt} onChange={(x) => setGoal(i, { goal: x })} max={1000} placeholder="مثال: يجمع الطالب كسرين مختلفي المقام" />
-              <PickList label="المهارة" value={(plan.goal_details[i] ?? EMPTY_GOAL).skill} items={plan.skills.map((s) => ({ id: s, name: s }))} empty="—" onChange={(x) => setGoal(i, { skill: x })} />
-              {g(i, "baseline", "مستوى البداية", "مثال: 1 من 5")}{g(i, "target", "المستهدف", "مثال: 4 من 5")}{g(i, "mastery", "معيار الإتقان", "مثال: 4 من 5 في جلستين متتاليتين")}
-              {g(i, "activity", "النشاط أو الإجراء العلاجي")}{g(i, "strategy", "الاستراتيجية")}{g(i, "resources", "الموارد")}{g(i, "owner", "المسؤول عن التنفيذ")}{g(i, "verify", "أداة التحقق")}{g(i, "evidence", "الدليل المطلوب")}
-              {gd(i, "start", "تاريخ البداية")}{gd(i, "review", "تاريخ المراجعة")}{gd(i, "end", "تاريخ النهاية")}
-              {!locked ? <Button title="حذف الهدف" variant="secondary" onPress={() => delGoal(i)} /> : null}
+            <FormBox key={i} title={tr("wp6.293", { p1: i + 1 })}>
+              <Fld label={tr("wp6.292")} value={gt} onChange={(x) => setGoal(i, { goal: x })} max={1000} placeholder={tr("wp6.942")} />
+              <PickList label={tr("wp6.941")} value={(plan.goal_details[i] ?? EMPTY_GOAL).skill} items={plan.skills.map((s) => ({ id: s, name: s }))} empty="—" onChange={(x) => setGoal(i, { skill: x })} />
+              {g(i, "baseline", tr("wp6.912"), tr("wp6.940"))}{g(i, "target", tr("wp6.939"), tr("wp6.938"))}{g(i, "mastery", tr("wp6.937"), tr("wp6.936"))}
+              {g(i, "activity", tr("wp6.935"))}{g(i, "strategy", tr("wp6.934"))}{g(i, "resources", tr("wp6.090"))}{g(i, "owner", tr("wp6.933"))}{g(i, "verify", tr("wp6.932"))}{g(i, "evidence", tr("wp6.931"))}
+              {gd(i, "start", tr("wp6.930"))}{gd(i, "review", tr("wp6.929"))}{gd(i, "end", tr("wp6.928"))}
+              {!locked ? <Button title={tr("wp6.288")} variant="secondary" onPress={() => delGoal(i)} /> : null}
             </FormBox>
           ))}
-          {!goals.length ? <Note>لم تُضف أهداف بعد. ابدأ بهدف فارغ أو بقالب تعدّله.</Note> : null}
-          {!locked ? <Button title="إضافة هدف" variant="secondary" onPress={() => addGoal()} /> : null}
-          {!locked ? (GOAL_TEMPLATES[v.category] ?? []).map((t) => <Button key={t.goal} title={`قالب: ${t.goal.slice(0, 40)}…`} variant="secondary" onPress={() => addGoal(t)} />) : null}
-          <Note>القوالب نقطة بداية للتعديل؛ المستهدف ومعيار الإتقان يحددهما المعلم دائمًا.</Note>
+          {!goals.length ? <Note>{tr("wp6.927")}</Note> : null}
+          {!locked ? <Button title={tr("wp6.287")} variant="secondary" onPress={() => addGoal()} /> : null}
+          {!locked ? (GOAL_TEMPLATES[v.category] ?? []).map((t) => <Button key={t.goal} title={tr("wp6.926", { p1: t.goal.slice(0, 40) })} variant="secondary" onPress={() => addGoal(t)} />) : null}
+          <Note>{tr("wp6.925")}</Note>
         </>
       ) : null}
       {step === 3 ? (
         <>
           <Pick label={EDU_AREAS.student_plan.label} value={v.area} options={EDU_AREAS.student_plan.options} empty="—" onChange={(x) => setV({ ...v, area: x })} />
-          <Pick label="الأولوية" value={v.priority} options={EDU_PRIORITY} onChange={(x) => setV({ ...v, priority: x })} />
-          <DateField label="تاريخ الخطة" value={v.record_date} onChange={(x) => setV({ ...v, record_date: x })} />
-          <DateField label="موعد مراجعة الخطة" value={v.due_date} onChange={(x) => setV({ ...v, due_date: x })} />
-          <Fld label="ترتيبات المتابعة" value={v.actions} onChange={(x) => setV({ ...v, actions: x })} multi max={8000} placeholder="مثال: جلسة أسبوعية يوم الأحد، وقياس تكويني كل أسبوعين" />
-          <Toggle label="مشاركة الخطة مع ولي الأمر الموثّق وطلب إقرار الاطلاع" value={v.shared} onChange={(x) => setV({ ...v, shared: x })} />
+          <Pick label={tr("wp6.621")} value={v.priority} options={EDU_PRIORITY} onChange={(x) => setV({ ...v, priority: x })} />
+          <DateField label={tr("wp6.924")} value={v.record_date} onChange={(x) => setV({ ...v, record_date: x })} />
+          <DateField label={tr("wp6.886")} value={v.due_date} onChange={(x) => setV({ ...v, due_date: x })} />
+          <Fld label={tr("wp6.923")} value={v.actions} onChange={(x) => setV({ ...v, actions: x })} multi max={8000} placeholder={tr("wp6.922")} />
+          <Toggle label={tr("wp6.921")} value={v.shared} onChange={(x) => setV({ ...v, shared: x })} />
           {v.shared ? (
-            <FormBox title="ما يظهر لولي الأمر">
+            <FormBox title={tr("wp6.920")}>
               {(Object.keys(SHARE_LABELS) as (keyof Share)[]).map((k) => <Toggle key={k} label={SHARE_LABELS[k]} value={(plan.share ?? DEFAULT_SHARE)[k]} onChange={(x) => updPlan({ share: { ...(plan.share ?? DEFAULT_SHARE), [k]: x } })} />)}
-              {(plan.share ?? DEFAULT_SHARE).home ? <Fld label="الأنشطة المنزلية المقترحة" value={plan.home_activities ?? ""} onChange={(x) => updPlan({ home_activities: x })} multi max={3000} /> : null}
-              <Note>لا يرى ولي الأمر أبدًا: الملاحظات التربوية والداخلية، الجلسات، تفاصيل القياسات، سجل الإجراءات، أو الأدلة غير المشتركة.</Note>
+              {(plan.share ?? DEFAULT_SHARE).home ? <Fld label={tr("wp6.919")} value={plan.home_activities ?? ""} onChange={(x) => updPlan({ home_activities: x })} multi max={3000} /> : null}
+              <Note>{tr("wp6.918")}</Note>
             </FormBox>
           ) : null}
-          <Note>إقرار الاطلاع لا يعني موافقة علاجية ولا إثبات إنجاز.</Note>
+          <Note>{tr("wp6.917")}</Note>
         </>
       ) : null}
       {step === 4 ? (
         <>
-          <Fld label="عنوان الخطة" value={v.title} onChange={(x) => setV({ ...v, title: x })} max={200} placeholder={courseName ? `خطة علاجية — ${courseName.split(" — ")[0]}` : "عنوان الخطة"} />
-          <FormBox title="ملخص">
-            {([["الطالب", studentName], ["رقم C-Smart", picked?.csmart ?? ""], ["المقرر", courseName], ["المهارات", plan.skills.join("، ")], ["مستوى البداية", baselineText(plan.baseline)], ["مصدر الاستدلال", plan.evidence.map((e) => EVIDENCE_SOURCES[e]).join("، ")], ["عدد الأهداف", String(goals.length)], ["موعد المراجعة", v.due_date], ["المشاركة مع ولي الأمر", v.shared ? "نعم" : "لا"]] as [string, string][]).map(([k, x]) => <Note key={k}>{`${k}: ${x || "—"}`}</Note>)}
+          <Fld label={tr("wp6.307")} value={v.title} onChange={(x) => setV({ ...v, title: x })} max={200} placeholder={courseName ? tr("wp6.916", { p1: courseName.split(" — ")[0] }) : tr("wp6.307")} />
+          <FormBox title={tr("wp6.596")}>
+            {([[tr("wp6.348"), studentName], [tr("wp6.915"), picked?.csmart ?? ""], [tr("wp6.914"), courseName], [tr("wp6.913"), plan.skills.join(tr("wp6.019"))], [tr("wp6.912"), baselineText(plan.baseline)], [tr("wp6.911"), plan.evidence.map((e) => EVIDENCE_SOURCES[e]).join(tr("wp6.019"))], [tr("wp6.910"), String(goals.length)], [tr("wp6.401"), v.due_date], [tr("wp6.909"), v.shared ? tr("wp6.397") : tr("wp6.396")]] as [string, string][]).map(([k, x]) => <Note key={k}>{`${k}: ${x || "—"}`}</Note>)}
           </FormBox>
-          {issues.length ? <Note tone="amber">{`يمكن حفظها مسودة الآن. لتصبح جاهزة للتنفيذ أكمل:\n${issues.map((x) => `• ${x}`).join("\n")}`}</Note> : <Note>الخطة مكتملة وجاهزة للتنفيذ.</Note>}
+          {issues.length ? <Note tone="amber">{tr("wp6.908", { p1: issues.map((x) => `• ${x}`).join("\n") })}</Note> : <Note>{tr("wp6.907")}</Note>}
         </>
       ) : null}
       <StaffActions>
-        {step > 0 ? <Button title="السابق" variant="secondary" onPress={() => setStep(step - 1)} /> : null}
-        {step < 4 ? <Button title="التالي" disabled={!canNext} onPress={() => setStep(step + 1)} /> : <Button title={status === "draft" ? "حفظ وجعلها جاهزة للتنفيذ" : "حفظ التعديلات"} disabled={busy || issues.length > 0} onPress={() => void save(status === "draft" ? "ready" : status)} />}
+        {step > 0 ? <Button title={tr("wp6.321")} variant="secondary" onPress={() => setStep(step - 1)} /> : null}
+        {step < 4 ? <Button title={tr("wp6.320")} disabled={!canNext} onPress={() => setStep(step + 1)} /> : <Button title={status === "draft" ? tr("wp6.883") : tr("wp6.882")} disabled={busy || issues.length > 0} onPress={() => void save(status === "draft" ? "ready" : status)} />}
       </StaffActions>
-      {status === "draft" ? <Button title="حفظ كمسودة" variant="secondary" disabled={busy || !student || !course} onPress={() => void save("draft")} /> : null}
+      {status === "draft" ? <Button title={tr("wp6.318")} variant="secondary" disabled={busy || !student || !course} onPress={() => void save("draft")} /> : null}
       {node}
     </SSubPage>
   );
@@ -513,50 +515,50 @@ const TeacherPlanEditor: React.FC<{ school: string; row?: EduRecord | undefined;
   const save = async (st: string) => {
     if (!teacher || goals.some((g) => !g.trim())) return;
     await run(async () => {
-      const id = await rpc<string>("edu_save", { _school: school, _id: savedId ?? null, _rev: rev ?? null, _p: { kind: "teacher_plan", ...v, title: v.title.trim() || "خطة تحسين الأداء المهني", due_date: v.due_date || null, status: st, shared: false, teacher_id: teacher, student_id: null, course_id: null, goals: goals.map((g) => g.trim()), plan } });
+      const id = await rpc<string>("edu_save", { _school: school, _id: savedId ?? null, _rev: rev ?? null, _p: { kind: "teacher_plan", ...v, title: v.title.trim() || tr("wp6.885"), due_date: v.due_date || null, status: st, shared: false, teacher_id: teacher, student_id: null, course_id: null, goals: goals.map((g) => g.trim()), plan } });
       const fresh = await rpc<EduRecord>("edu_detail", { _id: id }); setSavedId(id); setRev(fresh.rev);
       if (st !== "draft") close(id);
-    }, st === "draft" ? "حُفظت المسودة" : "حُفظت الخطة");
+    }, st === "draft" ? tr("wp6.343") : tr("wp6.280"));
   };
   useEffect(() => { const sub = BackHandler.addEventListener("hardwareBackPress", () => { close(savedId); return true; }); return () => sub.remove(); }, [savedId]);
   const f = (i: number, k: keyof TGoal, label: string, ph?: string) => <Fld key={k} label={label} value={det[i]?.[k] ?? ""} onChange={(x) => setGoal(i, { [k]: x })} max={1000} {...(ph ? { placeholder: ph } : {})} />;
   const fd = (i: number, k: keyof TGoal, label: string) => <DateField key={k} label={label} value={det[i]?.[k] ?? ""} onChange={(x) => setGoal(i, { [k]: x })} />;
   return (
-    <SSubPage title={row ? "خطة تحسين الأداء المهني" : "إنشاء خطة تحسين لمعلم"} subtitle={`${row?.person ?? pool.data?.find((t) => t.id === teacher)?.name ?? "يُعدّها المشرف التربوي للمعلم المسند إليه"} · ${PLAN_STATUS[status]}`} onBack={() => close(savedId)}>
-      <Note>خطة دعم مهني سرية بين المشرف والمعلم ومن له الصلاحية. ليست جزاءً ولا تقييمًا وظيفيًا، ولا تُشارك مع أولياء الأمور.</Note>
-      <FormBox title="المعلم والاحتياج">
+    <SSubPage title={row ? tr("wp6.885") : tr("wp6.906")} subtitle={`${row?.person ?? pool.data?.find((t) => t.id === teacher)?.name ?? tr("wp6.905")} · ${PLAN_STATUS[status]}`} onBack={() => close(savedId)}>
+      <Note>{tr("wp6.904")}</Note>
+      <FormBox title={tr("wp6.903")}>
         {row ? <Note>{row.person}</Note> : (
           <>
-            <SSearch value={q} onChange={setQ} placeholder="بحث بالاسم" label="بحث عن معلم" />
-            <PickList label="المعلم" value={teacher} items={pool.data ?? []} empty={pool.data?.length === 0 ? "لا يوجد معلمون مسندون إليك" : "اختر"} onChange={setTeacher} />
+            <SSearch value={q} onChange={setQ} placeholder={tr("wp6.902")} label={tr("wp6.901")} />
+            <PickList label={tr("wp6.547")} value={teacher} items={pool.data ?? []} empty={pool.data?.length === 0 ? tr("wp6.900") : tr("wp6.897")} onChange={setTeacher} />
           </>
         )}
-        <Pick label="مجال الممارسة المهنية" value={v.category} options={EDU_CATEGORIES.teacher_plan} onChange={(x) => setV({ ...v, category: x })} />
-        <Pick label="مصدر الاحتياج" value={pl.source} options={TEACHER_SOURCES} empty="اختر" onChange={(x) => setPl({ ...pl, source: x })} />
-        {pl.source === "visit" ? <PickList label="الزيارة المرتبطة (اختياري)" value={pl.visit_id} items={(visits.data ?? []).map((x) => ({ id: x.id, name: `${x.record_date} · ${x.title}` }))} empty={visits.data?.length === 0 ? "لا توجد زيارات ضمن صلاحيتك لهذا المعلم" : "بدون ربط"} onChange={(x) => setPl({ ...pl, visit_id: x })} /> : null}
-        <Fld label="نقاط القوة" value={pl.strengths} onChange={(x) => setPl({ ...pl, strengths: x })} multi max={3000} />
-        <Fld label="فرصة التحسين" value={pl.opportunity} onChange={(x) => setPl({ ...pl, opportunity: x })} multi max={3000} />
-        <Fld label="وصف الاحتياج" value={v.description} onChange={(x) => setV({ ...v, description: x })} multi max={4000} />
+        <Pick label={tr("wp6.899")} value={v.category} options={EDU_CATEGORIES.teacher_plan} onChange={(x) => setV({ ...v, category: x })} />
+        <Pick label={tr("wp6.898")} value={pl.source} options={TEACHER_SOURCES} empty={tr("wp6.897")} onChange={(x) => setPl({ ...pl, source: x })} />
+        {pl.source === "visit" ? <PickList label={tr("wp6.896")} value={pl.visit_id} items={(visits.data ?? []).map((x) => ({ id: x.id, name: `${x.record_date} · ${x.title}` }))} empty={visits.data?.length === 0 ? tr("wp6.895") : tr("wp6.233")} onChange={(x) => setPl({ ...pl, visit_id: x })} /> : null}
+        <Fld label={tr("wp6.091")} value={pl.strengths} onChange={(x) => setPl({ ...pl, strengths: x })} multi max={3000} />
+        <Fld label={tr("wp6.894")} value={pl.opportunity} onChange={(x) => setPl({ ...pl, opportunity: x })} multi max={3000} />
+        <Fld label={tr("wp6.564")} value={v.description} onChange={(x) => setV({ ...v, description: x })} multi max={4000} />
       </FormBox>
-      {locked ? <Note>بدأت متابعة الأهداف؛ لا يمكن تغييرها في هذه الخطة.</Note> : null}
+      {locked ? <Note>{tr("wp6.893")}</Note> : null}
       {goals.map((gt, i) => (
-        <FormBox key={i} title={`الهدف ${i + 1}`}>
-          <Fld label="نص الهدف" value={gt} onChange={(x) => setGoal(i, { goal: x })} max={1000} placeholder="مثال: يوظّف ثلاث أدوات تقويم تكويني في الحصة" />
-          {f(i, "indicator", "مؤشر التحقق")}{f(i, "support", "إجراءات الدعم")}{f(i, "owner", "المسؤول")}{f(i, "evidence", "الشواهد المطلوبة")}{f(i, "impact", "قياس الأثر")}{f(i, "feedback", "التغذية الراجعة")}
-          {fd(i, "start", "البداية")}{fd(i, "review", "المراجعة")}{fd(i, "end", "النهاية")}
-          {!locked ? <Button title="حذف الهدف" variant="secondary" onPress={() => { setGoals(goals.filter((_, j) => j !== i)); setDet(det.filter((_, j) => j !== i)); }} /> : null}
+        <FormBox key={i} title={tr("wp6.293", { p1: i + 1 })}>
+          <Fld label={tr("wp6.292")} value={gt} onChange={(x) => setGoal(i, { goal: x })} max={1000} placeholder={tr("wp6.892")} />
+          {f(i, "indicator", tr("wp6.602"))}{f(i, "support", tr("wp6.891"))}{f(i, "owner", tr("wp6.007"))}{f(i, "evidence", tr("wp6.890"))}{f(i, "impact", tr("wp6.889"))}{f(i, "feedback", tr("wp6.276"))}
+          {fd(i, "start", tr("wp6.418"))}{fd(i, "review", tr("wp6.888"))}{fd(i, "end", tr("wp6.417"))}
+          {!locked ? <Button title={tr("wp6.288")} variant="secondary" onPress={() => { setGoals(goals.filter((_, j) => j !== i)); setDet(det.filter((_, j) => j !== i)); }} /> : null}
         </FormBox>
       ))}
-      {!locked ? <Button title="إضافة هدف" variant="secondary" onPress={() => { setGoals([...goals, ""]); setDet([...det, { ...EMPTY_TGOAL, start: v.record_date }]); }} /> : null}
-      <FormBox title="المتابعة">
+      {!locked ? <Button title={tr("wp6.287")} variant="secondary" onPress={() => { setGoals([...goals, ""]); setDet([...det, { ...EMPTY_TGOAL, start: v.record_date }]); }} /> : null}
+      <FormBox title={tr("wp6.887")}>
         <Pick label={EDU_AREAS.teacher_plan.label} value={v.area} options={EDU_AREAS.teacher_plan.options} empty="—" onChange={(x) => setV({ ...v, area: x })} />
-        <Pick label="الأولوية" value={v.priority} options={EDU_PRIORITY} onChange={(x) => setV({ ...v, priority: x })} />
-        <DateField label="موعد مراجعة الخطة" value={v.due_date} onChange={(x) => setV({ ...v, due_date: x })} />
-        <Fld label="عنوان الخطة" value={v.title} onChange={(x) => setV({ ...v, title: x })} max={200} placeholder="خطة تحسين الأداء المهني" />
+        <Pick label={tr("wp6.621")} value={v.priority} options={EDU_PRIORITY} onChange={(x) => setV({ ...v, priority: x })} />
+        <DateField label={tr("wp6.886")} value={v.due_date} onChange={(x) => setV({ ...v, due_date: x })} />
+        <Fld label={tr("wp6.307")} value={v.title} onChange={(x) => setV({ ...v, title: x })} max={200} placeholder={tr("wp6.885")} />
       </FormBox>
-      {issues.length ? <Note tone="amber">{`لتصبح جاهزة للتنفيذ أكمل:\n${issues.map((x) => `• ${x}`).join("\n")}`}</Note> : null}
-      <Button title={status === "draft" ? "حفظ وجعلها جاهزة للتنفيذ" : "حفظ التعديلات"} disabled={busy || !teacher || issues.length > 0} onPress={() => void save(status === "draft" ? "ready" : status)} />
-      {status === "draft" ? <Button title="حفظ كمسودة" variant="secondary" disabled={busy || !teacher} onPress={() => void save("draft")} /> : null}
+      {issues.length ? <Note tone="amber">{tr("wp6.884", { p1: issues.map((x) => `• ${x}`).join("\n") })}</Note> : null}
+      <Button title={status === "draft" ? tr("wp6.883") : tr("wp6.882")} disabled={busy || !teacher || issues.length > 0} onPress={() => void save(status === "draft" ? "ready" : status)} />
+      {status === "draft" ? <Button title={tr("wp6.318")} variant="secondary" disabled={busy || !teacher} onPress={() => void save("draft")} /> : null}
       {node}
     </SSubPage>
   );

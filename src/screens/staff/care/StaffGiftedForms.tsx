@@ -1,3 +1,5 @@
+import { tr, flowArrow } from "./model/edu";
+import { lz } from "./model/edu";
 /**
  * رعاية الموهوبين: النماذج والإجراءات (معالج الترشيح، الشواهد، محرر الخطة والمتابعات، البرامج والمشاركون، الأعمال والمرفقات، ملف الطالب).
  * مصدر الويب: components/gifted/{nomination-wizard,nominations,plan-editor,plans,programs,works,students}.tsx
@@ -26,7 +28,7 @@ const joinList = (a: (string | null | undefined | false)[]) => a.filter(Boolean)
 
 /* ───────────── معالج الترشيح ───────────── */
 type PoolRow = { id: string; name: string; csmart: string | null; section: string | null; grade: string | null; stage: string | null };
-const NOM_STEPS = ["الطالب", "المجال والمؤشرات", "الشواهد والمصدر", "المراجعة والإرسال"];
+const NOM_STEPS = lz(["wp6.348", "wp6.347", "wp6.346", "wp6.345"]);
 export const NominationWizard: React.FC<{ school: string; row?: Nomination | undefined; close: (id?: string) => void }> = ({ school, row, close }) => {
   const { busy, run, node } = useRunner();
   const [step, setStep] = useState(row ? 1 : 0); const [q, setQ] = useState("");
@@ -45,56 +47,56 @@ export const NominationWizard: React.FC<{ school: string; row?: Nomination | und
     return run(async () => {
       const id = await rpc<string>("gt_nom_save", { _school: school, _id: row?.id ?? null, _rev: row?.rev ?? null, _p: { status, student_id: student.id, domains, indicators: ind.map((x) => ({ domain: x.domain, note: x.note.trim(), date: x.date })), source } });
       close(id);
-    }, status === "sent" ? "أُرسل الترشيح إلى منسق الموهوبين" : "حُفظت المسودة");
+    }, status === "sent" ? tr("wp6.344") : tr("wp6.343"));
   };
   return (
-    <SSubPage title={row ? "استكمال الترشيح" : "ترشيح طالب لرعاية الموهوبين"} subtitle={`${NOM_STEPS[step]} · ${ltr(`${step + 1}/4`)}`} onBack={() => close(row?.id)}>
-      <Note>الترشيح ملاحظة مدرسية تُراجع من المنسق، وليس تأهيلًا رسميًا ولا نتيجة مقياس.</Note>
-      {row?.request_note && row.status === "needs_info" ? <Note tone="amber">{`طلب المنسق: ${row.request_note}`}</Note> : null}
+    <SSubPage title={row ? tr("wp6.342") : tr("wp6.341")} subtitle={`${NOM_STEPS[step]} · ${ltr(`${step + 1}/4`)}`} onBack={() => close(row?.id)}>
+      <Note>{tr("wp6.340")}</Note>
+      {row?.request_note && row.status === "needs_info" ? <Note tone="amber">{tr("wp6.339", { request_note: row.request_note })}</Note> : null}
       {step === 0 ? (
         <>
-          <SSearch value={q} onChange={setQ} placeholder="اسم الطالب أو رقم C-Smart أو الهوية" label="بحث عن طالب" />
-          <StaffList loading={pool.loading} error={pool.error} rows={pool.data} emptyTitle="لا يوجد طلاب ضمن نطاقك بهذا البحث." onRetry={pool.reload} render={(s) => (
-            <StaffRow key={s.id} icon={GraduationCap} tone={student?.id === s.id ? "mint" : "muted"} title={s.name} lines={[joinList([s.stage, s.grade, s.section]) || "غير مسكّن", s.csmart ? `C-Smart ${ltr(s.csmart)}` : null]} chips={student?.id === s.id ? [{ label: "مختار", tone: "mint" }] : []} onPress={() => setStudent(s)} />
+          <SSearch value={q} onChange={setQ} placeholder={tr("wp6.338")} label={tr("wp6.298")} />
+          <StaffList loading={pool.loading} error={pool.error} rows={pool.data} emptyTitle={tr("wp6.337")} onRetry={pool.reload} render={(s) => (
+            <StaffRow key={s.id} icon={GraduationCap} tone={student?.id === s.id ? "mint" : "muted"} title={s.name} lines={[joinList([s.stage, s.grade, s.section]) || tr("wp6.336"), s.csmart ? `C-Smart ${ltr(s.csmart)}` : null]} chips={student?.id === s.id ? [{ label: tr("wp6.335"), tone: "mint" }] : []} onPress={() => setStudent(s)} />
           )} />
         </>
       ) : null}
       {step === 1 ? (
         <>
           <Note>{`${student?.name ?? ""} — ${joinList([student?.grade, student?.section])}`}</Note>
-          <Sub>مجالات الموهبة (يمكن اختيار أكثر من مجال)</Sub>
+          <Sub>{tr("wp6.334")}</Sub>
           {Object.entries(GT_DOMAINS).map(([k, v]) => <Toggle key={k} label={v} value={domains.includes(k)} onChange={(on) => setDomains((d) => (on ? [...d, k] : d.filter((x) => x !== k)))} />)}
-          <Note>لا يُصنَّف الطالب تلقائيًا من درجاته؛ اختر المجال الذي لاحظت فيه سلوكًا أو إنتاجًا متميزًا.</Note>
+          <Note>{tr("wp6.333")}</Note>
         </>
       ) : null}
       {step === 2 ? (
         <>
           {ind.map((x, i) => (
-            <FormBox key={i} title={`المؤشر ${i + 1}`}>
-              <PickList label="المجال" value={x.domain} items={domItems(domains)} empty="— المجال —" onChange={(v) => setI(i, { domain: v })} />
-              <DateField label="التاريخ" value={x.date} max={schoolDay()} onChange={(v) => setI(i, { date: v })} />
-              <Fld label="ماذا لاحظت تحديدًا؟" value={x.note} onChange={(v) => setI(i, { note: v })} multi placeholder="مثال: صمّم نموذجًا يعمل لحل مشكلة ري الحديقة دون توجيه" />
-              {ind.length > 1 ? <Button title="حذف المؤشر" variant="secondary" onPress={() => setInd((a) => a.filter((_, j) => j !== i))} /> : null}
+            <FormBox key={i} title={tr("wp6.332", { p1: i + 1 })}>
+              <PickList label={tr("wp6.008")} value={x.domain} items={domItems(domains)} empty={tr("wp6.316")} onChange={(v) => setI(i, { domain: v })} />
+              <DateField label={tr("wp6.033")} value={x.date} max={schoolDay()} onChange={(v) => setI(i, { date: v })} />
+              <Fld label={tr("wp6.331")} value={x.note} onChange={(v) => setI(i, { note: v })} multi placeholder={tr("wp6.330")} />
+              {ind.length > 1 ? <Button title={tr("wp6.329")} variant="secondary" onPress={() => setInd((a) => a.filter((_, j) => j !== i))} /> : null}
             </FormBox>
           ))}
-          <Button title="مؤشر آخر" variant="secondary" onPress={() => setInd((a) => [...a, { domain: domains[0] ?? "", note: "", date: schoolDay() }])} />
-          <Pick label="مصدر الترشيح" value={source} options={GT_SOURCES} onChange={setSource} />
+          <Button title={tr("wp6.328")} variant="secondary" onPress={() => setInd((a) => [...a, { domain: domains[0] ?? "", note: "", date: schoolDay() }])} />
+          <Pick label={tr("wp6.327")} value={source} options={GT_SOURCES} onChange={setSource} />
         </>
       ) : null}
       {step === 3 ? (
         <>
-          <FormBox title="ملخص الترشيح">
-            <Note>{`الطالب: ${student?.name ?? ""}`}</Note><Note>{`المجالات: ${domains.map((d) => GT_DOMAINS[d]).join("، ")}`}</Note><Note>{`المصدر: ${GT_SOURCES[source] ?? source}`}</Note>
-            {ind.map((x, i) => <Note key={i}>{`${x.date} — ${GT_DOMAINS[x.domain] ?? "بلا مجال"}: ${x.note}`}</Note>)}
+          <FormBox title={tr("wp6.326")}>
+            <Note>{tr("wp6.325", { p1: student?.name ?? "" })}</Note><Note>{tr("wp6.115", { p1: domains.map((d) => GT_DOMAINS[d]).join(tr("wp6.019")) })}</Note><Note>{tr("wp6.324", { p1: GT_SOURCES[source] ?? source })}</Note>
+            {ind.map((x, i) => <Note key={i}>{`${x.date} — ${GT_DOMAINS[x.domain] ?? tr("wp6.323")}: ${x.note}`}</Note>)}
           </FormBox>
-          {issues.length ? <Note tone="danger">{`قبل الإرسال:\n${issues.map((s) => `• ${s}`).join("\n")}`}</Note> : null}
+          {issues.length ? <Note tone="danger">{tr("wp6.322", { p1: issues.map((s) => `• ${s}`).join("\n") })}</Note> : null}
         </>
       ) : null}
       <StaffActions>
-        {step > 0 ? <Button title="السابق" variant="secondary" onPress={() => setStep(step - 1)} /> : null}
-        {step < 3 ? <Button title="التالي" disabled={!canNext} onPress={() => setStep(step + 1)} /> : <Button title="إرسال إلى المنسق" disabled={busy || issues.length > 0} onPress={() => void save("sent")} />}
+        {step > 0 ? <Button title={tr("wp6.321")} variant="secondary" onPress={() => setStep(step - 1)} /> : null}
+        {step < 3 ? <Button title={tr("wp6.320")} disabled={!canNext} onPress={() => setStep(step + 1)} /> : <Button title={tr("wp6.319")} disabled={busy || issues.length > 0} onPress={() => void save("sent")} />}
       </StaffActions>
-      {student ? <Button title="حفظ كمسودة" variant="secondary" disabled={busy} onPress={() => void save("draft")} /> : null}
+      {student ? <Button title={tr("wp6.318")} variant="secondary" disabled={busy} onPress={() => void save("draft")} /> : null}
       {node}
     </SSubPage>
   );
@@ -104,11 +106,11 @@ export const NominationWizard: React.FC<{ school: string; row?: Nomination | und
 export const NomEvidenceForm: React.FC<{ nom: Nomination; busy: boolean; run: (fn: () => Promise<unknown>, ok: string, after?: () => void) => Promise<unknown>; after: () => void }> = ({ nom, busy, run, after }) => {
   const [ev, setEv] = useState({ note: "", date: schoolDay(), domain: "" });
   return (
-    <FormBox title="إرفاق شاهد إضافي">
-      <PickList label="المجال" value={ev.domain} items={domItems(nom.domains)} empty="— المجال —" onChange={(v) => setEv({ ...ev, domain: v })} />
-      <DateField label="تاريخ الشاهد" value={ev.date} max={schoolDay()} onChange={(v) => setEv({ ...ev, date: v })} />
-      <Fld label="وصف الشاهد الجديد (10 أحرف على الأقل)" value={ev.note} onChange={(v) => setEv({ ...ev, note: v })} multi />
-      <Button title="إضافة الشاهد" variant="secondary" disabled={busy || ev.note.trim().length < 10} onPress={() => void run(async () => { await rpc("gt_nom_evidence", { _id: nom.id, _rev: nom.rev, _item: ev }); setEv({ note: "", date: schoolDay(), domain: "" }); }, "أُضيف الشاهد", after)} />
+    <FormBox title={tr("wp6.317")}>
+      <PickList label={tr("wp6.008")} value={ev.domain} items={domItems(nom.domains)} empty={tr("wp6.316")} onChange={(v) => setEv({ ...ev, domain: v })} />
+      <DateField label={tr("wp6.315")} value={ev.date} max={schoolDay()} onChange={(v) => setEv({ ...ev, date: v })} />
+      <Fld label={tr("wp6.314")} value={ev.note} onChange={(v) => setEv({ ...ev, note: v })} multi />
+      <Button title={tr("wp6.313")} variant="secondary" disabled={busy || ev.note.trim().length < 10} onPress={() => void run(async () => { await rpc("gt_nom_evidence", { _id: nom.id, _rev: nom.rev, _item: ev }); setEv({ note: "", date: schoolDay(), domain: "" }); }, tr("wp6.312"), after)} />
     </FormBox>
   );
 };
@@ -129,52 +131,52 @@ export const PlanEditor: React.FC<{ school: string; row?: Plan | undefined; clos
   const issues = planIssues(d);
   useBack(() => close(row?.id), []);
   return (
-    <SSubPage title={row ? "تعديل خطة الرعاية" : "خطة رعاية جديدة"} subtitle={row ? PLAN_STATUS[row.status] : "فردية أو جماعية"} onBack={() => close(row?.id)}>
-      <FormBox title="البيانات الأساسية">
-        <Fld label="عنوان الخطة" value={d.title} onChange={(v) => set({ title: v })} />
-        <Pick label="النوع" value={d.kind} options={{ individual: "فردية (طالب واحد)", group: "جماعية (احتياج مشترك)" }} onChange={(v) => !locked && set({ kind: v as PlanDraft["kind"] })} />
-        <Pick label="المجال" value={d.domain} options={GT_DOMAINS} onChange={(v) => set({ domain: v })} />
-        <Fld label="المسؤول" value={d.owner_name} onChange={(v) => set({ owner_name: v })} />
-        <DateField label="من" value={d.start_date} onChange={(v) => set({ start_date: v })} />
-        <DateField label="إلى" value={d.end_date} onChange={(v) => set({ end_date: v })} />
+    <SSubPage title={row ? tr("wp6.311") : tr("wp6.310")} subtitle={row ? PLAN_STATUS[row.status] : tr("wp6.309")} onBack={() => close(row?.id)}>
+      <FormBox title={tr("wp6.308")}>
+        <Fld label={tr("wp6.307")} value={d.title} onChange={(v) => set({ title: v })} />
+        <Pick label={tr("wp6.161")} value={d.kind} options={{ individual: tr("wp6.306"), group: tr("wp6.305") }} onChange={(v) => !locked && set({ kind: v as PlanDraft["kind"] })} />
+        <Pick label={tr("wp6.008")} value={d.domain} options={GT_DOMAINS} onChange={(v) => set({ domain: v })} />
+        <Fld label={tr("wp6.007")} value={d.owner_name} onChange={(v) => set({ owner_name: v })} />
+        <DateField label={tr("wp6.304")} value={d.start_date} onChange={(v) => set({ start_date: v })} />
+        <DateField label={tr("wp6.303")} value={d.end_date} onChange={(v) => set({ end_date: v })} />
       </FormBox>
-      <FormBox title={`الطلبة (${ltr(d.students.length)})`}>
-        {d.students.map((id) => <StaffRow key={id} icon={GraduationCap} tone="mint" title={names.get(id)?.name ?? "طالب"} lines={locked ? [] : ["اضغط للإزالة"]} {...(locked ? {} : { onPress: () => set({ students: d.students.filter((x) => x !== id) }) })} />)}
-        <SSearch value={q} onChange={setQ} placeholder="ابحث لإضافة طالب آخر (المقرّون يظهرون أولًا)" label="بحث عن طالب" />
+      <FormBox title={tr("wp6.302", { p1: ltr(d.students.length) })}>
+        {d.students.map((id) => <StaffRow key={id} icon={GraduationCap} tone="mint" title={names.get(id)?.name ?? tr("wp6.301")} lines={locked ? [] : [tr("wp6.300")]} {...(locked ? {} : { onPress: () => set({ students: d.students.filter((x) => x !== id) }) })} />)}
+        <SSearch value={q} onChange={setQ} placeholder={tr("wp6.299")} label={tr("wp6.298")} />
         {choices.map((s) => <StaffRow key={s.id} icon={GraduationCap} tone="muted" title={s.name} lines={[joinList([s.grade, s.section])]} onPress={() => set({ students: d.kind === "individual" ? [s.id] : [...d.students, s.id] })} />)}
       </FormBox>
       <FormBox>
-        <Fld label="نقاط القوة والاهتمامات" value={d.strengths} onChange={(v) => set({ strengths: v })} multi />
-        <Fld label="الاحتياج" value={d.need} onChange={(v) => set({ need: v })} multi placeholder="ما الذي يحتاجه الطالب ليتقدم في مجاله؟" />
-        <Fld label="الموارد" value={d.resources} onChange={(v) => set({ resources: v })} multi />
-        <Fld label="المخرجات المتوقعة" value={d.outputs} onChange={(v) => set({ outputs: v })} multi />
+        <Fld label={tr("wp6.297")} value={d.strengths} onChange={(v) => set({ strengths: v })} multi />
+        <Fld label={tr("wp6.092")} value={d.need} onChange={(v) => set({ need: v })} multi placeholder={tr("wp6.296")} />
+        <Fld label={tr("wp6.090")} value={d.resources} onChange={(v) => set({ resources: v })} multi />
+        <Fld label={tr("wp6.295")} value={d.outputs} onChange={(v) => set({ outputs: v })} multi />
       </FormBox>
-      <Sub>الأهداف المرقّمة</Sub>
+      <Sub>{tr("wp6.294")}</Sub>
       {d.goals.map((g, i) => {
         const up = (p: Partial<(typeof d.goals)[number]>) => set({ goals: d.goals.map((x, j) => (j === i ? { ...x, ...p } : x)) });
         return (
-          <FormBox key={i} title={`الهدف ${i + 1}`}>
-            <Fld label="نص الهدف" value={g.text} onChange={(v) => up({ text: v })} placeholder="هدف قابل للقياس" />
-            <Fld label="معيار التحقق" value={g.criteria} onChange={(v) => up({ criteria: v })} />
-            <Fld label="المسؤول" value={g.owner} onChange={(v) => up({ owner: v })} />
-            <DateField label="الموعد" value={g.due} onChange={(v) => up({ due: v })} />
-            {i >= fixedGoals && d.goals.length > 1 ? <Button title="حذف الهدف" variant="secondary" onPress={() => set({ goals: d.goals.filter((_, j) => j !== i) })} /> : null}
+          <FormBox key={i} title={tr("wp6.293", { p1: i + 1 })}>
+            <Fld label={tr("wp6.292")} value={g.text} onChange={(v) => up({ text: v })} placeholder={tr("wp6.291")} />
+            <Fld label={tr("wp6.290")} value={g.criteria} onChange={(v) => up({ criteria: v })} />
+            <Fld label={tr("wp6.007")} value={g.owner} onChange={(v) => up({ owner: v })} />
+            <DateField label={tr("wp6.289")} value={g.due} onChange={(v) => up({ due: v })} />
+            {i >= fixedGoals && d.goals.length > 1 ? <Button title={tr("wp6.288")} variant="secondary" onPress={() => set({ goals: d.goals.filter((_, j) => j !== i) })} /> : null}
           </FormBox>
         );
       })}
-      <Button title="إضافة هدف" variant="secondary" onPress={() => set({ goals: [...d.goals, blankGoal()] })} />
-      <Sub>الأنشطة الإثرائية</Sub>
+      <Button title={tr("wp6.287")} variant="secondary" onPress={() => set({ goals: [...d.goals, blankGoal()] })} />
+      <Sub>{tr("wp6.286")}</Sub>
       {d.activities.map((a, i) => (
-        <FormBox key={i} title={`النشاط ${i + 1}`}>
-          <Pick label="النوع" value={a.type} options={ACT_TYPES} onChange={(v) => set({ activities: d.activities.map((x, j) => (j === i ? { ...x, type: v } : x)) })} />
-          <Fld label="العنوان" value={a.title} onChange={(v) => set({ activities: d.activities.map((x, j) => (j === i ? { ...x, title: v } : x)) })} />
-          {i >= fixedActs && d.activities.length > 1 ? <Button title="حذف النشاط" variant="secondary" onPress={() => set({ activities: d.activities.filter((_, j) => j !== i) })} /> : null}
+        <FormBox key={i} title={tr("wp6.285", { p1: i + 1 })}>
+          <Pick label={tr("wp6.161")} value={a.type} options={ACT_TYPES} onChange={(v) => set({ activities: d.activities.map((x, j) => (j === i ? { ...x, type: v } : x)) })} />
+          <Fld label={tr("wp6.231")} value={a.title} onChange={(v) => set({ activities: d.activities.map((x, j) => (j === i ? { ...x, title: v } : x)) })} />
+          {i >= fixedActs && d.activities.length > 1 ? <Button title={tr("wp6.284")} variant="secondary" onPress={() => set({ activities: d.activities.filter((_, j) => j !== i) })} /> : null}
         </FormBox>
       ))}
-      <Button title="إضافة نشاط" variant="secondary" onPress={() => set({ activities: [...d.activities, { type: "workshop", title: "" }] })} />
-      <Note>أنواع الأنشطة للتنظيم فقط وليست تصنيفًا رسميًا.</Note>
-      {issues.length ? <Note tone="amber">{`قبل «جاهزة للتنفيذ»:\n${issues.map((s) => `• ${s}`).join("\n")}`}</Note> : null}
-      <Button title="حفظ" disabled={busy || d.title.trim().length < 3} onPress={() => void run(async () => { const id = await rpc<string>("gt_plan_save", { _school: school, _id: row?.id ?? null, _rev: row?.rev ?? null, _p: d }); close(id); }, "حُفظت الخطة")} />
+      <Button title={tr("wp6.283")} variant="secondary" onPress={() => set({ activities: [...d.activities, { type: "workshop", title: "" }] })} />
+      <Note>{tr("wp6.282")}</Note>
+      {issues.length ? <Note tone="amber">{tr("wp6.281", { p1: issues.map((s) => `• ${s}`).join("\n") })}</Note> : null}
+      <Button title={tr("wp6.190")} disabled={busy || d.title.trim().length < 3} onPress={() => void run(async () => { const id = await rpc<string>("gt_plan_save", { _school: school, _id: row?.id ?? null, _rev: row?.rev ?? null, _p: d }); close(id); }, tr("wp6.280"))} />
       {node}
     </SSubPage>
   );
@@ -186,25 +188,25 @@ export const FollowupForm: React.FC<{ plan: Plan; student: Plan["students"][numb
   const fresh = { on_date: schoolDay(), feedback: "", student_note: "", changes: {} as Record<number, { status: string; evidence: string }>, acts: [] as number[] };
   const [f, setF] = useState(fresh);
   const pr = planProgress(plan, student);
-  if (!show) return <Button title="توثيق جلسة متابعة" variant="secondary" onPress={() => setShow(true)} />;
+  if (!show) return <Button title={tr("wp6.279")} variant="secondary" onPress={() => setShow(true)} />;
   const ch = (i: number, p: Partial<{ status: string; evidence: string }>) => setF({ ...f, changes: { ...f.changes, [i]: { status: f.changes[i]?.status ?? student.goal_status[String(i)]?.status ?? "open", evidence: f.changes[i]?.evidence ?? "", ...p } } });
   return (
-    <FormBox title={`متابعة ${student.name}`}>
-      <Note>{`أهداف تحققت ${ltr(pr.goals)} · أنشطة نُفذت ${ltr(pr.acts)}`}</Note>
-      <DateField label="التاريخ" value={f.on_date} max={schoolDay()} onChange={(v) => setF({ ...f, on_date: v })} />
-      <Fld label="التغذية الراجعة" value={f.feedback} onChange={(v) => setF({ ...f, feedback: v })} multi />
-      <Fld label="ملاحظة الطالب (اختياري)" value={f.student_note} onChange={(v) => setF({ ...f, student_note: v })} multi />
+    <FormBox title={tr("wp6.278", { name: student.name })}>
+      <Note>{tr("wp6.277", { p1: ltr(pr.goals), p2: ltr(pr.acts) })}</Note>
+      <DateField label={tr("wp6.033")} value={f.on_date} max={schoolDay()} onChange={(v) => setF({ ...f, on_date: v })} />
+      <Fld label={tr("wp6.276")} value={f.feedback} onChange={(v) => setF({ ...f, feedback: v })} multi />
+      <Fld label={tr("wp6.275")} value={f.student_note} onChange={(v) => setF({ ...f, student_note: v })} multi />
       {plan.goals.map((g, i) => (
-        <FormBox key={i} title={`الهدف ${i + 1}: ${g.text.slice(0, 40)}`}>
-          <Pick label="الحالة" value={f.changes[i]?.status ?? student.goal_status[String(i)]?.status ?? "open"} options={GOAL_STATUS} onChange={(v) => ch(i, { status: v })} />
-          {(f.changes[i]?.status === "achieved") ? <Fld label="الشاهد المكتوب على التحقق" value={f.changes[i]?.evidence ?? ""} onChange={(v) => ch(i, { evidence: v })} multi /> : null}
+        <FormBox key={i} title={tr("wp6.274", { p1: i + 1, p2: g.text.slice(0, 40) })}>
+          <Pick label={tr("wp6.006")} value={f.changes[i]?.status ?? student.goal_status[String(i)]?.status ?? "open"} options={GOAL_STATUS} onChange={(v) => ch(i, { status: v })} />
+          {(f.changes[i]?.status === "achieved") ? <Fld label={tr("wp6.273")} value={f.changes[i]?.evidence ?? ""} onChange={(v) => ch(i, { evidence: v })} multi /> : null}
         </FormBox>
       ))}
-      <Sub>أنشطة نُفذت</Sub>
+      <Sub>{tr("wp6.272")}</Sub>
       {plan.activities.map((a, i) => <Toggle key={i} label={`${ACT_TYPES[a.type] ?? ""}: ${a.title}`} value={f.acts.includes(i) || student.acts_done.includes(i)} disabled={student.acts_done.includes(i)} onChange={(on) => setF({ ...f, acts: on ? [...f.acts, i] : f.acts.filter((x) => x !== i) })} />)}
       <StaffActions>
-        <Button title="حفظ المتابعة" disabled={busy || f.feedback.trim().length < 3} onPress={() => void run(async () => { await rpc("gt_plan_follow", { _plan: plan.id, _student: student.id, _p: { on_date: f.on_date, feedback: f.feedback, student_note: f.student_note, acts_done: f.acts, changes: Object.entries(f.changes).map(([g, v]) => ({ goal: +g, ...v })) } }); setShow(false); setF(fresh); }, "حُفظت المتابعة", after)} />
-        <Button title="إلغاء" variant="secondary" onPress={() => setShow(false)} />
+        <Button title={tr("wp6.271")} disabled={busy || f.feedback.trim().length < 3} onPress={() => void run(async () => { await rpc("gt_plan_follow", { _plan: plan.id, _student: student.id, _p: { on_date: f.on_date, feedback: f.feedback, student_note: f.student_note, acts_done: f.acts, changes: Object.entries(f.changes).map(([g, v]) => ({ goal: +g, ...v })) } }); setShow(false); setF(fresh); }, tr("wp6.270"), after)} />
+        <Button title={tr("wp6.188")} variant="secondary" onPress={() => setShow(false)} />
       </StaffActions>
     </FormBox>
   );
@@ -218,21 +220,21 @@ export const ProgramForm: React.FC<{ school: string; row?: Program | undefined; 
   useBack(() => close(row?.id), []);
   const ext = d.kind === "external";
   return (
-    <SSubPage title={row ? "تعديل البرنامج" : "برنامج أو فرصة جديدة"} subtitle={ext ? "جهة خارجية" : "برنامج مدرسي"} onBack={() => close(row?.id)}>
-      <Pick label="النوع" value={d.kind} options={{ school: "برنامج مدرسي", external: "فرصة من جهة خارجية" }} onChange={(v) => set({ kind: v as "school" | "external" })} />
-      <Fld label="العنوان" value={d.title} onChange={(v) => set({ title: v })} />
-      <Pick label="المجال" value={d.domain} options={GT_DOMAINS} onChange={(v) => set({ domain: v })} />
-      {ext ? <Fld label="الجهة المنظِّمة" value={d.organizer} onChange={(v) => set({ organizer: v })} /> : null}
-      <Fld label="الفئة المستهدفة" value={d.audience} onChange={(v) => set({ audience: v })} />
-      <Fld label="الوصف" value={d.description} onChange={(v) => set({ description: v })} multi />
-      <Fld label="المسؤول" value={d.owner_name} onChange={(v) => set({ owner_name: v })} />
-      <DateField label="تاريخ البدء" value={d.starts_on} onChange={(v) => set({ starts_on: v })} />
-      <DateField label="تاريخ الانتهاء" value={d.ends_on} onChange={(v) => set({ ends_on: v })} />
-      <DateField label="آخر موعد للتسجيل" value={d.apply_by} onChange={(v) => set({ apply_by: v })} />
-      <Fld label="عدد المقاعد (اتركه فارغًا لعدم التحديد)" value={d.seats} onChange={(v) => set({ seats: v })} numeric ltr />
-      <Toggle label="تتطلب موافقة ولي الأمر" value={d.needs_consent} onChange={(v) => set({ needs_consent: v })} />
-      {ext ? (<><Fld label="رابط المصدر (https)" value={d.source_url} onChange={(v) => set({ source_url: v })} ltr /><DateField label="تاريخ آخر تحقق من المصدر" value={d.verified_on} max={schoolDay()} onChange={(v) => set({ verified_on: v })} /><Note>لا يتم التسجيل أو الدفع أو إرسال بيانات الطالب للجهة الخارجية من المنصة.</Note></>) : null}
-      <Button title="حفظ البرنامج" disabled={busy || d.title.trim().length < 3} onPress={() => void run(async () => { const id = await rpc<string>("gt_prog_save", { _school: school, _id: row?.id ?? null, _rev: row?.rev ?? null, _p: d }); close(id); }, "حُفظ البرنامج")} />
+    <SSubPage title={row ? tr("wp6.269") : tr("wp6.268")} subtitle={ext ? tr("wp6.267") : tr("wp6.266")} onBack={() => close(row?.id)}>
+      <Pick label={tr("wp6.161")} value={d.kind} options={{ school: tr("wp6.266"), external: tr("wp6.265") }} onChange={(v) => set({ kind: v as "school" | "external" })} />
+      <Fld label={tr("wp6.231")} value={d.title} onChange={(v) => set({ title: v })} />
+      <Pick label={tr("wp6.008")} value={d.domain} options={GT_DOMAINS} onChange={(v) => set({ domain: v })} />
+      {ext ? <Fld label={tr("wp6.235")} value={d.organizer} onChange={(v) => set({ organizer: v })} /> : null}
+      <Fld label={tr("wp6.064")} value={d.audience} onChange={(v) => set({ audience: v })} />
+      <Fld label={tr("wp6.038")} value={d.description} onChange={(v) => set({ description: v })} multi />
+      <Fld label={tr("wp6.007")} value={d.owner_name} onChange={(v) => set({ owner_name: v })} />
+      <DateField label={tr("wp6.264")} value={d.starts_on} onChange={(v) => set({ starts_on: v })} />
+      <DateField label={tr("wp6.263")} value={d.ends_on} onChange={(v) => set({ ends_on: v })} />
+      <DateField label={tr("wp6.262")} value={d.apply_by} onChange={(v) => set({ apply_by: v })} />
+      <Fld label={tr("wp6.261")} value={d.seats} onChange={(v) => set({ seats: v })} numeric ltr />
+      <Toggle label={tr("wp6.260")} value={d.needs_consent} onChange={(v) => set({ needs_consent: v })} />
+      {ext ? (<><Fld label={tr("wp6.259")} value={d.source_url} onChange={(v) => set({ source_url: v })} ltr /><DateField label={tr("wp6.258")} value={d.verified_on} max={schoolDay()} onChange={(v) => set({ verified_on: v })} /><Note>{tr("wp6.257")}</Note></>) : null}
+      <Button title={tr("wp6.256")} disabled={busy || d.title.trim().length < 3} onPress={() => void run(async () => { const id = await rpc<string>("gt_prog_save", { _school: school, _id: row?.id ?? null, _rev: row?.rev ?? null, _p: d }); close(id); }, tr("wp6.255"))} />
       {node}
     </SSubPage>
   );
@@ -245,15 +247,15 @@ export const Targeting: React.FC<{ school: string; onAdd: (t: { students: string
   const tog = (k: keyof typeof t, id: string) => setT((o) => ({ ...o, [k]: o[k].includes(id) ? o[k].filter((x) => x !== id) : [...o[k], id] }));
   const grades = [...new Map((secs.data ?? []).map((s) => [s.grade_id, s.grade])).entries()];
   return (
-    <FormBox title="إضافة طلبة للبرنامج">
-      <Sub>طلبة سجل الرعاية</Sub>
+    <FormBox title={tr("wp6.254")}>
+      <Sub>{tr("wp6.253")}</Sub>
       {(studs.data ?? []).map((s) => <Toggle key={s.id} label={s.name} value={t.students.includes(s.id)} onChange={() => tog("students", s.id)} />)}
-      <Sub>صف كامل</Sub>
+      <Sub>{tr("wp6.252")}</Sub>
       {grades.map(([id, n]) => <Toggle key={id} label={n} value={t.grades.includes(id)} onChange={() => tog("grades", id)} />)}
-      <Sub>شعبة</Sub>
+      <Sub>{tr("wp6.251")}</Sub>
       {(secs.data ?? []).map((s) => <Toggle key={s.id} label={`${s.grade} / ${s.section}`} value={t.sections.includes(s.id)} onChange={() => tog("sections", s.id)} />)}
-      <Button title="إضافة المحددين" disabled={!t.students.length && !t.sections.length && !t.grades.length} onPress={() => onAdd(t)} />
-      <Note>الإضافة تجعل الطالب «مرشّحًا» للبرنامج فقط؛ الإقرار والتسجيل خطوات منفصلة.</Note>
+      <Button title={tr("wp6.250")} disabled={!t.students.length && !t.sections.length && !t.grades.length} onPress={() => onAdd(t)} />
+      <Note>{tr("wp6.249")}</Note>
     </FormBox>
   );
 };
@@ -264,14 +266,14 @@ export const ParticipantCard: React.FC<{ p: Program; s: Participant; busy: boole
   return (
     <FormBox title={s.name}>
       <Note>{joinList([s.grade, s.section])}</Note>
-      <Pick label="الترشيح" value={s.nom} options={PART_LABELS.nom} onChange={(v) => !busy && s.reg !== "registered" && act(s, "nom", v)} />
-      <Note>{`موافقة ولي الأمر: ${PART_LABELS.consent[s.consent as keyof typeof PART_LABELS.consent] ?? s.consent}${s.ack_at ? " · اطّلع (ليس موافقة)" : ""}`}</Note>
-      <Pick label="التسجيل" value={s.reg} options={opt(PART_LABELS.reg, (k) => !(k === "registered" && !!why && s.reg !== "registered"))} onChange={(v) => !busy && act(s, "reg", v)} />
+      <Pick label={tr("wp6.248")} value={s.nom} options={PART_LABELS.nom} onChange={(v) => !busy && s.reg !== "registered" && act(s, "nom", v)} />
+      <Note>{tr("wp6.247", { p1: PART_LABELS.consent[s.consent as keyof typeof PART_LABELS.consent] ?? s.consent, p2: s.ack_at ? tr("wp6.352") : "" })}</Note>
+      <Pick label={tr("wp6.246")} value={s.reg} options={opt(PART_LABELS.reg, (k) => !(k === "registered" && !!why && s.reg !== "registered"))} onChange={(v) => !busy && act(s, "reg", v)} />
       {why && s.reg !== "registered" ? <Note>{why}</Note> : null}
       {s.reg === "registered" ? (
         <>
-          <Pick label="الحضور" value={s.att} options={PART_LABELS.att} onChange={(v) => !busy && act(s, "att", v)} />
-          <Pick label="الإتمام" value={s.done} options={opt(PART_LABELS.done, (k) => !(k === "completed" && s.att !== "attending"))} onChange={(v) => !busy && act(s, "done", v)} />
+          <Pick label={tr("wp6.245")} value={s.att} options={PART_LABELS.att} onChange={(v) => !busy && act(s, "att", v)} />
+          <Pick label={tr("wp6.244")} value={s.done} options={opt(PART_LABELS.done, (k) => !(k === "completed" && s.att !== "attending"))} onChange={(v) => !busy && act(s, "done", v)} />
         </>
       ) : null}
     </FormBox>
@@ -288,49 +290,49 @@ export const WorkForm: React.FC<{ school: string; row?: Work | undefined; close:
   useBack(() => close(row?.id), []);
   const proj = d.kind === "project"; const ev = d.kind !== "project";
   return (
-    <SSubPage title={row ? "تعديل السجل" : "مشروع أو مشاركة أو إنجاز"} subtitle={WORK_KIND[d.kind]} onBack={() => close(row?.id)}>
-      <Pick label="النوع" value={d.kind} options={WORK_KIND} onChange={(v) => set({ kind: v })} />
-      <Fld label="العنوان" value={d.title} onChange={(v) => set({ title: v })} />
-      <Pick label="المجال" value={d.domain} options={GT_DOMAINS} onChange={(v) => set({ domain: v })} />
-      <Fld label="الوصف" value={d.description} onChange={(v) => set({ description: v })} multi />
-      <Fld label="المشرف" value={d.supervisor} onChange={(v) => set({ supervisor: v })} />
+    <SSubPage title={row ? tr("wp6.243") : tr("wp6.242")} subtitle={WORK_KIND[d.kind]} onBack={() => close(row?.id)}>
+      <Pick label={tr("wp6.161")} value={d.kind} options={WORK_KIND} onChange={(v) => set({ kind: v })} />
+      <Fld label={tr("wp6.231")} value={d.title} onChange={(v) => set({ title: v })} />
+      <Pick label={tr("wp6.008")} value={d.domain} options={GT_DOMAINS} onChange={(v) => set({ domain: v })} />
+      <Fld label={tr("wp6.038")} value={d.description} onChange={(v) => set({ description: v })} multi />
+      <Fld label={tr("wp6.037")} value={d.supervisor} onChange={(v) => set({ supervisor: v })} />
       {proj ? (
         <>
-          <Fld label="المخرجات" value={d.outputs} onChange={(v) => set({ outputs: v })} multi />
-          <Sub>مراحل المشروع</Sub>
+          <Fld label={tr("wp6.036")} value={d.outputs} onChange={(v) => set({ outputs: v })} multi />
+          <Sub>{tr("wp6.241")}</Sub>
           {d.stages.map((s, i) => (
             <FormBox key={i}>
-              <Fld label={`المرحلة ${i + 1}`} value={s.title} onChange={(v) => set({ stages: d.stages.map((x, j) => (j === i ? { ...x, title: v } : x)) })} />
-              <Toggle label="منجزة" value={!!s.done} onChange={(v) => set({ stages: d.stages.map((x, j) => (j === i ? { ...x, done: v } : x)) })} />
-              <Button title="حذف المرحلة" variant="secondary" onPress={() => set({ stages: d.stages.filter((_, j) => j !== i) })} />
+              <Fld label={tr("wp6.240", { p1: i + 1 })} value={s.title} onChange={(v) => set({ stages: d.stages.map((x, j) => (j === i ? { ...x, title: v } : x)) })} />
+              <Toggle label={tr("wp6.239")} value={!!s.done} onChange={(v) => set({ stages: d.stages.map((x, j) => (j === i ? { ...x, done: v } : x)) })} />
+              <Button title={tr("wp6.238")} variant="secondary" onPress={() => set({ stages: d.stages.filter((_, j) => j !== i) })} />
             </FormBox>
           ))}
-          <Button title="إضافة مرحلة" variant="secondary" onPress={() => set({ stages: [...d.stages, { title: "" }] })} />
+          <Button title={tr("wp6.237")} variant="secondary" onPress={() => set({ stages: [...d.stages, { title: "" }] })} />
         </>
       ) : null}
       {ev ? (
         <>
-          <Fld label="اسم الفعالية" value={d.event_name} onChange={(v) => set({ event_name: v })} />
-          <Fld label="الجهة المنظِّمة" value={d.organizer} onChange={(v) => set({ organizer: v })} />
-          <DateField label="التاريخ" value={d.event_date} max={schoolDay()} onChange={(v) => set({ event_date: v })} />
-          <Pick label="المستوى" value={d.level} options={WORK_LEVEL} onChange={(v) => set({ level: v })} />
-          {d.kind === "achievement" ? <Fld label="النتيجة" value={d.result} onChange={(v) => set({ result: v })} /> : null}
-          <PickList label="البرنامج المرتبط (اختياري)" value={d.program_id} items={(progs.data ?? []).map((p) => ({ id: p.id, name: p.title }))} empty="بدون ربط" onChange={(v) => set({ program_id: v })} />
+          <Fld label={tr("wp6.236")} value={d.event_name} onChange={(v) => set({ event_name: v })} />
+          <Fld label={tr("wp6.235")} value={d.organizer} onChange={(v) => set({ organizer: v })} />
+          <DateField label={tr("wp6.033")} value={d.event_date} max={schoolDay()} onChange={(v) => set({ event_date: v })} />
+          <Pick label={tr("wp6.032")} value={d.level} options={WORK_LEVEL} onChange={(v) => set({ level: v })} />
+          {d.kind === "achievement" ? <Fld label={tr("wp6.031")} value={d.result} onChange={(v) => set({ result: v })} /> : null}
+          <PickList label={tr("wp6.234")} value={d.program_id} items={(progs.data ?? []).map((p) => ({ id: p.id, name: p.title }))} empty={tr("wp6.233")} onChange={(v) => set({ program_id: v })} />
         </>
       ) : null}
-      <Sub>روابط</Sub>
+      <Sub>{tr("wp6.232")}</Sub>
       {d.links.map((l, i) => (
         <FormBox key={i}>
-          <Fld label="العنوان" value={l.title} onChange={(v) => set({ links: d.links.map((x, j) => (j === i ? { ...x, title: v } : x)) })} />
-          <Fld label="الرابط (https)" value={l.url} onChange={(v) => set({ links: d.links.map((x, j) => (j === i ? { ...x, url: v } : x)) })} ltr />
-          <Button title="حذف الرابط" variant="secondary" onPress={() => set({ links: d.links.filter((_, j) => j !== i) })} />
+          <Fld label={tr("wp6.231")} value={l.title} onChange={(v) => set({ links: d.links.map((x, j) => (j === i ? { ...x, title: v } : x)) })} />
+          <Fld label={tr("wp6.158")} value={l.url} onChange={(v) => set({ links: d.links.map((x, j) => (j === i ? { ...x, url: v } : x)) })} ltr />
+          <Button title={tr("wp6.230")} variant="secondary" onPress={() => set({ links: d.links.filter((_, j) => j !== i) })} />
         </FormBox>
       ))}
-      <Button title="إضافة رابط" variant="secondary" onPress={() => set({ links: [...d.links, { title: "", url: "" }] })} />
-      <Sub>الطلبة المشاركون</Sub>
+      <Button title={tr("wp6.229")} variant="secondary" onPress={() => set({ links: [...d.links, { title: "", url: "" }] })} />
+      <Sub>{tr("wp6.228")}</Sub>
       {(studs.data ?? []).map((s) => <Toggle key={s.id} label={s.name} value={d.members.some((m) => m.student_id === s.id)} onChange={(on) => set({ members: on ? [...d.members, { student_id: s.id, role: "" }] : d.members.filter((m) => m.student_id !== s.id) })} />)}
-      {d.members.length > 1 ? d.members.map((m) => <Fld key={m.student_id} label={`دور ${(studs.data ?? []).find((s) => s.id === m.student_id)?.name ?? ""}`} value={m.role} onChange={(v) => set({ members: d.members.map((x) => (x.student_id === m.student_id ? { ...x, role: v } : x)) })} />) : null}
-      <Button title="حفظ السجل" disabled={busy || d.title.trim().length < 3 || !d.members.length} onPress={() => void run(async () => { const id = await rpc<string>("gt_work_save", { _school: school, _id: row?.id ?? null, _rev: row?.rev ?? null, _p: d }); close(id); }, "حُفظ السجل")} />
+      {d.members.length > 1 ? d.members.map((m) => <Fld key={m.student_id} label={tr("wp6.227", { p1: (studs.data ?? []).find((s) => s.id === m.student_id)?.name ?? "" })} value={m.role} onChange={(v) => set({ members: d.members.map((x) => (x.student_id === m.student_id ? { ...x, role: v } : x)) })} />) : null}
+      <Button title={tr("wp6.226")} disabled={busy || d.title.trim().length < 3 || !d.members.length} onPress={() => void run(async () => { const id = await rpc<string>("gt_work_save", { _school: school, _id: row?.id ?? null, _rev: row?.rev ?? null, _p: d }); close(id); }, tr("wp6.225"))} />
       {node}
     </SSubPage>
   );
@@ -340,36 +342,36 @@ type Picked = { key: string; uri: string; name: string; mime: string; size: numb
 const TYPES = ["image/jpeg", "image/png", "image/webp", "application/pdf"];
 export const WorkAttach: React.FC<{ w: Work; busy: boolean; run: (fn: () => Promise<unknown>, ok: string, after?: () => void) => Promise<unknown>; after: () => void }> = ({ w, busy, run, after }) => {
   const [files, setFiles] = useState<Picked[]>([]); const [titles, setTitles] = useState<Record<string, string>>({}); const [msg, setMsg] = useState("");
-  const add = (r: Picked[] | "denied") => { if (r === "denied") { setMsg("لم يُمنح إذن الكاميرا أو الصور"); return; } const ok = r.filter((f) => TYPES.includes(f.mime)); setMsg(ok.length < r.length ? "يُقبل الصور وملفات PDF فقط" : ""); setFiles((x) => [...x, ...ok].slice(0, 20)); };
+  const add = (r: Picked[] | "denied") => { if (r === "denied") { setMsg(tr("wp6.224")); return; } const ok = r.filter((f) => TYPES.includes(f.mime)); setMsg(ok.length < r.length ? tr("wp6.223") : ""); setFiles((x) => [...x, ...ok].slice(0, 20)); };
   return (
-    <FormBox title="إضافة شواهد (صور أو PDF)">
+    <FormBox title={tr("wp6.222")}>
       {msg ? <Note tone="amber">{msg}</Note> : null}
       <StaffActions>
-        <Button title="تصوير" variant="secondary" onPress={() => void pickImages(true).then(add)} />
-        <Button title="من الصور" variant="secondary" onPress={() => void pickImages(false).then(add)} />
-        <Button title="ملف PDF" variant="secondary" onPress={() => void pickDocuments().then((r) => add(r as Picked[]))} />
-        <Button title="تصوير وتحرير (تدوير/قص)" variant="secondary" onPress={() => void pickEdited(true).then(add)} />
+        <Button title={tr("wp6.221")} variant="secondary" onPress={() => void pickImages(true).then(add)} />
+        <Button title={tr("wp6.220")} variant="secondary" onPress={() => void pickImages(false).then(add)} />
+        <Button title={tr("wp6.219")} variant="secondary" onPress={() => void pickDocuments().then((r) => add(r as Picked[]))} />
+        <Button title={tr("wp6.218")} variant="secondary" onPress={() => void pickEdited(true).then(add)} />
       </StaffActions>
       {files.map((f) => (
         <FormBox key={f.key}>
           <Note>{f.name}</Note>
-          <Fld label="عنوان الشاهد (اختياري)" value={titles[f.key] ?? ""} onChange={(v) => setTitles({ ...titles, [f.key]: v })} />
+          <Fld label={tr("wp6.217")} value={titles[f.key] ?? ""} onChange={(v) => setTitles({ ...titles, [f.key]: v })} />
           <StaffActions>
-            <Button title="أعلى" variant="secondary" disabled={files[0] === f} onPress={() => setFiles((x) => { const i = x.indexOf(f); if (i < 1) return x; const n = [...x]; [n[i - 1], n[i]] = [n[i]!, n[i - 1]!]; return n; })} />
-            <Button title="أسفل" variant="secondary" disabled={files[files.length - 1] === f} onPress={() => setFiles((x) => { const i = x.indexOf(f); if (i < 0 || i >= x.length - 1) return x; const n = [...x]; [n[i + 1], n[i]] = [n[i]!, n[i + 1]!]; return n; })} />
+            <Button title={tr("wp6.216")} variant="secondary" disabled={files[0] === f} onPress={() => setFiles((x) => { const i = x.indexOf(f); if (i < 1) return x; const n = [...x]; [n[i - 1], n[i]] = [n[i]!, n[i - 1]!]; return n; })} />
+            <Button title={tr("wp6.215")} variant="secondary" disabled={files[files.length - 1] === f} onPress={() => setFiles((x) => { const i = x.indexOf(f); if (i < 0 || i >= x.length - 1) return x; const n = [...x]; [n[i + 1], n[i]] = [n[i]!, n[i + 1]!]; return n; })} />
             <RotateButtons page={f} onRotated={async (d) => { try { const r = await rotatePage(f, d); setFiles((x) => x.map((y) => (y.key === f.key ? r : y))); } catch { /* تعذّر التدوير */ } }} />
-            <Button title="إزالة" variant="secondary" onPress={() => setFiles((x) => x.filter((y) => y.key !== f.key))} />
+            <Button title={tr("wp6.214")} variant="secondary" onPress={() => setFiles((x) => x.filter((y) => y.key !== f.key))} />
           </StaffActions>
         </FormBox>
       ))}
-      {files.length ? <Button title={`رفع ${ltr(files.length)} ملف`} disabled={busy} onPress={() => void run(async () => {
+      {files.length ? <Button title={tr("wp6.213", { p1: ltr(files.length) })} disabled={busy} onPress={() => void run(async () => {
         const r = await rpc<{ files: { path: string }[] }>("gt_work_attach", { _id: w.id, _files: files.map((x) => ({ name: x.name, mime: x.mime, size: x.size, title: titles[x.key] ?? "" })) });
         let failed = 0;
         for (const [i, f] of r.files.entries()) { try { await uploadStored(f.path, files[i]!.uri, files[i]!.mime); } catch { failed += 1; } }
-        if (failed) throw new Error(`تعذر رفع ${failed} ملف؛ أعد المحاولة`);
+        if (failed) throw new Error(tr("wp6.212", { failed }));
         setFiles([]); setTitles({});
-      }, "أُضيفت الشواهد", after)} /> : null}
-      <Note>الملفات خاصة وتُفتح برابط مؤقت لمن يملك الصلاحية.</Note>
+      }, tr("wp6.211"), after)} /> : null}
+      <Note>{tr("wp6.210")}</Note>
     </FormBox>
   );
 };
@@ -383,28 +385,28 @@ export const StudentFile: React.FC<{ school: string; id: string; onBack: () => v
   const d = f.data;
   useBack(onBack, []);
   return (
-    <SSubPage title={d ? `ملف ${d.student.name}` : "ملف الطالب"} subtitle={d ? joinList([d.student.stage, d.student.grade, d.student.section]) : ""} onBack={onBack} refreshing={f.loading} onRefresh={f.reload}>
-      {f.error ? <Note tone="danger">هذا الملف غير متاح لحسابك.</Note> : !d ? null : (
+    <SSubPage title={d ? tr("wp6.209", { name: d.student.name }) : tr("wp6.208")} subtitle={d ? joinList([d.student.stage, d.student.grade, d.student.section]) : ""} onBack={onBack} refreshing={f.loading} onRefresh={f.reload}>
+      {f.error ? <Note tone="danger">{tr("wp6.207")}</Note> : !d ? null : (
         <>
-          <Note>{`${CARE_LABEL[d.student.care] ?? d.student.care}${d.student.domains.length ? ` · ${d.student.domains.map((x) => GT_DOMAINS[x]).join("، ")}` : ""}`}</Note>
-          <Sub>الترشيحات وقراراتها</Sub>
-          {d.nominations.length ? d.nominations.map((n) => <Note key={n.id}>{`${ltr(`TAL-${String(n.no).padStart(4, "0")}`)} · ${GT_STATUS[n.status] ?? n.status} · ${n.domains.map((x) => GT_DOMAINS[x]).join("، ")}${n.year ? ` · ${n.year}` : ""} · ${ltr(n.indicator_count)} شواهد${n.decision_reason ? ` — ${n.decision_reason}` : ""}`}</Note>) : <Note>لا توجد ترشيحات.</Note>}
-          <Sub>خطط الرعاية</Sub>
-          {d.plans.length ? d.plans.map((p) => <StaffRow key={p.id} icon={ClipboardList} tone="mint" title={p.title} onPress={() => openPlan(p.id)} lines={[PLAN_STATUS[p.status] ?? p.status, `أهداف تحققت ${ltr(`${p.achieved}/${p.goals}`)} · أنشطة ${ltr(`${p.acts_done}/${p.activities}`)}`, p.last ? `آخر متابعة ${ltr(p.last)}` : null]} />) : <Note>لا توجد خطط.</Note>}
-          <Sub>نتائج المقاييس الخارجية</Sub>
-          {d.measures === null ? <Note>مقيّدة بمنسق الموهوبين.</Note> : (
+          <Note>{`${CARE_LABEL[d.student.care] ?? d.student.care}${d.student.domains.length ? ` · ${d.student.domains.map((x) => GT_DOMAINS[x]).join(tr("wp6.019"))}` : ""}`}</Note>
+          <Sub>{tr("wp6.206")}</Sub>
+          {d.nominations.length ? d.nominations.map((n) => <Note key={n.id}>{tr("wp6.205", { p1: ltr(`TAL-${String(n.no).padStart(4, "0")}`), p2: GT_STATUS[n.status] ?? n.status, p3: n.domains.map((x) => GT_DOMAINS[x]).join(tr("wp6.019")), p4: n.year ? ` · ${n.year}` : "", p5: ltr(n.indicator_count), p6: n.decision_reason ? ` — ${n.decision_reason}` : "" })}</Note>) : <Note>{tr("wp6.204")}</Note>}
+          <Sub>{tr("wp6.179")}</Sub>
+          {d.plans.length ? d.plans.map((p) => <StaffRow key={p.id} icon={ClipboardList} tone="mint" title={p.title} onPress={() => openPlan(p.id)} lines={[PLAN_STATUS[p.status] ?? p.status, tr("wp6.203", { p1: ltr(`${p.achieved}/${p.goals}`), p2: ltr(`${p.acts_done}/${p.activities}`) }), p.last ? tr("wp6.150", { p1: ltr(p.last) }) : null]} />) : <Note>{tr("wp6.202")}</Note>}
+          <Sub>{tr("wp6.201")}</Sub>
+          {d.measures === null ? <Note>{tr("wp6.200")}</Note> : (
             <>
-              {d.measures.length ? d.measures.map((x) => <Note key={x.id}>{`${x.name} — ${x.result} · ${x.issuer} · ${ltr(x.taken_on)} · ${x.verified ? "متحقَّق من المستند" : "غير متحقَّق"}`}</Note>) : <Note>لا توجد نتيجة مسجلة، وهذا لا يمنع الترشيح أو الرعاية.</Note>}
-              {d.coord ? (!add ? <Button title="تسجيل نتيجة مقياس" variant="secondary" onPress={() => setAdd(true)} /> : (
-                <FormBox title="نتيجة مقياس">
-                  <Fld label="اسم المقياس" value={m.name} onChange={(v) => setM({ ...m, name: v })} />
-                  <Fld label="الجهة المصدرة" value={m.issuer} onChange={(v) => setM({ ...m, issuer: v })} />
-                  <DateField label="تاريخ المقياس" value={m.taken_on} max={schoolDay()} onChange={(v) => setM({ ...m, taken_on: v })} />
-                  <Fld label="النتيجة كما وردت" value={m.result} onChange={(v) => setM({ ...m, result: v })} />
-                  <Toggle label="اطلعتُ على المستند الأصلي" value={m.verified} onChange={(v) => setM({ ...m, verified: v })} />
+              {d.measures.length ? d.measures.map((x) => <Note key={x.id}>{`${x.name} — ${x.result} · ${x.issuer} · ${ltr(x.taken_on)} · ${x.verified ? tr("wp6.199") : tr("wp6.024")}`}</Note>) : <Note>{tr("wp6.198")}</Note>}
+              {d.coord ? (!add ? <Button title={tr("wp6.197")} variant="secondary" onPress={() => setAdd(true)} /> : (
+                <FormBox title={tr("wp6.196")}>
+                  <Fld label={tr("wp6.195")} value={m.name} onChange={(v) => setM({ ...m, name: v })} />
+                  <Fld label={tr("wp6.194")} value={m.issuer} onChange={(v) => setM({ ...m, issuer: v })} />
+                  <DateField label={tr("wp6.193")} value={m.taken_on} max={schoolDay()} onChange={(v) => setM({ ...m, taken_on: v })} />
+                  <Fld label={tr("wp6.192")} value={m.result} onChange={(v) => setM({ ...m, result: v })} />
+                  <Toggle label={tr("wp6.191")} value={m.verified} onChange={(v) => setM({ ...m, verified: v })} />
                   <StaffActions>
-                    <Button title="حفظ" disabled={busy || !m.name.trim() || !m.result.trim()} onPress={() => void run(async () => { await rpc("gt_measure_save", { _school: school, _student: id, _p: m }); setAdd(false); }, "حُفظت نتيجة المقياس", f.reload)} />
-                    <Button title="إلغاء" variant="secondary" onPress={() => setAdd(false)} />
+                    <Button title={tr("wp6.190")} disabled={busy || !m.name.trim() || !m.result.trim()} onPress={() => void run(async () => { await rpc("gt_measure_save", { _school: school, _student: id, _p: m }); setAdd(false); }, tr("wp6.189"), f.reload)} />
+                    <Button title={tr("wp6.188")} variant="secondary" onPress={() => setAdd(false)} />
                   </StaffActions>
                 </FormBox>
               )) : null}
@@ -427,57 +429,57 @@ export const FamilyGifted: React.FC<{ studentId: string }> = ({ studentId }) => 
   const { busy, run, node } = useRunner(); const ask = useStaffAsk();
   const [kind, setKind] = useState("note"); const [body, setBody] = useState(""); const [url, setUrl] = useState(""); const [tried, setTried] = useState(false);
   const d = f.data;
-  if (f.error) return <Note tone="danger">تعذر تحميل ملف الرعاية.</Note>;
+  if (f.error) return <Note tone="danger">{tr("wp6.187")}</Note>;
   if (!d) return null;
   const guardian = d.viewer === "guardian";
   const issues = familyNoteIssues(kind, body, url);
   const decide = async (pid: string, dec: "granted" | "refused" | "ack") => {
-    if (dec !== "ack" && !(await ask.confirm(dec === "granted" ? "تأكيد الموافقة على مشاركة ابنكم في هذا البرنامج؟" : "تأكيد عدم الموافقة؟ لن يُسجَّل ابنكم في البرنامج."))) return;
-    await run(() => rpc("gt_consent", { _program: pid, _student: studentId, _decision: dec }), dec === "ack" ? "سُجّل اطلاعكم (الاطلاع ليس موافقة)" : "سُجّل قراركم", f.reload);
+    if (dec !== "ack" && !(await ask.confirm(dec === "granted" ? tr("wp6.186") : tr("wp6.185")))) return;
+    await run(() => rpc("gt_consent", { _program: pid, _student: studentId, _decision: dec }), dec === "ack" ? tr("wp6.184") : tr("wp6.183"), f.reload);
   };
   const empty = !d.domains.length && !d.plans.length && !d.programs.length && !d.works.length;
   return (
     <>
-      <Note>الرعاية المدرسية لا تعني تأهيلًا رسميًا أو نتيجة مقياس خارجي.</Note>
-      {empty && !d.notes.length ? <Note>لا توجد رعاية موهبة مسجلة. يظهر هنا ما تقرّه المدرسة من مجالات وخطط وبرامج وإنجازات موثقة.</Note> : null}
-      {d.domains.length ? <Note>{`مجالات أقرّتها المدرسة: ${d.domains.map((x) => GT_DOMAINS[x] ?? x).join("، ")}`}</Note> : null}
-      <Sub>خطط الرعاية</Sub>
+      <Note>{tr("wp6.182")}</Note>
+      {empty && !d.notes.length ? <Note>{tr("wp6.181")}</Note> : null}
+      {d.domains.length ? <Note>{tr("wp6.180", { p1: d.domains.map((x) => GT_DOMAINS[x] ?? x).join(tr("wp6.019")) })}</Note> : null}
+      <Sub>{tr("wp6.179")}</Sub>
       {d.plans.length ? d.plans.map((p) => (
         <FormBox key={p.id} title={p.title}>
-          <Note>{`${PLAN_STATUS[p.status] ?? p.status} · ${ltr(p.start_date ?? "—")} ← ${ltr(p.end_date ?? "—")}`}</Note>
-          {p.goals.map((g, i) => <Note key={i}>{`${i + 1}. ${g.text} · ${GOAL_STATUS[g.status] ?? g.status}${g.due ? ` · موعد ${ltr(g.due)}` : ""}`}</Note>)}
+          <Note>{`${PLAN_STATUS[p.status] ?? p.status} · ${ltr(p.start_date ?? "—")} ${flowArrow()} ${ltr(p.end_date ?? "—")}`}</Note>
+          {p.goals.map((g, i) => <Note key={i}>{`${i + 1}. ${g.text} · ${GOAL_STATUS[g.status] ?? g.status}${g.due ? ` · ${tr("wp6.178", { p1: ltr(g.due) })}` : ""}`}</Note>)}
           {p.activities.length ? <Note>{p.activities.map((a) => `${ACT_TYPES[a.type] ?? ""}: ${a.title}${a.done ? " ✓" : ""}`).join("\n")}</Note> : null}
-          <Note>إنجاز الأنشطة لا يعني تحقق الأهداف.</Note>
-          {p.close_result ? <Note>{`نتيجة الخطة: ${p.close_result}`}</Note> : null}
+          <Note>{tr("wp6.177")}</Note>
+          {p.close_result ? <Note>{tr("wp6.176", { close_result: p.close_result })}</Note> : null}
         </FormBox>
-      )) : <Note>لا توجد خطة معتمدة بعد.</Note>}
-      <Sub>البرامج والفرص</Sub>
+      )) : <Note>{tr("wp6.175")}</Note>}
+      <Sub>{tr("wp6.174")}</Sub>
       {d.programs.length ? d.programs.map((p) => (
         <FormBox key={p.id} title={`${p.title}${p.kind === "external" && p.organizer ? ` · ${p.organizer}` : ""}`}>
-          <Note>{`${PROG_STATUS[p.status] ?? p.status} · يبدأ ${ltr(p.starts_on)}${p.apply_by ? ` · آخر موعد ${ltr(p.apply_by)}` : ""}`}</Note>
-          <Note>{`التسجيل: ${FL("reg", p.reg)} · الحضور: ${FL("att", p.att)} · الإتمام: ${FL("done", p.done)}${p.needs_consent ? ` · موافقة ولي الأمر: ${FL("consent", p.consent)}` : ""}`}</Note>
-          {p.kind === "external" && p.source_url ? <><Button title="رابط الجهة" variant="secondary" onPress={() => openLink(p.source_url!)} /><Note>{`${p.verified_on ? `آخر تحقق من المدرسة ${ltr(p.verified_on)} · ` : ""}لا تسجّل المنصة لدى الجهة الخارجية.`}</Note></> : null}
+          <Note>{tr("wp6.173", { p1: PROG_STATUS[p.status] ?? p.status, p2: ltr(p.starts_on), p3: p.apply_by ? ` · ${tr("wp6.351", { p1: ltr(p.apply_by) })}` : "" })}</Note>
+          <Note>{tr("wp6.172", { p1: FL("reg", p.reg), p2: FL("att", p.att), p3: FL("done", p.done), p4: p.needs_consent ? ` · ${tr("wp6.350", { p1: FL("consent", p.consent) })}` : "" })}</Note>
+          {p.kind === "external" && p.source_url ? <><Button title={tr("wp6.171")} variant="secondary" onPress={() => openLink(p.source_url!)} /><Note>{tr("wp6.170", { p1: p.verified_on ? `${tr("wp6.349", { p1: ltr(p.verified_on) })} · ` : "" })}</Note></> : null}
           {guardian ? (
             <StaffActions>
-              {consentOpen(p) ? <><Button title="أوافق" disabled={busy} onPress={() => void decide(p.id, "granted")} /><Button title="لا أوافق" variant="secondary" disabled={busy} onPress={() => void decide(p.id, "refused")} /></> : null}
-              {p.status === "open" ? (p.ack_at ? <Note>{`اطّلعتم في ${ltr(p.ack_at.slice(0, 10))}`}</Note> : <Button title="تم الاطلاع" variant="secondary" disabled={busy} onPress={() => void decide(p.id, "ack")} />) : null}
+              {consentOpen(p) ? <><Button title={tr("wp6.169")} disabled={busy} onPress={() => void decide(p.id, "granted")} /><Button title={tr("wp6.168")} variant="secondary" disabled={busy} onPress={() => void decide(p.id, "refused")} /></> : null}
+              {p.status === "open" ? (p.ack_at ? <Note>{tr("wp6.167", { p1: ltr(p.ack_at.slice(0, 10)) })}</Note> : <Button title={tr("wp6.166")} variant="secondary" disabled={busy} onPress={() => void decide(p.id, "ack")} />) : null}
             </StaffActions>
           ) : null}
         </FormBox>
-      )) : <Note>لا توجد برامج.</Note>}
-      <Sub>المشاركات والإنجازات الموثقة</Sub>
-      {d.works.length ? d.works.map((w) => <Note key={w.id}>{`${w.title} · ${WORK_KIND[w.kind] ?? w.kind}${w.event_name ? ` · ${w.event_name}` : ""}${w.event_date ? ` · ${ltr(w.event_date)}` : ""}${w.level ? ` · ${WORK_LEVEL[w.level] ?? w.level}` : ""}${w.result ? ` · ${w.result}` : ""}`}</Note>) : <Note>لا توجد أعمال متحقق منها بعد.</Note>}
+      )) : <Note>{tr("wp6.165")}</Note>}
+      <Sub>{tr("wp6.164")}</Sub>
+      {d.works.length ? d.works.map((w) => <Note key={w.id}>{`${w.title} · ${WORK_KIND[w.kind] ?? w.kind}${w.event_name ? ` · ${w.event_name}` : ""}${w.event_date ? ` · ${ltr(w.event_date)}` : ""}${w.level ? ` · ${WORK_LEVEL[w.level] ?? w.level}` : ""}${w.result ? ` · ${w.result}` : ""}`}</Note>) : <Note>{tr("wp6.163")}</Note>}
       {d.can_send ? (
-        <FormBox title="إرسال ملاحظة أو شاهد للمدرسة">
-          <Pick label="النوع" value={kind} options={{ note: "ملاحظة", evidence: "شاهد برابط" }} onChange={setKind} />
-          <Fld label="الوصف (10 إلى 2000 حرف)" value={body} onChange={setBody} multi />
-          {kind === "evidence" || url ? <Fld label="الرابط (https)" value={url} onChange={setUrl} ltr /> : null}
+        <FormBox title={tr("wp6.162")}>
+          <Pick label={tr("wp6.161")} value={kind} options={{ note: tr("wp6.153"), evidence: tr("wp6.160") }} onChange={setKind} />
+          <Fld label={tr("wp6.159")} value={body} onChange={setBody} multi />
+          {kind === "evidence" || url ? <Fld label={tr("wp6.158")} value={url} onChange={setUrl} ltr /> : null}
           {tried && issues.length ? <Note tone="danger">{issues.join("\n")}</Note> : null}
-          <Button title="إرسال للمدرسة" disabled={busy} onPress={() => { setTried(true); if (issues.length) return; void run(() => rpc("gt_family_note", { _student: studentId, _kind: kind, _body: body, _url: url }), "أُرسلت للمدرسة وهي بانتظار المراجعة", () => { setBody(""); setUrl(""); setTried(false); f.reload(); }); }} />
-          <Note>تُراجع الملاحظة من المدرسة قبل أن تؤثر على أي سجل.</Note>
+          <Button title={tr("wp6.157")} disabled={busy} onPress={() => { setTried(true); if (issues.length) return; void run(() => rpc("gt_family_note", { _student: studentId, _kind: kind, _body: body, _url: url }), tr("wp6.156"), () => { setBody(""); setUrl(""); setTried(false); f.reload(); }); }} />
+          <Note>{tr("wp6.155")}</Note>
         </FormBox>
       ) : null}
-      {d.notes.map((n) => <Note key={n.id}>{`${n.kind === "evidence" ? "شاهد" : "ملاحظة"} · ${NOTE_STATUS[n.status] ?? n.status}: ${n.body}${n.review_note ? ` — ${n.review_note}` : ""}`}</Note>)}
+      {d.notes.map((n) => <Note key={n.id}>{`${n.kind === "evidence" ? tr("wp6.154") : tr("wp6.153")} · ${NOTE_STATUS[n.status] ?? n.status}: ${n.body}${n.review_note ? ` — ${n.review_note}` : ""}`}</Note>)}
       {node}{ask.node}
     </>
   );

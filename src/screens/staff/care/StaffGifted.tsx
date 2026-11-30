@@ -1,3 +1,5 @@
+import { tr, flowArrow } from "./model/edu";
+import { lz } from "./model/edu";
 /**
  * رعاية الموهوبين.
  * مصدر الويب: src/routes/_authenticated/app/gifted-care.tsx + components/gifted/{hub,board,nominations,students,plans,programs,works,reports,model}.tsx
@@ -8,7 +10,7 @@
 import React, { useEffect, useState } from "react";
 import { BackHandler } from "react-native";
 import { Award, BarChart3, ClipboardList, Send, Sparkles, Users } from "../../../lib/icons";
-import { SPillTabs, SSearch, SSubPage } from "../../../components/student/SKit";
+import { SSearch, SSubPage } from "../../../components/student/SKit";
 import { Notice } from "../../../components/ui";
 import { StaffActions, StaffBtn as Button, StaffList, StaffRow, useRunner, useStaffAsk, type StaffTone } from "../../../components/staff/StaffKit";
 import { useAuth } from "../../../hooks/useAuth";
@@ -23,20 +25,20 @@ import { FamilyGifted, FollowupForm, NomEvidenceForm, NominationWizard, Particip
 import { LegacyTalent } from "./LegacyTalent";
 import { GiftedFamilyInbox } from "./GiftedFamilyInbox";
 import { calendarItems } from "./model/gifted";
-import { FormBox, Kpi, KpiGrid, Note, Pick, Sub, VIEW_ONLY, fmtDay, ltr, openLink, useCareExport } from "./careKit";
+import { CareTabs, FormBox, Kpi, KpiGrid, Note, Pick, Sub, viewOnly, fmtDay, ltr, openLink, useCareExport } from "./careKit";
 
 type Tab = "board" | "nominations" | "students" | "plans" | "programs" | "works" | "reports";
-const TAB_DEFS: { key: Tab; label: string; coordOnly: boolean }[] = [
-  { key: "board", label: "لوحة", coordOnly: true }, { key: "nominations", label: "ترشيح", coordOnly: false }, { key: "students", label: "الطلبة", coordOnly: true },
-  { key: "plans", label: "الخطط", coordOnly: true }, { key: "programs", label: "البرامج", coordOnly: true }, { key: "works", label: "الأعمال", coordOnly: true }, { key: "reports", label: "التقارير", coordOnly: true },
-];
+const TAB_DEFS: { key: Tab; label: string; coordOnly: boolean }[] = lz([
+  { key: "board", label: "wp6.149", coordOnly: true }, { key: "nominations", label: "wp6.148", coordOnly: false }, { key: "students", label: "wp6.147", coordOnly: true },
+  { key: "plans", label: "wp6.146", coordOnly: true }, { key: "programs", label: "wp6.145", coordOnly: true }, { key: "works", label: "wp6.144", coordOnly: true }, { key: "reports", label: "wp6.143", coordOnly: true },
+]);
 const NOM_TONE: Record<string, StaffTone> = { draft: "muted", sent: "blue", review: "violet", needs_info: "amber", approved: "mint", rejected: "danger" };
-const NOM_ACT: Record<string, { label: string; prompt?: string }> = {
-  review: { label: "بدء المراجعة" },
-  needs_info: { label: "طلب استكمال", prompt: "ما المطلوب استكماله من المرشِّح؟" },
-  approve: { label: "إقرار للرعاية المدرسية", prompt: "سبب الإقرار ومستنده (يُحفظ مع اسمك وتاريخ القرار)" },
-  reject: { label: "عدم الإقرار", prompt: "سبب عدم الإقرار (يظهر للمرشِّح)" },
-};
+const NOM_ACT: Record<string, { label: string; prompt?: string }> = lz({
+  review: { label: "wp6.142" },
+  needs_info: { label: "wp6.141", prompt: "wp6.140" },
+  approve: { label: "wp6.139", prompt: "wp6.138" },
+  reject: { label: "wp6.137", prompt: "wp6.136" },
+});
 type FormState = { k: "nom"; row?: Nomination; back: Tab } | { k: "plan"; row?: Plan; back: Tab } | { k: "prog"; row?: Program; back: Tab } | { k: "work"; row?: Work; back: Tab } | { k: "file"; id: string; back: Tab };
 type OnForm = (f: FormState) => void;
 const dom = (k: string) => GT_DOMAINS[k] ?? k;
@@ -67,14 +69,14 @@ export const StaffGifted: React.FC<{ onBack: () => void }> = ({ onBack }) => {
     return <StudentFile school={school} id={form.id} onBack={() => setForm(null)} openPlan={(pid) => { setForm(null); go("plans", pid); }} />;
   }
   return (
-    <SSubPage title="رعاية الموهوبين" subtitle={m?.coord ? "اكتشاف المواهب وترشيحها ورعايتها وتوثيق تقدمها" : "ترشيح الطلاب ومتابعة قرارات الترشيح"} onBack={sel ? () => setSel(null) : onBack} refreshing={me.loading} onRefresh={me.reload}>
-      {!school ? <Notice tone="info">اختر مدرسة أولاً</Notice> : me.error ? <StaffList loading={false} error rows={[]} emptyTitle="" onRetry={me.reload} render={() => null} /> : !m ? null : !m.coord && !m.viewer && !m.nominate ? (
-        <Notice tone="info">لا توجد صلاحية على رعاية الموهوبين. يرشّح المعلم طلابه، ويراجع المنسق المخوّل من مدير النظام.</Notice>
+    <SSubPage title={tr("wp6.135")} subtitle={m?.coord ? tr("wp6.134") : tr("wp6.133")} onBack={sel ? () => setSel(null) : onBack} refreshing={me.loading} onRefresh={me.reload}>
+      {!school ? <Notice tone="info">{tr("wp6.132")}</Notice> : me.error ? <StaffList loading={false} error rows={[]} emptyTitle="" onRetry={me.reload} render={() => null} /> : !m ? null : !m.coord && !m.viewer && !m.nominate ? (
+        <Notice tone="info">{tr("wp6.131")}</Notice>
       ) : (
         <>
-          <Note>الترشيح المدرسي منفصل عن نتائج المقاييس الرسمية والتأهيل للبرامج الخارجية.</Note>
-          {!m.coord ? <Note>{m.viewer ? `${VIEW_ONLY}: الاطلاع دون قرارات أو تعديل.` : "يمكنك ترشيح طلابك ومتابعة قرارات الترشيح."}</Note> : null}
-          {tabs.length > 1 && !sel ? <SPillTabs label="أقسام رعاية الموهوبين" value={cur ?? tabs[0]!.key} onChange={(k) => go(k)} items={tabs.map((t) => ({ key: t.key, label: t.label }))} /> : null}
+          <Note>{tr("wp6.130")}</Note>
+          {!m.coord ? <Note>{m.viewer ? tr("wp6.129", { p1: viewOnly() }) : tr("wp6.128")}</Note> : null}
+          {tabs.length > 1 && !sel ? <CareTabs label={tr("wp6.127")} value={cur ?? tabs[0]!.key} onChange={(k) => go(k)} items={tabs.map((t) => ({ key: t.key, label: t.label }))} /> : null}
           {cur === "board" ? <Board school={school} go={go} /> : null}
           {cur === "nominations" ? <Nominations onForm={onForm} school={school} me={m} openId={sel?.tab === "nominations" ? sel.id : undefined} onSel={(id) => (id ? go("nominations", id) : setSel(null))} /> : null}
           {cur === "students" ? <><Students school={school} onForm={onForm} /><LegacyTalent school={school} /></> : null}
@@ -102,16 +104,16 @@ const Board: React.FC<{ school: string; go: (t: Tab, id?: string) => void }> = (
       {d.loading ? null : d.error ? <StaffList loading={false} error rows={[]} emptyTitle="" onRetry={d.reload} render={() => null} /> : x && s ? (
         <>
           <KpiGrid>
-            <Kpi icon={Send} label="ترشيحات تنتظر المراجعة" value={waiting.length} tone="amber" onPress={() => go("nominations")} />
-            <Kpi icon={ClipboardList} label="طلبة في خطط جارية" value={s.inPlan} tone="mint" onPress={() => go("plans")} />
-            <Kpi icon={Sparkles} label="متابعات مستحقة (14 يومًا)" value={s.dueFollow} tone="danger" onPress={() => go("plans")} />
-            <Kpi icon={BarChart3} label="فرص قريبة (14 يومًا)" value={s.near} tone="blue" onPress={() => go("programs")} />
-            <Kpi icon={Users} label="مشاركات موثقة" value={s.participations} tone="violet" onPress={() => go("works")} />
-            <Kpi icon={Award} label="إنجازات موثقة" value={s.achievements} tone="mint" onPress={() => go("works")} />
+            <Kpi icon={Send} label={tr("wp6.126")} value={waiting.length} tone="amber" onPress={() => go("nominations")} />
+            <Kpi icon={ClipboardList} label={tr("wp6.125")} value={s.inPlan} tone="mint" onPress={() => go("plans")} />
+            <Kpi icon={Sparkles} label={tr("wp6.124")} value={s.dueFollow} tone="danger" onPress={() => go("plans")} />
+            <Kpi icon={BarChart3} label={tr("wp6.123")} value={s.near} tone="blue" onPress={() => go("programs")} />
+            <Kpi icon={Users} label={tr("wp6.122")} value={s.participations} tone="violet" onPress={() => go("works")} />
+            <Kpi icon={Award} label={tr("wp6.121")} value={s.achievements} tone="mint" onPress={() => go("works")} />
           </KpiGrid>
-          {waiting.length ? <Sub>تنتظر المراجعة</Sub> : null}
+          {waiting.length ? <Sub>{tr("wp6.120")}</Sub> : null}
           {waiting.slice(0, 6).map((r) => <StaffRow key={r.id} icon={Send} tone="amber" title={r.student} lines={[r.grade]} chips={[{ label: GT_STATUS[r.status] ?? r.status, tone: "amber" }]} onPress={() => go("nominations", r.id)} />)}
-          {!x.noms.length && !x.plans.length && !x.progs.length && !x.works.length ? <Note>ابدأ من هنا: يرشّح المعلم طالبًا من «الترشيحات»، ثم يراجع المنسق الترشيح ويُقرّه، ثم تُنشأ خطة رعاية وتُسجّل البرامج والإنجازات.</Note> : null}
+          {!x.noms.length && !x.plans.length && !x.progs.length && !x.works.length ? <Note>{tr("wp6.119")}</Note> : null}
         </>
       ) : null}
     </>
@@ -128,23 +130,23 @@ const Nominations: React.FC<{ onForm: OnForm; school: string; me: GtMe; openId: 
   const act = async (n: Nomination, a: string) => {
     const d = NOM_ACT[a]!; let reason: string | null = null;
     if (d.prompt) { reason = await ask.askText({ title: d.prompt, required: true }); if (!reason?.trim()) return; }
-    await run(() => rpc("gt_nom_act", { _id: n.id, _rev: n.rev, _action: a, _reason: reason }), "حُفظ القرار", list.reload);
+    await run(() => rpc("gt_nom_act", { _id: n.id, _rev: n.rev, _action: a, _reason: reason }), tr("wp6.118"), list.reload);
   };
   if (r) {
     return (
       <>
-        <Button title="رجوع للقائمة" variant="secondary" onPress={() => onSel()} />
-        <StaffRow icon={Send} tone={NOM_TONE[r.status] ?? "muted"} title={r.student} lines={[[r.stage, r.grade, r.section && `شعبة ${r.section}`].filter(Boolean).join(" · "), r.csmart ? `C-Smart ${ltr(r.csmart)}` : null, `رقم الترشيح ${ltr(r.no)}${r.year ? ` · ${r.year}` : ""}`]} chips={[{ label: GT_STATUS[r.status] ?? r.status, tone: NOM_TONE[r.status] ?? "muted" }]} />
-        <FormBox title="بيانات الترشيح">
-          <Note>{`المجالات: ${r.domains.map(dom).join("، ") || "—"}`}</Note>
-          <Note>{`مصدر الترشيح: ${GT_SOURCES[r.source] ?? r.source}${r.nominator ? ` · المرشِّح ${r.nominator}` : ""}`}</Note>
-          {r.request_note ? <Note>{`المطلوب استكماله: ${r.request_note}`}</Note> : null}
-          {r.decision_reason ? <Note>{`سبب القرار: ${r.decision_reason}${r.decider ? ` · ${r.decider}` : ""}${r.decided_at ? ` · ${fmtDay(r.decided_at)}` : ""}`}</Note> : null}
+        <Button title={tr("wp6.040")} variant="secondary" onPress={() => onSel()} />
+        <StaffRow icon={Send} tone={NOM_TONE[r.status] ?? "muted"} title={r.student} lines={[[r.stage, r.grade, r.section && tr("wp6.099", { section: r.section })].filter(Boolean).join(" · "), r.csmart ? `C-Smart ${ltr(r.csmart)}` : null, tr("wp6.117", { p1: ltr(r.no), p2: r.year ? ` · ${r.year}` : "" })]} chips={[{ label: GT_STATUS[r.status] ?? r.status, tone: NOM_TONE[r.status] ?? "muted" }]} />
+        <FormBox title={tr("wp6.116")}>
+          <Note>{tr("wp6.115", { p1: r.domains.map(dom).join(tr("wp6.019")) || "—" })}</Note>
+          <Note>{tr("wp6.114", { p1: GT_SOURCES[r.source] ?? r.source, p2: r.nominator ? ` · ${tr("wp6.152", { nominator: r.nominator })}` : "" })}</Note>
+          {r.request_note ? <Note>{tr("wp6.113", { request_note: r.request_note })}</Note> : null}
+          {r.decision_reason ? <Note>{tr("wp6.112", { decision_reason: r.decision_reason, p2: r.decider ? ` · ${r.decider}` : "", p3: r.decided_at ? ` · ${fmtDay(r.decided_at)}` : "" })}</Note> : null}
         </FormBox>
-        <Sub>الشواهد والمؤشرات</Sub>
-        {r.indicators.length ? r.indicators.map((i, k) => <Note key={k}>{`${dom(i.domain)} · ${ltr(i.date)} — ${i.note}${i.added ? " (أضافه المنسق)" : ""}`}</Note>) : <Note>لا توجد مؤشرات.</Note>}
+        <Sub>{tr("wp6.111")}</Sub>
+        {r.indicators.length ? r.indicators.map((i, k) => <Note key={k}>{`${dom(i.domain)} · ${ltr(i.date)} — ${i.note}${i.added ? tr("wp6.110") : ""}`}</Note>) : <Note>{tr("wp6.109")}</Note>}
         {me.coord ? <StaffActions>{nomActions(r.status).map((a) => <Button key={a} title={NOM_ACT[a]!.label} variant={a === "approve" ? "primary" : "secondary"} disabled={busy} onPress={() => void act(r, a)} />)}</StaffActions> : null}
-        {r.mine && ["draft", "needs_info"].includes(r.status) ? <Button title="استكمال وإرسال" onPress={() => onForm({ k: "nom", row: r, back: "nominations" })} /> : null}
+        {r.mine && ["draft", "needs_info"].includes(r.status) ? <Button title={tr("wp6.108")} onPress={() => onForm({ k: "nom", row: r, back: "nominations" })} /> : null}
         {(me.coord || r.mine) && r.status !== "rejected" && r.status !== "draft" ? <NomEvidenceForm nom={r} busy={busy} run={run} after={list.reload} /> : null}
         {node}{ask.node}
       </>
@@ -152,11 +154,11 @@ const Nominations: React.FC<{ onForm: OnForm; school: string; me: GtMe; openId: 
   }
   return (
     <>
-      {me.coord || me.nominate ? <Button title="ترشيح طالب" onPress={() => onForm({ k: "nom", back: "nominations" })} /> : null}
-      <Pick label="الحالة" value={st} options={GT_STATUS} empty="كل الحالات" onChange={setSt} />
-      <SSearch value={q} onChange={setQ} placeholder="اسم الطالب أو C-Smart" label="بحث في الترشيحات" />
-      <StaffList loading={list.loading} error={list.error} rows={rows} emptyTitle="لا توجد ترشيحات" onRetry={list.reload} render={(n) => (
-        <StaffRow key={n.id} icon={Send} tone={NOM_TONE[n.status] ?? "muted"} title={n.student} onPress={() => onSel(n.id)} lines={[[n.grade, n.section && `شعبة ${n.section}`].filter(Boolean).join(" · "), n.domains.map(dom).join("، "), `${ltr(n.indicator_count)} مؤشر${n.mine ? " · ترشيحي" : ""}`]} chips={[{ label: GT_STATUS[n.status] ?? n.status, tone: NOM_TONE[n.status] ?? "muted" }]} />
+      {me.coord || me.nominate ? <Button title={tr("wp6.107")} onPress={() => onForm({ k: "nom", back: "nominations" })} /> : null}
+      <Pick label={tr("wp6.006")} value={st} options={GT_STATUS} empty={tr("wp6.074")} onChange={setSt} />
+      <SSearch value={q} onChange={setQ} placeholder={tr("wp6.102")} label={tr("wp6.106")} />
+      <StaffList loading={list.loading} error={list.error} rows={rows} emptyTitle={tr("wp6.105")} onRetry={list.reload} render={(n) => (
+        <StaffRow key={n.id} icon={Send} tone={NOM_TONE[n.status] ?? "muted"} title={n.student} onPress={() => onSel(n.id)} lines={[[n.grade, n.section && tr("wp6.099", { section: n.section })].filter(Boolean).join(" · "), n.domains.map(dom).join(tr("wp6.019")), tr("wp6.104", { p1: ltr(n.indicator_count), p2: n.mine ? tr("wp6.151") : "" })]} chips={[{ label: GT_STATUS[n.status] ?? n.status, tone: NOM_TONE[n.status] ?? "muted" }]} />
       )} />
     </>
   );
@@ -169,10 +171,10 @@ const Students: React.FC<{ school: string; onForm: OnForm }> = ({ school, onForm
   const rows = (d.data?.students ?? []).filter((s) => (!care || s.care === care) && (!q || s.name.includes(q) || (s.csmart ?? "").includes(q)));
   return (
     <>
-      <Pick label="حالة الرعاية" value={care} options={CARE_LABEL} empty="الكل" onChange={setCare} />
-      <SSearch value={q} onChange={setQ} placeholder="اسم الطالب أو C-Smart" label="بحث في سجل الطلبة" />
-      <StaffList loading={d.loading} error={d.error} rows={rows} emptyTitle="لا يوجد طلبة في الرعاية بعد" onRetry={d.reload} render={(s) => (
-        <StaffRow key={s.id} icon={Users} tone="violet" title={s.name} onPress={() => onForm({ k: "file", id: s.id, back: "students" })} lines={[[s.stage, s.grade, s.section && `شعبة ${s.section}`].filter(Boolean).join(" · "), s.domains.map(dom).join("، "), `المسؤول: ${ownerOf(d.data?.plans ?? [], s.id) ?? "—"}${s.last ? ` · آخر متابعة ${ltr(s.last)}` : ""}`]} chips={[{ label: CARE_LABEL[s.care] ?? s.care, tone: "mint" }]} />
+      <Pick label={tr("wp6.103")} value={care} options={CARE_LABEL} empty={tr("wp6.005")} onChange={setCare} />
+      <SSearch value={q} onChange={setQ} placeholder={tr("wp6.102")} label={tr("wp6.101")} />
+      <StaffList loading={d.loading} error={d.error} rows={rows} emptyTitle={tr("wp6.100")} onRetry={d.reload} render={(s) => (
+        <StaffRow key={s.id} icon={Users} tone="violet" title={s.name} onPress={() => onForm({ k: "file", id: s.id, back: "students" })} lines={[[s.stage, s.grade, s.section && tr("wp6.099", { section: s.section })].filter(Boolean).join(" · "), s.domains.map(dom).join(tr("wp6.019")), tr("wp6.098", { p1: ownerOf(d.data?.plans ?? [], s.id) ?? "—", p2: s.last ? ` · ${tr("wp6.150", { p1: ltr(s.last) })}` : "" })]} chips={[{ label: CARE_LABEL[s.care] ?? s.care, tone: "mint" }]} />
       )} />
     </>
   );
@@ -187,41 +189,41 @@ const Plans: React.FC<{ onForm: OnForm; school: string; me: GtMe; openId: string
   const rows = (list.data ?? []).filter((p) => !st || p.status === st); const p = (list.data ?? []).find((x) => x.id === openId);
   const act = async (pl: Plan, a: string) => {
     let note: string | null = null;
-    if (a === "close") { note = await ask.askText({ title: "نتيجة الخطة (ما الذي تحقق وما لم يتحقق؟)", required: true }); if (!note?.trim()) return; }
-    await run(() => rpc("gt_plan_act", { _id: pl.id, _rev: pl.rev, _action: a, _note: note }), "حُدّثت حالة الخطة", list.reload);
+    if (a === "close") { note = await ask.askText({ title: tr("wp6.097"), required: true }); if (!note?.trim()) return; }
+    await run(() => rpc("gt_plan_act", { _id: pl.id, _rev: pl.rev, _action: a, _note: note }), tr("wp6.096"), list.reload);
   };
   if (p) {
     return (
       <>
-        <Button title="رجوع للقائمة" variant="secondary" onPress={() => onSel()} />
-        <StaffRow icon={ClipboardList} tone={PLAN_TONE[p.status] ?? "muted"} title={p.title} lines={[`${p.kind === "group" ? "جماعية" : "فردية"} · ${dom(p.domain)}`, `المسؤول: ${p.owner_name ?? "—"}`, p.start_date ? `${ltr(p.start_date)} ← ${ltr(p.end_date ?? "—")}` : null]} chips={[{ label: PLAN_STATUS[p.status] ?? p.status, tone: PLAN_TONE[p.status] ?? "muted" }]} />
-        <FormBox title="الاحتياج والموارد">{([["الاحتياج", p.need], ["نقاط القوة", p.strengths], ["الموارد", p.resources], ["المخرجات", p.outputs], ["نتيجة الإغلاق", p.close_result]] as [string, string | null][]).filter(([, x]) => x).map(([k, x]) => <Note key={k}>{`${k}: ${x}`}</Note>)}</FormBox>
-        <Sub>الأهداف</Sub>
-        {p.goals.map((g, i) => <Note key={i}>{`${i + 1}. ${g.text}${g.criteria ? ` — المعيار: ${g.criteria}` : ""}${g.owner ? ` · ${g.owner}` : ""}${g.due ? ` · ${ltr(g.due)}` : ""}`}</Note>)}
-        <Sub>الأنشطة</Sub>
+        <Button title={tr("wp6.040")} variant="secondary" onPress={() => onSel()} />
+        <StaffRow icon={ClipboardList} tone={PLAN_TONE[p.status] ?? "muted"} title={p.title} lines={[`${p.kind === "group" ? tr("wp6.095") : tr("wp6.094")} · ${dom(p.domain)}`, tr("wp6.071", { p1: p.owner_name ?? "—" }), p.start_date ? `${ltr(p.start_date)} ${flowArrow()} ${ltr(p.end_date ?? "—")}` : null]} chips={[{ label: PLAN_STATUS[p.status] ?? p.status, tone: PLAN_TONE[p.status] ?? "muted" }]} />
+        <FormBox title={tr("wp6.093")}>{([[tr("wp6.092"), p.need], [tr("wp6.091"), p.strengths], [tr("wp6.090"), p.resources], [tr("wp6.036"), p.outputs], [tr("wp6.089"), p.close_result]] as [string, string | null][]).filter(([, x]) => x).map(([k, x]) => <Note key={k}>{`${k}: ${x}`}</Note>)}</FormBox>
+        <Sub>{tr("wp6.088")}</Sub>
+        {p.goals.map((g, i) => <Note key={i}>{`${i + 1}. ${g.text}${g.criteria ? ` — ${tr("wp6.087", { criteria: g.criteria })}` : ""}${g.owner ? ` · ${g.owner}` : ""}${g.due ? ` · ${ltr(g.due)}` : ""}`}</Note>)}
+        <Sub>{tr("wp6.086")}</Sub>
         {p.activities.map((a, i) => <Note key={i}>{`${ACT_TYPES[a.type] ?? a.type}: ${a.title}`}</Note>)}
-        <Sub>الطلبة والتقدم</Sub>
-        {p.students.map((s) => { const pr = planProgress(p, s); return <FormBox key={s.id} title={s.name}><Note>{`الأهداف المتحققة ${ltr(pr.goals)} · الأنشطة المنفذة ${ltr(pr.acts)}${s.last ? ` · آخر متابعة ${ltr(s.last)}` : ""}`}</Note>{p.goals.map((_, i) => { const gs = s.goal_status[String(i)]; return gs ? <Note key={i}>{`الهدف ${i + 1}: ${GOAL_STATUS[gs.status] ?? gs.status}${gs.evidence ? ` — ${gs.evidence}` : ""}`}</Note> : null; })}</FormBox>; })}
-        <Sub>المتابعات</Sub>
-        {p.followups.length ? [...p.followups].reverse().map((f) => <Note key={f.id}>{`${ltr(f.on_date)} · ${p.students.find((s) => s.id === f.student_id)?.name ?? ""} — ${f.feedback}${f.student_note ? ` (ملاحظة الطالب: ${f.student_note})` : ""}${f.by ? ` · ${f.by}` : ""}`}</Note>) : <Note>لا توجد متابعات بعد.</Note>}
+        <Sub>{tr("wp6.085")}</Sub>
+        {p.students.map((s) => { const pr = planProgress(p, s); return <FormBox key={s.id} title={s.name}><Note>{tr("wp6.084", { p1: ltr(pr.goals), p2: ltr(pr.acts), p3: s.last ? ` · ${tr("wp6.150", { p1: ltr(s.last) })}` : "" })}</Note>{p.goals.map((_, i) => { const gs = s.goal_status[String(i)]; return gs ? <Note key={i}>{tr("wp6.083", { p1: i + 1, p2: GOAL_STATUS[gs.status] ?? gs.status, p3: gs.evidence ? ` — ${gs.evidence}` : "" })}</Note> : null; })}</FormBox>; })}
+        <Sub>{tr("wp6.082")}</Sub>
+        {p.followups.length ? [...p.followups].reverse().map((f) => <Note key={f.id}>{`${ltr(f.on_date)} · ${p.students.find((s) => s.id === f.student_id)?.name ?? ""} — ${f.feedback}${f.student_note ? ` ${tr("wp6.081", { student_note: f.student_note })}` : ""}${f.by ? ` · ${f.by}` : ""}`}</Note>) : <Note>{tr("wp6.080")}</Note>}
         {me.coord ? (
           <StaffActions>
             {planActions(p.status).map((a) => <Button key={a.a} title={a.label} variant="secondary" disabled={busy} onPress={() => void act(p, a.a)} />)}
-            <Button title="نسخ كمسودة" variant="secondary" disabled={busy} onPress={() => void run(async () => { const id = await rpc<string>("gt_plan_copy", { _id: p.id }); onSel(id); }, "نُسخت كمسودة دون طلبة أو متابعات", list.reload)} />
+            <Button title={tr("wp6.079")} variant="secondary" disabled={busy} onPress={() => void run(async () => { const id = await rpc<string>("gt_plan_copy", { _id: p.id }); onSel(id); }, tr("wp6.078"), list.reload)} />
           </StaffActions>
         ) : null}
         {me.coord && ["running", "review"].includes(p.status) ? p.students.map((s) => <FollowupForm key={s.id} plan={p} student={s} busy={busy} run={run} after={list.reload} />) : null}
-        {me.coord ? <Button title="تعديل الخطة" variant="secondary" onPress={() => onForm({ k: "plan", row: p, back: "plans" })} /> : null}
+        {me.coord ? <Button title={tr("wp6.077")} variant="secondary" onPress={() => onForm({ k: "plan", row: p, back: "plans" })} /> : null}
         {node}{ask.node}
       </>
     );
   }
   return (
     <>
-      {me.coord ? <Button title="إنشاء خطة" onPress={() => onForm({ k: "plan", back: "plans" })} /> : null}
-      <Pick label="حالة الخطة" value={st} options={PLAN_STATUS} empty="كل الحالات" onChange={setSt} />
-      <StaffList loading={list.loading} error={list.error} rows={rows} emptyTitle="لا توجد خطط رعاية" onRetry={list.reload} render={(x) => (
-        <StaffRow key={x.id} icon={ClipboardList} tone={PLAN_TONE[x.status] ?? "muted"} title={x.title} onPress={() => onSel(x.id)} lines={[`${x.kind === "group" ? "جماعية" : "فردية"} · ${dom(x.domain)} · ${ltr(x.students.length)} طالب`, `المسؤول: ${x.owner_name ?? "—"}`]} chips={[{ label: PLAN_STATUS[x.status] ?? x.status, tone: PLAN_TONE[x.status] ?? "muted" }]} />
+      {me.coord ? <Button title={tr("wp6.076")} onPress={() => onForm({ k: "plan", back: "plans" })} /> : null}
+      <Pick label={tr("wp6.075")} value={st} options={PLAN_STATUS} empty={tr("wp6.074")} onChange={setSt} />
+      <StaffList loading={list.loading} error={list.error} rows={rows} emptyTitle={tr("wp6.073")} onRetry={list.reload} render={(x) => (
+        <StaffRow key={x.id} icon={ClipboardList} tone={PLAN_TONE[x.status] ?? "muted"} title={x.title} onPress={() => onSel(x.id)} lines={[tr("wp6.072", { p1: x.kind === "group" ? tr("wp6.095") : tr("wp6.094"), p2: dom(x.domain), p3: ltr(x.students.length) }), tr("wp6.071", { p1: x.owner_name ?? "—" })]} chips={[{ label: PLAN_STATUS[x.status] ?? x.status, tone: PLAN_TONE[x.status] ?? "muted" }]} />
       )} />
     </>
   );
@@ -234,30 +236,30 @@ const Programs: React.FC<{ onForm: OnForm; me: GtMe; school: string; openId: str
   const { busy, run, node } = useRunner(); const ask = useStaffAsk();
   const [target, setTarget] = useState(false); const [cal, setCal] = useState(false);
   const progAct = async (pr: Program, a: string) => {
-    if (a === "cancel" && !(await ask.confirm("إلغاء البرنامج؟", "يظهر للطلبة والأسر كملغى."))) return;
-    await run(() => rpc("gt_prog_act", { _id: pr.id, _rev: pr.rev, _action: a }), "حُدّثت حالة البرنامج", list.reload);
+    if (a === "cancel" && !(await ask.confirm(tr("wp6.070"), tr("wp6.069")))) return;
+    await run(() => rpc("gt_prog_act", { _id: pr.id, _rev: pr.rev, _action: a }), tr("wp6.068"), list.reload);
   };
   const partAct = async (pr: Program, s: Participant, field: string, value: string) => {
     let note: string | null = null;
-    if (field === "nom" && value === "declined") { note = await ask.askText({ title: "سبب عدم الإقرار", required: true }); if (!note?.trim()) return; }
-    await run(() => rpc("gt_part_act", { _program: pr.id, _student: s.student_id, _rev: s.rev, _field: field, _value: value, _note: note }), "حُفظ", list.reload);
+    if (field === "nom" && value === "declined") { note = await ask.askText({ title: tr("wp6.067"), required: true }); if (!note?.trim()) return; }
+    await run(() => rpc("gt_part_act", { _program: pr.id, _student: s.student_id, _rev: s.rev, _field: field, _value: value, _note: note }), tr("wp6.066"), list.reload);
   };
   const p = (list.data ?? []).find((x) => x.id === openId);
   if (p) {
     return (
       <>
-        <Button title="رجوع للقائمة" variant="secondary" onPress={() => onSel()} />
-        <StaffRow icon={Sparkles} tone="violet" title={p.title} lines={[`${p.kind === "school" ? "مدرسي" : "خارجي"} · ${dom(p.domain)}`, p.organizer, `${ltr(p.starts_on)}${p.ends_on ? ` ← ${ltr(p.ends_on)}` : ""}${p.apply_by ? ` · آخر موعد للتقديم ${ltr(p.apply_by)}` : ""}`]} chips={[{ label: PROG_STATUS[p.status] ?? p.status, tone: "violet" }]} />
-        <FormBox title="التفاصيل">{([["الفئة المستهدفة", p.audience], ["الوصف", p.description], ["المسؤول", p.owner_name], ["المقاعد", p.seats === null ? "" : String(p.seats)], ["موافقة ولي الأمر", p.needs_consent ? "مطلوبة" : "غير مطلوبة"], ["تاريخ التحقق من المصدر", p.verified_on ?? ""]] as [string, string | null][]).filter(([, x]) => x).map(([k, x]) => <Note key={k}>{`${k}: ${x}`}</Note>)}</FormBox>
-        {p.source_url ? <Button title="فتح مصدر البرنامج" variant="secondary" onPress={() => openLink(p.source_url!)} /> : null}
-        <Note>{`مُقرّون ${ltr(p.counts.approved)} · مسجلون ${ltr(p.counts.registered)} · حاضرون ${ltr(p.counts.attending)} · أتمّوا ${ltr(p.counts.completed)} · موافقات معلقة ${ltr(p.counts.consent_pending)}`}</Note>
+        <Button title={tr("wp6.040")} variant="secondary" onPress={() => onSel()} />
+        <StaffRow icon={Sparkles} tone="violet" title={p.title} lines={[`${p.kind === "school" ? tr("wp6.045") : tr("wp6.044")} · ${dom(p.domain)}`, p.organizer, `${ltr(p.starts_on)}${p.ends_on ? ` ${flowArrow()} ${ltr(p.ends_on)}` : ""}${p.apply_by ? ` · ${tr("wp6.065", { p1: ltr(p.apply_by) })}` : ""}`]} chips={[{ label: PROG_STATUS[p.status] ?? p.status, tone: "violet" }]} />
+        <FormBox title={tr("wp6.039")}>{([[tr("wp6.064"), p.audience], [tr("wp6.038"), p.description], [tr("wp6.007"), p.owner_name], [tr("wp6.063"), p.seats === null ? "" : String(p.seats)], [tr("wp6.062"), p.needs_consent ? tr("wp6.061") : tr("wp6.060")], [tr("wp6.059"), p.verified_on ?? ""]] as [string, string | null][]).filter(([, x]) => x).map(([k, x]) => <Note key={k}>{`${k}: ${x}`}</Note>)}</FormBox>
+        {p.source_url ? <Button title={tr("wp6.058")} variant="secondary" onPress={() => openLink(p.source_url!)} /> : null}
+        <Note>{tr("wp6.057", { p1: ltr(p.counts.approved), p2: ltr(p.counts.registered), p3: ltr(p.counts.attending), p4: ltr(p.counts.completed), p5: ltr(p.counts.consent_pending) })}</Note>
         {me.coord ? (
           <StaffActions>
-            {p.status === "open" ? <><Button title="تعديل" variant="secondary" onPress={() => onForm({ k: "prog", row: p, back: "programs" })} /><Button title="إضافة طلبة" variant="secondary" onPress={() => setTarget(!target)} /><Button title="إغلاق التسجيل" variant="secondary" disabled={busy} onPress={() => void progAct(p, "close")} /><Button title="إلغاء البرنامج" variant="secondary" disabled={busy} onPress={() => void progAct(p, "cancel")} /></> : null}
-            {p.status === "closed" ? <Button title="إعادة فتح" variant="secondary" disabled={busy} onPress={() => void progAct(p, "reopen")} /> : null}
+            {p.status === "open" ? <><Button title={tr("wp6.026")} variant="secondary" onPress={() => onForm({ k: "prog", row: p, back: "programs" })} /><Button title={tr("wp6.056")} variant="secondary" onPress={() => setTarget(!target)} /><Button title={tr("wp6.055")} variant="secondary" disabled={busy} onPress={() => void progAct(p, "close")} /><Button title={tr("wp6.054")} variant="secondary" disabled={busy} onPress={() => void progAct(p, "cancel")} /></> : null}
+            {p.status === "closed" ? <Button title={tr("wp6.053")} variant="secondary" disabled={busy} onPress={() => void progAct(p, "reopen")} /> : null}
           </StaffActions>
         ) : null}
-        {me.coord && target && p.status === "open" ? <Targeting school={school} onAdd={(t) => void run(async () => { const n = await rpc<number>("gt_prog_target", { _id: p.id, _p: t }); setTarget(false); return n; }, "أُضيف الطلبة المرشّحون (يُتخطّى المكرَّر)", list.reload)} /> : null}
+        {me.coord && target && p.status === "open" ? <Targeting school={school} onAdd={(t) => void run(async () => { const n = await rpc<number>("gt_prog_target", { _id: p.id, _p: t }); setTarget(false); return n; }, tr("wp6.052"), list.reload)} /> : null}
         {(p.participants ?? []).map((s) => me.coord && p.status !== "cancelled" ? <ParticipantCard key={s.student_id} p={p} s={s} busy={busy} act={(x, f, v) => void partAct(p, x, f, v)} /> : <Note key={s.student_id}>{`${s.name} — ${PART_LABELS.nom[s.nom as keyof typeof PART_LABELS.nom] ?? s.nom} · ${PART_LABELS.reg[s.reg as keyof typeof PART_LABELS.reg] ?? s.reg} · ${PART_LABELS.att[s.att as keyof typeof PART_LABELS.att] ?? s.att} · ${PART_LABELS.done[s.done as keyof typeof PART_LABELS.done] ?? s.done}`}</Note>)}
         {node}{ask.node}
       </>
@@ -266,11 +268,11 @@ const Programs: React.FC<{ onForm: OnForm; me: GtMe; school: string; openId: str
   const items = calendarItems(list.data ?? [], plansQ.data ?? []);
   return (
     <>
-    {me.coord ? <Button title="إنشاء برنامج" onPress={() => onForm({ k: "prog", back: "programs" })} /> : null}
-    <Pick label="العرض" value={cal ? "cal" : "list"} options={{ list: "قائمة البرامج", cal: "تقويم المواعيد" }} onChange={(v) => setCal(v === "cal")} />
-    {cal ? (items.length ? items.map((it, i) => <Note key={i}>{`${ltr(it.date)} · ${it.label}`}</Note>) : <Note>لا توجد مواعيد.</Note>) : (
-    <StaffList loading={list.loading} error={list.error} rows={list.data} emptyTitle="لا توجد برامج بعد" onRetry={list.reload} render={(x) => (
-      <StaffRow key={x.id} icon={Sparkles} tone="violet" title={x.title} onPress={() => onSel(x.id)} lines={[`${x.kind === "school" ? "مدرسي" : "خارجي"} · ${dom(x.domain)}`, `${ltr(x.starts_on)} · ${ltr(x.counts.total)} طالب`]} chips={[{ label: PROG_STATUS[x.status] ?? x.status, tone: "violet" }]} />
+    {me.coord ? <Button title={tr("wp6.051")} onPress={() => onForm({ k: "prog", back: "programs" })} /> : null}
+    <Pick label={tr("wp6.050")} value={cal ? "cal" : "list"} options={{ list: tr("wp6.049"), cal: tr("wp6.048") }} onChange={(v) => setCal(v === "cal")} />
+    {cal ? (items.length ? items.map((it, i) => <Note key={i}>{`${ltr(it.date)} · ${it.label}`}</Note>) : <Note>{tr("wp6.047")}</Note>) : (
+    <StaffList loading={list.loading} error={list.error} rows={list.data} emptyTitle={tr("wp6.046")} onRetry={list.reload} render={(x) => (
+      <StaffRow key={x.id} icon={Sparkles} tone="violet" title={x.title} onPress={() => onSel(x.id)} lines={[`${x.kind === "school" ? tr("wp6.045") : tr("wp6.044")} · ${dom(x.domain)}`, tr("wp6.043", { p1: ltr(x.starts_on), p2: ltr(x.counts.total) })]} chips={[{ label: PROG_STATUS[x.status] ?? x.status, tone: "violet" }]} />
     )} />)}
     </>
   );
@@ -282,29 +284,29 @@ const Works: React.FC<{ onForm: OnForm; me: GtMe; school: string; openId: string
   const { busy, run, node } = useRunner(); const ask = useStaffAsk();
   const verify = async (x: Work, v: "verified" | "rejected") => {
     let note: string | null = null;
-    if (v === "rejected") { note = await ask.askText({ title: "سبب عدم التحقق", required: true }); if (!note?.trim()) return; }
-    await run(() => rpc("gt_work_verify", { _id: x.id, _rev: x.rev, _verify: v, _note: note }), "حُفظ التحقق", list.reload);
+    if (v === "rejected") { note = await ask.askText({ title: tr("wp6.042"), required: true }); if (!note?.trim()) return; }
+    await run(() => rpc("gt_work_verify", { _id: x.id, _rev: x.rev, _verify: v, _note: note }), tr("wp6.041"), list.reload);
   };
   const w = (list.data ?? []).find((x) => x.id === openId);
   const stats = workStats(list.data ?? []) as unknown as Record<string, number>;
   if (w) {
     return (
       <>
-        <Button title="رجوع للقائمة" variant="secondary" onPress={() => onSel()} />
-        <StaffRow icon={Award} tone={w.verify === "verified" ? "mint" : w.verify === "rejected" ? "danger" : "amber"} title={w.title} lines={[`${WORK_KIND[w.kind] ?? w.kind} · ${dom(w.domain)}`, w.members.map((m) => m.name).join("، ")]} chips={[{ label: VERIFY[w.verify] ?? w.verify, tone: w.verify === "verified" ? "mint" : "amber" }]} />
-        <FormBox title="التفاصيل">{([["الوصف", w.description], ["المشرف", w.supervisor], ["المخرجات", w.outputs], ["الفعالية", w.event_name], ["الجهة", w.organizer], ["التاريخ", w.event_date], ["المستوى", w.level ? WORK_LEVEL[w.level] ?? w.level : ""], ["النتيجة", w.result], ["البرنامج", w.program], ["ملاحظة التحقق", w.verify_note], ["المتحقق", w.verifier]] as [string, string | null][]).filter(([, x]) => x).map(([k, x]) => <Note key={k}>{`${k}: ${x}`}</Note>)}</FormBox>
+        <Button title={tr("wp6.040")} variant="secondary" onPress={() => onSel()} />
+        <StaffRow icon={Award} tone={w.verify === "verified" ? "mint" : w.verify === "rejected" ? "danger" : "amber"} title={w.title} lines={[`${WORK_KIND[w.kind] ?? w.kind} · ${dom(w.domain)}`, w.members.map((m) => m.name).join(tr("wp6.019"))]} chips={[{ label: VERIFY[w.verify] ?? w.verify, tone: w.verify === "verified" ? "mint" : "amber" }]} />
+        <FormBox title={tr("wp6.039")}>{([[tr("wp6.038"), w.description], [tr("wp6.037"), w.supervisor], [tr("wp6.036"), w.outputs], [tr("wp6.035"), w.event_name], [tr("wp6.034"), w.organizer], [tr("wp6.033"), w.event_date], [tr("wp6.032"), w.level ? WORK_LEVEL[w.level] ?? w.level : ""], [tr("wp6.031"), w.result], [tr("wp6.030"), w.program], [tr("wp6.029"), w.verify_note], [tr("wp6.028"), w.verifier]] as [string, string | null][]).filter(([, x]) => x).map(([k, x]) => <Note key={k}>{`${k}: ${x}`}</Note>)}</FormBox>
         {w.stages.map((s, i) => <Note key={i}>{`${s.done ? "✓" : "○"} ${s.title}`}</Note>)}
         {w.links.map((l, i) => <Button key={i} title={l.title || l.url} variant="secondary" onPress={() => openLink(l.url)} />)}
-        {w.files.length ? <Note>{`الملفات المرفقة: ${w.files.map((f) => f.title || f.name).join("، ")}`}</Note> : null}
+        {w.files.length ? <Note>{tr("wp6.027", { p1: w.files.map((f) => f.title || f.name).join(tr("wp6.019")) })}</Note> : null}
         {me.coord ? (
           <>
             <WorkAttach w={w} busy={busy} run={run} after={list.reload} />
             <StaffActions>
-              <Button title="تعديل" variant="secondary" onPress={() => onForm({ k: "work", row: w, back: "works" })} />
-              {w.verify !== "verified" ? <Button title="تأكيد التحقق" disabled={busy} onPress={() => void verify(w, "verified")} /> : null}
-              {w.verify === "pending" ? <Button title="غير متحقَّق" variant="secondary" disabled={busy} onPress={() => void verify(w, "rejected")} /> : null}
+              <Button title={tr("wp6.026")} variant="secondary" onPress={() => onForm({ k: "work", row: w, back: "works" })} />
+              {w.verify !== "verified" ? <Button title={tr("wp6.025")} disabled={busy} onPress={() => void verify(w, "verified")} /> : null}
+              {w.verify === "pending" ? <Button title={tr("wp6.024")} variant="secondary" disabled={busy} onPress={() => void verify(w, "rejected")} /> : null}
             </StaffActions>
-            {w.verify === "verified" ? <Note>تعديل سجل متحقَّق يعيده إلى «بانتظار التحقق».</Note> : null}
+            {w.verify === "verified" ? <Note>{tr("wp6.023")}</Note> : null}
           </>
         ) : null}
         {node}{ask.node}
@@ -313,10 +315,10 @@ const Works: React.FC<{ onForm: OnForm; me: GtMe; school: string; openId: string
   }
   return (
     <>
-      {me.coord ? <Button title="إنشاء سجل" onPress={() => onForm({ k: "work", back: "works" })} /> : null}
-      <Note>{`إنجازات ${ltr(stats["achievements"])} (متحقق منها ${ltr(stats["verified"])}) · مشاركات ${ltr(stats["participations"])} · مشروعات ${ltr(stats["projects"])} · طلبة أصحاب إنجاز ${ltr(stats["students"])}`}</Note>
-      <StaffList loading={list.loading} error={list.error} rows={list.data} emptyTitle="لا توجد مشروعات أو إنجازات بعد" onRetry={list.reload} render={(x) => (
-        <StaffRow key={x.id} icon={Award} tone={x.verify === "verified" ? "mint" : "amber"} title={x.title} onPress={() => onSel(x.id)} lines={[`${WORK_KIND[x.kind] ?? x.kind} · ${dom(x.domain)}`, x.members.map((m) => m.name).join("، ")]} chips={[{ label: VERIFY[x.verify] ?? x.verify, tone: x.verify === "verified" ? "mint" : "amber" }]} />
+      {me.coord ? <Button title={tr("wp6.022")} onPress={() => onForm({ k: "work", back: "works" })} /> : null}
+      <Note>{tr("wp6.021", { p1: ltr(stats["achievements"]), p2: ltr(stats["verified"]), p3: ltr(stats["participations"]), p4: ltr(stats["projects"]), p5: ltr(stats["students"]) })}</Note>
+      <StaffList loading={list.loading} error={list.error} rows={list.data} emptyTitle={tr("wp6.020")} onRetry={list.reload} render={(x) => (
+        <StaffRow key={x.id} icon={Award} tone={x.verify === "verified" ? "mint" : "amber"} title={x.title} onPress={() => onSel(x.id)} lines={[`${WORK_KIND[x.kind] ?? x.kind} · ${dom(x.domain)}`, x.members.map((m) => m.name).join(tr("wp6.019"))]} chips={[{ label: VERIFY[x.verify] ?? x.verify, tone: x.verify === "verified" ? "mint" : "amber" }]} />
       )} />
     </>
   );
@@ -343,29 +345,29 @@ const Reports: React.FC<{ school: string }> = ({ school }) => {
   } : null;
   const rep = data ? buildReport(id, data) : null;
   const statusOpts: Record<string, string> | null = id === "inventory" ? CARE_LABEL : id === "plans" ? PLAN_STATUS : id === "programs" ? PROG_STATUS : null;
-  const filterText = [f.stage && `المرحلة: ${f.stage}`, f.grade && `الصف: ${f.grade}`, f.section && `الشعبة: ${f.section}`, f.domain && `المجال: ${GT_DOMAINS[f.domain]}`, f.owner && `المسؤول: ${f.owner}`, f.status && statusOpts && `الحالة: ${statusOpts[f.status]}`].filter((x): x is string => !!x);
+  const filterText = [f.stage && tr("wp6.018", { stage: f.stage }), f.grade && tr("wp6.017", { grade: f.grade }), f.section && tr("wp6.016", { section: f.section }), f.domain && tr("wp6.015", { p1: GT_DOMAINS[f.domain] }), f.owner && tr("wp6.014", { owner: f.owner }), f.status && statusOpts && tr("wp6.013", { p1: statusOpts[f.status] })].filter((x): x is string => !!x);
   const setFilter = (k: keyof typeof f) => (v: string) => setF({ ...f, [k]: v });
   return (
     <>
-      <Pick label="التقرير" value={id} options={Object.fromEntries(Object.entries(REPORTS).map(([k, v]) => [k, v.title]))} onChange={(v) => { setId(v as ReportId); setF({ ...f, status: "" }); }} />
+      <Pick label={tr("wp6.012")} value={id} options={Object.fromEntries(Object.entries(REPORTS).map(([k, v]) => [k, v.title]))} onChange={(v) => { setId(v as ReportId); setF({ ...f, status: "" }); }} />
       <Note>{REPORTS[id].def}</Note>
       {D ? (
         <>
-          <Pick label="المرحلة" value={f.stage} empty="الكل" options={uniq(D.students.map((s) => s.stage))} onChange={setFilter("stage")} />
-          <Pick label="الصف" value={f.grade} empty="الكل" options={uniq(D.students.map((s) => s.grade))} onChange={setFilter("grade")} />
-          <Pick label="الشعبة" value={f.section} empty="الكل" options={uniq(D.students.map((s) => s.section))} onChange={setFilter("section")} />
-          <Pick label="المجال" value={f.domain} empty="الكل" options={GT_DOMAINS} onChange={setFilter("domain")} />
-          <Pick label="المسؤول" value={f.owner} empty="الكل" options={uniq(D.plans.map((p) => p.owner_name))} onChange={setFilter("owner")} />
-          {statusOpts ? <Pick label="الحالة" value={f.status} empty="الكل" options={statusOpts} onChange={setFilter("status")} /> : null}
+          <Pick label={tr("wp6.011")} value={f.stage} empty={tr("wp6.005")} options={uniq(D.students.map((s) => s.stage))} onChange={setFilter("stage")} />
+          <Pick label={tr("wp6.010")} value={f.grade} empty={tr("wp6.005")} options={uniq(D.students.map((s) => s.grade))} onChange={setFilter("grade")} />
+          <Pick label={tr("wp6.009")} value={f.section} empty={tr("wp6.005")} options={uniq(D.students.map((s) => s.section))} onChange={setFilter("section")} />
+          <Pick label={tr("wp6.008")} value={f.domain} empty={tr("wp6.005")} options={GT_DOMAINS} onChange={setFilter("domain")} />
+          <Pick label={tr("wp6.007")} value={f.owner} empty={tr("wp6.005")} options={uniq(D.plans.map((p) => p.owner_name))} onChange={setFilter("owner")} />
+          {statusOpts ? <Pick label={tr("wp6.006")} value={f.status} empty={tr("wp6.005")} options={statusOpts} onChange={setFilter("status")} /> : null}
         </>
       ) : null}
       {d.loading ? null : d.error ? <StaffList loading={false} error rows={[]} emptyTitle="" onRetry={d.reload} render={() => null} /> : rep ? (
         <>
           <Note>{rep.summary}</Note>
           {node}{ex.node}
-          {rep.rows.length ? <Button title="تصدير التقرير (Excel / PDF / CSV)" variant="secondary" disabled={busy} onPress={() => void run(async () => { await ex.shareTable(`رعاية الموهوبين — ${REPORTS[id].title}${filterText.length ? ` (${filterText.join("، ")})` : ""}`, filterText, rep.headers, rep.rows as (string | number | null)[][], undefined, { formats: ["xlsx", "pdf"], onFormat: async (fm) => { await rpc("gt_export_log", { _school: school, _report: id, _format: fm, _rows: rep.rows.length, _filters: f }); } }); }, "")} /> : <Note>لا توجد بيانات تطابق الفلاتر.</Note>}
+          {rep.rows.length ? <Button title={tr("wp6.004")} variant="secondary" disabled={busy} onPress={() => void run(async () => { await ex.shareTable(tr("wp6.003", { p1: REPORTS[id].title, p2: filterText.length ? ` (${filterText.join(tr("wp6.019"))})` : "" }), filterText, rep.headers, rep.rows as (string | number | null)[][], undefined, { formats: ["xlsx", "pdf"], onFormat: async (fm) => { await rpc("gt_export_log", { _school: school, _report: id, _format: fm, _rows: rep.rows.length, _filters: f }); } }); }, "")} /> : <Note>{tr("wp6.002")}</Note>}
           {rep.rows.slice(0, 60).map((r, i) => <FormBox key={i}>{r.map((c, k) => (c === "" ? null : <Note key={k}>{`${rep.headers[k]}: ${c}`}</Note>))}</FormBox>)}
-          {rep.rows.length > 60 ? <Note>{`يُعرض أول 60 سطرًا من ${rep.rows.length}. التقرير الكامل يُصدَّر بالزر أعلاه.`}</Note> : null}
+          {rep.rows.length > 60 ? <Note>{tr("wp6.001", { length: rep.rows.length })}</Note> : null}
         </>
       ) : null}
     </>
