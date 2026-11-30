@@ -1,16 +1,9 @@
+import { lazyList, lazyRecord } from "../i18n/lazy";
+import { t as tg } from "../i18n/pure";
 /** تصدير تقرير الواجبات: نفس ترتيب الأعمدة وترجمة القيم وحماية الصيغ كما في export.tsx بالمنصة (الصفوف من homework_report وتقيّدها الصلاحيات في الخادم). */
-export const REPORT_LABEL: Record<string, string> = {
-  homework: "واجبات المقرر وحالاتها",
-  submissions: "التسليمات والمحاولات والتأخر",
-  pending: "ما ينتظر التصحيح",
-  results: "الدرجات الظاهرة للطلاب",
-  family: "ملخص واجبات أبنائي",
-};
+export const REPORT_LABEL: Record<string, string> = lazyRecord("hwReport", ["homework", "submissions", "pending", "results", "family"]);
 const ORDER = ["الطالب", "الواجب", "الحالة", "الإتاحة", "الموعد", "الموعد المطبق", "النوع", "المحاولة", "وقت التسليم", "متأخر", "الدرجة", "من", "النسبة %", "تاريخ الظهور", "المستهدفون", "سلّموا", "نتائج ظاهرة"];
-const VALUE_AR: Record<string, string> = {
-  draft: "مسودة", scheduled: "مجدول", published: "متاح للطلاب", closed: "مغلق", archived: "مؤرشف", cancelled: "ملغى",
-  none: "لم يسلّم", submitted: "مسلّم", resubmitted: "أعيد التسليم", returned: "معاد للاستكمال", paper: "تسليم ورقي", late: "متأخر",
-};
+const VALUE_AR: Record<string, string> = lazyRecord("hwValue", ["draft", "scheduled", "published", "closed", "archived", "cancelled", "none", "submitted", "resubmitted", "returned", "paper", "late"]);
 type Row = Record<string, unknown>;
 const cell = (v: unknown) => {
   let s = v == null ? "" : String(v);
@@ -38,4 +31,4 @@ export function toTable(rows: Row[]): { headers: string[]; body: (string | numbe
   const headers = reportColumns(rows);
   return { headers, body: rows.map((r) => headers.map((k) => plain(r[k]))) };
 }
-export const reportNote = (kind: string) => (kind === "family" ? "تظهر الدرجة بعد حفظ المعلم للتصحيح فقط." : "تقرير اطلاع؛ لا يمنح صلاحية تعديل.");
+export const reportNote = (kind: string) => (kind === "family" ? tg("hwReport.noteFamily") : tg("hwReport.noteView"));

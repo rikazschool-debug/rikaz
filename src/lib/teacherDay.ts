@@ -1,4 +1,5 @@
 import { BREAK_MIN, toMinutes, type LessonState } from "./studentDay";
+import { lazyList, lazyRecord } from "../i18n/lazy";
 
 /** قواعد عرض يوم المعلم (خالصة ومختبرة): التقدم، الحصة الحالية/القادمة، الفسح، والنصاب. */
 type Timed = { start: string | null | undefined; end?: string | null | undefined };
@@ -61,7 +62,7 @@ export function weekDate(today: string, todayWeekday: number, day: number): stri
 /** اسم اليوم المختصر بلا «ال» للجوالات الصغيرة حتى لا يُقص (الإثنين ← إثنين). */
 export const shortDay = (name: string | undefined): string => (name ?? "").replace(/^ال/, "");
 
-const MONTHS = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];
+const MONTHS = lazyList((i) => `month.${i + 1}`, 12);
 /** «29 نوفمبر» من تاريخ yyyy-mm-dd. */
 export const dayMonth = (iso: string): string => `${Number(iso.slice(8))} ${MONTHS[Number(iso.slice(5, 7)) - 1]}`;
 /** نطاق أسبوع الدراسة الحالي (الأحد إلى الخميس) كما يظهر تحت عنوان «جدولي». */

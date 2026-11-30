@@ -1,20 +1,19 @@
 /** قواعد إعداد الاختبار منقولة من نموذج الاختبار في المنصة (exam-model). الخادم يبقى الحَكَم. */
 import { riyadhIso } from "./homeworkRules";
+import { lazyList, lazyRecord } from "../i18n/lazy";
+import { t as tg } from "../i18n/pure";
 
-export const QUESTION_TYPES: Record<string, string> = {
-  single: "اختيار من متعدد", multiple: "اختيارات متعددة", truefalse: "صح أو خطأ", short: "إجابة قصيرة", essay: "مقالي",
-  fill: "إكمال الفراغ", match: "توصيل", numeric: "إجابة عددية", order: "ترتيب",
-};
+export const QUESTION_TYPES: Record<string, string> = lazyRecord("examType", ["single", "multiple", "truefalse", "short", "essay", "fill", "match", "numeric", "order"]);
 export const CHOICE_Q = ["single", "multiple", "truefalse"];
 export type ExamQuestion = { type: string; prompt: string; points: number; options: string[]; correct: number[]; answer: string };
 export type ExamDelivery = "online" | "paper" | "bubble";
-export const EXAM_DELIVERY: Record<ExamDelivery, string> = { online: "اختبار إلكتروني", paper: "اختبار ورقي", bubble: "اختبار تظليل" };
+export const EXAM_DELIVERY: Record<ExamDelivery, string> = lazyRecord("examDelivery", ["online", "paper", "bubble"]);
 
 export const blankQuestion = (): ExamQuestion => ({ type: "single", prompt: "", points: 1, options: ["", "", "", ""], correct: [0], answer: "" });
 
 /** تغيير نوع السؤال يضبط البدائل: صح/خطأ ببديلين ثابتين، والاختياري يحتفظ ببدائله، والبقية بلا بدائل. */
 export function withType(q: ExamQuestion, type: string): ExamQuestion {
-  if (type === "truefalse") return { ...q, type, options: ["صح", "خطأ"], correct: [q.correct[0] === 1 ? 1 : 0] };
+  if (type === "truefalse") return { ...q, type, options: [tg("exam.true"), tg("exam.false")], correct: [q.correct[0] === 1 ? 1 : 0] };
   if (type === "single" || type === "multiple") {
     const options = q.type === "single" || q.type === "multiple" ? q.options : ["", "", "", ""];
     return { ...q, type, options, correct: type === "single" ? [q.correct[0] ?? 0].filter((n) => n < options.length) : q.correct.filter((n) => n < options.length) };
@@ -23,16 +22,16 @@ export function withType(q: ExamQuestion, type: string): ExamQuestion {
 }
 
 export function validateQuestions(questions: ExamQuestion[], delivery: ExamDelivery): string | null {
-  if (!questions.length) return "أضف سؤالًا واحدًا على الأقل";
-  if (delivery === "bubble" && questions.length > 35) return "ورقة التظليل تستوعب 35 سؤالًا كحد أقصى";
+  if (!questions.length) return tg("exam.addQ");
+  if (delivery === "bubble" && questions.length > 35) return tg("exam.bubbleMax");
   for (const [i, q] of questions.entries()) {
-    if (!q.prompt.trim() || !Number.isFinite(q.points) || q.points <= 0) return `أكمل نص ودرجة السؤال ${i + 1}`;
-    if (delivery === "bubble" && !["single", "truefalse"].includes(q.type)) return "التظليل يحتاج إجابة واحدة لكل سؤال";
+    if (!q.prompt.trim() || !Number.isFinite(q.points) || q.points <= 0) return tg("exam.qPoints", { n: i + 1 });
+    if (delivery === "bubble" && !["single", "truefalse"].includes(q.type)) return tg("exam.bubbleOne");
     if (CHOICE_Q.includes(q.type)) {
-      if (q.options.length < 2 || q.options.length > 6 || q.options.some((o) => !o.trim())) return `أكمل بدائل السؤال ${i + 1}`;
+      if (q.options.length < 2 || q.options.length > 6 || q.options.some((o) => !o.trim())) return tg("exam.qOptions", { n: i + 1 });
       if (!q.correct.length || new Set(q.correct).size !== q.correct.length || q.correct.some((n) => !Number.isInteger(n) || n < 0 || n >= q.options.length) || (q.type !== "multiple" && q.correct.length !== 1))
-        return `حدد الإجابة الصحيحة للسؤال ${i + 1}`;
-    } else if (!q.answer.trim()) return `أكمل الإجابة النموذجية للسؤال ${i + 1}`;
+        return tg("exam.qCorrect", { n: i + 1 });
+    } else if (!q.answer.trim()) return tg("exam.qModel", { n: i + 1 });
   }
   return null;
 }
@@ -46,15 +45,15 @@ export type ExamForm = {
 };
 
 export function examFormError(f: ExamForm, qs: ExamQuestion[], now = Date.now()): string | null {
-  if (!f.title.trim()) return "أدخل اسم الاختبار";
-  if (!f.course_id) return "اختر المقرر والشعبة";
-  if (!f.due) return "حدد نهاية الاختبار";
+  if (!f.title.trim()) return tg("exam.name");
+  if (!f.course_id) return tg("exam.course");
+  if (!f.due) return tg("exam.due");
   const due = Date.parse(riyadhIso(f.due)!);
-  if (due <= now) return "نهاية الاختبار يجب أن تكون في المستقبل";
-  if (f.from && Date.parse(riyadhIso(f.from)!) >= due) return "النهاية يجب أن تكون بعد بداية الاختبار";
-  if (f.duration && !(Number.isInteger(Number(f.duration)) && Number(f.duration) >= 1 && Number(f.duration) <= 300)) return "المدة بين 1 و300 دقيقة";
-  if (!(Number.isInteger(Number(f.count)) && Number(f.count) >= 1 && Number(f.count) <= 4)) return "عدد النماذج من 1 إلى 4";
-  if (f.audience === "selected" && !f.students.length) return "اختر طالبًا واحدًا على الأقل";
+  if (due <= now) return tg("exam.dueFuture");
+  if (f.from && Date.parse(riyadhIso(f.from)!) >= due) return tg("exam.afterStart");
+  if (f.duration && !(Number.isInteger(Number(f.duration)) && Number(f.duration) >= 1 && Number(f.duration) <= 300)) return tg("exam.duration");
+  if (!(Number.isInteger(Number(f.count)) && Number(f.count) >= 1 && Number(f.count) <= 4)) return tg("exam.forms");
+  if (f.audience === "selected" && !f.students.length) return tg("exam.students");
   return validateQuestions(qs, f.delivery);
 }
 
