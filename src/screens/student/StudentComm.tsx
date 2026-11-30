@@ -76,7 +76,7 @@ const ActivityCard: React.FC<{ e: FamilyEvent; idx: number; registered: boolean 
       ) : (
         <Pressable accessibilityRole="button" accessibilityLabel={canReg ? tr("comm.registerIn", { title: e.title }) : tr("comm.detailsOf", { title: e.title })}
           style={({ pressed }) => [st.actBtn, canReg ? st.actBtnDark : st.actBtnLight, pressed && { opacity: 0.85 }]}>
-          <AppText weight="bold" color={canReg ? "#FFFFFF" : t.s.primary} style={st.actBtnText}>{canReg ? tr("comm.register") : tr("comm.details")}</AppText>
+          <AppText weight="bold" color={canReg ? t.s.onPrimary : t.s.primary} style={st.actBtnText}>{canReg ? tr("comm.register") : tr("comm.details")}</AppText>
         </Pressable>
       )}
     </View>
@@ -122,7 +122,7 @@ export const StudentComm: React.FC<{ onOpen: (c: Conversation) => void; onNew: (
   return (
     <View style={st.flex}>
       <STopBar title={tr("title.comm")} subtitle={subtitle} onBell={() => undefined} onAccount={onAccount}
-        action={<Pressable onPress={onNew} accessibilityRole="button" accessibilityLabel={tr("comm.newChat")} style={({ pressed }) => [st.plus, pressed && { opacity: 0.85 }]}><Plus size={26} color="#FFFFFF" strokeWidth={2.4} /></Pressable>} />
+        action={<Pressable onPress={onNew} accessibilityRole="button" accessibilityLabel={tr("comm.newChat")} style={({ pressed }) => [st.plus, pressed && { opacity: 0.85 }]}><Plus size={26} color={t.s.onPrimary} strokeWidth={2.4} /></Pressable>} />
       <SScreen>
         <SSearch value={q} onChange={setQ} placeholder={tab === "events" ? tr("comm.searchActs") : tr("comm.searchChats")} label={tab === "events" ? tr("comm.searchActsLabel") : tr("comm.searchChatsLabel")} />
         <View style={st.seg} accessibilityRole="tablist" accessibilityLabel={tr("title.comm")}>
@@ -130,7 +130,7 @@ export const StudentComm: React.FC<{ onOpen: (c: Conversation) => void; onNew: (
             const on = tab === key;
             return (
               <Pressable key={key} onPress={() => { setTab(key); setQ(""); }} accessibilityRole="tab" accessibilityState={{ selected: on }} style={[st.segItem, on && st.segOn]}>
-                <AppText weight="extrabold" color={on ? "#FFFFFF" : t.x.subtitle} style={st.segText}>{label}</AppText>
+                <AppText weight="extrabold" color={on ? t.s.onPrimary : t.x.subtitle} style={st.segText}>{label}</AppText>
               </Pressable>
             );
           })}
@@ -163,7 +163,7 @@ const mk_st = (t: Theme) => StyleSheet.create({
   segOn: { backgroundColor: t.s.primary },
   segText: { fontSize: 15, lineHeight: 22 },
   secRow: { flexDirection: "row", alignItems: "center", gap: 10, marginBottom: 12 },
-  secBar: { width: 4, height: 20, borderRadius: 3, backgroundColor: "#176B5D" },
+  secBar: { width: 4, height: 20, borderRadius: 3, backgroundColor: t.isDark ? t.x.link : "#176B5D" },
   secTitle: { fontSize: 17, lineHeight: 24 },
   actList: { gap: SPACING.md },
   actCard: { backgroundColor: t.s.surface, borderRadius: 24, padding: 14, ...SHADOW.l1 },
