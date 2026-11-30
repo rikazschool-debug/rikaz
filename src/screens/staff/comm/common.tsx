@@ -5,7 +5,6 @@ import { AppText, Notice, TextField } from "../../../components/ui";
 import { StaffBtn } from "../../../components/staff/StaffKit";
 import { errorText } from "../../../hooks/useLoad";
 import { SCard } from "../../../components/student/SKit";
-import { T } from "../../../theme/teacher";
 import { t as tt } from "../../../i18n";
 import { getLang, localeOf } from "../../../i18n/core";
 

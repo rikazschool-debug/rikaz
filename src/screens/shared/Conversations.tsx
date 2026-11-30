@@ -27,6 +27,7 @@ import { errorText, useLoad } from "../../hooks/useLoad";
 import { schoolClock, schoolTime } from "../../lib/studentData";
 import { FONTS, SPACING } from "../../theme/tokens";
 import { tintPair } from "../../theme/palettes";
+import { dk } from "../../theme/dk";
 import { useT, t as tI18n } from "../../i18n";
 import { translate } from "../../i18n/core";
 import { lazyRecord } from "../../i18n/lazy";
@@ -57,8 +58,8 @@ const PeerAvatar: React.FC<{ path: string | null | undefined; title: string | nu
     return () => { live = false; };
   }, [path]);
   if (url && !broken) return <Image source={{ uri: url }} onError={() => setBroken(true)} style={{ width: size, height: size, borderRadius: size / 2 }} resizeMode="cover" accessibilityLabel={tI18n("avatar.alt")} />;
-  const t = String(title ?? "؟");
-  const initial = (strip ? t.replace(/^أ\.\s*/, "") : t).trim().charAt(0) || "؟";
+  const t = String(title ?? tI18n("r1102.conv.fallbackInitial"));
+  const initial = (strip ? t.replace(/^أ\.\s*/, "") : t).trim().charAt(0) || tI18n("r1102.conv.fallbackInitial");
   return <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: tint.bg, alignItems: "center", justifyContent: "center" }}><AppText weight={weight ?? "bold"} color={tint.fg} style={textStyle}>{initial}</AppText></View>;
 };
 
@@ -88,7 +89,7 @@ export const ConversationList: React.FC<{ role: Role | "teacher"; onOpen: (c: Co
             <Pressable key={c.id} onPress={() => onOpen(c)} accessibilityRole="button" accessibilityLabel={c.unread ? tr("wpx2.conv.13", { title: c.title ?? "", n: c.unread }) : (c.title ?? "")} style={({ pressed }) => [styles.conv, i > 0 && styles.border, pressed && { backgroundColor: th.c.muted }]}>
               <View>
                 <PeerAvatar path={c.avatar_path} title={c.title} size={42} tint={tintPair(th.isDark, AVATAR_TINTS[i % AVATAR_TINTS.length]!.bg, AVATAR_TINTS[i % AVATAR_TINTS.length]!.fg)} />
-                {pres.get(c.id) ? <View accessibilityLabel={pres.get(c.id)!.online ? tr("wpx2.conv.14") : tr("wpx2.conv.15")} style={[styles.pdot, { backgroundColor: pres.get(c.id)!.online ? "#18A058" : th.s.muted }]} /> : null}
+                {pres.get(c.id) ? <View accessibilityLabel={pres.get(c.id)!.online ? tr("wpx2.conv.14") : tr("wpx2.conv.15")} style={[styles.pdot, { backgroundColor: pres.get(c.id)!.online ? dk(th, "#18A058", "bg") : th.s.muted }]} /> : null}
               </View>
               <View style={styles.flex}>
                 <View style={styles.row}>
@@ -249,7 +250,7 @@ export const Thread: React.FC<{ conv: Conversation; onBack: () => void; preview?
   if (succOpen && succ) return <SuccessorRoom id={succ} onBack={() => setSuccOpen(false)} />;
   if (showFiles) return <ConvAttachments convId={conv.id} title={conv.title ?? tr("wpx2.conv.16")} onBack={() => setShowFiles(false)} />;
   return (
-    <SubScreen title={conv.title ?? tr("wpx2.conv.16")} eyebrow={<View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>{peerOnline || peer?.online ? <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: "#18A058" }} /> : null}<AppText color={peer?.online ? "#18A058" : th.x.subtitle} numberOfLines={1} style={{ fontSize: 13, lineHeight: 19 }}>{peer ? (peer.online ? tr("wpx2.conv.14") : lastSeenText(peer.last_seen)) : eyebrow ?? `${kindLabel(conv.kind) || tr("wpx2.conv.16")}${conv.student_name ? ` · ${conv.student_name}` : ""}`}</AppText></View>} onBack={onBack} footer={composerFooter} stickBottom scrollToken={sentTick}
+    <SubScreen title={conv.title ?? tr("wpx2.conv.16")} eyebrow={<View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>{peerOnline || peer?.online ? <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: dk(th, "#18A058", "bg") }} /> : null}<AppText color={peer?.online ? dk(th, "#18A058", "fg") : th.x.subtitle} numberOfLines={1} style={{ fontSize: 13, lineHeight: 19 }}>{peer ? (peer.online ? tr("wpx2.conv.14") : lastSeenText(peer.last_seen)) : eyebrow ?? `${kindLabel(conv.kind) || tr("wpx2.conv.16")}${conv.student_name ? ` · ${conv.student_name}` : ""}`}</AppText></View>} onBack={onBack} footer={composerFooter} stickBottom scrollToken={sentTick}
       action={<Pressable onPress={() => { (async () => {
         const last = [...(rows ?? [])].reverse().find((m) => !m.mine && !m.deleted_at);
         const opts: { label: string; run: () => Promise<void> | void }[] = [

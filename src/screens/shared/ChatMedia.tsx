@@ -9,6 +9,7 @@ import { signedFileUrl, type ChatFile, type ChatLimits } from "../../api/family"
 import { clipSeconds, fileKind, fmtSec } from "../../lib/chatFiles";
 import { SPACING } from "../../theme/tokens";
 import { useTheme, type Theme } from "../../theme/ThemeProvider";
+import { dk } from "../../theme/dk";
 import { t, useT } from "../../i18n";
 import { ChatImage, ImageViewer } from "../../components/ChatImage";
 
@@ -72,12 +73,12 @@ export const MessageFiles: React.FC<{ files: ChatFile[]; mine: boolean }> = ({ f
         if (k === "voice") return <VoicePlayer key={f.id} path={f.storage_path} seconds={f.duration} tint={tint} />;
         if (k === "image") return <ImageThumb key={f.id} f={f} onOpen={setViewing} />;
         return (
-          <Pressable key={f.id} accessibilityRole="button" accessibilityLabel={tr("wpx3.media.openFile", { name: f.name })} style={[styles.fileCard, { backgroundColor: mine ? "#FFFFFF" : th.s.well }]}
+          <Pressable key={f.id} accessibilityRole="button" accessibilityLabel={tr("wpx3.media.openFile", { name: f.name })} style={[styles.fileCard, { backgroundColor: mine ? dk(th, "#FFFFFF", "bg") : th.s.well }]}
             onPress={async () => { const u = f.storage_path ? await signedFileUrl(f.storage_path, f.name) : null; if (u) void Linking.openURL(u); }}>
-            <View style={[styles.fileIcon, !mine && { backgroundColor: th.s.dangerWash }]}><FileText size={20} color={mine ? "#D6453D" : th.s.danger} /></View>
+            <View style={[styles.fileIcon, { backgroundColor: mine ? dk(th, "#FCE4E6", "bg") : th.s.dangerWash }]}><FileText size={20} color={mine ? dk(th, "#D6453D", "fg") : th.s.danger} /></View>
             <View style={styles.flex}>
-              <AppText weight="extrabold" color={mine ? "#0F2A25" : th.x.title} numberOfLines={1} style={{ fontSize: 15, lineHeight: 22 }}>{f.name}</AppText>
-              <AppText color={mine ? "#6B7F79" : th.x.subtitle} style={{ fontSize: 12, lineHeight: 18 }}>{kb(f.size_bytes)}</AppText>
+              <AppText weight="extrabold" color={mine ? dk(th, "#0F2A25", "fg") : th.x.title} numberOfLines={1} style={{ fontSize: 15, lineHeight: 22 }}>{f.name}</AppText>
+              <AppText color={mine ? dk(th, "#6B7F79", "fg") : th.x.subtitle} style={{ fontSize: 12, lineHeight: 18 }}>{kb(f.size_bytes)}</AppText>
             </View>
           </Pressable>
         );
@@ -234,7 +235,7 @@ const mk_styles = (th: Theme) => StyleSheet.create({
   img: { width: 200, height: 150, borderRadius: 12 },
   ph: { backgroundColor: th.c.muted, alignItems: "center", justifyContent: "center" },
   fileCard: { flexDirection: "row", alignItems: "center", gap: 10, borderRadius: 18, backgroundColor: th.s.well, paddingHorizontal: 14, paddingVertical: 10, minWidth: 220 },
-  fileIcon: { width: 40, height: 40, borderRadius: 13, backgroundColor: "#FCE4E6", alignItems: "center", justifyContent: "center" },
+  fileIcon: { width: 40, height: 40, borderRadius: 13, alignItems: "center", justifyContent: "center" },
   fileText: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "flex-end", gap: 6 },
   chip: { flexDirection: "row", alignItems: "center", gap: 6, borderRadius: 999, borderWidth: 1, borderColor: th.c.border, backgroundColor: th.c.card, paddingHorizontal: SPACING.md, minHeight: 36, maxWidth: 240 },
   chipMine: { backgroundColor: "rgba(255,255,255,0.15)", borderColor: "rgba(255,255,255,0.35)" },
