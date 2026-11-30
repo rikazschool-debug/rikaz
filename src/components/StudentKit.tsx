@@ -11,10 +11,8 @@ import { CONFIG } from "../config";
 import { SECTIONS, type SectionKey } from "../lib/sections";
 import { COLORS, RADIUS, SHADOWS, SPACING, TOUCH } from "../theme/tokens";
 import { t, useT } from "../i18n";
-import { useTheme } from "../theme/ThemeProvider";
-import { ChevronPrev } from "../i18n/rtl";
-
 import { useTheme, type Theme } from "../theme/ThemeProvider";
+import { ChevronPrev } from "../i18n/rtl";
 import { dk } from "../theme/dk";
 /** يفتح قسم الطالب في منصة ركاز حتى تُبنى صفحته داخل التطبيق. */
 export function openSection(key: SectionKey) {
@@ -157,7 +155,6 @@ const mk_styles = (th: Theme) => {  const COLORS = th.c; return StyleSheet.creat
 /** حالات التحميل/الخطأ/الفراغ الموحدة لشاشات بيانات الطالب. */
 export const DataState: React.FC<{ loading?: boolean; error?: boolean; missing?: boolean; empty?: boolean; emptyTitle?: string; emptyHint?: string; onRetry?: () => void; children?: React.ReactNode }> = ({ loading, error, missing, empty, emptyTitle, emptyHint, onRetry, children }) => { const th = useTheme(); const COLORS = th.c; const stateStyles = React.useMemo(() => mk_stateStyles(th), [th]); 
   const t = useT();
-  const th = useTheme();
   if (loading) {
     return (
       <Panel style={stateStyles.box}>
