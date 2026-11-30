@@ -11,9 +11,8 @@ import { useChoose } from "../../../components/ChoiceSheet";
 import { DateField } from "../../../components/DateField";
 import { StaffBtn } from "../../../components/staff/StaffKit";
 import { useExport, type ExportOpts } from "../../../components/staff/useExport";
-import { T } from "../../../theme/teacher";
 
-import { t as tt, useLang } from "../../../i18n";
+import { t as tt, useLang, localeOf } from "../../../i18n";
 import { ChevronNext } from "../../../i18n/rtl";
 import { useTheme, type Theme } from "../../../theme/ThemeProvider";
 import { dk } from "../../../theme/dk";
@@ -124,11 +123,10 @@ export const Sheet: React.FC<{ visible: boolean; title: string; onClose: () => v
 
 export const openLink = (url: string) => { if (/^https?:\/\//i.test(url)) void Linking.openURL(url); };
 export const ltr = (s: string | number | null | undefined) => (s === null || s === undefined || s === "" ? "—" : `\u2066${s}\u2069`);
-export const fmtDateTime = (iso: string) => { try { return new Date(iso).toLocaleString("ar-SA-u-ca-gregory-nu-latn", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Riyadh" }); } catch { return iso; } };
-export const fmtDay = (iso: string) => { try { return new Date(iso).toLocaleDateString("ar-SA-u-ca-gregory-nu-latn", { dateStyle: "medium", timeZone: "Asia/Riyadh" }); } catch { return iso; } };
+export const fmtDateTime = (iso: string) => { try { return new Date(iso).toLocaleString(localeOf(undefined, true), { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Riyadh" }); } catch { return iso; } };
+export const fmtDay = (iso: string) => { try { return new Date(iso).toLocaleDateString(localeOf(undefined, true), { dateStyle: "medium", timeZone: "Asia/Riyadh" }); } catch { return iso; } };
 
 /** حالة «عرض فقط» الموحدة. */
-export const VIEW_ONLY = "عرض فقط";
 export const viewOnly = () => tt("wp6.1170");
 
 /** تبويبات care: شرائح في الإنجليزية عند كثرة العناصر، وحبوب في العربية. */
