@@ -10,7 +10,7 @@ import { mtBuses, mtCategories, mtCreate, type MtKind, type MtMe, type Row } fro
 import { useTheme } from "../../../theme/ThemeProvider";
 import { useT } from "../../../i18n";
 import { OpCheck, OpEmpty, OpPanel, newKey } from "./shared";
-import { BUS_STATUS, KIND_LABEL, PLACE_TYPES, PRIORITY } from "./mt-shared";
+import { BUS_STATUS, KIND_LABEL, PLACE_TYPES, PRIORITY, placeLabel } from "./mt-shared";
 
 export function MtRequestForm({ orgId, kind, me, onDone, onCancel }: { orgId: string; kind: MtKind; me: MtMe; onDone: (id: string) => void; onCancel: () => void }) {
   const tr = useT();
@@ -67,7 +67,7 @@ export function MtRequestForm({ orgId, kind, me, onDone, onCancel }: { orgId: st
         <>
           <TextField label={tr("mt.fm.building")} value={(d["building"] as string) ?? ""} onChangeText={(v) => set("building", v)} />
           <TextField label={tr("mt.fm.floor")} value={(d["floor"] as string) ?? ""} onChangeText={(v) => set("floor", v)} />
-          {sel(tr("mt.fm.placeType"), tr("mt.fm.placeType"), PLACE_TYPES.map((p): [string, string] => [p, p]), String(d["place_type"]), (v) => set("place_type", v))}
+          {sel(tr("mt.fm.placeType"), tr("mt.fm.placeType"), PLACE_TYPES.map((p): [string, string] => [placeLabel(p), p]), String(d["place_type"]), (v) => set("place_type", v))}
           <TextField label={tr("mt.fm.place")} placeholder={tr("mt.fm.placePh")} value={(d["place"] as string) ?? ""} onChangeText={(v) => set("place", v)} />
           <TextField label={tr("mt.fm.asset")} value={(d["asset"] as string) ?? ""} onChangeText={(v) => set("asset", v)} />
         </>

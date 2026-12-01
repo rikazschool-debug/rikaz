@@ -4,6 +4,8 @@ import { Platform, StyleSheet, TextInput, View } from "react-native";
 import { AppText } from "./ui";
 import { t } from "../i18n";
 import { LOGIN_COLORS, RADIUS, SPACING } from "../theme/tokens";
+import { useTheme, type Theme } from "../theme/ThemeProvider";
+import { dk } from "../theme/dk";
 
 interface OtpCodeInputProps {
   value: string;
@@ -14,6 +16,8 @@ interface OtpCodeInputProps {
 export const OtpCodeInput = forwardRef<TextInput, OtpCodeInputProps>(({ value, onChangeText }, ref) => {
   const [focused, setFocused] = useState(false);
   const activeIndex = Math.min(value.length, 5);
+  const th = useTheme();
+  const st = React.useMemo(() => themedCells(th), [th]);
 
   return (
     <View style={styles.field}>
@@ -32,16 +36,17 @@ export const OtpCodeInput = forwardRef<TextInput, OtpCodeInputProps>(({ value, o
                 key={index}
                 style={[
                   styles.cell,
-                  digit ? styles.filledCell : null,
-                  active ? styles.activeCell : null,
+                  st.cell,
+                  digit ? st.filledCell : null,
+                  active ? st.activeCell : null,
                 ]}
               >
                 {digit ? (
-                  <AppText weight="extrabold" color="#0F2A25" style={{ fontSize: 26, lineHeight: 38 }}>
+                  <AppText weight="extrabold" color={st.digitColor} style={{ fontSize: 26, lineHeight: 38 }}>
                     {digit}
                   </AppText>
                 ) : active ? (
-                  <View style={styles.activeDot} />
+                  <View style={st.activeDot} />
                 ) : (
                   <View style={styles.emptyDot} />
                 )}
@@ -72,6 +77,15 @@ export const OtpCodeInput = forwardRef<TextInput, OtpCodeInputProps>(({ value, o
 
 OtpCodeInput.displayName = "OtpCodeInput";
 
+/** ألوان الخانات تتبع الثيم: الفاتح مطابق للقيم السابقة، والداكن مشتق عبر dk(). */
+const themedCells = (th: Theme) => ({
+  cell: { borderColor: dk(th, "#DCE8E2", "line"), backgroundColor: dk(th, "#FFFFFF", "bg") },
+  filledCell: { backgroundColor: dk(th, "#FFFFFF", "bg") },
+  activeCell: { borderColor: dk(th, "#0F5145", "fg"), shadowColor: "#0F5145" },
+  activeDot: { width: 2, height: 24, borderRadius: 1, backgroundColor: dk(th, "#0F5145", "fg") },
+  digitColor: dk(th, "#0F2A25", "fg"),
+});
+
 const styles = StyleSheet.create({
   field: { gap: SPACING.sm },
   track: { position: "relative", minHeight: 58 },
@@ -87,20 +101,14 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1.5,
-    borderColor: "#DCE8E2",
     borderRadius: 22,
-    backgroundColor: "#FFFFFF",
   },
-  filledCell: { backgroundColor: "#FFFFFF" },
   activeCell: {
-    borderColor: "#0F5145",
-    shadowColor: "#0F5145",
     shadowOffset: { width: 0, height: 0 },
     shadowOpacity: 0.16,
     shadowRadius: 6,
     elevation: 2,
   },
-  activeDot: { width: 2, height: 24, borderRadius: 1, backgroundColor: "#0F5145" },
   emptyDot: { width: 0, height: 0 },
   inputOverlay: {
     position: "absolute",

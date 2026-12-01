@@ -15,7 +15,7 @@ import {
 } from "../../../api/staff-ops";
 import { VPS_PLATFORM_URL } from "../../../lib/connection";
 import { FactGrid, newKey, OpPanel } from "./shared";
-import { MQ_OUTCOMES, MQ_STATE, mqDur } from "./mq-shared";
+import { MQ_OUTCOMES, MQ_STATE, mqDur, mqOutcomeLabel } from "./mq-shared";
 import { MqDir } from "./mq-calls";
 import { SP_PRIO } from "./sp-shared";
 import { t as tr, useLang } from "../../../i18n";
@@ -219,7 +219,7 @@ export function MqCallDetail({ id, caps, onBack }: { id: string; caps: MqCaps; o
         {(c.followups as Row[]).map((f) => (
           <View key={String(f.id)} style={st.rowBetween}>
             <View style={{ flex: 1 }}>
-              <AppText color={th.s.ink} style={{ fontSize: 12.5 }}><AppText weight="semibold" color={th.s.ink} style={{ fontSize: 12.5 }}>{f.outcome}</AppText>{f.note ? ` — ${f.note}` : ""}</AppText>
+              <AppText color={th.s.ink} style={{ fontSize: 12.5 }}><AppText weight="semibold" color={th.s.ink} style={{ fontSize: 12.5 }}>{mqOutcomeLabel(String(f.outcome))}</AppText>{f.note ? ` — ${f.note}` : ""}</AppText>
               <AppText variant="micro" color={th.s.text2}>{tr("wp2.extra.26", { p0: f.by, p1: dt(f.created_at as string), p2: f.due_at ? tr("wp2.mqCd.42", { p0: dt(f.due_at as string) }) : "", p3: f.assignee ? tr("wp2.mqCd.43", { p0: f.assignee }) : "" })}</AppText>
             </View>
             {f.done_at ? <SBadge label={tr("wp2.mqCd.44")} tone="mint" /> : f.due_at || f.assignee ? (
@@ -229,7 +229,7 @@ export function MqCallDetail({ id, caps, onBack }: { id: string; caps: MqCaps; o
         ))}
         {canDo.link ? (
           <View style={{ gap: 8 }}>
-            <Button variant="secondary" title={tr("wp2.mqCd.47", { outcome })} onPress={() => choose(tr("wp2.mqCd.48"), [...MQ_OUTCOMES], (l) => setOutcome(l))} />
+            <Button variant="secondary" title={tr("wp2.mqCd.47", { outcome: mqOutcomeLabel(outcome) })} onPress={() => choose(tr("wp2.mqCd.48"), MQ_OUTCOMES.map((o) => mqOutcomeLabel(o)), (l) => setOutcome(MQ_OUTCOMES.find((o) => mqOutcomeLabel(o) === l) ?? l))} />
             <View style={st.row}>
               <View style={{ flex: 1 }}><DateField label={tr("wp2.mqCd.49")} value={dueD} onChange={setDueD} /></View>
               <View style={{ flex: 1 }}><TimeField showLabel label={tr("wp2.mqCd.50")} value={dueT} onChange={setDueT} /></View>
