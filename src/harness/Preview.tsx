@@ -1,5 +1,8 @@
 import "../theme/installScale";
 import React from "react";
+import { ThemeProvider, useTheme } from "../theme/ThemeProvider";
+import { t as tr } from "../i18n";
+import { setLangMemory } from "../i18n/core";
 import { TeacherShell } from "../screens/teacher/TeacherShell";
 import { HomeworkDetail } from "../screens/shared/HomeworkDetail";
 import { Classrooms } from "../screens/shared/Classrooms";
@@ -450,7 +453,8 @@ const srows = [
   { id: "6", title: "تسجيل تأخر", body: "تم تسجيل تأخر 12 دقيقة يوم الأربعاء 25 نوفمبر.", created_at: dayAt(3, 7, 12), read_at: nowIso, link: null },
   { id: "7", title: "موعد فعالية قريب", body: "معرض العلوم يوم 30 نوفمبر في قاعة الأنشطة.", created_at: dayAt(3, 10, 0), read_at: nowIso, link: null },
 ] as never;
-const Screen: React.FC<{ name: string }> = ({ name }) => {
+const Screen: React.FC<{ name: string; dark?: boolean }> = ({ name }) => {
+  const th = useTheme();
   CURRENT_CASE = name;
   FAKE_NOW = CASE_DATA[name]?.NOW ?? null;
 const sctx = { key: "s", role: "principal", personName: "عبدالله الراشد", orgId: "o", orgName: "مدرسة الاختبار", schoolId: "1", schoolName: "مدرسة الاختبار", departmentId: null, title: "مدير المدرسة" }; const sauth = (n: React.ReactNode, perms: Record<string, boolean> | null = null, ctx: Record<string, unknown> = sctx) => <FontSetContext.Provider value={READEX}><AuthPreviewContext.Provider value={{ fullName: "عبدالله الراشد", contexts: [ctx], active: ctx, perms, chooseContext: async () => {}, contextsLoading: false, contextsError: false, reloadContexts: async () => {}, signOut: async () => true } as never}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}>{n}</View></AuthPreviewContext.Provider></FontSetContext.Provider>;
@@ -489,12 +493,8 @@ const sctx = { key: "s", role: "principal", personName: "عبدالله الرا
     return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><SubChromeContext.Provider value={{ unread: false, onBell: noop }}><SSubPage card title="تعميم رقم 24" subtitle="28 نوفمبر 2026" onBack={noop}><CircularDetail c={c1} me="u1" /></SSubPage></SubChromeContext.Provider></View></FontSetContext.Provider>;
   }
   if (name === "g-account") {
-    const gbar = [
-      { key: "home", label: "الرئيسية", icon: Users }, { key: "kids", label: "الجدول", icon: CalendarCheck }, { key: "comm", label: "التواصل", icon: MessagesSquare },
-      { key: "more", label: "الخدمات", icon: LayoutGrid }, { key: "account", label: "حسابي", icon: UserRound },
-    ];
     const gprofile = { full_name: "أحمد السيد", phone: "+966501234821", email: "ahmed.alsayed@example.com" } as never;
-    return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><STopBar hideAvatar title="حسابي" subtitle="إدارة بياناتك وخصوصيتك" unread onBell={noop} onAccount={noop} accountActive /><View style={{ flex: 1 }}><SScreen><GuardianAccount name="أحمد السيد" schoolName="مدرسة الاختبار" schoolId="1" kids={KIDS} profile={gprofile} /></SScreen></View><BottomBar items={gbar as never} value="account" onChange={noop} palette={BAR} /></View></FontSetContext.Provider>;
+    return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: th.isDark ? th.c.background : "#F3F9F6" }}><STopBar hideAvatar title={tr("tabs.account")} subtitle={tr("gScr.48")} unread onBell={noop} onAccount={noop} accountActive /><View style={{ flex: 1 }}><SScreen><GuardianAccount name="أحمد السيد" schoolName="مدرسة الاختبار" schoolId="1" kids={KIDS} profile={gprofile} /></SScreen></View><BottomBar items={GUARDIAN_TABS as never} value="account" onChange={noop} palette={th.isDark ? undefined : GUARDIAN_BAR} /></View></FontSetContext.Provider>;
   }
   if (name === "t-tt2") return <FontSetContext.Provider value={READEX}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><TeacherTimetable onLesson={noop} onDuties={noop} /></View></FontSetContext.Provider>;
   if (name === "s-pickup") return <FontSetContext.Provider value={READEX}><SubChromeContext.Provider value={{ unread: true, onBell: noop }}><View style={{ flex: 1, backgroundColor: "#F3F9F6" }}><View style={{ flex: 1 }}><StudentPickup onBack={noop} /></View><BottomBar items={bar as never} value="more" onChange={noop} palette={BAR} /></View></SubChromeContext.Provider></FontSetContext.Provider>;
@@ -650,7 +650,12 @@ const sctx = { key: "s", role: "principal", personName: "عبدالله الرا
 
 export default function Preview() {
   const [ok, err] = useFonts({ Tajawal_400Regular, Tajawal_500Medium, Tajawal_700Bold, Tajawal_800ExtraBold });
-  const name = typeof window !== "undefined" ? window.location.hash.replace("#", "").split(":")[0] : "";
-  const inset = typeof window !== "undefined" && window.location.hash.split(":")[1] === "i";
-  return <SafeAreaProvider><View style={{ flex: 1, paddingTop: inset ? 38 : 0 }} {...({ dir: "rtl" } as object)}>{ok || err ? <AuthProvider><Screen name={name} /></AuthProvider> : <View />}</View></SafeAreaProvider>;
+  const parts = typeof window !== "undefined" ? window.location.hash.replace("#", "").split(":") : [""];
+  const name = parts[0];
+  const flags = parts.slice(1);
+  const inset = flags.includes("i");
+  const dark = flags.includes("d");
+  const en = flags.includes("en");
+  setLangMemory(en ? "en" : "ar");
+  return <SafeAreaProvider><ThemeProvider initialMode={dark ? "dark" : "light"}><View style={{ flex: 1, paddingTop: inset ? 38 : 0, backgroundColor: dark ? "#0B1512" : "#F3F9F6" }} {...({ dir: en ? "ltr" : "rtl" } as object)}>{ok || err ? <AuthProvider><Screen name={name} dark={dark} /></AuthProvider> : <View />}</View></ThemeProvider></SafeAreaProvider>;
 }
