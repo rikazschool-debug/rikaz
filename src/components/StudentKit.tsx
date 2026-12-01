@@ -19,7 +19,7 @@ export function openSection(key: SectionKey) {
   void Linking.openURL(`${CONFIG.platformUrl}${SECTIONS[key].path}`);
 }
 
-export const WEB_HINT = "يفتح في منصة ركاز، وقد يُطلب منك الدخول هناك";
+export const webHint = () => t("fix.web.hint");
 
 /** عنوان الشاشة: سطر تعريفي ذهبي + عنوان كبير + زر اختياري. */
 export const ScreenTitle: React.FC<{ eyebrow?: string; title: string; action?: React.ReactNode }> = ({ eyebrow, title, action }) => { const th = useTheme(); const COLORS = th.c; const styles = React.useMemo(() => mk_styles(th), [th]); return (
@@ -72,7 +72,7 @@ export const IconTileBox: React.FC<{ icon: LucideIcon; size?: number; tone?: "pr
 export const QuickTile: React.FC<{ icon: LucideIcon; label: string; hint?: string; onPress: () => void; web?: boolean }> = ({ icon, label, hint, onPress, web }) => { const th = useTheme(); const COLORS = th.c; const styles = React.useMemo(() => mk_styles(th), [th]); 
   const reduced = useReducedMotion();
   return (
-    <Pressable onPress={onPress} accessibilityRole={web ? "link" : "button"} accessibilityLabel={label} accessibilityHint={web ? WEB_HINT : undefined} style={({ pressed }) => [styles.quick, pressed && styles.pressedTile, { transform: [{ scale: pressScale(pressed, reduced) }] }]}>
+    <Pressable onPress={onPress} accessibilityRole={web ? "link" : "button"} accessibilityLabel={label} accessibilityHint={web ? webHint() : undefined} style={({ pressed }) => [styles.quick, pressed && styles.pressedTile, { transform: [{ scale: pressScale(pressed, reduced) }] }]}>
       <IconTileBox icon={icon} />
       <AppText variant="label" weight="bold" align="center" numberOfLines={2}>{label}</AppText>
       {hint ? <AppText variant="micro" color={COLORS.mutedForeground} align="center" numberOfLines={1}>{hint}</AppText> : null}
@@ -87,7 +87,7 @@ export const ListRow: React.FC<{ icon: LucideIcon; title: string; subtitle?: str
     disabled={!onPress}
     accessibilityRole={web ? "link" : "button"}
     accessibilityLabel={subtitle ? `${title}${t("common.sep")} ${subtitle}` : title}
-    accessibilityHint={web ? WEB_HINT : undefined}
+    accessibilityHint={web ? webHint() : undefined}
     style={({ pressed }) => [styles.row, !first && styles.rowBorder, pressed && styles.pressed]}
   >
     <IconTileBox icon={icon} size={38} />
@@ -113,7 +113,7 @@ export const SectionTitle: React.FC<{ title: string; caption?: string }> = ({ ti
 
 /** بطاقة منصة ركاز على الويب. */
 export const WebCard: React.FC<{ title: string; subtitle: string; onPress: () => void }> = ({ title, subtitle, onPress }) => { const th = useTheme(); const COLORS = th.c; const styles = React.useMemo(() => mk_styles(th), [th]); return (
-  <Pressable onPress={onPress} accessibilityRole="link" accessibilityLabel={title} accessibilityHint={WEB_HINT} style={({ pressed }) => [styles.web, pressed && { opacity: 0.9 }]}>
+  <Pressable onPress={onPress} accessibilityRole="link" accessibilityLabel={title} accessibilityHint={webHint()} style={({ pressed }) => [styles.web, pressed && { opacity: 0.9 }]}>
     <RikazLogo size={34} color={COLORS.primaryForeground} />
     <View style={styles.flex}>
       <AppText variant="bodyStrong" color={COLORS.primaryForeground}>{title}</AppText>

@@ -1000,7 +1000,7 @@ export const wp12En: Dict = {
   "wp12.att.98": "Save edit (with reason)",
   "wp12.att.99": "Period log ({p0})",
   "wp12.att.100": "Timeline — {p0}",
-  "wp12.att.101.one": "No records in the last {day} days",
+  "wp12.att.101.one": "No records in the last {days} days",
   "wp12.att.101.other": "No records in the last {days} days",
   "wp12.att.102": "Search records",
   "wp12.att.103": "Class",

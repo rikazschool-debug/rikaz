@@ -75,3 +75,4 @@ import r1111Ar from "./r1111.ar"; import r1111En from "./r1111.en";
 registerDict("ar", r1111Ar); registerDict("en", r1111En);
 import { r1107ar } from "./r1107.ar"; registerDict("ar", r1107ar);
 import { r1107en } from "./r1107.en"; registerDict("en", r1107en);
+import { r1201ar } from "./r1201.ar"; import { r1201en } from "./r1201.en"; registerDict("ar", r1201ar); registerDict("en", r1201en); // R12 fixes

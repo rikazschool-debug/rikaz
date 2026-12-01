@@ -6,7 +6,7 @@ import { Alert, Platform, Pressable, StyleSheet, View } from "react-native";
 import { LogoutButton, PrivacyRows, VersionLine } from "../../components/guardian/GKit";
 import { BadgeCheck, BookOpen, CircleCheck, ShieldCheck, Users, ExternalLink, GraduationCap, Home, IdCard, Lock, Mail, Repeat, UserRound, type LucideIcon } from "../../lib/icons";
 import { AppText, Button, Notice } from "../../components/ui";
-import { openSection, WEB_HINT } from "../../components/StudentKit";
+import { openSection, webHint } from "../../components/StudentKit";
 import { SBadge, SScreen, SSection } from "../../components/student/SKit";
 import { useAuth } from "../../hooks/useAuth";
 import { maskNationalId, maskPhone } from "../../lib/mask";
@@ -45,7 +45,7 @@ const InfoRow: React.FC<{ icon: LucideIcon; label: string; value: string | null 
 const ActionRow: React.FC<{ icon: LucideIcon; title: string; subtitle?: string; onPress: () => void; web?: boolean; tone?: "mint" | "blue" }> = ({ icon: Icon, title, subtitle, onPress, web, tone = "mint" }) =>{
   const t = useTheme(); const styles = use_styles(t);
   return (
-  <Pressable onPress={onPress} accessibilityRole={web ? "link" : "button"} accessibilityLabel={subtitle ? tr("wp9.1008", { p0: title, p1: subtitle }) : title} accessibilityHint={web ? WEB_HINT : undefined}
+  <Pressable onPress={onPress} accessibilityRole={web ? "link" : "button"} accessibilityLabel={subtitle ? tr("wp9.1008", { p0: title, p1: subtitle }) : title} accessibilityHint={web ? webHint() : undefined}
     style={({ pressed }) => [styles.action, pressed && { backgroundColor: t.s.mint }]}>
     <View style={[styles.actionWell, tone === "blue" && { backgroundColor: t.s.blueWash }]}><Icon size={22} color={tone === "blue" ? dk(t, "#1E3A8A", "fg") : t.s.primary} /></View>
     <View style={styles.flex}>

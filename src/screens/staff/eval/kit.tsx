@@ -64,7 +64,7 @@ export const ScoreRing: React.FC<{ pct: number | null; label: string; sub?: stri
         </Svg>
         <View style={{ flex: 1 }}>
           <AppText color={th.s.text2} style={st.cap}>{label}</AppText>
-          <AppText weight="extrabold" color={col} style={{ fontSize: 24, lineHeight: 32 }}>{pct == null ? "—" : `${ltr(pct)}٪`}</AppText>
+          <AppText weight="extrabold" color={col} style={{ fontSize: 24, lineHeight: 32 }}>{pct == null ? "—" : `${ltr(pct)}%`}</AppText>
           {sub ? <AppText color={th.s.text2} style={st.cap}>{sub}</AppText> : null}
         </View>
       </View>
@@ -82,7 +82,7 @@ export const ItemBars: React.FC<{ title: string; items: { label: string; value: 
         return (
           <View key={`${i.label}${k}`} style={{ gap: 4 }}>
             <AppText color={th.s.ink} style={st.cap}>{i.label}</AppText>
-            <AppText weight="bold" color={th.s.text2} style={st.cap}>{i.value == null ? "—" : `${ltr(fmt(i.value))} / 5 · ${ltr(p)}٪`}{i.note ? ` ${i.note}` : ""}</AppText>
+            <AppText weight="bold" color={th.s.text2} style={st.cap}>{i.value == null ? "—" : `${ltr(fmt(i.value))} / 5 · ${ltr(p)}%`}{i.note ? ` ${i.note}` : ""}</AppText>
             <View style={st.track}><View style={[st.fill, { width: `${p ?? 0}%`, backgroundColor: tone(p, th) }]} /></View>
           </View>
         );
@@ -106,7 +106,7 @@ export const TrendChart: React.FC<{ title: string; points: { label: string; pct:
             <Polyline points={data.map((d, i) => `${xs(i)},${ys(d.pct)}`).join(" ")} fill="none" stroke={th.s.primary} strokeWidth={2.5} />
             {data.map((d, i) => <Circle key={i} cx={xs(i)} cy={ys(d.pct)} r={4} fill={th.s.primary} />)}
           </Svg>
-          <View style={st.trendLabels}>{data.map((d, i) => <AppText key={i} color={th.s.text2} style={{ fontSize: 10.5 }}>{ltr(d.label)} {ltr(d.pct)}٪</AppText>)}</View>
+          <View style={st.trendLabels}>{data.map((d, i) => <AppText key={i} color={th.s.text2} style={{ fontSize: 10.5 }}>{ltr(d.label)} {ltr(d.pct)}%</AppText>)}</View>
         </View>
       )}
     </SCard>

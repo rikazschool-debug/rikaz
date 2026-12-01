@@ -58,11 +58,12 @@ export const ProfileHero: React.FC<{ name: string; subtitle: string; badge?: Rea
 /** قسم «المظهر»: اختيار فاتح / داكن / تلقائي (حسب إعداد الجهاز)، يُحفظ على الجهاز. */
 export const AppearanceRows: React.FC = () => {
   const t = useTheme();
-  const items: { key: ThemeMode; label: string; icon: LucideIcon }[] = [{ key: "light", label: "فاتح", icon: Sun }, { key: "dark", label: "داكن", icon: Moon }, { key: "system", label: "تلقائي", icon: Smartphone }];
+  const tr = useT();
+  const items: { key: ThemeMode; label: string; icon: LucideIcon }[] = [{ key: "light", label: tr("fix.theme.light"), icon: Sun }, { key: "dark", label: tr("fix.theme.dark"), icon: Moon }, { key: "system", label: tr("fix.theme.system"), icon: Smartphone }];
   return (
     <>
-      <SSection title="المظهر" />
-      <View style={{ flexDirection: "row", gap: SPACING.sm, backgroundColor: t.s.surface, borderRadius: GR.card, padding: SPACING.sm, borderWidth: 1, borderColor: t.s.hairline }} accessibilityRole="radiogroup" accessibilityLabel="مظهر التطبيق">
+      <SSection title={tr("fix.theme.section")} />
+      <View style={{ flexDirection: "row", gap: SPACING.sm, backgroundColor: t.s.surface, borderRadius: GR.card, padding: SPACING.sm, borderWidth: 1, borderColor: t.s.hairline }} accessibilityRole="radiogroup" accessibilityLabel={tr("fix.theme.a11y")}>
         {items.map((it) => {
           const on = t.mode === it.key; const Icon = it.icon;
           return (

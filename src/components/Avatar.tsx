@@ -36,9 +36,10 @@ export const Avatar: React.FC<{
 /** صورة المستخدم المصغّرة للأشرطة والبطاقات: صورته الحقيقية وإلا الأيقونة الاحتياطية المعطاة. */
 export const AvatarIcon: React.FC<{ size: number; radius?: number; icon: LucideIcon; iconSize: number; color: string }> = ({ size, radius, icon: Icon, iconSize, color }) => {
   const av = useAvatar();
+  const tr = useT();
   const [broken, setBroken] = useState(false);
   if (av.url && !broken) {
-    return <Image source={{ uri: av.url }} onError={() => setBroken(true)} style={{ width: size, height: size, borderRadius: radius ?? size / 2 }} resizeMode="cover" accessibilityLabel="الصورة الشخصية" />;
+    return <Image source={{ uri: av.url }} onError={() => setBroken(true)} style={{ width: size, height: size, borderRadius: radius ?? size / 2 }} resizeMode="cover" accessibilityLabel={tr("fix.avatar.photo")} />;
   }
   return <Icon size={iconSize} color={color} />;
 };

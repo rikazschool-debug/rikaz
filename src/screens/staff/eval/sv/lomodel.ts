@@ -73,5 +73,5 @@ export function mapProblems(map: Field[]): string[] {
 export const meanText = (a: Pick<Analysis, "present" | "mean" | "mean_pct" | "scale_max">) => (a.present === 0 || a.mean === null ? tr("wp5.lomodel.34") : tr("wp5.lomodel.35", { mean: a.mean, scale_max: a.scale_max, mean_pct: (a.mean_pct) ?? "" }));
 /** Count cell: «لا توجد بيانات» when nothing is targeted, a real 0 otherwise. */
 export const countText = (n: number, targeted: number) => (targeted === 0 ? tr("wp5.lomodel.36") : String(n));
-export const pctChangeText = (c: Compare) => (!c.comparable ? tr("wp5.lomodel.37") : c.pct_change === null ? tr("wp5.lomodel.38") : `${c.pct_change > 0 ? "+" : ""}${c.pct_change}٪`);
+export const pctChangeText = (c: Compare) => (!c.comparable ? tr("wp5.lomodel.37") : c.pct_change === null ? tr("wp5.lomodel.38") : `${c.pct_change > 0 ? "+" : ""}${c.pct_change}%`);
 export const TEMPLATE_HEAD = lazy(() => ([tr("wp5.lomodel.24"), tr("wp5.lomodel.25"), tr("wp5.lomodel.39"), tr("wp5.lomodel.27"), tr("wp5.lomodel.40")]));
