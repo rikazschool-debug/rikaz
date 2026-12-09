@@ -77,3 +77,4 @@ import { r1107ar } from "./r1107.ar"; registerDict("ar", r1107ar);
 import { r1107en } from "./r1107.en"; registerDict("en", r1107en);
 import { r1201ar } from "./r1201.ar"; import { r1201en } from "./r1201.en"; registerDict("ar", r1201ar); registerDict("en", r1201en); // R12 fixes
 import { r1209ar } from "./r1209.ar"; import { r1209en } from "./r1209.en"; registerDict("ar", r1209ar); registerDict("en", r1209en); // user blocking
+import { r1210ar } from "./r1210.ar"; import { r1210en } from "./r1210.en"; registerDict("ar", r1210ar); registerDict("en", r1210en); // class group read-only
