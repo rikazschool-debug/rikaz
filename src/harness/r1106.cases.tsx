@@ -137,8 +137,8 @@ const Body: React.FC = () => {
   const t = useTheme();
   return (
     <View style={{ flex: 1, backgroundColor: t.s.canvas }}>
-      {name === "scomm" ? <StudentComm onOpen={noop} onNew={noop} onAccount={noop} previewRows={scommRows} previewEvents={EVENTS as never} /> : null}
-      {name === "scomm-ev" ? <StudentComm onOpen={noop} onNew={noop} onAccount={noop} initial="events" previewRows={scommRows} previewEvents={EVENTS as never} /> : null}
+      {name === "scomm" ? <StudentComm onOpen={noop} onAccount={noop} previewRows={scommRows} previewEvents={EVENTS as never} /> : null}
+      {name === "scomm-ev" ? <StudentComm onOpen={noop} onAccount={noop} initial="events" previewRows={scommRows} previewEvents={EVENTS as never} /> : null}
       {name === "satt" ? <View style={{ flex: 1 }}><SSubBar title="الحضور والغياب" subtitle="نوفمبر 2026" onBack={noop} /><ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40, gap: 16 }}><AttendanceView ym={{ y: 2026, m: 10 }} rows={attRows} today="2026-11-28" pick={null} onPick={noop} onMove={noop} /></ScrollView></View> : null}
       {name === "gatt" ? <SubChromeContext.Provider value={{ unread: true, onBell: noop }}><StudentScope studentId="1" schoolId="1"><GuardianAttendance onBack={noop} childName="سارة · الثالث أ" kids={KIDS} kid="k1" onKid={noop} /></StudentScope></SubChromeContext.Provider> : null}
       {name === "gsched" ? <GuardianScheduleView kids={gkids} selected="1" onSelect={noop} week={gweek} day={0} today={0} onDay={noop} items={planDay(gslots, 9 * 60 + 41) as never} /> : null}

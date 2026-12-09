@@ -22,7 +22,7 @@ import { useOpsStaff } from "./hooks/useOpsStaff";
 import { Classrooms } from "./screens/shared/Classrooms";
 import { StudentPickup } from "./screens/shared/Pickup";
 import { Events } from "./screens/shared/Events";
-import { NewChat, Thread } from "./screens/shared/Conversations";
+import { Thread } from "./screens/shared/Conversations";
 import { NotificationsList } from "./screens/shared/Notifications";
 import { SubScreen } from "./components/StudentKit";
 import { SSubPage, STopBar, SubChromeContext } from "./components/student/SKit";
@@ -113,7 +113,7 @@ const StudentShell: React.FC<{ onSwitch: () => void }> = ({ onSwitch }) => {
   const t = useT();
   const th = useTheme();
   const [tab, setTabRaw] = useState<StudentTab>("home");
-  const [sub, setSub] = useState<StudentSub | "thread" | "newchat" | null>(null);
+  const [sub, setSub] = useState<StudentSub | "thread" | null>(null);
   const [conv, setConv] = useState<Conversation | null>(null);
   const setTab = (t: StudentTab) => {
     setSub(null);
@@ -166,7 +166,6 @@ const StudentShell: React.FC<{ onSwitch: () => void }> = ({ onSwitch }) => {
       {!sub && tab !== "comm" ? <STopBar title={tab === "home" ? t("home.hello", { name: firstName }) : t(STUDENT_TITLES[tab])} subtitle={subtitleFor} unread={unread} onBell={() => setSub("notifications")} onAccount={() => setTab("account")} accountActive={tab === "account"} /> : null}
       <View style={styles.flex}>
         {sub === "thread" && conv ? <Thread conv={conv} onBack={back} />
-          : sub === "newchat" ? <NewChat role="student" onBack={back} onCreated={(id) => openConv({ id, title: t("comm.newChat"), kind: "student" })} />
           : sub === "homework" ? <StudentHomework onBack={back} />
           : sub === "results" ? <StudentResults onBack={back} />
           : sub === "attendance" ? <StudentAttendance onBack={back} />
@@ -176,7 +175,7 @@ const StudentShell: React.FC<{ onSwitch: () => void }> = ({ onSwitch }) => {
           : sub === "activities" ? <Events onBack={back} initialChip="activity" />
           : sub === "notifications" ? <SSubPage title={t("common.notifications")} subtitle={nCount != null ? t("notif.unreadCount", { n: nCount }) : t("notif.alerts")} onBack={back}><NotificationsList cards onUnread={setNCount} /></SSubPage>
           : tab === "home" ? <StudentHome onTab={setTab} onOpen={setSub} />
-          : tab === "comm" ? <StudentComm onOpen={openConv} onNew={() => setSub("newchat")} onAccount={() => setTab("account")} />
+          : tab === "comm" ? <StudentComm onOpen={openConv} onAccount={() => setTab("account")} />
           : tab === "schedule" ? <StudentSchedule />
           : tab === "more" ? <StudentMore onOpen={setSub} onTab={setTab} />
           : <StudentAccount onSwitch={onSwitch} />}
