@@ -18,7 +18,8 @@ import {
   fetchConversations, fetchGuardianContacts, fetchGuardianLinks, fetchMessages, fetchStudentContacts, inbox, KIND_LABEL,
   markConversationRead, newKey, sendMessage, fetchChatLimits, uploadChatFile, uploadVoice, type ChatLimits, startFamilyConversation, startStudentConversation, fetchTeacherStudents, fetchFamilyContacts, fetchStaffDirectory, startDirectConversation, myUserId, type Contact, type Conversation, type Message,
 } from "../../api/family";
-import { reportMessage } from "../../api/family";
+import { reportMessage, fetchMyBlocks, blockUser, unblockUser, type BlockLists } from "../../api/family";
+import { blockState } from "../../lib/blocks";
 import { fetchPeerAvatarUrl } from "../../api/avatar";
 import { classGroupSuccessor, coSenderLabels, deleteMessage, editMessage, pinMessage, setMemberPrefs, csCommMe, csStartConversation, startXbranchConversation, xbGet, peoplePick, peoplePickByIds, type Row } from "../../api/staff-comm";
 import { AttachBar, MessageFiles, PendingList, VoiceRecorder, type PickedFile, type VoiceClip } from "./ChatMedia";
@@ -72,6 +73,8 @@ export const ConversationList: React.FC<{ role: Role | "teacher"; onOpen: (c: Co
   const q = useLoad(() => fetchConversations(active?.schoolId ?? ""), [active?.schoolId]);
   const pres = usePresenceMyConvs(active?.schoolId ?? "");
   useRealtime("inbox", INBOX_SPECS, q.reload);
+  const [blocks, setBlocks] = useState<BlockLists | null>(null);
+  useEffect(() => { if (!active?.schoolId) return; void fetchMyBlocks(active.schoolId).then(setBlocks).catch(() => setBlocks(null)); }, [active?.schoolId]);
   const [term, setTerm] = useState("");
   const all = inbox(q.data ?? [], role, box === "archive");
   const t = term.trim();
@@ -96,7 +99,7 @@ export const ConversationList: React.FC<{ role: Role | "teacher"; onOpen: (c: Co
                   <AppText variant="bodyStrong" weight={c.unread ? "extrabold" : "semibold"} style={styles.flex} numberOfLines={1}>{c.title ?? tr("wpx2.conv.16")}</AppText>
                   {c.last_at ? <AppText variant="micro" color={th.c.mutedForeground}>{schoolTime(c.last_at)}</AppText> : null}
                 </View>
-                <AppText variant="micro" color={th.c.mutedForeground} numberOfLines={1}>{`${kindLabel(c.kind)}${c.student_name ? ` · ${c.student_name}` : ""}`}</AppText>
+                <AppText variant="micro" color={th.c.mutedForeground} numberOfLines={1}>{`${kindLabel(c.kind)}${c.student_name ? ` · ${c.student_name}` : ""}${blockState(blocks, c.counterpart, c.kind === "group") === "blocked" ? ` · ${tr("blk.tag")}` : ""}`}</AppText>
                 <View style={styles.row}>
                   <AppText variant="caption" color={th.c.mutedForeground} style={styles.flex} numberOfLines={1}>{c.last_body ?? tr("wpx2.conv.17")}</AppText>
                   {c.unread ? <View style={styles.badge}><AppText variant="micro" weight="bold" color={th.c.primaryForeground}>{String(c.unread)}</AppText></View> : null}
@@ -156,6 +159,20 @@ export const Thread: React.FC<{ conv: Conversation; onBack: () => void; preview?
   const [pending, setPending] = useState<PickedFile[]>([]);
   const [muted, setMuted] = useState(!!conv.muted);
   const [mineArchived, setMineArchived] = useState(!!conv.archived);
+  const [blocks, setBlocks] = useState<BlockLists | null>(null);
+  const isGroupConv = conv.kind === "group";
+  const peerId = conv.counterpart ?? null;
+  const blockRel = blockState(blocks, peerId, isGroupConv);
+  useEffect(() => { if (preview || isGroupConv || !authActive?.schoolId) return; void fetchMyBlocks(authActive.schoolId).then(setBlocks).catch(() => setBlocks(null)); }, [preview, isGroupConv, authActive?.schoolId]); // eslint-disable-line react-hooks/exhaustive-deps
+  const toggleBlock = async () => {
+    if (!peerId || !authActive?.schoolId) return;
+    if (blockRel === "blocked") {
+      try { await unblockUser(peerId); setBlocks((b) => b ? { ...b, i_blocked: b.i_blocked.filter((x) => x !== peerId) } : b); } catch (e) { setSendErr(errorText(e, tr("blk.err"))); }
+      return;
+    }
+    if (!(await ask.confirm(tr("blk.confirmT"), tr("blk.confirmB"), tr("blk.block")))) return;
+    try { await blockUser(peerId, authActive.schoolId); setBlocks((b) => ({ i_blocked: [...(b?.i_blocked ?? []), peerId], blocked_me: b?.blocked_me ?? [] })); } catch (e) { setSendErr(errorText(e, tr("blk.err"))); }
+  };
   const [editing, setEditing] = useState<{ id: string } | null>(null);
   const [replyTo, setReplyTo] = useState<Message | null>(null);
   const [succ, setSucc] = useState<string | null>(null);
@@ -196,7 +213,7 @@ export const Thread: React.FC<{ conv: Conversation; onBack: () => void; preview?
     if (!first) return;
     try { const r = await fetchMessages(conv.id, first.seq); setMore(r.length >= 30); setRows((x) => [...r, ...(x ?? [])]); } catch { setError(true); }
   };
-  const readOnly = conv.status === "archived" || !!conv.send_block || conv.allow_replies === false;
+  const readOnly = conv.status === "archived" || !!conv.send_block || conv.allow_replies === false || blockRel !== "none";
   const allowFiles = limits?.attachments !== false && (conv as { allow_attachments?: boolean }).allow_attachments !== false;
   const send = async () => {
     if (editing) {
@@ -218,7 +235,7 @@ export const Thread: React.FC<{ conv: Conversation; onBack: () => void; preview?
     try { const id = await uploadVoice(conv.id, c); await sendMessage(conv.id, "", newKey(), [id]); setSentTick((n) => n + 1); load(); }
     catch (e) { setSendErr(errorText(e, tr("wpx2.conv.49"))); throw e; }
   };
-  const composerFooter = readOnly ? <Notice tone="info">{tr("wpx2.conv.38")}</Notice> : (
+  const composerFooter = readOnly ? <Notice tone="info">{tr(blockRel === "blocked" ? "blk.noticeBlocked" : blockRel === "blockedBy" ? "blk.noticeBlockedBy" : "wpx2.conv.38")}</Notice> : (
     <View style={styles.gap}>
     {replyTo && !editing ? (
       <View style={styles.editBar}>
@@ -257,6 +274,7 @@ export const Thread: React.FC<{ conv: Conversation; onBack: () => void; preview?
           { label: tr("wpx2.conv.52"), run: () => setShowFiles(true) },
           { label: tr(muted ? "wpx2.conv.53" : "wpx2.conv.54"), run: async () => { try { await setMemberPrefs(conv.id, { muted: !muted }); setMuted(!muted); onChanged?.(); } catch (e) { failMsg(e); } } },
           { label: tr(mineArchived ? "wpx2.conv.55" : "wpx2.conv.56"), run: async () => { try { await setMemberPrefs(conv.id, { archived: !mineArchived }); setMineArchived(!mineArchived); onChanged?.(); } catch (e) { failMsg(e); } } },
+          ...(!isGroupConv && peerId ? [{ label: tr(blockRel === "blocked" ? "blk.unblock" : "blk.block"), run: toggleBlock }] : []),
           ...(extraActions ?? []).map((x) => ({ label: x.label, run: x.run })),
           ...(last ? [{ label: tr("wpx2.conv.57"), run: () => askReport(ask, last.id) }] : []),
         ];

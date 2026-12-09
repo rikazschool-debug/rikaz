@@ -39,6 +39,13 @@ export const sendMessage = (conv: string, body: string, clientId: string, files:
 /* ---------- مرفقات المحادثة (نفس مسار المنصة: سجل الملف ثم الرفع إلى rikaz-files) ---------- */
 const BUCKET = "rikaz-files";
 export type ChatLimits = { voice: boolean; voice_max_sec: number; voice_max_bytes: number; attachments: boolean };
+/** حظر المستخدمين: قوائم my_blocks من الخادم؛ غائبة لدى الخوادم القديمة (انفتاح آمن). */
+export type { BlockLists } from "../lib/blocks";
+import type { BlockLists as BL } from "../lib/blocks";
+export const fetchMyBlocks = (schoolId: string) => rpc<BL>("my_blocks", { _school: schoolId }).then((r) => ({ i_blocked: r?.i_blocked ?? [], blocked_me: r?.blocked_me ?? [] }));
+export const blockUser = (userId: string, schoolId: string) => rpc<unknown>("block_user", { _user: userId, _school: schoolId });
+export const unblockUser = (userId: string) => rpc<unknown>("unblock_user", { _user: userId });
+
 /** إبلاغ عن رسالة واردة: يصل البلاغ إلى مراجعي المدرسة (دالة الخادم report_message). */
 export const reportMessage = (message: string, reason: string) => rpc<unknown>("report_message", { _message: message, _reason: reason });
 export const fetchChatLimits = (conv: string) => rpc<ChatLimits | null>("cs_conv_limits", { _conv: conv });
