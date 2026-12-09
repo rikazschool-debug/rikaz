@@ -20,6 +20,7 @@ import {
 } from "../../api/family";
 import { reportMessage, fetchMyBlocks, blockUser, unblockUser, type BlockLists } from "../../api/family";
 import { blockState } from "../../lib/blocks";
+import { classGroupReadOnly } from "../../lib/classGroups";
 import { fetchPeerAvatarUrl } from "../../api/avatar";
 import { classGroupSuccessor, coSenderLabels, deleteMessage, editMessage, pinMessage, setMemberPrefs, csCommMe, csStartConversation, startXbranchConversation, xbGet, peoplePick, peoplePickByIds, type Row } from "../../api/staff-comm";
 import { AttachBar, MessageFiles, PendingList, VoiceRecorder, type PickedFile, type VoiceClip } from "./ChatMedia";
@@ -181,6 +182,8 @@ export const Thread: React.FC<{ conv: Conversation; onBack: () => void; preview?
   const [labels, setLabels] = useState<Row[]>([]);
   const canAct = !conv.send_block;
   const isGroup = conv.kind === "group";
+  // مجموعة الفصل: الطالب قراءة فقط، والإرسال لولي الأمر والمعلمين والإدارة (قاعدة المالك).
+  const studentReadOnly = classGroupReadOnly(authActive?.role, conv.kind, conv.group_type);
   const isMod = isGroup && !!conv.my_role && conv.my_role !== "member";
   useEffect(() => { if (preview || !conv.professional) return; void coSenderLabels(conv.id).then(setLabels).catch(() => setLabels([])); }, [conv.id, conv.professional, rows?.length]); // eslint-disable-line react-hooks/exhaustive-deps
   const nameOf = (m: Message) => {
@@ -213,7 +216,7 @@ export const Thread: React.FC<{ conv: Conversation; onBack: () => void; preview?
     if (!first) return;
     try { const r = await fetchMessages(conv.id, first.seq); setMore(r.length >= 30); setRows((x) => [...r, ...(x ?? [])]); } catch { setError(true); }
   };
-  const readOnly = conv.status === "archived" || !!conv.send_block || conv.allow_replies === false || blockRel !== "none";
+  const readOnly = conv.status === "archived" || !!conv.send_block || conv.allow_replies === false || blockRel !== "none" || studentReadOnly;
   const allowFiles = limits?.attachments !== false && (conv as { allow_attachments?: boolean }).allow_attachments !== false;
   const send = async () => {
     if (editing) {
@@ -235,7 +238,7 @@ export const Thread: React.FC<{ conv: Conversation; onBack: () => void; preview?
     try { const id = await uploadVoice(conv.id, c); await sendMessage(conv.id, "", newKey(), [id]); setSentTick((n) => n + 1); load(); }
     catch (e) { setSendErr(errorText(e, tr("wpx2.conv.49"))); throw e; }
   };
-  const composerFooter = readOnly ? <Notice tone="info">{tr(blockRel === "blocked" ? "blk.noticeBlocked" : blockRel === "blockedBy" ? "blk.noticeBlockedBy" : "wpx2.conv.38")}</Notice> : (
+  const composerFooter = readOnly ? <Notice tone="info">{tr(blockRel === "blocked" ? "blk.noticeBlocked" : blockRel === "blockedBy" ? "blk.noticeBlockedBy" : studentReadOnly ? "cls.ro.student" : "wpx2.conv.38")}</Notice> : (
     <View style={styles.gap}>
     {replyTo && !editing ? (
       <View style={styles.editBar}>
