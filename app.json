@@ -6,11 +6,6 @@
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
-    "splash": {
-      "image": "./assets/splash.png",
-      "resizeMode": "contain",
-      "backgroundColor": "#006560"
-    },
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.rikazschool.app",
@@ -78,7 +73,16 @@
           "recordAudioAndroid": false
         }
       ],
-      "expo-sharing"
+      "expo-sharing",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash.png",
+          "imageWidth": 200,
+          "resizeMode": "contain",
+          "backgroundColor": "#006560"
+        }
+      ]
     ],
     "owner": "rikazschools-team",
     "runtimeVersion": {
