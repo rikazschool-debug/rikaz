@@ -2,7 +2,7 @@ import { tintPair } from "../../theme/palettes";
 import { useTheme, type Theme } from "../../theme/ThemeProvider";
 import React, { useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
-import { Check, FlaskConical, Globe, Music, Plus, Trophy, type LucideIcon } from "../../lib/icons";
+import { Check, FlaskConical, Globe, Music, Trophy, type LucideIcon } from "../../lib/icons";
 import { AppText } from "../../components/ui";
 import { FadeIn } from "../../components/FadeIn";
 import { ConvRows } from "../../components/CommKit";
@@ -103,7 +103,7 @@ const ActivityList: React.FC<{ data?: FamilyEvents; loading: boolean; error: boo
 };
 
 /** التواصل: الرسائل والأنشطة كما في تصميم الطالب. */
-export const StudentComm: React.FC<{ onOpen: (c: Conversation) => void; onNew: () => void; onAccount: () => void; initial?: Tab; previewRows?: Conversation[]; previewEvents?: FamilyEvents }> = ({ onOpen, onNew, onAccount, initial = "chats", previewRows, previewEvents }) => {
+export const StudentComm: React.FC<{ onOpen: (c: Conversation) => void; onAccount: () => void; initial?: Tab; previewRows?: Conversation[]; previewEvents?: FamilyEvents }> = ({ onOpen, onAccount, initial = "chats", previewRows, previewEvents }) => {
   const tr = useT();
   const t = useTheme(); const st = use_st(t);
   const { active } = useAuth();
@@ -121,8 +121,7 @@ export const StudentComm: React.FC<{ onOpen: (c: Conversation) => void; onNew: (
     : unread ? tr("comm.unread", { n: unread }) : tr("comm.unreadNone");
   return (
     <View style={st.flex}>
-      <STopBar title={tr("title.comm")} subtitle={subtitle} onBell={() => undefined} onAccount={onAccount}
-        action={<Pressable onPress={onNew} accessibilityRole="button" accessibilityLabel={tr("comm.newChat")} style={({ pressed }) => [st.plus, pressed && { opacity: 0.85 }]}><Plus size={26} color={t.s.onPrimary} strokeWidth={2.4} /></Pressable>} />
+      <STopBar title={tr("title.comm")} subtitle={subtitle} onBell={() => undefined} onAccount={onAccount} />
       <SScreen>
         <SSearch value={q} onChange={setQ} placeholder={tab === "events" ? tr("comm.searchActs") : tr("comm.searchChats")} label={tab === "events" ? tr("comm.searchActsLabel") : tr("comm.searchChatsLabel")} />
         <View style={st.seg} accessibilityRole="tablist" accessibilityLabel={tr("title.comm")}>

@@ -593,7 +593,7 @@ const sctx = { key: "s", role: "principal", personName: "عبدالله الرا
     return (
       <FontSetContext.Provider value={READEX}>
         <View style={{ flex: 1, backgroundColor: "#F3F9F6" }}>
-          <View style={{ flex: 1 }}><StudentComm onOpen={noop} onNew={noop} onAccount={noop} previewRows={rows} /></View>
+          <View style={{ flex: 1 }}><StudentComm onOpen={noop} onAccount={noop} previewRows={rows} /></View>
           <BottomBar items={bar as never} value="comm" onChange={noop} palette={BAR} />
         </View>
       </FontSetContext.Provider>
