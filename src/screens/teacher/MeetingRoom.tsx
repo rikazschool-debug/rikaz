@@ -1,11 +1,11 @@
 import { ChevronNext, ChevronPrev } from "../../i18n/rtl";
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { Alert, Modal, PermissionsAndroid, Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Alert, PermissionsAndroid, Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import {
-  AudioProfileType, AudioScenarioType, ChannelProfileType, ClientRoleType, createAgoraRtcEngine, RenderModeType, RtcSurfaceView, VideoMirrorModeType, VideoSourceType,
+  AudioProfileType, AudioScenarioType, ChannelProfileType, ClientRoleType, createAgoraRtcEngine,
   type IRtcEngine,
 } from "react-native-agora";
-import { ChevronRight, Hand, LogOut, Maximize2, Mic, MicOff, MoreVertical, Users, Volume2, X } from "../../lib/icons";
+import { ChevronRight, Hand, LogOut, Mic, MicOff, MoreVertical, Users, Volume2 } from "../../lib/icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AppText, Notice } from "../../components/ui";
 import { Button, DataState, Panel, Pill, SubScreen, TC as COLORS } from "../../components/teacher/TInner";
@@ -16,10 +16,6 @@ import { t as tr } from "../../i18n";
 import { useTheme, type Theme } from "../../theme/ThemeProvider";
 import { dk } from "../../theme/dk";
 
-/** المشاركة عبر الشاشة تبث بمعرّف المستخدم + 100000 (انظر منصة الويب). */
-const SCREEN_OFFSET = 100000;
-/** تعزيز صوت الشاشة المشتركة عند الاستقبال: 100 = المستوى الأصلي و400 الحد الأقصى. 200 يرفعه بوضوح دون تشويه. */
-const SHARE_VOLUME_BOOST = 200;
 type Phase = "pre" | "joining" | "in" | "left";
 
 const CONN_LABEL_f = (): Record<string, string> => ({ connected: tr("wp10.MeetingRoom.1"), connecting: tr("wp10.MeetingRoom.2"), reconnecting: tr("wp10.MeetingRoom.3"), failed: tr("wp10.MeetingRoom.4"), disconnected: tr("wp10.MeetingRoom.5") });
@@ -32,8 +28,8 @@ export const MeetingLiveView: React.FC<{
   title: string; roster: LiveRoster; speaking: Set<number>; micOn: boolean; elapsed: string;
   onBack: () => void; onMenu: () => void; onToggleMic: () => void; onHand: () => void; onExit: () => void;
   onMuteAll?: () => void; onPerson?: (p: LivePerson) => void; peopleShown: boolean; onTogglePeople: () => void;
-  conn?: string; msg?: string | null; micReq?: boolean; screenShare?: React.ReactNode;
-}> = ({ title, roster, speaking, micOn, elapsed, onBack, onMenu, onToggleMic, onHand, onExit, onMuteAll, onPerson, peopleShown, onTogglePeople, conn, msg, micReq, screenShare }) => {
+  conn?: string; msg?: string | null; micReq?: boolean;
+}> = ({ title, roster, speaking, micOn, elapsed, onBack, onMenu, onToggleMic, onHand, onExit, onMuteAll, onPerson, peopleShown, onTogglePeople, conn, msg, micReq }) => {
   const th = useTheme(); const lv = use_lv(th);
   const insets = useSafeAreaInsets();
   const host = roster.me.role === "host";
@@ -66,7 +62,6 @@ export const MeetingLiveView: React.FC<{
           </View>
           <AppText weight="extrabold" color={th.x.title} align="center" style={{ fontSize: 15, lineHeight: 22 }}>{speaker ? tr("wp10.MeetingRoom.12", { p0: speaker.full_name }) : tr("wp10.MeetingRoom.13")}</AppText>
         </View>
-        {screenShare}
         <View style={lv.secRow}>
           <View style={lv.secStart}><View style={lv.secBar} /><AppText weight="extrabold" color={th.x.title} accessibilityRole="header" style={{ fontSize: 18, lineHeight: 25 }}>{tr("wp10.MeetingRoom.14")}</AppText></View>
           {hands > 0 ? <View style={lv.handsRow}><Hand size={14} color={th.x.subtitle} /><AppText color={th.x.subtitle} style={{ fontSize: 12, lineHeight: 18 }}>{tr("wp10.MeetingRoom.15", { p0: hands })}</AppText></View> : null}
@@ -169,12 +164,9 @@ export const MeetingRoom: React.FC<{ meetingId: string; title: string; onBack: (
   const [msg, setMsg] = useState<string | null>(null);
   const [leftReason, setLeftReason] = useState<string | null>(null);
   const [speaking, setSpeaking] = useState<Set<number>>(new Set());
-  const [screenUid, setScreenUid] = useState<number | null>(null);
-  const [shareFull, setShareFull] = useState(false);
   const [peopleShown, setPeopleShown] = useState(true);
   const [elapsed, setElapsed] = useState("0:00");
   const joinedAt = useRef<number | null>(null);
-  const insets = useSafeAreaInsets();
   const engine = useRef<IRtcEngine | null>(null);
   const publishing = useRef(false);
   const phaseRef = useRef<Phase>("pre");
@@ -192,7 +184,7 @@ export const MeetingRoom: React.FC<{ meetingId: string; title: string; onBack: (
     publishing.current = false;
     if (e) { try { e.leaveChannel(); } catch { /* already left */ } try { e.unregisterEventHandler({}); } catch { /* ignore */ } try { e.release(); } catch { /* ignore */ } }
     if (tellServer) await liveLeave(meetingId).catch(() => undefined);
-    setMicOn(false); setScreenUid(null); setShareFull(false); setSpeaking(new Set()); setLeftReason(reason); setPhase("left");
+    setMicOn(false); setSpeaking(new Set()); setLeftReason(reason); setPhase("left");
   }, [meetingId]);
 
   // roster polling while the screen is open
@@ -258,15 +250,6 @@ export const MeetingRoom: React.FC<{ meetingId: string; title: string; onBack: (
           if ((reason as number) === 3) { void teardown(tr("wp10.MeetingRoom.34"), false); return; }
           setConn(({ 1: "disconnected", 2: "connecting", 3: "connected", 4: "reconnecting", 5: "failed" } as Record<number, string>)[state as number] ?? "connecting");
         },
-        onUserJoined: (_c, uid) => {
-          if (uid >= SCREEN_OFFSET) {
-            setScreenUid(uid);
-            // صوت المشاركة يصل منخفضًا أحيانًا: نرفعه محليًا ونضبط العرض ليتسع دون قص.
-            e.adjustUserPlaybackSignalVolume(uid, SHARE_VOLUME_BOOST);
-            e.setRemoteRenderMode(uid, RenderModeType.RenderModeFit, VideoMirrorModeType.VideoMirrorModeDisabled);
-          }
-        },
-        onUserOffline: (_c, uid) => { if (uid >= SCREEN_OFFSET) setScreenUid((s) => (s === uid ? null : s)); },
         onAudioVolumeIndication: (_c, speakers) => setSpeaking(new Set(speakers.filter((s) => (s.volume ?? 0) > 20).map((s) => (s.uid === 0 ? t.uid : s.uid ?? -1)))),
         onTokenPrivilegeWillExpire: async () => {
           try { const r = await fetchLiveToken(meetingId, "renew"); engine.current?.renewToken(r.token); }
@@ -379,27 +362,6 @@ export const MeetingRoom: React.FC<{ meetingId: string; title: string; onBack: (
         onMuteAll={host ? () => void muteAll() : undefined} onPerson={personAct}
         peopleShown={peopleShown} onTogglePeople={() => setPeopleShown((v) => !v)}
         conn={conn} msg={msg} micReq={!!me?.mic_req_at && !micOn}
-        screenShare={screenUid != null ? (
-          <Panel style={styles.box}>
-            <View style={styles.shareHead}>
-              <AppText variant="label" weight="bold" style={styles.flex}>{tr("wp10.MeetingRoom.52", { p0: byUid.get(screenUid - SCREEN_OFFSET)?.full_name ?? tr("wp10.MeetingRoom.20") })}</AppText>
-              <Pressable style={styles.fullBtn} onPress={() => setShareFull(true)} accessibilityRole="button" accessibilityLabel={tr("wp10.MeetingRoom.53")}>
-                <Maximize2 size={14} color={th.s.onPrimary} />
-                <AppText variant="micro" weight="bold" color={th.s.onPrimary}>{tr("wp10.MeetingRoom.54")}</AppText>
-              </Pressable>
-            </View>
-            {!shareFull ? <RtcSurfaceView style={styles.video} canvas={{ uid: screenUid, sourceType: VideoSourceType.VideoSourceRemote, renderMode: RenderModeType.RenderModeFit }} /> : null}
-            <Modal visible={shareFull} animationType="fade" statusBarTranslucent onRequestClose={() => setShareFull(false)}>
-              <View style={styles.fullWrap}>
-                {shareFull ? <RtcSurfaceView style={styles.fullVideo} canvas={{ uid: screenUid, sourceType: VideoSourceType.VideoSourceRemote, renderMode: RenderModeType.RenderModeFit }} /> : null}
-                <Pressable style={[styles.fullClose, { top: insets.top + SPACING.sm }]} onPress={() => setShareFull(false)} accessibilityRole="button" accessibilityLabel={tr("wp10.MeetingRoom.55")}>
-                  <X size={16} color={th.s.onPrimary} />
-                  <AppText variant="micro" weight="bold" color={th.s.onPrimary}>{tr("wp10.MeetingRoom.56")}</AppText>
-                </Pressable>
-              </View>
-            </Modal>
-          </Panel>
-        ) : null}
       />
     );
   }
@@ -435,12 +397,6 @@ const mk_styles = (th: Theme) => StyleSheet.create({
   flex: { flex: 1 },
   person: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: SPACING.xs },
   hostRow: { flexDirection: "row", flexWrap: "wrap", gap: SPACING.xs, width: "100%" },
-  video: { width: "100%", aspectRatio: 16 / 9, backgroundColor: "#000" },
-  shareHead: { flexDirection: "row", alignItems: "center", gap: SPACING.xs },
-  fullBtn: { flexDirection: "row", alignItems: "center", gap: 4, backgroundColor: th.s.primary, borderRadius: 999, paddingHorizontal: SPACING.sm, paddingVertical: 6 },
-  fullWrap: { flex: 1, backgroundColor: "#000", justifyContent: "center" },
-  fullVideo: { width: "100%", height: "100%" },
-  fullClose: { position: "absolute", start: SPACING.md, flexDirection: "row", alignItems: "center", gap: 4, backgroundColor: "rgba(0,0,0,0.55)", borderRadius: 999, paddingHorizontal: SPACING.md, paddingVertical: 8 },
 });
 const use_styles = (th: Theme) => React.useMemo(() => mk_styles(th), [th]);
 export default MeetingRoom;
