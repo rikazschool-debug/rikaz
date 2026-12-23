@@ -3,6 +3,9 @@
  * كل استدعاء هنا هو نفس RPC الذي تستعمله صفحات الويب (smart-school-management)؛ الخادم هو الحكم على الصلاحيات.
  */
 import { supabase } from "./client";
+import "../i18n/dict";
+import { translate as t } from "../i18n/core";
+import { uploadWithRetry } from "./upload";
 
 export async function careRpc<T>(name: string, args: Record<string, unknown>): Promise<T> {
   const { data, error } = await supabase.rpc(name as never, args as never);
@@ -46,6 +49,6 @@ export const addDaysIso = (d: string, n: number) => { const x = new Date(`${d}T1
 /** رفع ملف محلي إلى مسار مُنشأ من الخادم (rikaz-files). */
 export async function uploadStored(path: string, uri: string, mime: string): Promise<void> {
   const buf = await (await fetch(uri)).arrayBuffer();
-  const up = await supabase.storage.from("rikaz-files").upload(path, buf, { contentType: mime });
-  if (up.error) throw up.error;
+  const up = await uploadWithRetry("rikaz-files", path, buf, { contentType: mime });
+  if (up.error) throw new Error(t("fam.uploadFailed"));
 }

@@ -9,7 +9,7 @@ import { ChevronRight, Hand, LogOut, Mic, MicOff, MoreVertical, Users, Volume2 }
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AppText, Notice } from "../../components/ui";
 import { Button, DataState, Panel, Pill, SubScreen, TC as COLORS } from "../../components/teacher/TInner";
-import { fetchLiveToken, fetchRoster, liveBeat, liveEnd, liveHost, liveLeave, liveSelf, liveStart, type LivePerson, type LiveRoster } from "../../api/meeting";
+import { fetchLiveToken, fetchLiveTokenWithRetry, fetchRoster, liveBeat, liveEnd, liveHost, liveLeave, liveSelf, liveStart, type LivePerson, type LiveRoster } from "../../api/meeting";
 import { errorText } from "../../hooks/useLoad";
 import { SPACING } from "../../theme/tokens";
 import { t as tr } from "../../i18n";
@@ -252,7 +252,8 @@ export const MeetingRoom: React.FC<{ meetingId: string; title: string; onBack: (
         },
         onAudioVolumeIndication: (_c, speakers) => setSpeaking(new Set(speakers.filter((s) => (s.volume ?? 0) > 20).map((s) => (s.uid === 0 ? t.uid : s.uid ?? -1)))),
         onTokenPrivilegeWillExpire: async () => {
-          try { const r = await fetchLiveToken(meetingId, "renew"); engine.current?.renewToken(r.token); }
+          // التجديد يحاول ثلاث مرات قصيرة؛ لا تُنهى المكالمة إلا بعد استنفادها.
+          try { const r = await fetchLiveTokenWithRetry(meetingId, "renew"); engine.current?.renewToken(r.token); }
           catch (err) { void teardown(errorText(err, tr("wp10.MeetingRoom.35")), true); }
         },
         onError: () => undefined,
@@ -283,7 +284,7 @@ export const MeetingRoom: React.FC<{ meetingId: string; title: string; onBack: (
     try {
       if (!(await ensureMic())) return setMsg(tr("wp10.MeetingRoom.38"));
       // a mute lifted by the host needs a fresh token carrying the publish-audio privilege
-      const r = await fetchLiveToken(meetingId, "renew");
+      const r = await fetchLiveTokenWithRetry(meetingId, "renew");
       if (!r.publishAudio) return setMsg(tr("wp10.MeetingRoom.39"));
       e.renewToken(r.token);
       e.updateChannelMediaOptions({ publishMicrophoneTrack: true });

@@ -2,6 +2,7 @@ import { supabase } from "./client";
 import "../i18n/dict";
 import { translate as t } from "../i18n/core";
 import type { Conversation } from "./family";
+import { uploadWithRetry } from "./upload";
 
 /** التعاون: المجتمع المهني (محادثة المجموعة) والمكتبة الرقمية — نفس دوال وجداول المنصة، والوصول يقرره _co_ok في الخادم. */
 type Json = Record<string, unknown>;
@@ -64,7 +65,7 @@ export async function shareMaterial(p: { org: string; school: string; me: string
     try {
       const rec = await rpc<{ id: string; storage_path: string }>("co_add_file", { _material: id, _name: f.name, _mime: f.mime, _size: f.size });
       const buf = await (await fetch(f.uri)).arrayBuffer();
-      const up = await supabase.storage.from("rikaz-files").upload(rec.storage_path, buf, { contentType: f.mime });
+      const up = await uploadWithRetry("rikaz-files", rec.storage_path, buf, { contentType: f.mime });
       if (up.error) { failed++; await rpc("co_remove_file", { _id: rec.id }).catch(() => undefined); }
     } catch { failed++; }
   }

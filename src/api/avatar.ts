@@ -2,6 +2,7 @@ import { supabase } from "./client";
 import "../i18n/dict";
 import { translate as t } from "../i18n/core";
 import { fetchMyProfile } from "./profile";
+import { uploadWithRetry } from "./upload";
 
 const BUCKET = "avatars";
 
@@ -36,7 +37,7 @@ export async function uploadMyAvatar(file: { uri: string; mime: string }, oldPat
   const ext = file.mime === "image/png" ? "png" : "jpg";
   const path = `${uid}/avatar-${Date.now()}.${ext}`;
   const buf = await (await fetch(file.uri)).arrayBuffer();
-  const up = await supabase.storage.from(BUCKET).upload(path, buf, { contentType: file.mime });
+  const up = await uploadWithRetry(BUCKET, path, buf, { contentType: file.mime });
   if (up.error) throw new Error(t("avatar.uploadFailed"));
   const { error } = await supabase.rpc("set_my_avatar" as never, { _path: path } as never);
   if (error) { await supabase.storage.from(BUCKET).remove([path]); throw new Error(t("avatar.saveFailed")); }

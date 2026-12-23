@@ -12,6 +12,7 @@ import {
   type AuthFailureSummary,
 } from "../lib/authDiagnostics";
 import { serverLoginMessage } from "../lib/loginMessages";
+import { fetchWithTimeout, NET_TIMEOUT_MS } from "../lib/net";
 
 /**
  * طرق الدخول المعتمدة في المنصة (src/routes/auth.tsx):
@@ -52,11 +53,11 @@ async function callPlatform(path: IdAuthPath, body: Record<string, string>): Pro
   let res: Response;
   logAuthDiagnostic(path, "request-started");
   try {
-    res = await fetch(`${CONFIG.authUrl}/api/public/auth/${path}`, {
+    res = await fetchWithTimeout(`${CONFIG.authUrl}/api/public/auth/${path}`, {
       method: "POST",
       headers: { "Content-Type": "application/json", Accept: "application/json" },
       body: JSON.stringify(body),
-    });
+    }, NET_TIMEOUT_MS.api);
   } catch {
     logAuthDiagnostic(path, "network-error");
     throw new LoginError(MSG.network, { stage: path });

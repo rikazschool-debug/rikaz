@@ -2,6 +2,7 @@ import { createClient } from "@supabase/supabase-js";
 import * as SecureStore from "expo-secure-store";
 import { Platform } from "react-native";
 import { CONFIG } from "../config";
+import { fetchWithRetry } from "../lib/net";
 
 // حفظ الجلسة مشفّرة في مخزن الجهاز الآمن (Keychain / Keystore)
 const ExpoSecureStoreAdapter = {
@@ -11,6 +12,8 @@ const ExpoSecureStoreAdapter = {
 };
 
 export const supabase = createClient(CONFIG.supabaseUrl, CONFIG.supabaseKey, {
+  // كل طلبات البيانات تمر من هنا: مهلة قصوى لكل طلب، ومحاولة ثانية للقراءات الآمنة فقط.
+  global: { fetch: fetchWithRetry },
   auth: {
     storage: Platform.OS !== "web" ? ExpoSecureStoreAdapter : undefined,
     autoRefreshToken: true,
