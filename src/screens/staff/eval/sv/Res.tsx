@@ -21,7 +21,7 @@ import * as P from "./pfmodel";
 import * as D from "./dashmodel";
 import { useT } from "../../../../i18n";
 import { useTheme, useThemedStyles, type Theme } from "../../../../theme/ThemeProvider";
-import { uploadWithRetry } from "../../../api/upload";
+import { uploadWithRetry } from "../../../../api/upload";
 
 type Go = (l: P.SvSearch) => void;
 const uniq = (xs: string[]) => [...new Set(xs)].filter(Boolean).sort((a, b) => a.localeCompare(b, "ar"));
