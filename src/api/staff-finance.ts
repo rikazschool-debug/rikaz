@@ -5,6 +5,7 @@
 import { supabase } from "./client";
 import "../i18n/dict";
 import { translate as t } from "../i18n/core";
+import { uploadWithRetry } from "./upload";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export type Row = any;
@@ -94,7 +95,7 @@ export async function uploadPcFile(entity: "custody" | "request" | "expense" | "
   const rows = await rpc<{ id: string; storage_path: string }[]>("create_pc_file", { _entity: entity, _id: id, _name: f.name, _mime: f.mime || "application/octet-stream", _size: f.size });
   const rec = rows[0]!;
   const buf = await (await fetch(f.uri)).arrayBuffer();
-  const up = await supabase.storage.from(BUCKET).upload(rec.storage_path, buf, { contentType: f.mime || "application/octet-stream" });
+  const up = await uploadWithRetry(BUCKET, rec.storage_path, buf, { contentType: f.mime || "application/octet-stream" });
   if (up.error) { await rpc("pc_file_remove", { _file: rec.id }).catch(() => undefined); throw new Error(t("fin.uploadFailed")); }
   return rec.id;
 }
@@ -125,7 +126,7 @@ export const sfTransferAttach = (collection: string, f: { name: string; mime: st
 export async function sfUploadTransfer(collection: string, f: { uri: string; name: string; mime: string; size: number }) {
   const r = await sfTransferAttach(collection, f);
   const buf = await (await fetch(f.uri)).arrayBuffer();
-  const up = await supabase.storage.from(BUCKET).upload(r.path, buf, { contentType: f.mime });
+  const up = await uploadWithRetry(BUCKET, r.path, buf, { contentType: f.mime });
   if (up.error) throw new Error(t("fin.attachFailed"));
 }
 export async function sfFileUrl(path: string): Promise<string | null> {

@@ -2,6 +2,7 @@ import { supabase } from "./client";
 import "../i18n/dict";
 import { translate as t } from "../i18n/core";
 import { putFile, signedFileUrl } from "./family";
+import { uploadWithRetry } from "./upload";
 
 /**
  * ws/05 التواصل (التعاميم، المجموعات، إدارة المجموعات، ضبط المحادثات، مركز الإشعارات).
@@ -155,7 +156,7 @@ export async function bcAddFile(id: string, f: { uri: string; name: string; mime
   const row = (await rpc<{ id: string; storage_path: string }[]>("bc_add_file", { _id: id, _name: f.name, _mime: f.mime, _size: f.size }))[0]!;
   try {
     const buf = await (await fetch(f.uri)).arrayBuffer();
-    const up = await supabase.storage.from("rikaz-files").upload(row.storage_path, buf, { contentType: f.mime });
+    const up = await uploadWithRetry("rikaz-files", row.storage_path, buf, { contentType: f.mime });
     if (up.error) throw up.error;
   } catch (e) { await bcRemoveFile(row.id).catch(() => undefined); throw e; }
 }

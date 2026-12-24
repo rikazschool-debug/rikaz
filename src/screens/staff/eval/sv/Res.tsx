@@ -21,6 +21,7 @@ import * as P from "./pfmodel";
 import * as D from "./dashmodel";
 import { useT } from "../../../../i18n";
 import { useTheme, useThemedStyles, type Theme } from "../../../../theme/ThemeProvider";
+import { uploadWithRetry } from "../../../api/upload";
 
 type Go = (l: P.SvSearch) => void;
 const uniq = (xs: string[]) => [...new Set(xs)].filter(Boolean).sort((a, b) => a.localeCompare(b, "ar"));
@@ -125,7 +126,7 @@ function ResourceDetailView({ id, onBack, onOpen }: { id: string; onBack: () => 
     const rec = await rpc<{ id: string; storage_path: string }>("sv5_res_add_file", { _res: r.id, _name: a.name, _mime: mime, _size: a.size ?? 0 });
     try {
       const buf = await (await fetch(a.uri)).arrayBuffer();
-      const up = await supabase.storage.from("rikaz-files").upload(rec.storage_path, buf, { contentType: mime });
+      const up = await uploadWithRetry("rikaz-files", rec.storage_path, buf, { contentType: mime });
       if (up.error) throw up.error;
     } catch (e) { await rpc("sv5_res_remove_file", { _res: r.id, _file: rec.id }).catch(() => undefined); throw e; }
   }, tr("wp4.res.29"), reload);

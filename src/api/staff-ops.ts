@@ -3,6 +3,7 @@
 import { supabase } from "./client";
 import "../i18n/dict";
 import { translate as t } from "../i18n/core";
+import { uploadWithRetry } from "./upload";
 
 const rpc = async <T>(name: string, args: Record<string, unknown>): Promise<T> => {
   const { data, error } = await supabase.rpc(name as never, args as never);
@@ -28,7 +29,7 @@ export async function uploadOpsFile(
   }
   try {
     const buf = await (await fetch(file.uri)).arrayBuffer();
-    const up = await supabase.storage.from("rikaz-files").upload(rec.storage_path, buf, { contentType: file.mime || "application/octet-stream" });
+    const up = await uploadWithRetry("rikaz-files", rec.storage_path, buf, { contentType: file.mime || "application/octet-stream" });
     if (up.error) {
       await Promise.resolve(release(rec.id)).catch(() => undefined);
       return "failed";

@@ -12,6 +12,7 @@ import { SChips, SSection } from "../../../../components/student/SKit";
 import { StaffBtn as Button, StaffActions, StaffRow, useRunner } from "../../../../components/staff/StaffKit";
 import { supabase } from "../../../../api/client";
 import { CONFIG } from "../../../../config";
+import { fetchWithTimeout, NET_TIMEOUT_MS } from "../../../../lib/net";
 import { rpc } from "../../../../api/staff-eval";
 import { useLoad } from "../../../../hooks/useLoad";
 import { useTheme, useThemedStyles, type Theme } from "../../../../theme/ThemeProvider";
@@ -25,7 +26,8 @@ type RecLite = { id: string; no: number; action: string; can_update: boolean; st
 
 async function call(action: "upload" | "read", id: string, body?: ArrayBuffer, mime?: string): Promise<Record<string, string>> {
   const { data } = await supabase.auth.getSession(); const token = data.session?.access_token; if (!token) throw new Error(tr("wp5.Evidence.1"));
-  const res = await fetch(`${CONFIG.supabaseUrl}/functions/v1/sv-evidence?action=${action}&id=${encodeURIComponent(id)}`, { method: "POST", headers: { Authorization: `Bearer ${token}`, apikey: CONFIG.supabaseKey, ...(mime ? { "Content-Type": mime } : {}) }, body });
+  // الرفع يمر بدالة الحافة مباشرة، فمهلة الرفع تُمرَّر هنا أيضًا حتى لا يعلّق الملف بلا نهاية.
+  const res = await fetchWithTimeout(`${CONFIG.supabaseUrl}/functions/v1/sv-evidence?action=${action}&id=${encodeURIComponent(id)}`, { method: "POST", headers: { Authorization: `Bearer ${token}`, apikey: CONFIG.supabaseKey, ...(mime ? { "Content-Type": mime } : {}) }, body }, NET_TIMEOUT_MS.upload);
   const out = (await res.json().catch(() => ({}))) as Record<string, string>;
   if (!res.ok) throw new Error(out["error"] || tr("wp5.Evidence.2"));
   return out;

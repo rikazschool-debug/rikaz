@@ -42,6 +42,7 @@ export type ChatLimits = { voice: boolean; voice_max_sec: number; voice_max_byte
 /** حظر المستخدمين: قوائم my_blocks من الخادم؛ غائبة لدى الخوادم القديمة (انفتاح آمن). */
 export type { BlockLists } from "../lib/blocks";
 import type { BlockLists as BL } from "../lib/blocks";
+import { uploadWithRetry } from "./upload";
 export const fetchMyBlocks = (schoolId: string) => rpc<BL>("my_blocks", { _school: schoolId }).then((r) => ({ i_blocked: r?.i_blocked ?? [], blocked_me: r?.blocked_me ?? [] }));
 export const blockUser = (userId: string, schoolId: string) => rpc<unknown>("block_user", { _user: userId, _school: schoolId });
 export const unblockUser = (userId: string) => rpc<unknown>("unblock_user", { _user: userId });
@@ -51,7 +52,7 @@ export const reportMessage = (message: string, reason: string) => rpc<unknown>("
 export const fetchChatLimits = (conv: string) => rpc<ChatLimits | null>("cs_conv_limits", { _conv: conv });
 export async function putFile(rec: { id: string; storage_path: string }, uri: string, mime: string) {
   const buf = await (await fetch(uri)).arrayBuffer();
-  const up = await supabase.storage.from(BUCKET).upload(rec.storage_path, buf, { contentType: mime });
+  const up = await uploadWithRetry(BUCKET, rec.storage_path, buf, { contentType: mime });
   if (up.error) { await supabase.from("files").delete().eq("id", rec.id); throw new Error(t("fam.uploadFailed")); }
   return rec.id;
 }

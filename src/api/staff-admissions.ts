@@ -1,6 +1,7 @@
 import { supabase } from "./client";
 import "../i18n/dict";
 import { translate as t } from "../i18n/core";
+import { uploadWithRetry } from "./upload";
 
 /**
  * واجهة بيانات مسار القبول والوثائق والخريطة المدرسية للكادر الإداري.
@@ -89,7 +90,7 @@ export async function uploadOdDraft(org: string, school: string | null, f: Picke
   const d = await rpc<{ id: string; storage_path: string }[]>("od_draft_file", { _org: org, _school: school, _name: f.name, _mime: f.mime, _size: f.size });
   const rec = d[0]!;
   const buf = await (await fetch(f.uri)).arrayBuffer();
-  const up = await supabase.storage.from("rikaz-files").upload(rec.storage_path, buf, { contentType: f.mime });
+  const up = await uploadWithRetry("rikaz-files", rec.storage_path, buf, { contentType: f.mime });
   if (up.error) throw new Error(t("adm.uploadFailed"));
   return rec.id;
 }
