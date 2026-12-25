@@ -1,8 +1,27 @@
 import type { Dict } from "./core";
-/** Teacher v4 redesign strings and the error boundary copy. */
+/** Teacher v5 screens and the error boundary copy. */
 export const tv4En: Dict = {
   "eb.title": "This screen couldn't open",
   "eb.body": "Something unexpected happened. The rest of the app still works — try again.",
   "eb.retry": "Try again",
   "eb.dev": "Developer detail",
+  "t5.yourDay": "Your day",
+  "t5.current": "Current lesson",
+  "t5.nextLesson": "Next lesson",
+  "t5.endsIn": "Ends in {p0} min",
+  "t5.next": "Next",
+  "t5.prepOf": "Attendance {p0} of {p1}",
+  "t5.leftMin": "{p0} min left",
+  "t5.todayLessons": "Lessons today",
+  "t5.awaitingGrade": "Awaiting grading",
+  "t5.unreadMsgs": "Unread messages",
+  "t5.dailyTasks": "Today’s tasks",
+  "t5.sectionsUnit": "sections",
+  "t5.postsLine": "{p0} posts · {p1} lessons a week",
+  "t5.dutiesUnit": "duties",
+  "t5.materialsUnit": "materials",
+  "t5.tasksUnit": "tasks",
+  "t5.hwLine": "{p0} awaiting grading · {p1} graded",
+  "t5.latest": "Latest",
+  "t5.all": "All",
 };
