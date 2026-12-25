@@ -5,6 +5,7 @@ import { BackHandler, Linking, Pressable, StyleSheet, View } from "react-native"
 import { BarChart3, CalendarDays, ExternalLink, Globe, GraduationCap, Home, IdCard, LayoutGrid, LifeBuoy, MessageCircle, MessagesSquare, PartyPopper, UserRound, Users } from "../../lib/icons";
 import { BottomBar, type BottomItem } from "../../components/BottomBar";
 import { AppText, Notice } from "../../components/ui";
+import { ErrorBoundary } from "../../components/ErrorBoundary";
 import { openSection } from "../../components/StudentKit";
 import { riyadhToday, riyadhWeekday } from "../../lib/studentData";
 import { weekRangeLabel } from "../../lib/teacherDay";
@@ -187,7 +188,12 @@ export function TeacherShell({ onSwitch }: { onSwitch: () => void }) {
       <View style={st.flex}>
         {!screen && (tab === "schedule" || tab === "more") ? <STopBar hideAvatar title={tab === "schedule" ? t("tabs.schedule") : t("tabs.home")} subtitle={tab === "schedule" ? weekRangeLabel(riyadhToday(), riyadhWeekday(new Date())) : tr("wp10.TeacherShell.32")} onBell={() => showComm("notifications")} onAccount={() => setTab("account")} /> : null}
         {!screen && tab !== "schedule" && tab !== "more" && tab !== "home" ? <TTopBar name={name} school={active?.schoolName} title={tab === "account" ? t("tabs.account") : undefined} onBell={() => showComm("notifications")} onAccount={() => setTab("account")} /> : null}
-        <View style={st.flex}>{screen ?? body}</View>
+        {/* حدود خطأ حول محتوى شاشة المعلم: إذا سقطت شاشة يبقى شريط التبويبات صالحًا للاستخدام. */}
+        <View style={st.flex}>
+          <ErrorBoundary resetKey={`${tab}:${sec ?? ""}:${lesson?.slot_id ?? ""}:${staffSec ?? ""}:${hr ? "hr" : ""}`}>
+            {screen ?? body}
+          </ErrorBoundary>
+        </View>
         <BottomBar items={TABS_f()} value={tab} onChange={setTab} palette={BAR_f(th)} />
       </View>
     </FontSetContext.Provider>

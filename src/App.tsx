@@ -42,6 +42,7 @@ import { AccountScreen } from "./screens/AccountScreen";
 import { RikazLogo } from "./components/RikazLogo";
 import { COLORS, FONTS, SPACING } from "./theme/tokens";
 import { ScaledText } from "./components/Scaled";
+import { ErrorBoundary } from "./components/ErrorBoundary";
 
 // الاتجاه يتبع لغة المستخدم (الافتراضي العربية RTL): يُضبط عند الإقلاع في initLanguage ويسري كاملا بعد إعادة التحميل عند تبديل اللغة.
 if (Platform.OS === "web" && typeof document !== "undefined") {
@@ -258,13 +259,16 @@ export default function App() {
   return (
     <ThemeProvider>
     <SafeAreaProvider>
-      {(fontsLoaded || fontError) && langReady ? (
-        <AuthProvider>
-          <Root />
-        </AuthProvider>
-      ) : (
-        <Splash />
-      )}
+      {/* حدود خطأ على جذر التطبيق: أي خطأ رسم في أي شاشة يُعرض كبطاقة هادئة بدل إسقاط التطبيق كله. */}
+      <ErrorBoundary>
+        {(fontsLoaded || fontError) && langReady ? (
+          <AuthProvider>
+            <Root />
+          </AuthProvider>
+        ) : (
+          <Splash />
+        )}
+      </ErrorBoundary>
     </SafeAreaProvider>
     </ThemeProvider>
   );
