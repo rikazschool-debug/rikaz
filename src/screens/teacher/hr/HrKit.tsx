@@ -68,7 +68,7 @@ export const HrDivider = () => {
 export const HrStat: React.FC<{ label: string; value: string; tone?: Tone }> = ({ label, value, tone = "muted" }) => {
   const th = useTheme(); const s = use_s(th);
   return (
-  <View style={[s.stat, { backgroundColor: tone === "mint" ? th.s.mint : tone === "amber" ? th.s.amberWash : tone === "violet" ? dk(th, "#F1ECFE", "bg") : tone === "blue" ? dk(th, "#E8F0FE", "bg") : th.s.well }]}>
+  <View style={s.stat}>
     <AppText variant="micro" color={th.s.text2} numberOfLines={2}>{label}</AppText>
     <AppText variant="bodyStrong" weight="extrabold" color={tone === "amber" ? th.s.amberText : th.s.ink} numberOfLines={2}>{value}</AppText>
   </View>
@@ -92,19 +92,19 @@ export const HrProgress: React.FC<{ ratio: number; color?: string }> = ({ ratio,
 
 const mk_s = (th: Theme) => StyleSheet.create({
   secRow: { flexDirection: "row", alignItems: "center", gap: SPACING.sm, paddingHorizontal: 2 },
-  secBar: { width: 4, height: 20, borderRadius: 2, backgroundColor: th.s.primary },
+  secBar: { width: 0, height: 0, opacity: 0 },
   secTitle: { fontSize: 17, lineHeight: 24 },
   secNote: { marginStart: "auto", fontSize: 11.5, lineHeight: 17 },
-  card: { backgroundColor: th.s.surface, borderRadius: TR.card, borderWidth: 1, borderColor: th.s.hairline, overflow: "hidden", ...TSHADOW.l1 },
+  card: { backgroundColor: th.s.surface, borderRadius: 24, borderWidth: 1, borderColor: th.s.hairline, overflow: "hidden" },
   row: { flexDirection: "row", alignItems: "center", gap: SPACING.md, paddingHorizontal: SPACING.lg, paddingVertical: 12 },
   flex: { flex: 1, minWidth: 0 },
   rowTitle: { fontSize: 15, lineHeight: 22 },
   rowSub: { fontSize: 12, lineHeight: 18 },
   divider: { height: 1, backgroundColor: th.s.hairline, marginHorizontal: SPACING.lg },
-  stat: { flex: 1, borderRadius: TR.tile, padding: 10, gap: 2, minWidth: 0 },
+  stat: { flex: 1, borderRadius: 16, borderWidth: 1, borderColor: th.s.hairline, backgroundColor: th.s.surface, padding: 10, gap: 2, minWidth: 0 },
   badge: { borderRadius: TR.chip, paddingHorizontal: 12, paddingVertical: 4, alignSelf: "flex-start" },
   badgeText: { fontSize: 12, lineHeight: 18 },
-  track: { height: 12, borderRadius: 6, backgroundColor: th.s.well, overflow: "hidden" },
-  fill: { height: 12, borderRadius: 6 },
+  track: { height: 8, borderRadius: 4, backgroundColor: th.s.well, overflow: "hidden" },
+  fill: { height: 8, borderRadius: 4 },
 });
 const use_s = (th: Theme) => React.useMemo(() => mk_s(th), [th]);
