@@ -33,7 +33,7 @@ export const en: Dict = {
   "login.studentPaused": "Student sign-in is paused", "login.studentPausedMsg": "You can sign in from the Rikaz web platform until it is enabled in the app.",
   "login.nid": "National ID", "login.nidHint": "A verification code will be sent to the phone linked to the ID", "login.nidError": "Check the national ID or residence number", "login.sendCode": "Send verification code",
   "login.studentNo": "Student number", "login.noOtp": "Students do not need a verification code", "login.signIn": "Sign in",
-  "login.verifyTitle": "Verify identity", "login.step2": "Step 2 of 2", "login.code": "Verification code", "login.enterCode": "Enter the verification code", "login.codeSent": "We sent a 6-digit code to the phone linked to the ID",
+  "login.verifyTitle": "Verify identity", "login.step2": "Step 2 of 2", "login.code": "Verification code", "login.enterCode": "Enter the verification code", "login.codeSent": "We sent a 6-digit code to the phone linked to the ID", "login.codeSentWithPhone": "We sent a 6-digit code to the phone linked to the ID ····{phone}",
   "login.resend": "Resend code", "login.resendAfter": "You can request a new code after", "login.resendNow": "You can request a new code now", "login.send": "Send", "login.confirm": "Confirm and continue", "login.editNid": "Edit national ID",
   "time.yesterday": "Yesterday", "comm.chat": "Conversation", "comm.noMessages": "No messages yet",
   "data.loadingText": "Loading your data…", "data.error": "Could not load the data", "data.missing": "No student profile is linked to your account at this school", "data.empty": "No data yet",

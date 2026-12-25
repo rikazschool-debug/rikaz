@@ -34,7 +34,7 @@ export const ar: Dict = {
   "login.studentPaused": "دخول الطالب متوقف مؤقتًا", "login.studentPausedMsg": "يمكنك الدخول من منصة ركاز على الويب إلى حين تفعيله في التطبيق.",
   "login.nid": "رقم الهوية الوطنية", "login.nidHint": "سيصلك رمز التحقق على الجوال المرتبط بالهوية", "login.nidError": "تحقق من رقم الهوية أو الإقامة", "login.sendCode": "إرسال رمز التحقق",
   "login.studentNo": "رقم الطالب", "login.noOtp": "لا يحتاج الطالب إلى رمز تحقق", "login.signIn": "تسجيل الدخول",
-  "login.verifyTitle": "التحقق من الهوية", "login.step2": "الخطوة 2 من 2", "login.code": "رمز التحقق", "login.enterCode": "أدخل رمز التحقق", "login.codeSent": "أرسلنا رمزاً من 6 أرقام إلى الجوال المرتبط بالهوية",
+  "login.verifyTitle": "التحقق من الهوية", "login.step2": "الخطوة 2 من 2", "login.code": "رمز التحقق", "login.enterCode": "أدخل رمز التحقق", "login.codeSent": "أرسلنا رمزاً من 6 أرقام إلى الجوال المرتبط بالهوية", "login.codeSentWithPhone": "أرسلنا رمزاً من 6 أرقام إلى الجوال المرتبط بالهوية ····{phone}",
   "login.resend": "إعادة إرسال الرمز", "login.resendAfter": "يمكنك طلب رمز جديد بعد", "login.resendNow": "يمكنك الآن طلب رمز جديد", "login.send": "إرسال", "login.confirm": "تأكيد ومتابعة", "login.editNid": "تعديل رقم الهوية",
   "time.yesterday": "أمس", "comm.chat": "محادثة", "comm.noMessages": "لا رسائل بعد",
   "data.loadingText": "جارٍ تحميل بياناتك…", "data.error": "تعذّر تحميل البيانات", "data.missing": "لا يوجد ملف طالب مرتبط بحسابك في هذه المدرسة", "data.empty": "لا توجد بيانات بعد",

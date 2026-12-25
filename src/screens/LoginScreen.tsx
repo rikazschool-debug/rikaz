@@ -149,6 +149,7 @@ const pad = (n: number) => String(n).padStart(2, "0");
 export const OtpStep: React.FC<{ initialCode?: string; initialLeft?: number; portal: "guardian" | "staff"; state: { nid: string; id: string; masked: string }; onBack: () => void; onResent: (id: string, masked: string) => void }> = ({ portal, state, onBack, onResent, initialCode = "", initialLeft = RESEND_SECONDS }) => {
   const th = useTheme(); const E = useE(); const st = use_st(th);
   const t = useT();
+  const phoneLast4 = state.masked.replace(/\D/g, "").slice(-4);
   const insets = useSafeAreaInsets();
   const [code, setCode] = useState(initialCode);
   const [busy, setBusy] = useState<"send" | "verify" | null>(null);
@@ -189,7 +190,7 @@ export const OtpStep: React.FC<{ initialCode?: string; initialLeft?: number; por
           <HeroCard align="center">
             <View style={st.shield}><ShieldCheck size={30} color={th.isDark ? th.x.link : th.s.primary} strokeWidth={2} /></View>
             <AppText weight="extrabold" color={E.ink} style={st.otpTitle}>{t("login.enterCode")}</AppText>
-            <AppText variant="caption" color={E.text2} align="center">{t("login.codeSent")}</AppText>
+            <AppText variant="caption" color={E.text2} align="center">{phoneLast4.length === 4 ? t("login.codeSentWithPhone", { phone: phoneLast4 }) : t("login.codeSent")}</AppText>
             <AppText weight="bold" color={E.ink} style={st.masked}>{`••••••  ${state.masked.replace(/•/g, "")}`}</AppText>
           </HeroCard>
 
