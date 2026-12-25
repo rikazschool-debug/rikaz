@@ -25,4 +25,7 @@ export const tv4Ar: Dict = {
   "t5.latest": "أحدث",
   "t5.all": "الكل",
   "t5.servicesSub": "كل ما تحتاجه في مكان واحد",
+  "t5.unreadCount": "{p0} رسائل غير مقروءة",
+  "t5.allRead": "لا رسائل غير مقروءة",
+  "t5.newChat": "محادثة جديدة",
 };

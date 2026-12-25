@@ -1,92 +1,56 @@
-import { dayMonth } from "./hr/HrKit";
 import React, { useEffect, useMemo, useState } from "react";
-import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
-import { BookOpen, Calculator, CalendarDays, CheckCircle2, ChevronLeft, Coffee, MapPin, ShieldCheck, UserCheck } from "../../lib/icons";
-import { AppText, Button } from "../../components/ui";
+import { Pressable, RefreshControl, StyleSheet, View } from "react-native";
+import { Bell, BookOpen, Calculator, CalendarDays, Check, Clock3 } from "../../lib/icons";
+import { AppText } from "../../components/ui";
+import { Chip, Head, Page, Section, v5 } from "../../components/teacher/V5";
 import { DataState } from "../../components/StudentKit";
-import { SBadge, SCard, SHeader, SPillTabs, SScreen, SSection, SWell } from "../../components/student/SKit";
-import { useCompact, TProgress, TStat, useTStyles } from "../../components/teacher/TKit";
 import { fetchMyDuties, fetchMyLessons, fetchMyTimetable, type Lesson } from "../../api/teacher";
 import { useAuth } from "../../hooks/useAuth";
 import { useLoad } from "../../hooks/useLoad";
-import { DAY_NAMES, hm, riyadhToday, riyadhWeekday, schoolDate } from "../../lib/studentData";
+import { hm, riyadhToday, riyadhWeekday } from "../../lib/studentData";
 import { BREAK_MIN, riyadhMinutes, toMinutes } from "../../lib/studentDay";
-import { DUTY_STATUS, EXEC_STATUS, slotsByDay, type TeacherSlot } from "../../lib/teacherData";
-import { byStart, lessonProgress, timeState, upcoming, shortDay, weekDate, weekLoad } from "../../lib/teacherDay";
-import { T, TR } from "../../theme/teacher";
-import { SPACING } from "../../theme/tokens";
-import { t as tr } from "../../i18n";
-import { useTheme, type Theme } from "../../theme/ThemeProvider";
-import { dk } from "../../theme/dk";
+import { slotsByDay, type TeacherSlot } from "../../lib/teacherData";
+import { byStart, timeState, upcoming, weekDate } from "../../lib/teacherDay";
+import { TRADIUS, TSPACE, useTeacherTokens, type TeacherPalette } from "../../theme/teacher";
+import { t as tr, localeOf } from "../../i18n";
 
-type Mode = "day" | "week" | "duties";
-const BTN_f = (th: Theme) => ({ primary: th.s.onPrimary, primaryPressed: th.s.mintStrong, primaryForeground: th.s.primary });
+/** «جدولي» المعتمد: شريط الأيام أحد–خميس، ملخص اليوم، ثم الحصص والاستراحات، والحصة الجارية كارت زمردي بزر تحضير الطلاب. */
+type Props = { onLesson: (l: Lesson) => void; onDuties: () => void; onBell?: () => void };
+
 const SCHOOL_DAYS = [0, 1, 2, 3, 4];
 const addDays = (d: string, n: number) => new Date(Date.parse(d + "T00:00:00Z") + n * 864e5).toISOString().slice(0, 10);
-const c12 = (t: string | null) => { const h = Number.parseInt(t ?? "", 10); const m = (t ?? "").slice(3, 5); return Number.isNaN(h) ? "" : `${h % 12 || 12}:${m}`; };
-const mer = (t: string | null) => (Number.parseInt(t ?? "0", 10) < 12 ? tr("wp10.TeacherTimetable.1") : tr("wp10.TeacherTimetable.2"));
-const c12m = (t: string | null) => (t ? `${c12(t)} ${mer(t)}` : "");
-const range = (s: { start: string | null; end: string | null }) => [hm(s.start), hm(s.end)].filter(Boolean).join(" – ");
 const hm0 = (t: string | null) => hm(t).replace(/^0/, "");
-const ORD_f = (): Record<string, string> => ({ "الأول": "1", "الثاني": "2", "الثالث": "3", "الرابع": "4", "الخامس": "5", "السادس": "6" });
-const shortSection = (sec: string) => sec.replace(/الأول|الثاني|الثالث|الرابع|الخامس|السادس/g, (m) => ORD_f()[m] ?? m).replace(/\s*\/\s*/g, "/");
+const ORD = (): Record<string, string> => ({ "الأول": "1", "الثاني": "2", "الثالث": "3", "الرابع": "4", "الخامس": "5", "السادس": "6" });
+const shortSection = (sec: string) => sec.replace(/الأول|الثاني|الثالث|الرابع|الخامس|السادس/g, (m) => ORD()[m] ?? m).replace(/\s*\/\s*/g, " ").replace(/^ال/, "").trim();
+const dayName = (iso: string) => new Date(`${iso}T12:00:00+03:00`).toLocaleDateString(localeOf(undefined, true), { weekday: "long", timeZone: "Asia/Riyadh" });
+const dayNum = (iso: string) => Number(iso.slice(8));
+const dayMonth = (iso: string) => new Date(`${iso}T12:00:00+03:00`).toLocaleDateString(localeOf(undefined, true), { day: "numeric", month: "long", timeZone: "Asia/Riyadh" });
 
-/** «جدولي»: الجدول المنشور الساري (timetable_slots) مع ربط حصص اليوم بتحضيرها (la_my_lessons). */
-export function TeacherTimetable({ onLesson, onDuties }: { onLesson: (l: Lesson) => void; onDuties: () => void }) {
-  const tStyles = useTStyles(); const th = useTheme(); const st = use_st(th);
+export function TeacherTimetable({ onLesson, onBell }: Props) {
+  const p = useTeacherTokens();
+  const st = useMemo(() => mk(p), [p]);
   const { active } = useAuth();
   const today = riyadhToday();
   const wd = riyadhWeekday(new Date());
-  const [clock, setClock] = useState(() => Date.now());
-  useEffect(() => { const t = setInterval(() => setClock(Date.now()), 60000); return () => clearInterval(t); }, []);
-  const now = riyadhMinutes(new Date(clock));
+  const [nowMs, setNowMs] = useState(() => Date.now());
+  useEffect(() => { const t = setInterval(() => setNowMs(Date.now()), 60000); return () => clearInterval(t); }, []);
+  const now = riyadhMinutes(new Date(nowMs));
   const q = useLoad(() => fetchMyTimetable(active?.schoolId ?? "", today), [active?.schoolId, today]);
   const lq = useLoad(() => fetchMyLessons(today), [today]);
   const dq = useLoad(() => (active?.schoolId ? fetchMyDuties(active.schoolId, today, addDays(today, 6)) : Promise.resolve([])), [active?.schoolId, today]);
-  const [mode, setMode] = useState<Mode>("day");
-  const compact = useCompact();
   const byDay = useMemo(() => slotsByDay(q.data ?? []), [q.data]);
   const days = useMemo(() => [...new Set([...SCHOOL_DAYS, ...byDay.keys()])].sort((a, b) => a - b), [byDay]);
   const [day, setDay] = useState(SCHOOL_DAYS.includes(wd) ? wd : 0);
-  const load = weekLoad(q.data ?? []);
-  const prog = lessonProgress(lq.data ?? []);
   const rows = byDay.get(day) ?? [];
   const isToday = day === wd;
+  const dayISO = weekDate(today, wd, day);
   const lessonFor = (s: TeacherSlot) => (isToday ? (lq.data ?? []).find((l) => l.slot_id === s.id) : undefined);
-  // أكثر من خمسة أيام على جوال صغير: شريط أيام قابل للتمرير بعرض ثابت بدل تضييق كل يوم حتى يُقص اسمه
-  const scrollDays = compact && days.length > 5;
   const focus = isToday ? upcoming(rows, now) : null;
+  const weekStart = weekDate(today, wd, 0);
+  const weekEnd = weekDate(today, wd, 4);
+  const first = rows.length ? byStart(rows)[0] : null;
+  const last = rows.length ? byStart(rows)[rows.length - 1] : null;
 
-  const slotCard = (s: TeacherSlot, index: number) => {
-    const state = isToday ? timeState(s, now) : "none";
-    const hot = focus?.item.id === s.id;
-    const lesson = lessonFor(s);
-    const fg = hot ? th.s.onPrimary : th.s.ink; const sub = hot ? th.s.onPrimaryMuted : th.s.text2;
-    return (
-      <View key={s.id} style={[st.slot, hot && st.slotHot]}>
-        <View style={tStyles.row}>
-          <View style={[st.period, compact && st.periodCompact, hot && st.periodHot]}><AppText variant="micro" color={sub}>{tr("wp10.TeacherTimetable.3")}</AppText><AppText variant="headline" weight="bold" color={hot ? th.s.onPrimary : th.s.primary}>{s.sort || index + 1}</AppText></View>
-          <View style={tStyles.flex}>
-            <AppText variant="bodyStrong" weight="bold" color={fg} numberOfLines={2}>{s.subject}</AppText>
-            {s.section ? <AppText variant="caption" color={sub} numberOfLines={2}>{s.section}</AppText> : null}
-            {s.room ? <View style={st.wrap}><MapPin size={14} color={sub} /><AppText variant="caption" color={sub}>{s.room}</AppText></View> : null}
-          </View>
-          <View style={st.end}>
-            <AppText variant="micro" color={sub}>{range(s)}</AppText>
-            {state === "done" ? <SBadge label={tr("wp10.TeacherTimetable.4")} icon={CheckCircle2} tone="muted" /> : hot ? <SBadge label={focus?.live ? tr("wp10.TeacherTimetable.5") : tr("wp10.TeacherTimetable.6")} /> : state === "next" ? <SBadge label={tr("wp10.TeacherTimetable.7")} tone="amber" /> : null}
-          </View>
-        </View>
-        {lesson && (hot || state === "done") ? (
-          hot ? <Button title={lesson.status === "approved" ? tr("wp10.TeacherTimetable.8") : tr("wp10.TeacherTimetable.9")} icon={UserCheck} colors={BTN_f(th)} onPress={() => onLesson(lesson)} />
-            : <Pressable onPress={() => onLesson(lesson)} accessibilityRole="button" accessibilityLabel={tr("wp10.TeacherTimetable.10", { p0: s.subject })} style={st.footer}><AppText variant="caption" color={th.s.text2}>{lesson.status === "approved" ? tr("wp10.TeacherTimetable.11", { p0: lesson.absent ? tr("wp10.TeacherTimetable.12", { p0: lesson.absent }) : "" }) : tr("wp10.TeacherTimetable.13")}</AppText><AppText variant="caption" weight="bold" color={th.s.secondary}>{tr("wp10.TeacherTimetable.14")}</AppText></Pressable>
-        ) : null}
-      </View>
-    );
-  };
-
-  const first = rows[0]; const last = rows[rows.length - 1];
-  const dateLabel = tr("wp10.TeacherTimetable.15", { p0: displayDays()[day] ?? "", p1: dayMonth(weekDate(today, wd, day)) });
-  // فجوة قصيرة بين حصتين = استراحة؛ فجوة بطول حصة أو أكثر = «حصة فارغة» برقمها الناقص، كما في التصميم.
   const items = useMemo(() => {
     const sorted = byStart(rows);
     const out: ({ kind: "item"; item: TeacherSlot; index: number } | { kind: "break"; start: string; end: string; num: number } | { kind: "gap"; start: string; end: string; num: number })[] = [];
@@ -96,88 +60,126 @@ export function TeacherTimetable({ onLesson, onDuties }: { onLesson: (l: Lesson)
       const end = toMinutes(r.end ?? null);
       const next = toMinutes(n?.start ?? null);
       if (n && end !== null && next !== null && next - end >= BREAK_MIN) {
-        const num = (r.sort || i + 1) + 1;
-        out.push({ kind: next - end >= 45 ? "gap" : "break", start: r.end as string, end: n.start as string, num });
+        out.push({ kind: next - end >= 45 ? "gap" : "break", start: r.end as string, end: n.start as string, num: (r.sort || i + 1) + 1 });
       }
     });
     return out;
   }, [rows]);
-  const totalPeriods = items.filter((it) => it.kind !== "break").length;
-  return (
-    <SScreen refresh={<RefreshControl refreshing={q.loading} onRefresh={() => { q.reload(); lq.reload(); }} tintColor={th.s.primary} />}>
-      <DataState loading={q.loading && !q.data} error={q.error} empty={!q.data?.length} emptyTitle={tr("wp10.TeacherTimetable.16")} onRetry={q.reload}>
-        <View style={st.days} accessibilityRole="tablist" accessibilityLabel={tr("wp10.TeacherTimetable.17")}>
-          {days.map((d) => { const on = d === day; return (
-            <Pressable key={d} onPress={() => setDay(d)} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={displayDays()[d]} style={[st.day, on && st.dayOn]}>
-              <AppText color={on ? "#FFFFFF" : dk(th, "#6B7F79", "fg")} style={{ fontSize: 12, lineHeight: 18 }}>{displayDays()[d]}</AppText>
-              <AppText weight="extrabold" color={on ? "#FFFFFF" : dk(th, "#0F2A25", "fg")} style={{ fontSize: 24, lineHeight: 32 }}>{Number(weekDate(today, wd, d).slice(8))}</AppText>
-              {on && d === wd ? <View style={st.dotOn} /> : null}
-            </Pressable>
-          ); })}
+
+  const slotRow = (s: TeacherSlot, index: number) => {
+    const state = isToday ? timeState(s, now) : "none";
+    const live = focus?.item.id === s.id && focus?.live;
+    const lesson = lessonFor(s);
+    const meta = [s.section.trim() ? tr("wp10.TeacherTimetable.23", { p0: shortSection(s.section) }) : "", s.room ? (s.room.includes("قاعة") ? s.room : tr("wp10.TeacherTimetable.24", { p0: s.room })) : ""].filter(Boolean).join(" · ");
+    const inner = (
+      <>
+        <View style={st.period}>
+          <AppText {...v5("card")} color={p.primary}>{s.sort || index + 1}</AppText>
+          <AppText {...v5("micro")} color={p.text2}>{hm0(s.start)}</AppText>
         </View>
-        <View style={[tStyles.heroLight, { padding: SPACING.lg }]}>
-          <View pointerEvents="none" style={tStyles.heroCircleA} /><View pointerEvents="none" style={tStyles.heroCircleB} />
-          <View style={tStyles.row}>
-            <View style={tStyles.flex}>
-              <AppText weight="extrabold" color={th.s.ink} style={{ fontSize: 22, lineHeight: 30 }}>{dateLabel}</AppText>
-              <AppText variant="caption" color={th.s.text2}>{rows.length ? tr("wp10.TeacherTimetable.18", { p0: totalPeriods, p1: c12m(first?.start ?? null), p2: c12m(last?.end ?? null) }) : tr("wp10.TeacherTimetable.19")}</AppText>
-            </View>
-            <View style={st.heroIcon}><CalendarDays size={30} color={th.s.onPrimary} /></View>
+        <View style={[st.subjWell, { backgroundColor: live ? p.onPrimarySubtle : p.mint }]}>
+          {s.subject.includes("رياض") ? <Calculator size={20} color={live ? p.onPrimary : p.primary} /> : <BookOpen size={20} color={live ? p.onPrimary : p.primary} />}
+        </View>
+        <View style={st.flex}>
+          <AppText {...v5("card")} color={live ? p.onPrimary : p.ink} numberOfLines={1}>{s.subject}</AppText>
+          <AppText {...v5("caption")} color={live ? p.onPrimaryMuted : p.text2} numberOfLines={1}>{meta}</AppText>
+        </View>
+        {live ? <Chip label={tr("wp10.TeacherTimetable.5")} tone="muted" /> : state === "done" ? <Chip label={tr("wp10.TeacherTimetable.4")} tone="muted" /> : <Chip label={tr("wp10.TeacherTimetable.26")} tone="blue" />}
+      </>
+    );
+    if (live) {
+      return (
+        <Pressable key={s.id} onPress={() => (lesson ? onLesson(lesson) : undefined)} accessibilityRole="button" accessibilityLabel={tr("wp10.TeacherTimetable.9")}
+          style={({ pressed }) => [st.liveCard, pressed && st.pressed]}>
+          <View style={st.row}>{inner}</View>
+          <View style={st.liveBtn}>
+            <Check size={18} color={p.primary} />
+            <AppText {...v5("label")} color={p.primary}>{tr("wp10.TeacherTimetable.9")}</AppText>
           </View>
-        </View>
-        <SSection title={tr("wp10.TeacherTimetable.20", { p0: displayDays()[day] ?? "" })} />
-        {rows.length ? <View style={st.list}>{items.map((it) => {
-          if (it.kind === "break") return <View key={`b${it.start}`} style={st.break}><View style={st.breakIcon}><Coffee size={18} color={th.s.text2} /></View><AppText variant="label" color={th.s.text2} style={tStyles.flex}>{tr("wp10.TeacherTimetable.21")}</AppText><AppText variant="caption" color={th.s.text2}>{`${hm0(it.start)} - ${hm0(it.end)}`}</AppText></View>;
-          if (it.kind === "gap") return <View key={`g${it.start}`} style={st.break}><View style={tStyles.flex}><AppText variant="label" weight="bold" color={th.s.ink}>{tr("wp10.TeacherTimetable.22")}</AppText><AppText variant="caption" color={th.s.text2}>{`${hm0(it.start)} - ${hm0(it.end)}`}</AppText></View><AppText variant="bodyStrong" weight="bold" color={th.s.text2}>{it.num}</AppText></View>;
-          const s2 = it.item; const state = isToday ? timeState(s2, now) : "none"; const lesson = lessonFor(s2);
-          const live = focus?.item.id === s2.id && focus?.live;
+        </Pressable>
+      );
+    }
+    return (
+      <Pressable key={s.id} disabled={!lesson} onPress={() => (lesson ? onLesson(lesson) : undefined)} accessibilityRole="button" accessibilityLabel={`${s.subject} ${s.section}`}
+        style={({ pressed }) => [st.slot, pressed && lesson && st.pressed]}>
+        {inner}
+      </Pressable>
+    );
+  };
+
+  return (
+    <Page refresh={<RefreshControl refreshing={q.loading} onRefresh={() => { q.reload(); lq.reload(); dq.reload(); }} tintColor={p.primary} />}>
+      <Head title={tr("wp10.TeacherShell.10")} subtitle={`${dayMonth(weekStart)} - ${dayMonth(weekEnd)}`}
+        actions={<Pressable onPress={onBell} accessibilityRole="button" accessibilityLabel={tr("common.notifications")} style={({ pressed }) => [st.circle, pressed && st.pressed]}><Bell size={20} color={p.primary} /></Pressable>} />
+
+      <View style={st.days} accessibilityRole="tablist" accessibilityLabel={tr("wp10.TeacherTimetable.17")}>
+        {days.map((d) => {
+          const on = d === day;
+          const iso = weekDate(today, wd, d);
           return (
-            <Pressable key={s2.id} disabled={!lesson} onPress={() => lesson && onLesson(lesson)} accessibilityRole="button" style={st.slot}>
-              <View style={st.periodCol}><View style={st.periodDot}><AppText weight="extrabold" color="#FFFFFF" style={{ fontSize: 17, lineHeight: 24 }}>{s2.sort || it.index + 1}</AppText></View><AppText variant="micro" color={th.s.text2}>{c12(s2.start)}</AppText></View>
-              <View style={st.subjIcon}>{s2.subject.includes("رياض") ? <Calculator size={24} color={th.isDark ? th.x.link : th.s.primary} /> : <BookOpen size={24} color={th.isDark ? th.x.link : th.s.primary} />}</View>
-              <View style={tStyles.flex}>
-                <AppText weight="extrabold" color={th.s.ink} numberOfLines={1} style={{ fontSize: 17, lineHeight: 24 }}>{s2.subject}</AppText>
-                <AppText variant="caption" color={th.s.text2} numberOfLines={1}>{[s2.section.trim() ? tr("wp10.TeacherTimetable.23", { p0: shortSection(s2.section) }) : "", s2.room ? (s2.room.includes("قاعة") ? s2.room : tr("wp10.TeacherTimetable.24", { p0: s2.room })) : ""].filter(Boolean).join(" · ")}</AppText>
-              </View>
-              {state === "done" ? <SBadge label={tr("wp10.TeacherTimetable.4")} tone="muted" /> : live ? <SBadge label={tr("wp10.TeacherTimetable.25")} tone="mint" /> : isToday ? <SBadge label={tr("wp10.TeacherTimetable.26")} tone="blue" /> : null}
+            <Pressable key={d} onPress={() => setDay(d)} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={dayName(iso)}
+              style={[st.day, on && { backgroundColor: p.primary, borderColor: p.primary }]}>
+              <AppText {...v5("micro")} color={on ? p.onPrimaryMuted : p.text2} numberOfLines={1}>{dayName(iso)}</AppText>
+              <AppText {...v5("numMd")} color={on ? p.onPrimary : p.ink}>{String(dayNum(iso))}</AppText>
+              {on ? <View style={[st.dayDot, { backgroundColor: p.onPrimary }]} /> : null}
             </Pressable>
           );
-        })}</View> : <SCard><AppText color={th.s.text2} align="center">{tr("wp10.TeacherTimetable.27")}</AppText></SCard>}
+        })}
+      </View>
+
+      <View style={st.summary}>
+        <View style={[st.summaryWell, { backgroundColor: p.primary }]}><CalendarDays size={24} color={p.onPrimary} /></View>
+        <View style={st.flex}>
+          <AppText {...v5("h1")} color={p.ink} numberOfLines={1}>{`${dayName(dayISO)} ${dayMonth(dayISO)}`}</AppText>
+          <AppText {...v5("caption")} color={p.text2} numberOfLines={1}>
+            {rows.length ? tr("wp10.TeacherTimetable.18", { p0: rows.length, p1: `${hm0(first?.start ?? null)} ${tr("wp10.TeacherTimetable.1")}`, p2: `${hm0(last?.end ?? null)} ${tr("wp10.TeacherTimetable.1")}` }) : tr("wp10.TeacherTimetable.19")}
+          </AppText>
+        </View>
+      </View>
+
+      <Section title={tr("wp10.TeacherTimetable.20", { p0: dayName(dayISO) })} />
+
+      <DataState loading={q.loading && !q.data} error={q.error} empty={!q.data?.length} emptyTitle={tr("wp10.TeacherTimetable.16")} onRetry={q.reload}>
+        {rows.length ? (
+          <View style={st.list}>
+            {items.map((it) => {
+              if (it.kind === "break" || it.kind === "gap") {
+                return (
+                  <View key={`b${it.start}`} style={st.break}>
+                    <View style={st.breakWell}><Clock3 size={16} color={p.text2} /></View>
+                    <AppText {...v5("label")} color={p.text2} style={st.flex} numberOfLines={1}>{it.kind === "break" ? tr("wp10.TeacherTimetable.21") : tr("wp10.TeacherTimetable.22")}</AppText>
+                    <AppText {...v5("caption")} color={p.muted}>{`${hm0(it.start)} - ${hm0(it.end)}`}</AppText>
+                  </View>
+                );
+              }
+              return slotRow(it.item, it.index);
+            })}
+          </View>
+        ) : (
+          <View style={st.empty}><AppText {...v5("caption")} color={p.text2} align="center">{tr("wp10.TeacherTimetable.27")}</AppText></View>
+        )}
       </DataState>
-    </SScreen>
+    </Page>
   );
 }
 
-const mk_st = (th: Theme) => StyleSheet.create({
-  heroIcon: { width: 64, height: 64, borderRadius: 24, backgroundColor: th.s.primary, alignItems: "center", justifyContent: "center" },
-  dotOn: { width: 6, height: 6, borderRadius: 3, backgroundColor: th.s.surface },
-  periodCol: { alignItems: "center", gap: 4, width: 48 },
-  periodDot: { width: 36, height: 36, borderRadius: 18, backgroundColor: th.s.primary, alignItems: "center", justifyContent: "center" },
-  subjIcon: { width: 48, height: 48, borderRadius: 18, backgroundColor: th.s.mint, alignItems: "center", justifyContent: "center" },
-  breakIcon: { width: 40, height: 40, borderRadius: 14, backgroundColor: th.s.mint, alignItems: "center", justifyContent: "center" },
-  list: { gap: 14 },
-  stats: { gap: SPACING.md },
-  days: { flexDirection: "row", gap: SPACING.sm },
-  daysFill: { flexGrow: 1 },
-  dayFixed: { flexGrow: 0, flexShrink: 0, flexBasis: "auto", width: 58 },
-  shrink: { flexShrink: 1 },
-  periodCompact: { width: 46, height: 52 },
-  day: { flex: 1, minHeight: 80, borderRadius: 24, backgroundColor: th.s.surface, borderWidth: 1, borderColor: th.s.hairline, alignItems: "center", justifyContent: "center", gap: 2, paddingHorizontal: 2 },
-  dayOn: { backgroundColor: th.s.primary, borderColor: th.s.primary },
-  dot: { width: 6, height: 6, borderRadius: 3 },
-  slot: { flexDirection: "row", alignItems: "center", gap: SPACING.md, backgroundColor: th.s.surface, borderRadius: 26, paddingHorizontal: SPACING.lg, paddingVertical: 17 },
-  slotHot: { backgroundColor: th.s.primary, borderColor: th.s.primary },
-  period: { width: 56, height: 56, borderRadius: TR.tile, backgroundColor: th.s.mint, alignItems: "center", justifyContent: "center" },
-  periodHot: { backgroundColor: th.s.onPrimarySubtle },
-  wrap: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: SPACING.xs + 2 },
-  end: { alignItems: "flex-end", gap: SPACING.xs, flexShrink: 0 },
-  footer: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", borderTopWidth: 1, borderTopColor: th.s.hairline, paddingTop: SPACING.sm, minHeight: 40 },
-  break: { flexDirection: "row", alignItems: "center", gap: SPACING.md, borderWidth: 1.5, borderStyle: "dashed", borderColor: dk(th, "#BFD9CF", "line"), borderRadius: 22, paddingHorizontal: SPACING.md, paddingVertical: 12 },
-  weekRow: { flexDirection: "row", alignItems: "center", gap: SPACING.md, paddingVertical: SPACING.md, minHeight: 60 },
-  border: { borderTopWidth: 1, borderTopColor: th.s.hairline },
-  time: { width: 52 },
-  note: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: SPACING.xs },
+const mk = (p: TeacherPalette) => StyleSheet.create({
+  flex: { flex: 1, minWidth: 0 },
+  pressed: { opacity: 0.88 },
+  circle: { width: 46, height: 46, borderRadius: TRADIUS.control, backgroundColor: p.surface, borderWidth: 1, borderColor: p.hairline, alignItems: "center", justifyContent: "center" },
+  days: { flexDirection: "row", gap: TSPACE.sm },
+  day: { flex: 1, minWidth: 0, minHeight: 74, borderRadius: TRADIUS.tile, backgroundColor: p.surface, borderWidth: 1, borderColor: p.hairline, alignItems: "center", justifyContent: "center", gap: 2, paddingHorizontal: 2, paddingVertical: TSPACE.sm },
+  dayDot: { width: 5, height: 5, borderRadius: 3, marginTop: 1 },
+  summary: { flexDirection: "row", alignItems: "center", gap: TSPACE.md, backgroundColor: p.surface, borderRadius: TRADIUS.card, borderWidth: 1, borderColor: p.hairline, padding: TSPACE.lg },
+  summaryWell: { width: 56, height: 56, borderRadius: TRADIUS.tile, alignItems: "center", justifyContent: "center" },
+  list: { gap: TSPACE.sm },
+  row: { flexDirection: "row", alignItems: "center", gap: TSPACE.md, minWidth: 0 },
+  slot: { flexDirection: "row", alignItems: "center", gap: TSPACE.md, backgroundColor: p.surface, borderRadius: TRADIUS.hero, borderWidth: 1, borderColor: p.hairline, padding: TSPACE.md },
+  liveCard: { backgroundColor: p.primary, borderRadius: TRADIUS.hero, padding: TSPACE.md, gap: TSPACE.md },
+  liveBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: TSPACE.sm, minHeight: 46, borderRadius: TRADIUS.control, backgroundColor: p.surface },
+  period: { alignItems: "center", justifyContent: "center", gap: 1, minWidth: 44, minHeight: 44, borderRadius: TRADIUS.tile, backgroundColor: p.mint },
+  subjWell: { width: 44, height: 44, borderRadius: TRADIUS.tile, alignItems: "center", justifyContent: "center" },
+  break: { flexDirection: "row", alignItems: "center", gap: TSPACE.sm, borderWidth: 1.5, borderStyle: "dashed", borderColor: p.dashed, borderRadius: TRADIUS.tile, paddingHorizontal: TSPACE.md, paddingVertical: TSPACE.sm },
+  breakWell: { width: 30, height: 30, borderRadius: 15, backgroundColor: p.well, alignItems: "center", justifyContent: "center" },
+  empty: { borderWidth: 1.5, borderStyle: "dashed", borderColor: p.dashed, borderRadius: TRADIUS.hero, padding: TSPACE.lg, backgroundColor: p.warm },
 });
-const use_st = (th: Theme) => React.useMemo(() => mk_st(th), [th]);
-
-const displayDays = () => [tr("wp10.TeacherHr.87"), tr("wp10.TeacherHr.88"), tr("wp10.TeacherHr.89"), tr("wp10.TeacherHr.90"), tr("wp10.TeacherHr.91"), tr("wp10.TeacherHr.92"), tr("wp10.TeacherHr.93")];

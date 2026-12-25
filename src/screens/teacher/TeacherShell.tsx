@@ -222,7 +222,7 @@ export function TeacherShell({ onSwitch }: { onSwitch: () => void }) {
 
   let body: React.ReactNode;
   if (tab === "home") body = <TeacherHome name={name} revision={rev} onLesson={setLesson} onSec={setSec} onAll={() => setTab("more")} onSchedule={() => setTab("schedule")} onComm={() => setTab("comm")} />;
-  else if (tab === "schedule") body = <TeacherTimetable key={rev} onLesson={setLesson} onDuties={() => setSec("duties")} />;
+  else if (tab === "schedule") body = <TeacherTimetable key={rev} onLesson={setLesson} onDuties={() => setSec("duties")} onBell={() => showComm("notifications")} />;
   else if (tab === "account") body = <TeacherAccount onSwitch={onSwitch} onNotifications={() => showComm("notifications")} onHr={srv.myHr === false ? undefined : () => setHr(true)} trustHr />;
   else if (tab === "comm") body = <SScreen><TeacherComm tab={commTab} onTab={setCommTab} onOpen={setConv} onNew={() => setNewChat(true)} /></SScreen>;
   else body = <TeacherServices name={name} onSec={setSec} onComm={() => setTab("comm")} onSchedule={() => setTab("schedule")} nav={srv} onStaff={setStaffSec} onHr={() => setHr(true)} />;
@@ -230,8 +230,7 @@ export function TeacherShell({ onSwitch }: { onSwitch: () => void }) {
   return (
     <FontSetContext.Provider value={READEX}>
       <View style={st.flex}>
-        {!screen && tab === "schedule" ? <STopBar hideAvatar title={tab === "schedule" ? t("tabs.schedule") : t("tabs.home")} subtitle={tab === "schedule" ? weekRangeLabel(riyadhToday(), riyadhWeekday(new Date())) : tr("wp10.TeacherShell.32")} onBell={() => showComm("notifications")} onAccount={() => setTab("account")} /> : null}
-        {!screen && (tab === "comm" || tab === "account") ? <TTopBar name={name} school={active?.schoolName} title={tab === "account" ? t("tabs.account") : undefined} onBell={() => showComm("notifications")} onAccount={() => setTab("account")} /> : null}
+        {!screen && tab === "account" ? <TTopBar name={name} school={active?.schoolName} title={t("tabs.account")} onBell={() => showComm("notifications")} onAccount={() => setTab("account")} /> : null}
         {/* حدود خطأ حول محتوى شاشة المعلم: إذا سقطت شاشة يبقى شريط التبويبات صالحًا للاستخدام. */}
         <View style={st.flex}>
           <ErrorBoundary resetKey={`${tab}:${sec ?? ""}:${lesson?.slot_id ?? ""}:${staffSec ?? ""}:${hr ? "hr" : ""}`}>
