@@ -151,6 +151,7 @@ export const TTYPE = {
   h2: { size: 17, line: 26, weight: "bold" as TeacherWeight },
   card: { size: 16, line: 24, weight: "bold" as TeacherWeight },
   body: { size: 14, line: 22, weight: "medium" as TeacherWeight },
+  label: { size: 14, line: 22, weight: "semibold" as TeacherWeight },
   caption: { size: 12, line: 18, weight: "regular" as TeacherWeight },
   micro: { size: 11, line: 16, weight: "medium" as TeacherWeight },
   numXL: { size: 34, line: 44, weight: "extrabold" as TeacherWeight },
