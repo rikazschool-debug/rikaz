@@ -224,7 +224,7 @@ export function TeacherShell({ onSwitch }: { onSwitch: () => void }) {
   if (tab === "home") body = <TeacherHome name={name} revision={rev} onLesson={setLesson} onSec={setSec} onAll={() => setTab("more")} onSchedule={() => setTab("schedule")} onComm={() => setTab("comm")} />;
   else if (tab === "schedule") body = <TeacherTimetable key={rev} onLesson={setLesson} onDuties={() => setSec("duties")} onBell={() => showComm("notifications")} />;
   else if (tab === "account") body = <TeacherAccount onSwitch={onSwitch} onNotifications={() => showComm("notifications")} onHr={srv.myHr === false ? undefined : () => setHr(true)} trustHr />;
-  else if (tab === "comm") body = <SScreen><TeacherComm tab={commTab} onTab={setCommTab} onOpen={setConv} onNew={() => setNewChat(true)} /></SScreen>;
+  else if (tab === "comm") body = <TeacherComm tab={commTab} onTab={setCommTab} onOpen={setConv} onNew={() => setNewChat(true)} />;
   else body = <TeacherServices name={name} onSec={setSec} onComm={() => setTab("comm")} onSchedule={() => setTab("schedule")} nav={srv} onStaff={setStaffSec} onHr={() => setHr(true)} />;
 
   return (
