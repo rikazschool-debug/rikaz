@@ -24,4 +24,5 @@ export const tv4Ar: Dict = {
   "t5.hwLine": "{p0} بانتظار التصحيح · {p1} مصححة",
   "t5.latest": "أحدث",
   "t5.all": "الكل",
+  "t5.servicesSub": "كل ما تحتاجه في مكان واحد",
 };

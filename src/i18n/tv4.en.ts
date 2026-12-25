@@ -24,4 +24,5 @@ export const tv4En: Dict = {
   "t5.hwLine": "{p0} awaiting grading · {p1} graded",
   "t5.latest": "Latest",
   "t5.all": "All",
+  "t5.servicesSub": "Everything you need in one place",
 };
