@@ -208,7 +208,7 @@ export const SoftBtn: React.FC<{ label: string; icon?: LucideIcon; onPress: () =
 
 export const mk = (p: TeacherPalette) => StyleSheet.create({
   page: { flex: 1, backgroundColor: p.canvas },
-  content: { paddingHorizontal: TSPACE.lg, paddingTop: TSPACE.md, paddingBottom: TSPACE.xxxl + TSPACE.xxl, gap: TSPACE.md },
+  content: { paddingHorizontal: TSPACE.lg, paddingTop: TSPACE.md, paddingBottom: 116, gap: TSPACE.md },
   shrink: { flexShrink: 1 },
   head: { flexDirection: "row", alignItems: "center", gap: TSPACE.sm, paddingTop: TSPACE.xs, paddingBottom: TSPACE.xs, minHeight: 56 },
   headText: { flex: 1, minWidth: 0, alignItems: "flex-start", gap: 1 },

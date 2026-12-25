@@ -295,17 +295,8 @@ export const TeacherHomework: React.FC<{ onBack: () => void }> = ({ onBack }) =>
   const insets = useSafeAreaInsets();
   const sorted = [...rows].sort((a, b) => (b.created_at ?? "").localeCompare(a.created_at ?? ""));
   return (
-    <View style={styles.hwPage}>
-      <ScrollView style={styles.flex} keyboardShouldPersistTaps="handled"
-        refreshControl={<RefreshControl refreshing={loading} onRefresh={reload} tintColor={th.s.primary} />}
-        contentContainerStyle={[styles.hwContent, { paddingTop: insets.top + 12 }]}>
-      <View style={styles.hwHead}>
-        <View style={styles.flex}>
-          <AppText weight="extrabold" color={th.x.title} numberOfLines={1} style={{ fontSize: 24, lineHeight: 32 }}>{tr("wp10.TeacherSections.58")}</AppText>
-          <AppText color={th.x.subtitle} numberOfLines={1} style={{ fontSize: 13, lineHeight: 19 }}>{tr("wp10.TeacherSections.59")}</AppText>
-        </View>
-        <Pressable onPress={() => { setNote(null); setCreating("homework"); }} accessibilityRole="button" accessibilityLabel={tr("wp10.TeacherSections.60")} style={({ pressed }) => [styles.addBtn, pressed && { opacity: 0.88 }]}><Plus size={24} color={th.s.onPrimary} /></Pressable>
-      </View>
+    <SubScreen title={tr("wp10.TeacherSections.58")} eyebrow={tr("wp10.TeacherSections.59")} onBack={onBack} refreshing={loading} onRefresh={reload}
+      action={<Pressable onPress={() => { setNote(null); setCreating("homework"); }} accessibilityRole="button" accessibilityLabel={tr("wp10.TeacherSections.60")} style={({ pressed }) => [styles.addBtn, pressed && { opacity: 0.88 }]}><Plus size={22} color={th.s.onPrimary} /></Pressable>}>
       <View style={styles.statRow}>
         {([[nOpen, tr("wp10.TeacherSections.61"), "#0F5145"], [nWait, tr("wp10.TeacherSections.62"), "#B45309"], [nDone, tr("wp10.TeacherSections.63"), "#2F55C8"]] as const).map(([n, l, c]) => (
           <View key={l} style={[styles.statTile, { paddingVertical: 14 }]}><AppText weight="extrabold" color={dk(th, c, "fg")} style={{ fontSize: 32, lineHeight: 40 }}>{n}</AppText><AppText color={th.x.subtitle} style={{ fontSize: 12, lineHeight: 18 }}>{l}</AppText></View>
@@ -357,8 +348,7 @@ export const TeacherHomework: React.FC<{ onBack: () => void }> = ({ onBack }) =>
           })}
         </View>
       </DataState>
-      </ScrollView>
-    </View>
+    </SubScreen>
   );
 };
 

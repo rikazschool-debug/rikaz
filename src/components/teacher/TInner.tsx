@@ -170,7 +170,7 @@ const s = StyleSheet.create({
   titles: { flex: 1, minWidth: 0, alignItems: "flex-start", gap: 1 },
   title: { fontSize: 22, lineHeight: 32 },
   back: { width: 44, height: 44, borderRadius: TRADIUS.control, borderWidth: 1, alignItems: "center", justifyContent: "center" },
-  content: { paddingHorizontal: TSPACE.lg, paddingTop: TSPACE.md, paddingBottom: TSPACE.xxxl + TSPACE.xxl, gap: TSPACE.md, width: "100%", maxWidth: 600, alignSelf: "center" },
+  content: { paddingHorizontal: TSPACE.lg, paddingTop: TSPACE.md, paddingBottom: 116, gap: TSPACE.md, width: "100%", maxWidth: 600, alignSelf: "center" },
   panel: { borderWidth: 1, borderRadius: TRADIUS.hero, paddingHorizontal: TSPACE.md },
   state: { paddingVertical: TSPACE.xl, gap: TSPACE.sm, alignItems: "center" },
   stateWell: { width: 56, height: 56, borderRadius: 20, alignItems: "center", justifyContent: "center" },
