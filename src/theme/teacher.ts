@@ -22,7 +22,7 @@ export type TeacherPalette = {
   /** بطاقة الحصة الجارية */
   hero: string;
   heroPressed: string;
-  /** الأسطح */
+  /** الأسطح: الصفحة بلون التطبيق الفاتح (أخضر باهت)، والدفء للبطاقات فقط */
   canvas: string;
   surface: string;
   surfaceTint: string;
@@ -67,7 +67,7 @@ export const TLIGHT: TeacherPalette = {
   onPrimarySubtle: "rgba(255,255,255,0.16)",
   hero: "#0F5B49",
   heroPressed: "#0B4A3B",
-  canvas: "#F1EEE6",
+  canvas: "#F3F9F6",
   surface: "#FFFFFF",
   surfaceTint: "#F2F9F6",
   warm: "#FAF8F1",

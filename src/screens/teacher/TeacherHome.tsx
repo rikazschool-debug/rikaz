@@ -8,17 +8,19 @@ import { AppText } from "../../components/ui";
 import { DataState } from "../../components/StudentKit";
 import { ThemedStatusBar } from "../../theme/ThemeProvider";
 import { fetchConversations } from "../../api/family";
-import { fetchMyDuties, fetchMyLessons, fetchMyMeetings, fetchMyTasks, type Lesson } from "../../api/teacher";
+import { fetchMyDuties, fetchMyLessons, fetchMyMeetings, fetchMyTasks, fetchMyTimetable, type Lesson } from "../../api/teacher";
+import { fetchMyProfile } from "../../api/profile";
+import { Avatar } from "../../components/Avatar";
 import { useAuth } from "../../hooks/useAuth";
 import { useLoad } from "../../hooks/useLoad";
 import { useReducedMotion } from "../../hooks/useReducedMotion";
 import { pressScale } from "../../lib/motion";
 import { hm, riyadhToday } from "../../lib/studentData";
 import { riyadhMinutes } from "../../lib/studentDay";
-import { byStart, lessonProgress, timeState, upcoming } from "../../lib/teacherDay";
+import { byStart, lessonProgress, timeState, upcoming, weekLoad } from "../../lib/teacherDay";
 import { TSPACE, TTYPE, TRADIUS, TELEVATION, useTeacherTokens, type TeacherPalette, type TeacherTypeName } from "../../theme/teacher";
 import { t as tr, localeOf } from "../../i18n";
-import type { Sec } from "./teacherMenu";
+import { GROUPS, SEC, type Sec } from "./teacherMenu";
 
 /**
  * شاشة المعلم الرئيسية بالتصميم المعتمد (v4): ترويسة متدرجة، بطاقتا تحضير اليوم والمناوبة،
@@ -38,6 +40,8 @@ type Props = {
 const lessonTitle = (l: Lesson) => (l.kind === "daily" ? tr("wp10.TeacherHome.1") : l.subject);
 const meridiem = (start: string) => (Number(start.slice(0, 2)) < 12 ? tr("time.am") : tr("time.pm"));
 const lessonMeta = (l: Lesson) => [l.room ? tr("wp10.TeacherSections.26", { p0: l.room }) : "", l.total ? tr("wp10.TeacherSections.25", { p0: l.total }) : ""].filter(Boolean).join(" · ");
+/** صفوف من عمودين متساويين: لا تتجاوز البطاقة جارتها ولا يتسرب نصها. */
+const chunk2 = <T,>(arr: readonly T[]): T[][] => arr.reduce<T[][]>((acc, v, i) => { if (i % 2 === 0) acc.push([v]); else acc[acc.length - 1]!.push(v); return acc; }, []);
 const weekDay = (iso: string) => new Date(iso).toLocaleDateString(localeOf(undefined, true), { weekday: "long", timeZone: "Asia/Riyadh" });
 const clockAt = (iso: string) => hm(new Date(new Date(iso).getTime() + 3 * 3600000).toISOString().slice(11, 16));
 /** مختصر أنماط السلّم الطباعي في prop واحد لـ AppText. */
@@ -61,6 +65,10 @@ export function TeacherHome({ name, revision, onLesson, onSec, onAll, onSchedule
   const cq = useLoad(() => (school ? fetchConversations(school) : Promise.resolve([])), [school]);
   const mq = useLoad(() => (school ? fetchMyMeetings(school) : Promise.resolve([])), [school]);
   const tq = useLoad(() => (school ? fetchMyTasks(school) : Promise.resolve([])), [school]);
+  const pq = useLoad(() => fetchMyProfile(school), [school]);
+  const ttq = useLoad(() => (school ? fetchMyTimetable(school, today) : Promise.resolve([])), [school, today]);
+  const load = weekLoad(ttq.data ?? []);
+  const subject = (pq.data?.section ?? "").trim();
 
   const lessons = useMemo(() => byStart(q.data ?? []), [q.data]);
   const prog = lessonProgress(lessons);
@@ -71,7 +79,6 @@ export function TeacherHome({ name, revision, onLesson, onSec, onAll, onSchedule
   const ended = lessons.filter((l) => timeState(l, now) === "done");
   const endedRange = ended.length ? tr("wp10.TeacherHome.29", { p0: hm(ended[0]!.start), p1: hm(ended[ended.length - 1]!.end ?? null) }) : "";
   const first = (name ?? "").split(/\s+/)[0] ?? name;
-  const initial = Array.from((first ?? "").trim())[0] ?? "";
 
   const unread = (cq.data ?? []).reduce((n, c) => n + (c.unread ?? 0), 0);
   const nowIso = new Date(clock).toISOString();
@@ -88,7 +95,7 @@ export function TeacherHome({ name, revision, onLesson, onSec, onAll, onSchedule
 
       <LinearGradient colors={[p.headerFrom, p.headerTo]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[st.header, { paddingTop: insets.top + TSPACE.md }]}>
         <View style={st.headerRow}>
-          <View style={st.avatar}><AppText {...tx("h1")} color={p.onPrimary}>{initial}</AppText></View>
+          <View style={st.avatar}><Avatar name={first} size={52} radius={TRADIUS.tile} bg={p.onPrimarySubtle} fg={p.onPrimary} fontSize={20} /></View>
           <View style={st.headerText}>
             <AppText {...tx("greet")} color={p.onPrimary} numberOfLines={1} accessibilityRole="header">{tr("wp10.TeacherHome.2", { p0: first })}</AppText>
             <AppText {...tx("greetSub")} color={p.onPrimaryMuted} numberOfLines={1}>{tr("wp10.TeacherHome.3")}</AppText>
@@ -101,6 +108,27 @@ export function TeacherHome({ name, revision, onLesson, onSec, onAll, onSchedule
       </LinearGradient>
 
       <View style={st.body}>
+        <View style={st.idCard}>
+          <View style={st.idRow}>
+            <Avatar name={name} size={58} radius={TRADIUS.tile} bg={p.mint} fg={p.primary} fontSize={22} />
+            <View style={st.flex}>
+              <AppText {...tx("h1")} color={p.ink} numberOfLines={1}>{name}</AppText>
+              <AppText {...tx("caption")} color={p.text2} numberOfLines={1}>{[subject, active?.schoolName].filter(Boolean).join(" · ")}</AppText>
+            </View>
+          </View>
+          <View style={st.idStats}>
+            <View style={st.idStat}>
+              <AppText {...tx("numMd")} color={p.primary}>{ttq.loading && !ttq.data ? "…" : load.weekly}</AppText>
+              <AppText {...tx("micro")} color={p.text2} numberOfLines={1}>{tr("wp10.TeacherAccount.7")}</AppText>
+            </View>
+            <View style={st.idDivider} />
+            <View style={st.idStat}>
+              <AppText {...tx("numMd")} color={p.primary}>{ttq.loading && !ttq.data ? "…" : load.sections.length}</AppText>
+              <AppText {...tx("micro")} color={p.text2} numberOfLines={1}>{tr("wp10.TeacherAccount.9")}</AppText>
+            </View>
+          </View>
+        </View>
+
         <View style={st.pair}>
           <LinearGradient colors={[p.surface, p.surfaceTint]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={st.progCard}>
             <View style={st.rowBetween}>
@@ -250,6 +278,32 @@ export function TeacherHome({ name, revision, onLesson, onSec, onAll, onSchedule
             </View>
           ) : null}
         </DataState>
+
+        <View style={st.svcWrap}>
+          {GROUPS.map((g) => (
+            <View key={g.title} style={st.svcGroup}>
+              <View style={st.section}>
+                <AppText {...tx("h1")} color={p.ink} accessibilityRole="header">{g.title}</AppText>
+              </View>
+              {chunk2(g.keys).map((row) => (
+                <View key={row.join("-")} style={st.svcRow}>
+                  {row.map((k) => {
+                    const it = SEC[k];
+                    const Icon = it.icon;
+                    return (
+                      <Pressable key={k} onPress={() => onSec(k)} accessibilityRole="button" accessibilityLabel={it.label}
+                        style={({ pressed }) => [st.svcTile, pressed && st.pressedDim, { transform: [{ scale: pressScale(pressed, reduced) }] }]}>
+                        <View style={st.svcWell}><Icon size={18} color={p.primary} /></View>
+                        <AppText {...tx("label")} color={p.ink} numberOfLines={1}>{it.label}</AppText>
+                        <AppText {...tx("micro")} color={p.muted} numberOfLines={2}>{it.hint}</AppText>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              ))}
+            </View>
+          ))}
+        </View>
       </View>
     </ScrollView>
   );
@@ -261,25 +315,35 @@ const mk_st = (p: TeacherPalette) => StyleSheet.create({
   flex: { flex: 1 },
   header: { paddingHorizontal: TSPACE.lg, paddingBottom: TSPACE.xl, borderBottomLeftRadius: TRADIUS.card, borderBottomRightRadius: TRADIUS.card },
   headerRow: { flexDirection: "row", alignItems: "center", gap: TSPACE.md },
-  headerText: { flex: 1, gap: 2 },
+  headerText: { flex: 1, minWidth: 0, gap: 2 },
   avatar: { width: 52, height: 52, borderRadius: TRADIUS.tile, backgroundColor: p.onPrimarySubtle, borderWidth: 1, borderColor: p.onPrimarySubtle, alignItems: "center", justifyContent: "center" },
   bell: { width: 52, height: 52, borderRadius: TRADIUS.tile, borderWidth: 1.5, borderColor: p.onPrimarySubtle, backgroundColor: p.onPrimarySubtle, alignItems: "center", justifyContent: "center" },
   bellDot: { position: "absolute", top: 11, start: 11, width: 10, height: 10, borderRadius: 5, backgroundColor: p.amber },
   pressedDim: { opacity: 0.85 },
   body: { paddingHorizontal: TSPACE.lg, paddingTop: TSPACE.lg, gap: TSPACE.lg },
-  pair: { flexDirection: "row", flexWrap: "wrap", gap: TSPACE.md },
-  progCard: { flexGrow: 1, flexBasis: "48%", borderRadius: TRADIUS.hero, padding: TSPACE.lg, gap: TSPACE.sm, ...TELEVATION.card },
-  chip: { flexDirection: "row", alignItems: "center", gap: 4, backgroundColor: p.mint, borderRadius: TRADIUS.chip, paddingHorizontal: TSPACE.sm, paddingVertical: 4 },
+  pair: { flexDirection: "row", alignItems: "stretch", gap: TSPACE.md },
+  progCard: { flex: 1, minWidth: 0, borderRadius: TRADIUS.hero, padding: TSPACE.lg, gap: TSPACE.sm, ...TELEVATION.card },
+  chip: { flexDirection: "row", alignItems: "center", gap: 4, backgroundColor: p.mint, borderRadius: TRADIUS.chip, paddingHorizontal: TSPACE.sm, paddingVertical: 4, flexShrink: 1 },
   numRow: { flexDirection: "row", alignItems: "baseline", gap: TSPACE.xs },
   segs: { flexDirection: "row", gap: 5, marginTop: TSPACE.xs },
   seg: { flex: 1, height: 8, borderRadius: TRADIUS.chip },
-  rowBetween: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: TSPACE.sm },
-  dutyCard: { flexGrow: 1, flexBasis: "40%", backgroundColor: p.amberWash, borderRadius: TRADIUS.hero, padding: TSPACE.lg, gap: TSPACE.sm, justifyContent: "space-between", ...TELEVATION.card },
+  rowBetween: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: TSPACE.sm, minWidth: 0 },
+  dutyCard: { flex: 1, minWidth: 0, backgroundColor: p.amberWash, borderRadius: TRADIUS.hero, padding: TSPACE.lg, gap: TSPACE.sm, justifyContent: "space-between", ...TELEVATION.card },
   nowPill: { flexDirection: "row", alignItems: "center", gap: 4, backgroundColor: p.primary, borderRadius: TRADIUS.chip, paddingHorizontal: TSPACE.sm, paddingVertical: 3 },
   nowDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: p.mint },
   dutyWell: { width: 40, height: 40, borderRadius: 20, backgroundColor: p.amberSoft, alignItems: "center", justifyContent: "center" },
   dutyText: { gap: 2 },
   section: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: TSPACE.sm },
+  idCard: { backgroundColor: p.surface, borderRadius: TRADIUS.hero, borderWidth: 1, borderColor: p.hairline, padding: TSPACE.lg, gap: TSPACE.md, ...TELEVATION.card },
+  idRow: { flexDirection: "row", alignItems: "center", gap: TSPACE.md, minWidth: 0 },
+  idStats: { flexDirection: "row", alignItems: "center", gap: TSPACE.lg, borderTopWidth: 1, borderTopColor: p.hairline, paddingTop: TSPACE.md },
+  idStat: { flex: 1, minWidth: 0, gap: 2 },
+  idDivider: { width: 1, alignSelf: "stretch", backgroundColor: p.hairline },
+  svcWrap: { gap: TSPACE.lg },
+  svcGroup: { gap: TSPACE.sm },
+  svcRow: { flexDirection: "row", gap: TSPACE.md },
+  svcTile: { flex: 1, minWidth: 0, backgroundColor: p.surface, borderRadius: TRADIUS.tile, borderWidth: 1, borderColor: p.hairline, padding: TSPACE.md, gap: 4, ...TELEVATION.card },
+  svcWell: { width: 34, height: 34, borderRadius: 12, backgroundColor: p.mint, alignItems: "center", justifyContent: "center", marginBottom: 2 },
   actions: { flexDirection: "row", gap: TSPACE.sm },
   actionCard: { flex: 1, backgroundColor: p.surface, borderRadius: TRADIUS.tile, padding: TSPACE.sm + 2, alignItems: "center", gap: TSPACE.xs, borderWidth: 1, borderColor: p.hairline, ...TELEVATION.card },
   actionWell: { width: 42, height: 42, borderRadius: 14, alignItems: "center", justifyContent: "center" },
