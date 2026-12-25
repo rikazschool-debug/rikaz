@@ -230,7 +230,6 @@ export function TeacherShell({ onSwitch }: { onSwitch: () => void }) {
   return (
     <FontSetContext.Provider value={READEX}>
       <View style={st.flex}>
-        {!screen && tab === "account" ? <TTopBar name={name} school={active?.schoolName} title={t("tabs.account")} onBell={() => showComm("notifications")} onAccount={() => setTab("account")} /> : null}
         {/* حدود خطأ حول محتوى شاشة المعلم: إذا سقطت شاشة يبقى شريط التبويبات صالحًا للاستخدام. */}
         <View style={st.flex}>
           <ErrorBoundary resetKey={`${tab}:${sec ?? ""}:${lesson?.slot_id ?? ""}:${staffSec ?? ""}:${hr ? "hr" : ""}`}>
