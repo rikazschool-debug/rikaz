@@ -75,7 +75,7 @@ export const TodayLessons: React.FC<{ onBack?: () => void; embedded?: boolean; o
         <View pointerEvents="none" style={styles.heroC1} /><View pointerEvents="none" style={styles.heroC2} />
         <View style={styles.heroTop}>
           <View style={styles.heroTitle}><View style={styles.heroIcon}><CalendarCheck size={18} color={th.isDark ? th.x.link : th.s.primary} /></View><AppText weight="extrabold" color={th.x.title} style={{ fontSize: 20, lineHeight: 28 }}>{tr("wp10.TeacherSections.10")}</AppText></View>
-          <View style={styles.dateChip}><AppText weight="extrabold" color={th.s.onPrimary} style={{ fontSize: 14, lineHeight: 20 }}>{`${displayDays()[riyadhWeekday(new Date())] ?? ""} ${ty}/${tm}/${td}`}</AppText></View>
+          <View style={styles.dateChip}><AppText weight="bold" color={th.s.primary} style={{ fontSize: 13, lineHeight: 19 }}>{`${displayDays()[riyadhWeekday(new Date())] ?? ""} ${ty}/${tm}/${td}`}</AppText></View>
         </View>
         <View style={styles.heroMid}>
           <View style={styles.heroCount}>
@@ -712,14 +712,14 @@ const mk_styles = (th: Theme) => StyleSheet.create({
   hwPage: { flex: 1, backgroundColor: th.s.canvas },
   hwContent: { paddingHorizontal: 16, paddingBottom: 110, gap: 16, width: "100%", maxWidth: 600, alignSelf: "center" },
   hwHead: { flexDirection: "row", alignItems: "center", gap: 12, paddingBottom: 4 },
-  hero: { backgroundColor: dk(th, "#EAF6F1", "bg"), borderWidth: 1, borderColor: th.s.hairline, borderRadius: 24, padding: 16, gap: 12, overflow: "hidden" },
+  hero: { backgroundColor: th.s.surface, borderWidth: 1, borderColor: th.s.hairline, borderRadius: 24, padding: 16, gap: 12, overflow: "hidden" },
   heroC1: { width: 0, height: 0, opacity: 0 },
   heroC2: { width: 0, height: 0, opacity: 0 },
   heroCount: { flexDirection: "row", alignItems: "flex-end" },
   heroTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   heroTitle: { flexDirection: "row", alignItems: "center", gap: 8 },
-  heroIcon: { width: 32, height: 32, borderRadius: 12, backgroundColor: dk(th, "#D7ECE2", "bg"), alignItems: "center", justifyContent: "center" },
-  dateChip: { backgroundColor: th.s.primary, borderRadius: 22, paddingHorizontal: 18, paddingVertical: 8 },
+  heroIcon: { width: 34, height: 34, borderRadius: 12, backgroundColor: th.s.mint, alignItems: "center", justifyContent: "center" },
+  dateChip: { backgroundColor: th.s.mint, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 6 },
   heroMid: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   whenRow: { flexDirection: "row", alignItems: "center", gap: 6 },
   hTrack: { height: 8, borderRadius: 4, backgroundColor: th.s.well, overflow: "hidden", flexDirection: "row" },
