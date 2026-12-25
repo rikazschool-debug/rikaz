@@ -2,7 +2,7 @@ import { registerLinkHandler } from "../../lib/inAppLink";
 import type { HrPage } from "./hr/TeacherHr";
 import React, { useEffect, useState } from "react";
 import { BackHandler, Linking, Pressable, StyleSheet, View } from "react-native";
-import { BarChart3, CalendarDays, ExternalLink, Globe, GraduationCap, IdCard, LayoutGrid, LifeBuoy, MessageCircle, MessagesSquare, PartyPopper, UserRound, Users } from "../../lib/icons";
+import { BarChart3, CalendarDays, ExternalLink, Globe, GraduationCap, Home, IdCard, LayoutGrid, LifeBuoy, MessageCircle, MessagesSquare, PartyPopper, UserRound, Users } from "../../lib/icons";
 import { BottomBar, type BottomItem } from "../../components/BottomBar";
 import { AppText, Notice } from "../../components/ui";
 import { openSection } from "../../components/StudentKit";
@@ -23,6 +23,7 @@ import { FontSetContext, READEX } from "../../theme/fontSet";
 import { T, TR } from "../../theme/teacher";
 import { SPACING } from "../../theme/tokens";
 import { TeacherHomeTop } from "./TeacherHomeTop";
+import { TeacherHome } from "./TeacherHome";
 import { TeacherCalendar } from "./TeacherCalendar";
 import { Classrooms } from "../shared/Classrooms";
 import { TeacherNewChat, Thread } from "../shared/Conversations";
@@ -99,7 +100,8 @@ export const TeacherServices: React.FC<{ name?: string; onSec: (s: Sec) => void;
 
 export type TeacherTab = "home" | "schedule" | "comm" | "more" | "account";
 const TABS_f = (): BottomItem<TeacherTab>[] => ([
-  { key: "more", label: tr("wp10.TeacherShell.28"), labelKey: "tabs.home", icon: LayoutGrid },
+  { key: "home", label: tr("wp10.TeacherShell.28"), labelKey: "tabs.home", icon: Home },
+  { key: "more", label: tr("wp10.TeacherShell.34"), icon: LayoutGrid },
   { key: "schedule", label: tr("wp10.TeacherShell.10"), labelKey: "tabs.schedule", icon: CalendarDays },
   { key: "comm", label: tr("wp10.TeacherShell.12"), labelKey: "tabs.comm", icon: MessagesSquare },
   { key: "account", label: tr("wp10.TeacherShell.29"), labelKey: "tabs.account", icon: UserRound },
@@ -110,7 +112,7 @@ const BAR_f = (th: Theme) => ({ active: th.c.primary, inactive: dk(th, "#7C908A"
 export function TeacherShell({ onSwitch }: { onSwitch: () => void }) {
   const tStyles = useTStyles(); const th = useTheme(); const st = use_st(th);
   const { active, fullName } = useAuth();
-  const [tab, setTabRaw] = useState<TeacherTab>("more");
+  const [tab, setTabRaw] = useState<TeacherTab>("home");
   const [sec, setSec] = useState<Sec | null>(null);
   const [lesson, setLesson] = useState<Lesson | null>(null);
   const [conv, setConv] = useState<Conversation | null>(null);
@@ -141,7 +143,7 @@ export function TeacherShell({ onSwitch }: { onSwitch: () => void }) {
   useEffect(() => {
     const h = BackHandler.addEventListener("hardwareBackPress", () => {
       if (lesson || sec || conv || newChat || hr || staffSec) { back(); return true; }
-      if (tab !== "more") { setTabRaw("more"); return true; }
+      if (tab !== "home") { setTabRaw("home"); return true; }
       return false;
     });
     return () => h.remove();
@@ -174,7 +176,7 @@ export function TeacherShell({ onSwitch }: { onSwitch: () => void }) {
   const name = fullName || tr("wp10.TeacherShell.1");
 
   let body: React.ReactNode;
-  if (tab === "home") body = <SScreen><TodayLessons key={rev} embedded onOpen={setLesson} /></SScreen>;
+  if (tab === "home") body = <TeacherHome name={name} revision={rev} onLesson={setLesson} onSec={setSec} onAll={() => setTab("more")} onSchedule={() => setTab("schedule")} onComm={() => setTab("comm")} />;
   else if (tab === "schedule") body = <TeacherTimetable key={rev} onLesson={setLesson} onDuties={() => setSec("duties")} />;
   else if (tab === "account") body = <TeacherAccount onSwitch={onSwitch} onNotifications={() => showComm("notifications")} onHr={srv.myHr === false ? undefined : () => setHr(true)} trustHr />;
   else if (tab === "comm") body = <SScreen><TeacherComm tab={commTab} onTab={setCommTab} onOpen={setConv} onNew={() => setNewChat(true)} /></SScreen>;
@@ -183,7 +185,7 @@ export function TeacherShell({ onSwitch }: { onSwitch: () => void }) {
   return (
     <FontSetContext.Provider value={READEX}>
       <View style={st.flex}>
-        {!screen && (tab === "schedule" || tab === "more" || tab === "home") ? <STopBar hideAvatar title={tab === "schedule" ? t("tabs.schedule") : tab === "home" ? tr("wp10.TeacherShell.31") : t("tabs.home")} subtitle={tab === "schedule" ? weekRangeLabel(riyadhToday(), riyadhWeekday(new Date())) : tab === "home" ? tr("wp10.TeacherShell.32") : tr("wp10.TeacherShell.33")} onBell={() => showComm("notifications")} onAccount={() => setTab("account")} /> : null}
+        {!screen && (tab === "schedule" || tab === "more") ? <STopBar hideAvatar title={tab === "schedule" ? t("tabs.schedule") : t("tabs.home")} subtitle={tab === "schedule" ? weekRangeLabel(riyadhToday(), riyadhWeekday(new Date())) : tr("wp10.TeacherShell.32")} onBell={() => showComm("notifications")} onAccount={() => setTab("account")} /> : null}
         {!screen && tab !== "schedule" && tab !== "more" && tab !== "home" ? <TTopBar name={name} school={active?.schoolName} title={tab === "account" ? t("tabs.account") : undefined} onBell={() => showComm("notifications")} onAccount={() => setTab("account")} /> : null}
         <View style={st.flex}>{screen ?? body}</View>
         <BottomBar items={TABS_f()} value={tab} onChange={setTab} palette={BAR_f(th)} />

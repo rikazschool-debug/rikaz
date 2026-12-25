@@ -1,154 +1,303 @@
-import { ChevronNext, ChevronPrev } from "../../i18n/rtl";
-import React, { useEffect, useState } from "react";
-import { Pressable, RefreshControl, StyleSheet, View } from "react-native";
-import { BookOpen, CalendarDays, CalendarPlus, ChevronLeft, ClipboardCheck, Clock3, Coffee, GraduationCap, Megaphone, UserCheck } from "../../lib/icons";
-import { AppText, Button } from "../../components/ui";
-import { AvatarIcon } from "../../components/Avatar";
+import { ChevronNext } from "../../i18n/rtl";
+import React, { useEffect, useMemo, useState } from "react";
+import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
+import { LinearGradient } from "expo-linear-gradient";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Bell, ChevronDown, ClipboardCheck, ClipboardList, Mail, Megaphone, UsersRound, type LucideIcon } from "../../lib/icons";
+import { AppText } from "../../components/ui";
 import { DataState } from "../../components/StudentKit";
-import { SBadge, SCard, SScreen, SSection, SWell } from "../../components/student/SKit";
-import { TProgress, TTile, useTStyles, useCompact } from "../../components/teacher/TKit";
-import { fetchMyDuties, fetchMyLessons, type Lesson } from "../../api/teacher";
+import { ThemedStatusBar } from "../../theme/ThemeProvider";
+import { fetchConversations } from "../../api/family";
+import { fetchMyDuties, fetchMyLessons, fetchMyMeetings, fetchMyTasks, type Lesson } from "../../api/teacher";
 import { useAuth } from "../../hooks/useAuth";
 import { useLoad } from "../../hooks/useLoad";
-import { hm, riyadhToday, schoolDate } from "../../lib/studentData";
+import { useReducedMotion } from "../../hooks/useReducedMotion";
+import { pressScale } from "../../lib/motion";
+import { hm, riyadhToday } from "../../lib/studentData";
 import { riyadhMinutes } from "../../lib/studentDay";
-import { LESSON_STATUS } from "../../lib/teacherData";
-import { lessonProgress, timeState, upcoming, withBreaks } from "../../lib/teacherDay";
-import { T, TR } from "../../theme/teacher";
-import { SPACING } from "../../theme/tokens";
-import { QUICK, SEC, type Sec } from "./teacherMenu";
-import { t as tr, getLang, fmtDate, localeOf } from "../../i18n";
-import { useTheme, type Theme } from "../../theme/ThemeProvider";
-import { dk } from "../../theme/dk";
+import { byStart, lessonProgress, timeState, upcoming } from "../../lib/teacherDay";
+import { TSPACE, TTYPE, TRADIUS, TELEVATION, useTeacherTokens, type TeacherPalette, type TeacherTypeName } from "../../theme/teacher";
+import { t as tr, localeOf } from "../../i18n";
+import type { Sec } from "./teacherMenu";
 
-const TONES: Partial<Record<Sec, "mint" | "amber" | "blue" | "violet" | "danger">> = { classrooms: "mint", lessons: "mint", homework: "amber", duties: "blue", meetings: "violet", tasks: "danger" };
+/**
+ * شاشة المعلم الرئيسية بالتصميم المعتمد (v4): ترويسة متدرجة، بطاقتا تحضير اليوم والمناوبة،
+ * صف «يحتاج إجراء»، ثم حصص اليوم (الحصة الجارية كبيرة، والقادمة بالترتيب، والمنتهية مطوية).
+ * العرض فقط: نفس قراءات la_my_lessons وadm_* المستخدمة في الشل، بلا أي تغيير في المنطق أو الصلاحيات.
+ */
+type Props = {
+  name: string;
+  revision: number;
+  onLesson: (l: Lesson) => void;
+  onSec: (k: Sec) => void;
+  onAll: () => void;
+  onSchedule: () => void;
+  onComm?: () => void;
+};
 
-const BTN_f = (th: Theme) => ({ primary: th.s.primary, primaryPressed: th.s.primaryPressed, primaryForeground: th.s.onPrimary });
-const range = (l: Lesson) => [hm(l.start), hm(l.end ?? null)].filter(Boolean).join(" – ");
-const title = (l: Lesson) => (l.kind === "daily" ? tr("wp10.TeacherHome.1") : l.subject);
+const lessonTitle = (l: Lesson) => (l.kind === "daily" ? tr("wp10.TeacherHome.1") : l.subject);
+const meridiem = (start: string) => (Number(start.slice(0, 2)) < 12 ? tr("time.am") : tr("time.pm"));
+const lessonMeta = (l: Lesson) => [l.room ? tr("wp10.TeacherSections.26", { p0: l.room }) : "", l.total ? tr("wp10.TeacherSections.25", { p0: l.total }) : ""].filter(Boolean).join(" · ");
+const weekDay = (iso: string) => new Date(iso).toLocaleDateString(localeOf(undefined, true), { weekday: "long", timeZone: "Asia/Riyadh" });
+const clockAt = (iso: string) => hm(new Date(new Date(iso).getTime() + 3 * 3600000).toISOString().slice(11, 16));
+/** مختصر أنماط السلّم الطباعي في prop واحد لـ AppText. */
+const tx = (v: TeacherTypeName) => ({ weight: TTYPE[v].weight, style: { fontSize: TTYPE[v].size, lineHeight: TTYPE[v].line } });
 
-/** «الحصص»: حصص اليوم كما تعيدها la_my_lessons، والتقدم = الحصص المعتمد تحضيرها؛ لا أرقام مصطنعة. */
-export function TeacherHome({ name, revision, onLesson, onSec, onAll, onSchedule }: { name: string; revision: number; onLesson: (l: Lesson) => void; onSec: (k: Sec) => void; onAll: () => void; onSchedule: () => void }) {
-  const tStyles = useTStyles(); const th = useTheme(); const st = use_st(th);
+export function TeacherHome({ name, revision, onLesson, onSec, onAll, onSchedule, onComm }: Props) {
+  const p = useTeacherTokens();
+  const insets = useSafeAreaInsets();
+  const reduced = useReducedMotion();
+  const st = use_st(p);
   const { active } = useAuth();
+  const school = active?.schoolId ?? "";
   const today = riyadhToday();
   const [clock, setClock] = useState(() => Date.now());
+  const [openEnded, setOpenEnded] = useState(false);
   useEffect(() => { const t = setInterval(() => setClock(Date.now()), 60000); return () => clearInterval(t); }, []);
   const now = riyadhMinutes(new Date(clock));
+
   const q = useLoad(() => fetchMyLessons(today), [today, revision]);
-  const d = useLoad(() => (active?.schoolId ? fetchMyDuties(active.schoolId, today, today) : Promise.resolve([])), [active?.schoolId, today]);
-  const lessons = q.data ?? [];
+  const d = useLoad(() => (school ? fetchMyDuties(school, today, today) : Promise.resolve([])), [school, today]);
+  const cq = useLoad(() => (school ? fetchConversations(school) : Promise.resolve([])), [school]);
+  const mq = useLoad(() => (school ? fetchMyMeetings(school) : Promise.resolve([])), [school]);
+  const tq = useLoad(() => (school ? fetchMyTasks(school) : Promise.resolve([])), [school]);
+
+  const lessons = useMemo(() => byStart(q.data ?? []), [q.data]);
   const prog = lessonProgress(lessons);
-  const next = upcoming(lessons, now);
   const duty = (d.data ?? []).find((x) => x.status !== "cancelled");
-  const compact = useCompact();
-  const wk = new Date(`${today}T12:00:00+03:00`).toLocaleDateString(localeOf(undefined, true), { weekday: "long", timeZone: "Asia/Riyadh" });
-  const chip = new Date(`${today}T12:00:00+03:00`).toLocaleDateString(localeOf(undefined, true), { weekday: "long", day: "numeric", month: "long", timeZone: "Asia/Riyadh" }).replace(" ", getLang() === "ar" ? "، " : " ");
-  const first = name.split(/\s+/)[0] ?? name;
+  const live = lessons.find((l) => timeState(l, now) === "now") ?? null;
+  const hero = live ?? upcoming(lessons, now)?.item ?? null;
+  const rest = lessons.filter((l) => l !== hero && timeState(l, now) !== "done");
+  const ended = lessons.filter((l) => timeState(l, now) === "done");
+  const endedRange = ended.length ? tr("wp10.TeacherHome.29", { p0: hm(ended[0]!.start), p1: hm(ended[ended.length - 1]!.end ?? null) }) : "";
+  const first = (name ?? "").split(/\s+/)[0] ?? name;
+  const initial = Array.from((first ?? "").trim())[0] ?? "";
+
+  const unread = (cq.data ?? []).reduce((n, c) => n + (c.unread ?? 0), 0);
+  const nowIso = new Date(clock).toISOString();
+  const meet = (mq.data ?? []).filter((m) => m.status === "scheduled" && m.starts_at >= nowIso).sort((a, b) => a.starts_at.localeCompare(b.starts_at))[0];
+  const openTasks = (tq.data ?? []).filter((t) => t.status === "new" || t.status === "returned");
+  const actions: { key: string; icon: LucideIcon; tint: string; ink: string; badge?: number; title: string; sub: string; onPress: () => void }[] = [];
+  if (unread > 0) actions.push({ key: "msg", icon: Mail, tint: p.dangerWash, ink: p.dangerInk, badge: unread, title: tr("wp10.TeacherHome.33"), sub: tr("wp10.TeacherComm.1"), onPress: () => (onComm ?? onAll)() });
+  if (meet) actions.push({ key: "meet", icon: UsersRound, tint: p.amberWash, ink: p.amberInk, title: tr("wp10.TeacherHome.34", { p0: weekDay(meet.starts_at) }), sub: `${clockAt(meet.starts_at)} · ${meet.title}`, onPress: () => onSec("meetings") });
+  if (openTasks.length) actions.push({ key: "task", icon: ClipboardList, tint: p.mint, ink: p.primary, badge: openTasks.length, title: tr("wp10.teacherMenu.7"), sub: tr("wp10.TeacherHome.35"), onPress: () => onSec("tasks") });
 
   return (
-    <SScreen refresh={<RefreshControl refreshing={q.loading} onRefresh={() => { q.reload(); d.reload(); }} tintColor={th.s.primary} />}>
-      <View style={tStyles.heroLight}>
-        <View pointerEvents="none" style={tStyles.heroCircleA} /><View pointerEvents="none" style={tStyles.heroCircleB} />
-        <View style={st.dateRow}><SBadge label={`${wk} ${(getLang() === "ar" ? schoolDate(today) : fmtDate(today + "T12:00:00+03:00", { day: "numeric", month: "short", year: "numeric", calendar: "gregory" }))}`} icon={CalendarDays} tone="primary" /></View>
-        <View style={tStyles.row}>
-          <View style={tStyles.flex}>
-            <AppText variant="title" weight="bold" color={th.s.ink}>{tr("wp10.TeacherHome.2", { p0: first })}</AppText>
-            <AppText variant="caption" color={th.s.text2} numberOfLines={1}>{tr("wp10.TeacherHome.3")}</AppText>
-          </View>
-          <View style={st.heroIcon}><AvatarIcon size={64} radius={24} icon={GraduationCap} iconSize={28} color={th.s.onPrimary} /></View>
-        </View>
-        <View style={tStyles.heroDivider} />
-        <View style={[tStyles.row, tStyles.between, st.progRow]}>
-          <View style={[tStyles.row, st.shrink]}><ClipboardCheck size={18} color={th.isDark ? th.x.link : th.s.primary} /><AppText variant="label" weight="bold" color={th.isDark ? th.x.link : th.s.primary} numberOfLines={1}>{tr("wp10.TeacherHome.4")}</AppText></View>
-          <AppText variant="caption" color={th.s.text2}>{q.loading ? "…" : <><AppText variant="label" weight="bold" color={th.s.ink}>{prog.done}</AppText>{tr("wp10.TeacherHome.5")}<AppText variant="label" weight="bold" color={th.s.ink}>{prog.total}</AppText>{tr("wp10.TeacherHome.6")}</>}</AppText>
-        </View>
-        <TProgress ratio={prog.ratio} label={tr("wp10.TeacherHome.7")} />
-      </View>
+    <ScrollView style={st.screen} contentContainerStyle={st.content} refreshControl={<RefreshControl refreshing={q.loading} onRefresh={() => { q.reload(); d.reload(); cq.reload(); mq.reload(); tq.reload(); }} tintColor={p.primary} />}>
+      <ThemedStatusBar />
 
-      {duty ? (
-        <Pressable onPress={() => onSec("duties")} accessibilityRole="button" accessibilityLabel={tr("wp10.TeacherHome.8", { p0: duty.post })} style={({ pressed }) => [st.duty, pressed && { opacity: 0.85 }]}>
-          <View style={st.dutyIcon}><Megaphone size={20} color={th.s.onPrimary} /></View>
-          <View style={tStyles.flex}>
-            <AppText variant="bodyStrong" weight="bold" color={th.s.ink}>{tr("wp10.TeacherHome.9", { p0: duty.post })}</AppText>
-            <AppText variant="caption" color={th.s.amberText}>{[hm(duty.start_time), hm(duty.end_time)].filter(Boolean).join(" – ") || tr("wp10.TeacherHome.10")}</AppText>
+      <LinearGradient colors={[p.headerFrom, p.headerTo]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[st.header, { paddingTop: insets.top + TSPACE.md }]}>
+        <View style={st.headerRow}>
+          <View style={st.avatar}><AppText {...tx("h1")} color={p.onPrimary}>{initial}</AppText></View>
+          <View style={st.headerText}>
+            <AppText {...tx("greet")} color={p.onPrimary} numberOfLines={1} accessibilityRole="header">{tr("wp10.TeacherHome.2", { p0: first })}</AppText>
+            <AppText {...tx("greetSub")} color={p.onPrimaryMuted} numberOfLines={1}>{tr("wp10.TeacherHome.3")}</AppText>
           </View>
-          <ChevronNext size={20} color={th.s.amberText} />
-        </Pressable>
-      ) : null}
+          <Pressable onPress={() => (onComm ?? onAll)()} accessibilityRole="button" accessibilityLabel={tr("common.notifications")} style={({ pressed }) => [st.bell, pressed && st.pressedDim]}>
+            <Bell size={22} color={p.onPrimary} />
+            {unread > 0 ? <View style={st.bellDot} /> : null}
+          </Pressable>
+        </View>
+      </LinearGradient>
 
-      {next ? (
-        <>
-          <SSection title={next.live ? tr("wp10.TeacherHome.11") : tr("wp10.TeacherHome.12")} end={!next.live && next.startsIn <= 60 ? <AppText variant="caption" weight="semibold" color={th.s.secondary}>{tr("wp10.TeacherHome.13", { p0: next.startsIn })}</AppText> : undefined} />
-          <SCard style={st.next}>
-            <View style={tStyles.row}>
-              <View style={tStyles.flex}>
-                <SBadge label={range(next.item)} icon={Clock3} tone="muted" />
-                <AppText variant="headline" weight="bold" color={th.s.ink} style={st.gapTop}>{title(next.item)}</AppText>
-                <AppText variant="caption" color={th.s.text2}>{`${next.item.section}${next.item.substitute ? tr("wp10.TeacherHome.14") : ""}`}</AppText>
+      <View style={st.body}>
+        <View style={st.pair}>
+          <LinearGradient colors={[p.surface, p.surfaceTint]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={st.progCard}>
+            <View style={st.rowBetween}>
+              <View style={st.chip}>
+                <ClipboardCheck size={13} color={p.primary} />
+                <AppText {...tx("micro")} color={p.primary} numberOfLines={1}>{tr("wp10.TeacherHome.4")}</AppText>
               </View>
-              <SWell icon={GraduationCap} round size={56} />
+              <AppText {...tx("micro")} color={p.muted} numberOfLines={1}>{`${weekDay(`${today}T12:00:00+03:00`)} ${new Date(`${today}T12:00:00+03:00`).toLocaleDateString(localeOf(undefined, true), { day: "numeric", month: "long", timeZone: "Asia/Riyadh" })}`}</AppText>
             </View>
-            <Button title={tr("wp10.TeacherHome.15")} icon={UserCheck} colors={BTN_f(th)} onPress={() => onLesson(next.item)} />
-          </SCard>
-        </>
-      ) : null}
+            <View style={st.numRow}>
+              <AppText {...tx("numXL")} color={p.ink}>{q.loading && !q.data ? "…" : prog.done}</AppText>
+              <AppText {...tx("caption")} color={p.emerald}>{tr("wp10.TeacherHome.5")}{prog.total}</AppText>
+            </View>
+            <AppText {...tx("caption")} color={p.text2}>{tr("wp10.TeacherHome.31")}</AppText>
+            <View style={st.segs} accessibilityRole="progressbar" accessibilityLabel={tr("wp10.TeacherHome.7")} accessibilityValue={{ min: 0, max: 100, now: Math.round(prog.ratio * 100) }}>
+              {(prog.total ? Array.from({ length: prog.total }) : [0]).slice(0, 8).map((_, i) => (
+                <View key={i} style={[st.seg, { backgroundColor: i < prog.done ? p.emerald : p.trackOff }]} />
+              ))}
+            </View>
+            <View style={st.rowBetween}>
+              <AppText {...tx("label")} color={p.emerald}>{`${Math.round(prog.ratio * 100)}%`}</AppText>
+              <AppText {...tx("micro")} color={p.muted}>{tr("wp10.TeacherHome.30", { p0: Math.max(prog.total - prog.done, 0) })}</AppText>
+            </View>
+          </LinearGradient>
 
-      <SSection title={tr("wp10.TeacherHome.16")} end={<Pressable onPress={onAll} accessibilityRole="button" hitSlop={8}><AppText variant="caption" weight="semibold" color={th.s.secondary}>{tr("wp10.TeacherHome.17")}</AppText></Pressable>} />
-      <View style={tStyles.grid}>{QUICK.map((k) => <TTile key={k} compact icon={SEC[k].icon} tone={TONES[k]} title={SEC[k].label} hint={SEC[k].hint} onPress={() => onSec(k)} />)}</View>
-
-      <SSection title={lessons.length ? tr("wp10.TeacherHome.18", { p0: lessons.length }) : tr("wp10.TeacherHome.19")} end={<Pressable onPress={onSchedule} accessibilityRole="button" hitSlop={8} style={st.chip}><AppText variant="caption" weight="semibold" color={th.s.text2}>{chip}</AppText></Pressable>} />
-      {!q.loading && !q.error && !lessons.length ? (
-        <Pressable onPress={onSchedule} accessibilityRole="button" style={st.empty}>
-          <SWell icon={CalendarPlus} round size={64} />
-          <View style={tStyles.flex}>
-            <AppText variant="headline" weight="bold" color={th.s.ink}>{tr("wp10.TeacherHome.20")}</AppText>
-            <AppText variant="caption" color={th.s.text2}>{tr("wp10.TeacherHome.21")}</AppText>
-          </View>
-        </Pressable>
-      ) : null}
-      <DataState loading={q.loading && !q.data} error={q.error} empty={false} onRetry={q.reload}>
-        <View style={st.list}>
-          {withBreaks(lessons).map((it) => it.kind === "break" ? (
-            <View key={`b${it.start}`} style={st.break}><Coffee size={15} color={th.s.text2} /><AppText variant="caption" color={th.s.text2}>{tr("wp10.TeacherHome.22", { p0: hm(it.start), p1: hm(it.end) })}</AppText></View>
-          ) : (() => {
-            const l = it.item; const state = timeState(l, now); const live = state === "now";
-            return (
-              <SCard key={l.slot_id + (l.kind ?? "")} onPress={() => onLesson(l)} label={`${title(l)} ${l.section}`} style={[st.lesson, live && st.live]}>
-                <View style={[st.period, live && st.periodLive]}>
-                  <AppText variant="micro" color={live ? th.s.onPrimaryMuted : th.s.text2}>{tr("wp10.TeacherHome.23")}</AppText>
-                  <AppText variant="headline" weight="bold" color={live ? th.s.onPrimary : th.s.primary}>{it.index + 1}</AppText>
-                </View>
-                <View style={tStyles.flex}>
-                  <AppText variant="bodyStrong" weight="bold" color={th.s.ink} numberOfLines={2}>{`${title(l)} · ${l.section}`}</AppText>
-                  <AppText variant="caption" color={th.s.text2} numberOfLines={2}>{[range(l), l.absent ? tr("wp10.TeacherHome.24", { p0: l.absent }) : "", l.late ? tr("wp10.TeacherHome.25", { p0: l.late }) : ""].filter(Boolean).join(" · ")}</AppText>
-                </View>
-                <SBadge label={live ? tr("wp10.TeacherHome.26") : LESSON_STATUS[l.status ?? "none"] ?? tr("wp10.TeacherHome.27")} tone={live ? "mint" : l.status === "approved" ? "mint" : l.status === "draft" ? "amber" : "muted"} />
-              </SCard>
-            );
-          })())}
+          <Pressable onPress={() => onSec("duties")} accessibilityRole="button" accessibilityLabel={duty ? tr("wp10.TeacherHome.9", { p0: duty.post }) : tr("wp10.TeacherHome.28")}
+            style={({ pressed }) => [st.dutyCard, pressed && st.pressedDim, { transform: [{ scale: pressScale(pressed, reduced) }] }]}>
+            <View style={st.rowBetween}>
+              {duty ? <View style={st.nowPill}><View style={st.nowDot} /><AppText {...tx("micro")} color={p.onPrimary}>{tr("wp10.TeacherHome.26")}</AppText></View> : <View />}
+              <View style={st.dutyWell}><Megaphone size={20} color={p.amberStrong} /></View>
+            </View>
+            <View style={st.dutyText}>
+              <AppText {...tx("micro")} color={p.amberInk}>{tr("wp10.TeacherHome.28")}</AppText>
+              <AppText {...tx("h2")} color={p.amberStrong} numberOfLines={2}>{duty ? duty.post : tr("wp10.TeacherHome.39")}</AppText>
+              {duty ? <AppText {...tx("caption")} color={p.amberInk} numberOfLines={2}>{duty.start_time && duty.end_time ? tr("wp10.TeacherHome.29", { p0: hm(duty.start_time), p1: hm(duty.end_time) }) : ""}</AppText> : null}
+            </View>
+            {duty ? (
+              <View style={st.rowBetween}>
+                <AppText {...tx("label")} color={p.amberStrong} numberOfLines={1}>{tr("wp10.TeacherHome.10")}</AppText>
+                <ChevronNext size={18} color={p.amberStrong} />
+              </View>
+            ) : null}
+          </Pressable>
         </View>
-      </DataState>
-    </SScreen>
+
+        {actions.length ? (
+          <>
+            <View style={st.section}>
+              <AppText {...tx("h1")} color={p.ink} accessibilityRole="header">{tr("wp10.TeacherHome.40")}</AppText>
+              <AppText {...tx("micro")} color={p.muted}>{tr("wp10.TeacherHome.32", { p0: actions.length })}</AppText>
+            </View>
+            <View style={st.actions}>
+              {actions.map((a) => (
+                <Pressable key={a.key} onPress={a.onPress} accessibilityRole="button" accessibilityLabel={`${a.title} ${a.sub}`}
+                  style={({ pressed }) => [st.actionCard, pressed && st.pressedDim, { transform: [{ scale: pressScale(pressed, reduced) }] }]}>
+                  <View style={[st.actionWell, { backgroundColor: a.tint }]}>
+                    <a.icon size={20} color={a.ink} />
+                    {a.badge ? <View style={st.badge}><AppText {...tx("micro")} color={p.onPrimary}>{a.badge}</AppText></View> : null}
+                  </View>
+                  <AppText {...tx("label")} color={p.ink} align="center" numberOfLines={2}>{a.title}</AppText>
+                  <AppText {...tx("micro")} color={p.muted} align="center" numberOfLines={1}>{a.sub}</AppText>
+                </Pressable>
+              ))}
+            </View>
+          </>
+        ) : null}
+
+        <View style={st.section}>
+          <AppText {...tx("h1")} color={p.ink} accessibilityRole="header">{tr("wp10.TeacherHome.19")}</AppText>
+          <Pressable onPress={onSchedule} accessibilityRole="button" accessibilityLabel={tr("wp10.TeacherHome.36")} hitSlop={8} style={st.linkRow}>
+            <AppText {...tx("caption")} color={p.text2}>{tr("wp10.TeacherHome.36")}</AppText>
+            <ChevronNext size={16} color={p.text2} />
+          </Pressable>
+        </View>
+
+        <DataState loading={q.loading && !q.data} error={q.error} empty={false} onRetry={q.reload}>
+          {!lessons.length && !q.loading ? (
+            <Pressable onPress={onSchedule} accessibilityRole="button" style={st.empty}>
+              <AppText {...tx("card")} color={p.ink}>{tr("wp10.TeacherHome.20")}</AppText>
+              <AppText {...tx("caption")} color={p.text2}>{tr("wp10.TeacherHome.21")}</AppText>
+            </Pressable>
+          ) : null}
+
+          {hero ? (
+            <Pressable onPress={() => onLesson(hero)} accessibilityRole="button" accessibilityLabel={`${lessonTitle(hero)} ${hero.section}`}
+              style={({ pressed }) => [st.hero, pressed && { backgroundColor: p.heroPressed }, { transform: [{ scale: pressScale(pressed, reduced) }] }]}>
+              <View style={st.heroTop}>
+                <View style={st.heroTime}>
+                  <AppText {...tx("numMd")} color={p.onPrimary}>{hm(hero.start)}</AppText>
+                  <AppText {...tx("micro")} color={p.onPrimaryMuted}>{meridiem(hero.start)}</AppText>
+                </View>
+                <View style={st.flex}>
+                  <AppText {...tx("card")} color={p.onPrimary} numberOfLines={2}>{`${lessonTitle(hero)} · ${hero.section}`}</AppText>
+                  <AppText {...tx("caption")} color={p.onPrimaryMuted} numberOfLines={2}>{[lessonMeta(hero), hero.substitute ? tr("wp10.TeacherHome.14") : ""].filter(Boolean).join(" · ")}</AppText>
+                </View>
+                <View style={st.livePill}>
+                  {live ? <View style={st.nowDot} /> : null}
+                  <AppText {...tx("micro")} color={p.onPrimary} numberOfLines={1}>{live ? tr("wp10.TeacherHome.26") : tr("wp10.TeacherSections.129")}</AppText>
+                </View>
+              </View>
+              <View style={st.heroBtn}>
+                <ChevronNext size={18} color={p.primary} />
+                <AppText {...tx("label")} color={p.primary} numberOfLines={1}>{tr("wp10.TeacherTimetable.9")}</AppText>
+              </View>
+            </Pressable>
+          ) : null}
+
+          <View style={st.list}>
+            {rest.map((l, i) => (
+              <Pressable key={l.slot_id + (l.kind ?? "")} onPress={() => onLesson(l)} accessibilityRole="button" accessibilityLabel={`${lessonTitle(l)} ${l.section}`}
+                style={({ pressed }) => [st.lesson, pressed && st.pressedDim, { transform: [{ scale: pressScale(pressed, reduced) }] }]}>
+                <View style={st.lessonTime}>
+                  <AppText {...tx("timeSm")} color={p.ink}>{hm(l.start)}</AppText>
+                  <AppText {...tx("micro")} color={p.muted}>{meridiem(l.start)}</AppText>
+                </View>
+                <View style={[st.lessonBar, { backgroundColor: i === 0 ? p.amber : p.mintStrong }]} />
+                <View style={st.flex}>
+                  <AppText {...tx("card")} color={p.ink} numberOfLines={1}>{`${lessonTitle(l)} · ${l.section}`}</AppText>
+                  <AppText {...tx("caption")} color={p.text2} numberOfLines={1}>{lessonMeta(l)}</AppText>
+                </View>
+                {i === 0 ? <View style={st.amberChip}><AppText {...tx("micro")} color={p.amberInk} numberOfLines={1}>{tr("wp10.TeacherSections.129")}</AppText></View> : null}
+              </Pressable>
+            ))}
+          </View>
+
+          {ended.length ? (
+            <View style={st.endedWrap}>
+              <Pressable onPress={() => setOpenEnded((v) => !v)} accessibilityRole="button" accessibilityState={{ expanded: openEnded }} accessibilityLabel={tr("wp10.TeacherHome.37")} style={st.ended}>
+                <View style={{ transform: [{ rotate: openEnded ? "180deg" : "0deg" }] }}><ChevronDown size={18} color={p.muted} /></View>
+                <AppText {...tx("caption")} color={p.text2} numberOfLines={1}>
+                  <AppText {...tx("body")} color={p.ink}>{tr("wp10.TeacherHome.37")}</AppText>{`  ${endedRange}`}
+                </AppText>
+              </Pressable>
+              {openEnded ? (
+                <View style={st.list}>
+                  {ended.map((l) => (
+                    <Pressable key={`e${l.slot_id}`} onPress={() => onLesson(l)} accessibilityRole="button" accessibilityLabel={`${lessonTitle(l)} ${l.section}`} style={st.endedRow}>
+                      <AppText {...tx("timeSm")} color={p.text2}>{hm(l.start)}</AppText>
+                      <View style={st.flex}>
+                        <AppText {...tx("body")} color={p.ink} numberOfLines={1}>{`${lessonTitle(l)} · ${l.section}`}</AppText>
+                        <AppText {...tx("micro")} color={p.muted} numberOfLines={1}>{lessonMeta(l)}</AppText>
+                      </View>
+                    </Pressable>
+                  ))}
+                </View>
+              ) : null}
+            </View>
+          ) : null}
+        </DataState>
+      </View>
+    </ScrollView>
   );
 }
 
-const mk_st = (th: Theme) => StyleSheet.create({
-  chip: { backgroundColor: th.s.surface, borderWidth: 1, borderColor: th.s.border, borderRadius: 20, paddingHorizontal: SPACING.lg, paddingVertical: SPACING.sm },
-  empty: { flexDirection: "row", alignItems: "center", gap: SPACING.lg, borderWidth: 1.5, borderStyle: "dashed", borderColor: dk(th, "#BFD9CF", "line"), borderRadius: 28, padding: SPACING.lg },
-  progRow: { flexWrap: "nowrap" },
-  shrink: { flexShrink: 1 },
-  dateRow: { flexDirection: "row", justifyContent: "flex-start" },
-  heroIcon: { width: 64, height: 64, borderRadius: 24, backgroundColor: th.s.primary, alignItems: "center", justifyContent: "center" },
-  duty: { flexDirection: "row", alignItems: "center", gap: SPACING.md, backgroundColor: th.s.amberWash, borderRadius: TR.tile + 4, padding: SPACING.lg },
-  dutyIcon: { width: 44, height: 44, borderRadius: 22, backgroundColor: th.s.amberText, alignItems: "center", justifyContent: "center" },
-  next: { gap: SPACING.lg, borderStartWidth: 5, borderStartColor: th.s.primary },
-  gapTop: { marginTop: SPACING.sm },
-  list: { gap: SPACING.md },
-  lesson: { flexDirection: "row", alignItems: "center", gap: SPACING.md },
-  live: { borderStartWidth: 5, borderStartColor: th.s.primary, backgroundColor: th.s.mint },
-  period: { width: 58, height: 58, borderRadius: 29, backgroundColor: th.s.well, alignItems: "center", justifyContent: "center" },
-  periodLive: { backgroundColor: th.s.primary },
-  break: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: SPACING.sm, alignSelf: "center", backgroundColor: th.s.well, borderRadius: TR.chip, paddingHorizontal: SPACING.lg, paddingVertical: SPACING.xs },
+const mk_st = (p: TeacherPalette) => StyleSheet.create({
+  screen: { flex: 1, backgroundColor: p.canvas },
+  content: { paddingBottom: TSPACE.xxxl },
+  flex: { flex: 1 },
+  header: { paddingHorizontal: TSPACE.lg, paddingBottom: TSPACE.xl, borderBottomLeftRadius: TRADIUS.card, borderBottomRightRadius: TRADIUS.card },
+  headerRow: { flexDirection: "row", alignItems: "center", gap: TSPACE.md },
+  headerText: { flex: 1, gap: 2 },
+  avatar: { width: 52, height: 52, borderRadius: TRADIUS.tile, backgroundColor: p.onPrimarySubtle, borderWidth: 1, borderColor: p.onPrimarySubtle, alignItems: "center", justifyContent: "center" },
+  bell: { width: 52, height: 52, borderRadius: TRADIUS.tile, borderWidth: 1.5, borderColor: p.onPrimarySubtle, backgroundColor: p.onPrimarySubtle, alignItems: "center", justifyContent: "center" },
+  bellDot: { position: "absolute", top: 11, start: 11, width: 10, height: 10, borderRadius: 5, backgroundColor: p.amber },
+  pressedDim: { opacity: 0.85 },
+  body: { paddingHorizontal: TSPACE.lg, paddingTop: TSPACE.lg, gap: TSPACE.lg },
+  pair: { flexDirection: "row", flexWrap: "wrap", gap: TSPACE.md },
+  progCard: { flexGrow: 1, flexBasis: "48%", borderRadius: TRADIUS.hero, padding: TSPACE.lg, gap: TSPACE.sm, ...TELEVATION.card },
+  chip: { flexDirection: "row", alignItems: "center", gap: 4, backgroundColor: p.mint, borderRadius: TRADIUS.chip, paddingHorizontal: TSPACE.sm, paddingVertical: 4 },
+  numRow: { flexDirection: "row", alignItems: "baseline", gap: TSPACE.xs },
+  segs: { flexDirection: "row", gap: 5, marginTop: TSPACE.xs },
+  seg: { flex: 1, height: 8, borderRadius: TRADIUS.chip },
+  rowBetween: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: TSPACE.sm },
+  dutyCard: { flexGrow: 1, flexBasis: "40%", backgroundColor: p.amberWash, borderRadius: TRADIUS.hero, padding: TSPACE.lg, gap: TSPACE.sm, justifyContent: "space-between", ...TELEVATION.card },
+  nowPill: { flexDirection: "row", alignItems: "center", gap: 4, backgroundColor: p.primary, borderRadius: TRADIUS.chip, paddingHorizontal: TSPACE.sm, paddingVertical: 3 },
+  nowDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: p.mint },
+  dutyWell: { width: 40, height: 40, borderRadius: 20, backgroundColor: p.amberSoft, alignItems: "center", justifyContent: "center" },
+  dutyText: { gap: 2 },
+  section: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: TSPACE.sm },
+  actions: { flexDirection: "row", gap: TSPACE.sm },
+  actionCard: { flex: 1, backgroundColor: p.surface, borderRadius: TRADIUS.tile, padding: TSPACE.sm + 2, alignItems: "center", gap: TSPACE.xs, borderWidth: 1, borderColor: p.hairline, ...TELEVATION.card },
+  actionWell: { width: 42, height: 42, borderRadius: 14, alignItems: "center", justifyContent: "center" },
+  badge: { position: "absolute", top: -5, start: -5, minWidth: 20, height: 20, borderRadius: 10, paddingHorizontal: 5, backgroundColor: p.danger, alignItems: "center", justifyContent: "center" },
+  linkRow: { flexDirection: "row", alignItems: "center", gap: 2 },
+  empty: { borderWidth: 1.5, borderStyle: "dashed", borderColor: p.dashed, borderRadius: TRADIUS.hero, padding: TSPACE.lg, gap: TSPACE.xs, backgroundColor: p.warm },
+  hero: { backgroundColor: p.hero, borderRadius: TRADIUS.hero, padding: TSPACE.lg, gap: TSPACE.md, ...TELEVATION.hero },
+  heroTop: { flexDirection: "row", alignItems: "center", gap: TSPACE.md },
+  heroTime: { alignItems: "center" },
+  livePill: { flexDirection: "row", alignItems: "center", gap: 4, backgroundColor: p.onPrimarySubtle, borderRadius: TRADIUS.chip, paddingHorizontal: TSPACE.sm, paddingVertical: 4 },
+  heroBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: TSPACE.sm, backgroundColor: p.surface, borderRadius: TRADIUS.control, minHeight: 48 },
+  list: { gap: TSPACE.md },
+  lesson: { flexDirection: "row", alignItems: "center", gap: TSPACE.md, backgroundColor: p.surface, borderRadius: TRADIUS.tile, padding: TSPACE.md + 2, borderWidth: 1, borderColor: p.hairline, ...TELEVATION.card },
+  lessonTime: { alignItems: "center", minWidth: 42 },
+  lessonBar: { width: 3, height: 34, borderRadius: 2 },
+  amberChip: { backgroundColor: p.amberWash, borderRadius: TRADIUS.chip, paddingHorizontal: TSPACE.sm, paddingVertical: 3 },
+  endedWrap: { gap: TSPACE.sm },
+  ended: { flexDirection: "row", alignItems: "center", gap: TSPACE.sm, borderWidth: 1, borderStyle: "dashed", borderColor: p.dashed, borderRadius: TRADIUS.tile, padding: TSPACE.md + 2, backgroundColor: p.warm },
+  endedRow: { flexDirection: "row", alignItems: "center", gap: TSPACE.md, paddingHorizontal: TSPACE.md, paddingVertical: TSPACE.sm },
 });
-const use_st = (th: Theme) => React.useMemo(() => mk_st(th), [th]);
+const use_st = (p: TeacherPalette) => useMemo(() => mk_st(p), [p]);
